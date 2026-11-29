@@ -1,6 +1,8 @@
-# Guardian — guitar learning app: plan
+<img src="mockup/brand/banner.png" alt="GuitAIr" width="560">
 
-*Draft 3, for review. "Guardian" is a working name taken from the repo. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md).*
+# GuitAIr — guitar learning app: plan
+
+*Draft 4, for review. The app is called **GuitAIr**; in the logo "AI" is bold and amber. The repository keeps its old name, `guardian`, so the web address stays the same. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md).*
 
 **Player:** right-handed, between beginner and intermediate, may have some beginner habits. Plays both acoustic and electric, about 3 × 20 minutes a week. Wants to play melodies from tab as well as chords.
 **Goal:** become a solid intermediate player. Advanced stays optional.
@@ -29,6 +31,12 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 - **Weekly goal of 3 × 20 minutes,** with the time estimates adjusted to match.
 - **The mockup is in the repo,** with screenshots, so it can open full screen on the iPad.
 - **Ideas for more Claude API features** (section 11), still to decide.
+
+### Added in draft 4
+
+- **New name and logo:** GuitAIr. The logo is an amber guitar pick with a spark for the AI, on a dark tile with six tab lines. The same picture is the Home Screen icon.
+- **A bigger song library:** 22 Christmas songs and 24 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
+- **Photo check and PDF import** are the first Claude features (section 11), with two new screens.
 
 ---
 
@@ -62,7 +70,14 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 
 The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 
-**Any song you like.** In your personal version nothing is off limits. You can add any song as chords or tab by typing it in, importing a photo or PDF of a tab you own, or letting the coach draft the chords. Your songs stay on your iPad. Only the songs that ship inside the app stay traditional or public domain, because they also end up in the public repo; a public version of the app would need licensed songs. A **Christmas** collection comes with it: Silent Night, Jingle Bells, We Wish You a Merry Christmas, O Christmas Tree, Deck the Halls, and God Rest Ye Merry, Gentlemen, all using chords you already know. In the mockup, Silent Night, Jingle Bells and Ode to Joy have melody tabs.
+**Any song you like.** In your personal version nothing is off limits. You can add any song as chords or tab by typing it in, importing a photo or PDF of a tab you own, or letting the coach draft the chords. Your songs stay on your iPad. Only the songs that ship inside the app stay traditional or public domain, because they also end up in the public repo; a public version of the app would need licensed songs.
+
+**Built-in shelves, easiest first:**
+
+- **Christmas (22 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
+- **Famous (24 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
+
+Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad. In the mockup, Silent Night, Jingle Bells and Ode to Joy have melody tabs.
 
 ---
 
@@ -212,17 +227,20 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 
   The coach never hears audio; the app measures.
 
-**More the Claude API could do (to decide):**
+**Chosen first: photo check and PDF import.**
 
-- **Photo technique check:** take a photo with the iPad camera while holding a chord, and Claude points out problems with the thumb, finger arch, wrist or guitar angle. It's a second opinion, not a teacher.
-- **Import from a photo or PDF:** photograph a songbook page, a chord sheet or a tab, and Claude turns it into the app's chord chart or tab format for you to check.
+- **Photo check:** hold a chord, take a photo with the iPad camera, and Claude marks the photo with numbered pins: thumb, finger arch, wrist and neck angle. You get one thing to fix first and a link to check it with sound in the tuner. It's a second opinion, not a teacher. The photo is sent only when you press the button, and it isn't kept.
+- **Add a song from a PDF:** pick a songbook PDF (or a photo of a page) and the page you want. Claude reads it and returns the title, key, time, tempo, capo, the chords bar by bar and the melody as tab. The app checks that against its own format and asks you about bars it isn't sure of, such as a D7 that might be a D. The song is saved to My songs on the iPad.
+
+**More the Claude API could do (to decide later):**
+
 - **Make a song fit your hands:** Claude suggests a capo position or easier chord shapes (for example Fmaj7 instead of F) so you can play a song now.
 - **Exercises written for you:** short drills and melodies as tab, aimed at your weak spots. The app plays them back, so a wrong note is easy to hear.
 - **A coach that acts in the app:** "make Wednesday a 10-minute session with only Silent Night" changes the plan, tempo or song list directly.
 - **Hands-free questions:** ask with your voice while holding the guitar (iPad dictation) and hear the answer read aloud.
 - **Monthly progress letter:** a short summary of what improved, based on your practice log and the measurements from your recordings.
 
-Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use is a few dollars a month.
+Cost: a typical question, photo check or PDF page costs a few cents, so normal use is a few dollars a month.
 
 ---
 
@@ -231,7 +249,7 @@ Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use 
 | Screen | What it shows |
 |---|---|
 | Today | journey bar, level bar, today's session (5/20/30 min, acoustic/electric), your song's readiness, weekly goal, one habit, monthly recording |
-| Songs | your songs and a Christmas collection with readiness, a switch between the chord chart (hard bars marked) and the melody as tab with difficulty 1–5, "what this song needs", loop / backing track / with the original / record |
+| Songs | My songs, Christmas (22) and Famous (24), easiest first, with difficulty and readiness; a switch between the chord chart (hard bars marked, chord diagrams) and the melody as tab with difficulty 1–5; "what this song needs"; loop / backing track / with the original / record; add a song from a PDF |
 | Song player | full screen: a whole song's tab or chord chart at once, with the chord shapes, strum pattern, difficulty 1–5, tempo and play |
 | Jam | backing tracks, notes on the fretboard (3 notes or the full box), how to jam, player |
 | Road | 8 level nodes on a line, stage labels, the skills in the selected level, skill detail (how it's checked, best vs target, drill), the finish line |
@@ -239,6 +257,9 @@ Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use 
 | Session | music-stand mode: big chord diagrams (standard or "as you see it"), changes counter, pace, metronome beats, mic indicator |
 | Tuner | gauge and strings, plus string check with per-string results and a diagnosis |
 | Coach | conversation, what the coach sees, quick questions |
+| Photo check | the photo with numbered pins, what Claude sees, one thing to fix first, tips for a good photo (opened from Learn) |
+| Add a song from a PDF | four steps (file, page, check, save), the page, what Claude found, the chords bar by bar, the melody tab, bars to confirm |
+| Logo | the GuitAIr logo, the Home Screen icon, small sizes, colours |
 
 **Layout:** a sidebar on the left (Today, Songs, Jam, Road, Learn, Tuner, Coach, with the progress card and Settings at the bottom). Dark theme for the music stand, with an amber accent, blue for "correct" and orange for "fix". In portrait or Split View the sidebar becomes a bottom tab bar.
 
@@ -256,8 +277,8 @@ Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use 
 
 ## 14. Build phases
 
-- **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (built-in and Christmas songs, your own chord charts, melody tabs with difficulty 1–5, readiness) and the full-screen song player; the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
-- **1b: more fun.** Jam with backing tracks, the strum trainer with timing feedback, the coach chat, playing along with the original, recordings and the monthly then-and-now, and the content for Levels 3–4.
+- **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (the Christmas and Famous shelves, your own chord charts, melody tabs with difficulty 1–5, readiness), adding a song from a PDF, and the full-screen song player; the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
+- **1b: more fun.** Jam with backing tracks, the strum trainer with timing feedback, the coach chat, the photo check, playing along with the original, recordings and the monthly then-and-now, and the content for Levels 3–4.
 - **2: Improver.** Levels 5–6 (barre, power chords, palm muting, pentatonic, bends, fingerpicking), the troubleshooter, coach feedback on exercise data, the weekly plan, and chord-chart drafting.
 - **3: Intermediate.** Levels 7–8, ear training, quizzes on notes on the neck, and improvisation feedback. Optional: the Advanced levels and a native wrap.
 
@@ -265,6 +286,6 @@ Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use 
 
 ## 15. Open questions
 
-1. **Which songs, artists or styles do you want to play?** This decides the built-in content and your first song goals.
-2. **Which of the Claude API features in section 11 do you want?**
-3. **Feedback on the mockup:** what feels right, and what's missing?
+1. **Feedback on the mockup:** what feels right, and what's missing?
+2. **Swedish Christmas songs too?** For example Nu tändas tusen juleljus or Hej tomtegubbar.
+3. **Personal app or a product?** Selling it changes a few early choices: a private repo, a server that holds the API key, and licences for famous songs.

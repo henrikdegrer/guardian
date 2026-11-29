@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>GuitAIr app icon</title>
+  <!-- Full-bleed square for the Home Screen: iOS rounds the corners itself. -->
+  <defs><linearGradient id="amber" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFCB6B"/><stop offset="0.55" stop-color="#F5A524"/><stop offset="1" stop-color="#E5850B"/></linearGradient><radialGradient id="bg" cx="0.5" cy="0.36" r="0.8"><stop offset="0" stop-color="#2C323D"/><stop offset="1" stop-color="#0E1014"/></radialGradient><radialGradient id="glow" cx="0.5" cy="0.47" r="0.45"><stop offset="0" stop-color="#F5A524" stop-opacity="0.22"/><stop offset="1" stop-color="#F5A524" stop-opacity="0"/></radialGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.6" stdDeviation="3.4" flood-color="#000000" flood-opacity="0.5"/></filter></defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g stroke="#59616E"><path d="M0 300H1024" stroke-width="9"/><path d="M0 385H1024" stroke-width="11"/><path d="M0 470H1024" stroke-width="13"/><path d="M0 555H1024" stroke-width="15"/><path d="M0 640H1024" stroke-width="17"/><path d="M0 725H1024" stroke-width="19"/></g>
+  <g transform="translate(202 200) scale(6.2)" filter="url(#shadow)"><path d="M50 97C42.5 97 8.5 61 6 35C4 15 22 4 50 4C78 4 96 15 94 35C91.5 61 57.5 97 50 97Z" fill="url(#amber)"/><path d="M50 19C51.6 34 55.5 38.8 70 41C55.5 43.2 51.6 48 50 63C48.4 48 44.5 43.2 30 41C44.5 38.8 48.4 34 50 19Z" fill="#14171C"/><path d="M71 13C71.6 18.6 72.6 19.6 78 20.2C72.6 20.8 71.6 21.8 71 27.4C70.4 21.8 69.4 20.8 64 20.2C69.4 19.6 70.4 18.6 71 13Z" fill="#14171C"/></g>
+</svg>

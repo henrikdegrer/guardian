@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0F1115}
+a{color:#F5A524}a:hover{color:#FFC35C}
+@keyframes pc-pulse{0%,100%{opacity:.25}50%{opacity:1}}
+.pc-dot{animation:pc-pulse 1s ease-in-out infinite}
+.pc-d2{animation-delay:.2s}.pc-d3{animation-delay:.4s}
+</style>
+</helmet>
+<div style="width: 1376px; height: 1032px; display: flex; background: #0F1115; color: #F3F1EC; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<nav aria-label="Main" style="width: 232px; flex-shrink: 0; height: 1032px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 28px 14px 22px 14px; background: #14171C; border-right: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 24px 12px">
+<svg width="36" height="36" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="228" fill="#262B34"></rect><g stroke="#636B78"><path d="M0 300H1024" stroke-width="18"></path><path d="M0 385H1024" stroke-width="20"></path><path d="M0 470H1024" stroke-width="22"></path><path d="M0 555H1024" stroke-width="24"></path><path d="M0 640H1024" stroke-width="26"></path><path d="M0 725H1024" stroke-width="28"></path></g><g transform="translate(202 200) scale(6.2)"><path d="M50 97C42.5 97 8.5 61 6 35C4 15 22 4 50 4C78 4 96 15 94 35C91.5 61 57.5 97 50 97Z" fill="#F5A524"></path><path d="M50 19C51.6 34 55.5 38.8 70 41C55.5 43.2 51.6 48 50 63C48.4 48 44.5 43.2 30 41C44.5 38.8 48.4 34 50 19Z" fill="#14171C"></path><path d="M71 13C71.6 18.6 72.6 19.6 78 20.2C72.6 20.8 71.6 21.8 71 27.4C70.4 21.8 69.4 20.8 64 20.2C69.4 19.6 70.4 18.6 71 13Z" fill="#14171C"></path></g></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -0.3px">Guit<b style="font-weight: 700; color: #F5A524">AI</b>r</span>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11L12 4L21 11"></path><path d="M5 9.5V20H10V14H14V20H19V9.5"></path></svg>Today</a>
+<a href="Songs.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5L20 3V16"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>Songs</a>
+<a href="Jam.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12H5L8 5L12 19L15 9L17 13H22"></path></svg>Jam</a>
+<a href="Road.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4H17L14.5 8L17 12H5"></path></svg>Road</a>
+<a href="Learn.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; background: #262B34; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5C6 4 9 4 12 6C15 4 18 4 21 5V19C18 18 15 18 12 20C9 18 6 18 3 19Z"></path><path d="M12 6V20"></path></svg>Learn</a>
+<a href="Tuner.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17A8 8 0 1 1 20 17"></path><path d="M12 17L16 11"></path></svg>Tuner</a>
+<a href="Coach.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12A8 8 0 0 1 8.5 19.2L4 20.5L5.3 16.2A8 8 0 1 1 20 12Z"></path></svg>Coach</a>
+<div style="flex-grow: 1"></div>
+<a href="Road.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #1C2027; border: 1px solid #2A3039; color: #F3F1EC; text-decoration: none">
+<span style="font-size: 13px; color: #A8B0BC; font-weight: 500">Road to Intermediate</span>
+<span style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700">43%</span><span style="font-size: 13px; color: #A8B0BC">Level 4 of 8</span></span>
+<span style="display: block; height: 8px; border-radius: 4px; background: #2C323C; overflow: hidden"><span style="display: block; width: 43%; height: 8px; border-radius: 4px; background: #F5A524"></span></span>
+</a>
+<p style="margin: 10px 0 0 0; padding: 0 14px; font-size: 13px; color: #A8B0BC">Guitar today: <span style="color: #F3F1EC; font-weight: 600">Acoustic</span></p>
+<button type="button" style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: #C3CAD4; font: inherit; font-size: 15px; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3V5.5M12 18.5V21M3 12H5.5M18.5 12H21M5.6 5.6L7.4 7.4M16.6 16.6L18.4 18.4M5.6 18.4L7.4 16.6M16.6 7.4L18.4 5.6"></path></svg>Settings</button>
+</nav>
+
+<main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 30px 40px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div>
+<p style="margin: 0 0 4px 0; font-size: 14px; color: #A8B0BC"><a href="Learn.dc.html" style="color: #A8B0BC; text-decoration: none">Learn</a> · Photo check</p>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.3px">Photo check</h1>
+<p style="margin: 6px 0 0 0; font-size: 15px; color: #A8B0BC">Take a photo of your fretting hand on a chord. Claude looks at your thumb, fingers, wrist and the angle of the guitar.</p>
+</div>
+<div role="group" aria-label="Chord in the photo" style="display: flex; align-items: center; gap: 6px">
+<span style="margin-right: 4px; font-size: 13px; color: #A8B0BC">Chord</span>
+<sc-for list="{{ chords }}" as="k" hint-placeholder-count="5">
+<button type="button" onClick="{{ k.pick }}" aria-pressed="{{ k.on }}" style="height: 44px; min-width: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid {{ k.border }}; background: {{ k.bg }}; color: {{ k.fg }}; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{ k.name }}</button>
+</sc-for>
+</div>
+</header>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 20px">
+
+<section aria-label="Photo" style="width: 640px; flex-shrink: 0; box-sizing: border-box; background: #1A1E24; border: 1px solid #2A3039; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="position: relative; width: 600px; height: 420px">
+<sc-if value="{{ showPhoto }}" hint-placeholder-val="{{ true }}">
+<svg width="600" height="420" viewBox="0 0 600 420" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Your photo: a hand holding a G chord on the guitar neck, with five numbered markers from the photo check">
+<rect width="600" height="420" rx="14" fill="#262A31"></rect>
+<rect x="0" y="112" width="600" height="8" fill="#5E3B20"></rect>
+<rect x="0" y="120" width="600" height="124" fill="#3A2A20"></rect>
+<rect x="0" y="244" width="600" height="8" fill="#5E3B20"></rect>
+<rect x="70" y="120" width="6" height="124" fill="#B8BEC6"></rect>
+<rect x="190" y="120" width="6" height="124" fill="#B8BEC6"></rect>
+<rect x="310" y="120" width="6" height="124" fill="#B8BEC6"></rect>
+<rect x="430" y="120" width="6" height="124" fill="#B8BEC6"></rect>
+<rect x="550" y="120" width="6" height="124" fill="#B8BEC6"></rect>
+<circle cx="373" cy="182" r="7" fill="#5A4636"></circle>
+<circle cx="493" cy="182" r="7" fill="#5A4636"></circle>
+<line x1="0" y1="132" x2="600" y2="132" stroke="#D9DDE3" stroke-width="3.2"></line>
+<line x1="0" y1="152" x2="600" y2="152" stroke="#D9DDE3" stroke-width="2.8"></line>
+<line x1="0" y1="172" x2="600" y2="172" stroke="#D9DDE3" stroke-width="2.4"></line>
+<line x1="0" y1="192" x2="600" y2="192" stroke="#D9DDE3" stroke-width="2"></line>
+<line x1="0" y1="212" x2="600" y2="212" stroke="#D9DDE3" stroke-width="1.6"></line>
+<line x1="0" y1="232" x2="600" y2="232" stroke="#D9DDE3" stroke-width="1.2"></line>
+<path d="M226 292C202 280 182 266 170 252" fill="none" stroke="#8F98A3" stroke-width="28" stroke-linecap="round"></path>
+<path d="M226 292C202 280 182 266 170 252" fill="none" stroke="#E7E2DB" stroke-width="24" stroke-linecap="round"></path>
+<path d="M252 288C236 244 204 192 180 156" fill="none" stroke="#8F98A3" stroke-width="28" stroke-linecap="round"></path>
+<path d="M252 288C236 244 204 192 180 156" fill="none" stroke="#E7E2DB" stroke-width="24" stroke-linecap="round"></path>
+<path d="M302 284C306 232 302 178 294 138" fill="none" stroke="#8F98A3" stroke-width="28" stroke-linecap="round"></path>
+<path d="M302 284C306 232 302 178 294 138" fill="none" stroke="#E7E2DB" stroke-width="24" stroke-linecap="round"></path>
+<path d="M360 292C352 262 330 236 300 226" fill="none" stroke="#8F98A3" stroke-width="26" stroke-linecap="round"></path>
+<path d="M360 292C352 262 330 236 300 226" fill="none" stroke="#E7E2DB" stroke-width="22" stroke-linecap="round"></path>
+<path d="M196 300C206 272 262 262 330 268C392 274 422 300 420 340C418 380 382 412 322 416C252 420 198 394 190 352Z" fill="#E7E2DB" stroke="#8F98A3" stroke-width="2"></path>
+<rect x="16" y="16" width="112" height="30" rx="15" fill="#0F1115" opacity="0.85"></rect>
+<text x="72" y="36" font-size="14" font-weight="700" fill="#F3F1EC" text-anchor="middle">{{ chordLabel }}</text>
+<circle cx="300" cy="96" r="17" fill="#5CB8FF" stroke="#0F1115" stroke-width="3"></circle><text x="300" y="102" font-size="16" font-weight="700" fill="#0F1115" text-anchor="middle">1</text>
+<circle cx="236" cy="106" r="17" fill="#5CB8FF" stroke="#0F1115" stroke-width="3"></circle><text x="236" y="112" font-size="16" font-weight="700" fill="#0F1115" text-anchor="middle">2</text>
+<circle cx="338" cy="214" r="17" fill="#FF7A59" stroke="#0F1115" stroke-width="3"></circle><text x="338" y="220" font-size="16" font-weight="700" fill="#0F1115" text-anchor="middle">3</text>
+<circle cx="440" cy="372" r="17" fill="#5CB8FF" stroke="#0F1115" stroke-width="3"></circle><text x="440" y="378" font-size="16" font-weight="700" fill="#0F1115" text-anchor="middle">4</text>
+<circle cx="560" cy="92" r="17" fill="#F5A524" stroke="#0F1115" stroke-width="3"></circle><text x="560" y="98" font-size="16" font-weight="700" fill="#0F1115" text-anchor="middle">5</text>
+</svg>
+</sc-if>
+<sc-if value="{{ showCamera }}" hint-placeholder-val="{{ false }}">
+<svg width="600" height="420" viewBox="0 0 600 420" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Camera view with a frame to fit the guitar neck and your hand in">
+<rect width="600" height="420" rx="14" fill="#14171C"></rect>
+<rect x="40" y="60" width="520" height="300" rx="20" fill="none" stroke="#5CB8FF" stroke-width="3" stroke-dasharray="12 10"></rect>
+<path d="M40 150H560M40 250H560" stroke="#3A414C" stroke-width="2" stroke-dasharray="8 8"></path>
+<text x="300" y="206" font-size="17" font-weight="600" fill="#D7DCE3" text-anchor="middle">Fit the neck and your hand inside the frame</text>
+<rect x="250" y="384" width="100" height="26" rx="13" fill="#262B34"></rect>
+<text x="300" y="402" font-size="13" font-weight="600" fill="#F3F1EC" text-anchor="middle">Timer: 3 s</text>
+</svg>
+</sc-if>
+<sc-if value="{{ showReading }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; border-radius: 14px; background: rgba(15, 17, 21, 0.78); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+<span style="font-size: 18px; font-weight: 600">Claude is looking at your hand</span>
+<span aria-hidden="true" style="display: flex; gap: 8px"><span class="pc-dot" style="width: 10px; height: 10px; border-radius: 5px; background: #F5A524"></span><span class="pc-dot pc-d2" style="width: 10px; height: 10px; border-radius: 5px; background: #F5A524"></span><span class="pc-dot pc-d3" style="width: 10px; height: 10px; border-radius: 5px; background: #F5A524"></span></span>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; gap: 10px">
+<sc-if value="{{ showCamera }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ takePhoto }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 14px; border: 0; background: #F5A524; color: #1A1300; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1300" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8H7L9 5H15L17 8H20V19H4Z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Take photo</button>
+</sc-if>
+<sc-if value="{{ showPhoto }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ retake }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border-radius: 14px; border: 1px solid #3A414C; background: #20252D; color: #F3F1EC; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8H7L9 5H15L17 8H20V19H4Z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Retake photo</button>
+</sc-if>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #A8B0BC">The photo goes to Claude with your API key and isn't kept unless you save it. Claude gives a second opinion; it can't see everything a teacher would.</p>
+</section>
+
+<section aria-label="What Claude sees" style="flex: 1; min-width: 0; box-sizing: border-box; background: #1A1E24; border: 1px solid #2A3039; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ isResult }}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">What Claude sees</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+<li style="display: flex; gap: 12px">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; background: {{ it.color }}; color: #0F1115; font-size: 14px; font-weight: 700; line-height: 28px; text-align: center">{{ it.n }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700; color: {{ it.titleColor }}">{{ it.title }}</span>
+<span style="font-size: 14px; line-height: 1.45; color: #D7DCE3">{{ it.text }}</span>
+</span>
+</li>
+</sc-for>
+</ol>
+<div style="flex: 1"></div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 14px; background: #2B201C; border: 1px solid #5A3328">
+<span style="font-size: 17px; font-weight: 700; color: #FF9B80">One thing to fix: arch finger 4</span>
+<span style="font-size: 14px; line-height: 1.45; color: #F3F1EC">Then run the string check on G. If string 2 rings, the habit is on its way out.</span>
+<div style="display: flex; gap: 10px">
+<a href="Tuner.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; box-sizing: border-box; border-radius: 12px; background: #F5A524; color: #1A1300; font-size: 15px; font-weight: 700; text-decoration: none">Check it with sound</a>
+<button type="button" onClick="{{ save }}" style="flex: 1; height: 48px; border-radius: 12px; border: 1px solid #3A414C; background: #20252D; color: #F3F1EC; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ saveLabel }}</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ notResult }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">How to take a good photo</h2>
+<ol style="margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.45; color: #E3E7EC">
+<li>Put the iPad on a stand about a metre away, facing you.</li>
+<li>Hold the chord you picked, as you normally would.</li>
+<li>Tap Take photo. The 3-second timer gives you time to get your hand in place.</li>
+<li>Light from the front works best. Avoid a bright window behind you.</li>
+</ol>
+</sc-if>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1376,"height":1032}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.timer) clearTimeout(this.timer); }
+  renderVals() {
+    const st = this.state || {};
+    const stage = st.stage || 'result';
+    const chord = st.chord || 'G';
+    const AMBER = '#F5A524', BLUE = '#5CB8FF', ORANGE = '#FF7A59';
+    const items = [
+      { n: '1', color: BLUE, title: 'Thumb behind the neck', text: 'Your thumb sits behind the neck, roughly behind finger 2. Good.' },
+      { n: '2', color: BLUE, title: 'Fingers 2 and 3 arched', text: 'Both land on their tips, right behind the fret wire.' },
+      { n: '3', color: ORANGE, title: 'Finger 4 is a little flat', text: 'Its pad leans on string 2, so that string will sound muted. Arch it and press with the very tip.' },
+      { n: '4', color: BLUE, title: 'Wrist fairly straight', text: 'No sharp bend. Your hand can stay relaxed like this.' },
+      { n: '5', color: AMBER, title: 'Neck angle', text: 'The headstock points slightly down. Tilt it up a little and your wrist gets an easier angle.' }
+    ].map((it) => Object.assign({}, it, { titleColor: it.color === ORANGE ? '#FF9B80' : '#F3F1EC' }));
+    return {
+      chords: ['G', 'C', 'D', 'Am', 'Em'].map((name) => ({
+        name: name,
+        on: name === chord,
+        bg: name === chord ? AMBER : '#1A1E24',
+        fg: name === chord ? '#1A1300' : '#D7DCE3',
+        border: name === chord ? AMBER : '#3A414C',
+        pick: () => this.setState({ chord: name, stage: 'camera', saved: false })
+      })),
+      chordLabel: chord + ' chord',
+      showPhoto: stage !== 'camera',
+      showCamera: stage === 'camera',
+      showReading: stage === 'reading',
+      isResult: stage === 'result',
+      notResult: stage !== 'result',
+      items: items,
+      saveLabel: st.saved ? 'Saved to progress' : 'Save to progress',
+      save: () => this.setState({ saved: true }),
+      retake: () => this.setState({ stage: 'camera', saved: false }),
+      takePhoto: () => {
+        this.setState({ stage: 'reading' });
+        if (this.timer) clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.setState({ stage: 'result' }), 1600);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

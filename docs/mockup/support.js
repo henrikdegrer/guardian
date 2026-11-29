@@ -1,5 +1,5 @@
 /*
- * Standalone player for the Guardian mockup screens (*.dc.html).
+ * Standalone player for the GuitAIr mockup screens (*.dc.html).
  *
  * The screens were made on a claude.ai design canvas, which brings its own
  * runtime. This small script lets the same files open in any browser, for
@@ -19,12 +19,24 @@
     ['apple-mobile-web-app-capable', 'yes'],
     ['mobile-web-app-capable', 'yes'],
     ['apple-mobile-web-app-status-bar-style', 'black'],
-    ['apple-mobile-web-app-title', 'Guardian']
+    ['apple-mobile-web-app-title', 'GuitAIr']
   ].forEach(function (pair) {
     var meta = document.createElement('meta');
     meta.name = pair[0];
     meta.content = pair[1];
     document.head.appendChild(meta);
+  });
+
+  // The Home Screen icon and the browser tab icon.
+  [
+    ['apple-touch-icon', 'brand/apple-touch-icon.png', ''],
+    ['icon', 'brand/logo.svg', 'image/svg+xml']
+  ].forEach(function (item) {
+    var link = document.createElement('link');
+    link.rel = item[0];
+    link.href = item[1];
+    if (item[2]) link.type = item[2];
+    document.head.appendChild(link);
   });
 
   var BOOLEAN_ATTRS = { disabled: 1, checked: 1, hidden: 1, selected: 1, readonly: 1, required: 1 };

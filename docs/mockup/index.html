@@ -6,14 +6,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Guardian">
-<title>Guardian mockup</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap">
+<meta name="apple-mobile-web-app-title" content="GuitAIr">
+<title>GuitAIr mockup</title>
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="icon" href="brand/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; min-height: 100vh; background: #0F1115; color: #F3F1EC; font-family: Inter, system-ui, sans-serif; }
   main { max-width: 960px; margin: 0 auto; padding: 48px 24px; }
-  h1 { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 40px; margin: 0 0 8px; }
+  h1 { display: flex; align-items: center; gap: 16px; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 52px; font-weight: 500; letter-spacing: -1px; margin: 0 0 12px; }
+  h1 b { font-weight: 700; color: #F5A524; }
+  h1 img { width: 60px; height: 60px; }
   p { color: #A8B0BC; font-size: 17px; line-height: 1.5; margin: 0 0 28px; max-width: 640px; }
   .start { display: inline-flex; align-items: center; height: 56px; padding: 0 24px; border-radius: 14px; background: #F5A524; color: #1A1300; font-weight: 700; font-size: 18px; text-decoration: none; margin-bottom: 32px; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -25,19 +29,22 @@
 </head>
 <body>
 <main>
-<h1>Guardian</h1>
-<p>A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape. The screens link to each other and most buttons respond. The song player plays sound (turn the volume up); the microphone, the AI coach and saved progress aren't connected yet.</p>
+<h1><img src="brand/logo.svg" alt=""><span>Guit<b>AI</b>r</span></h1>
+<p>A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape. The screens link to each other and most buttons respond. The song player plays sound (turn the volume up). The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.</p>
 <a class="start" href="Main.dc.html">Open the app mockup</a>
 <ul>
 <li><a href="Main.dc.html"><strong>Today</strong><span>Progress, today's session, your song</span></a></li>
-<li><a href="Songs.dc.html"><strong>Songs</strong><span>Your songs, Christmas songs, chords and melody tabs</span></a></li>
+<li><a href="Songs.dc.html"><strong>Songs</strong><span>Your songs, 22 Christmas songs, 24 famous songs, easiest first</span></a></li>
 <li><a href="SongPlay.dc.html"><strong>Song player</strong><span>Listen, and see a whole song's tab or chords on one screen</span></a></li>
+<li><a href="ImportSong.dc.html"><strong>Add a song from a PDF</strong><span>Claude reads a songbook page into chords and tab</span></a></li>
+<li><a href="PhotoCheck.dc.html"><strong>Photo check</strong><span>Claude looks at a photo of your fretting hand</span></a></li>
 <li><a href="Jam.dc.html"><strong>Jam</strong><span>Backing tracks and notes to play</span></a></li>
 <li><a href="Road.dc.html"><strong>Road to Intermediate</strong><span>8 levels, skills, the finish line</span></a></li>
 <li><a href="Learn.dc.html"><strong>Learn: fretting hand</strong><span>Illustrated steps, do this vs. common mistake</span></a></li>
 <li><a href="Session.dc.html"><strong>Practice session</strong><span>Music-stand mode, chord changes</span></a></li>
 <li><a href="Tuner.dc.html"><strong>Tuner and string check</strong><span>Tuning gauge, which string is muted</span></a></li>
 <li><a href="Coach.dc.html"><strong>Coach</strong><span>Ask about your playing</span></a></li>
+<li><a href="Brand.dc.html"><strong>Logo</strong><span>The GuitAIr logo and app icon</span></a></li>
 </ul>
 </main>
 </body>
