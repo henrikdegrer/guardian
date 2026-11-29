@@ -27,9 +27,11 @@
 # (O Tannenbaum; Away in a Manger, Kirkpatrick's tune; Joy to the World, Mason 1839;
 # O Come, All Ye Faithful; God Rest Ye Merry, Gentlemen; We Three Kings; Amazing Grace;
 # Scarborough Fair, the version commonly sung today), moved to the keys of the app's
-# chord charts. Silent Night, Jingle Bells, Ode to Joy, Deck the Halls, We Wish You a
-# Merry Christmas and Drunken Sailor are written from the well-known tunes. The blues
-# riff is a standard walking shuffle pattern.
+# chord charts. Oh! Susanna follows a melody tab supplied by the app's owner, and
+# Up on the Housetop the melody line (not the arrangement) of a guitar arrangement
+# they supplied, both in A. Silent Night, Jingle Bells, Ode to Joy, Deck the Halls,
+# We Wish You a Merry Christmas and Drunken Sailor are written from the well-known
+# tunes. The blues riff is a standard walking shuffle pattern.
 
 song sn | Silent Night | Gruber, 1818 · G major · 3/4
 time 3 | tempo 84 | strum D-DU-DU
@@ -168,6 +170,27 @@ bar B3:now:2 A3:I:1
 bar G3:see:3
 bar r:3
 
+song os | Oh! Susanna | Stephen Foster, 1848 · A major · 4/4
+time 4 | tempo 100 | strum bass-strum
+chords A | A | A | E7 | A | A | A E7 | A | D | D | A | E7 | A | A | A E7 | A
+pick 3/2:I:.5 3/4:come:.5
+bar 2/2:from:1 1/0:Al:1 1/0:a:1.5 1/2:bam:.5
+bar 1/0:a:1 2/2:with:1 3/2:my:1.5 3/4:ban:.5
+bar 2/2:jo:1 2/2:on:1 3/4:my:1 3/2:knee:1
+bar 3/4:-:3 3/2:I'm:.5 3/4:go:.5
+bar 2/2:ing:1 1/0:to:1 1/0:Lou:1.5 1/2:i:.5
+bar 1/0:si:1 2/2:an:1 3/2:a:1.5 3/4:my:.5
+bar 2/2:true:1 2/2:love:1 3/4:for:1 3/4:to:1
+bar 3/2:see:4
+bar 2/3:Oh:2 2/3:Su:2
+bar 1/2:san:1 1/2:na:2 1/2:oh:1
+bar 1/0:don't:1 1/0:you:1 2/2:cry:1 3/2:for:1
+bar 3/4:me:3 3/2:I:.5 3/4:come:.5
+bar 2/2:from:1 1/0:Al:1 1/0:a:1.5 1/2:bam:.5
+bar 1/0:a:1 2/2:with:1 3/2:my:1.5 3/4:ban:.5
+bar 2/2:jo:1 2/2:on:1 3/4:my:1 3/4:knee:1
+bar 3/2:-:3
+
 song ot | O Christmas Tree | Traditional German · G major · 3/4
 time 3 | tempo 90 | strum D-DU-DU
 chords G | G | Am D7* | D7 G* | C | D7 | D7 | G | G | G | Am D7 | D7 G
@@ -184,6 +207,26 @@ bar G3:Christ:.75 G3:mas:.25 G3:tree:1 A3:O:1
 bar B3:Christ:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
 bar A3:love:.5 B3:ly:.5 C4:are:1 F#3:thy:1
 bar A3:branch:1 G3:es:2
+
+song uh | Up on the Housetop | Hanby, 1864 · A major · 4/4
+time 4 | tempo 100 | strum D-DU-UDU
+chords A | A | D A | E7 | A | A | D A | E7 A | D | A | E7 | A | A | D | A | E7 A
+bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house:1 C#4:top:1
+bar A3:rein:1 C#4:deer:1 E4:pause:2
+bar F#4:Out:1 F#4:jumps:1 E4:good:1 C#4:old:1
+bar B3:San:1 E4:ta:1 E4:Claus:2
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim:1 C#4:ney:1
+bar A3:with:1 C#4:lots:1 E4:of:1 E4:toys:1
+bar F#4:All:1 F#4:for:1 E4:the:1 C#4:lit:1
+bar B3:tle:1 E4:ones':1 A3:Christ:.5 A3:mas:.5 A3:joys:1
+bar D4:Ho:1 D4:ho:1 F#4:ho:2
+bar E4:Who:1 E4:would:1 C#4:n't:1 C#4:go:1
+bar B3:Ho:1 B3:ho:1 D4:ho:2
+bar C#4:Who:1 E4:would:1 A3:n't:1 C#4:go:1
+bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house:1 C#4:top:1
+bar D4:click:1 E4:click:1 F#4:click:1 r:1
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim:1 C#4:ney:1
+bar B3:with:1 E4:good:1 A3:Saint:1 A3:Nick:1
 
 song am | Away in a Manger | Kirkpatrick, 1895 · G major · 3/4
 time 3 | tempo 90 | strum D-DU-DU

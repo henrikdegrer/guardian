@@ -4,7 +4,7 @@
 
 A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond. The song player plays sound: the melody tab at the level you pick, or the chords strummed, after a one-bar count-in. The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.
 
-15 songs have a melody tab in five difficulty levels: 10 Christmas carols and 5 of My songs, all of them free to share. Songs still under copyright come as chord charts; their melodies come from a PDF you import, and stay on the iPad.
+17 songs have a melody tab in five difficulty levels: 11 Christmas carols and 6 of My songs, all of them free to share. Songs still under copyright come as chord charts; their melodies come from a PDF you import, and stay on the iPad.
 
 ## Open it on the iPad
 
@@ -45,7 +45,7 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 
 ### Song player (full screen)
 ![Song player, melody](screenshots/SongPlay-melody.png)
-![Song player, choosing one of the 15 songs](screenshots/SongPlay-songs.png)
+![Song player, choosing one of the 17 songs](screenshots/SongPlay-songs.png)
 ![Song player, playing: the current note lights up](screenshots/SongPlay-playing.png)
 ![Song player, difficulty 5](screenshots/SongPlay-level5.png)
 ![Song player, chords](screenshots/SongPlay-chords.png)
