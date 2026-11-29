@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice session</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0F1115}
+a{color:#F5A524}a:hover{color:#FFC35C}
+@keyframes beat{0%,24%{background:#F5A524;transform:scale(1.12)}25%,100%{background:#2C323C;transform:scale(1)}}
+.beat{animation:beat 3.428s infinite}
+.b2{animation-delay:.857s}.b3{animation-delay:1.714s}.b4{animation-delay:2.571s}
+@keyframes mic{0%,100%{height:6px}50%{height:24px}}
+.mic{animation:mic .9s ease-in-out infinite}
+.m2{animation-delay:.15s}.m3{animation-delay:.3s}.m4{animation-delay:.45s}.m5{animation-delay:.6s}
+.paused{animation-play-state:paused}
+</style>
+</helmet>
+<div style="width: 1376px; height: 1032px; box-sizing: border-box; padding: 26px 40px 28px 40px; display: flex; flex-direction: column; gap: 18px; background: #0F1115; color: #F3F1EC; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 28px; height: 64px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 16px 0 12px; border-radius: 12px; border: 1px solid #3A414C; color: #F3F1EC; font-size: 15px; font-weight: 600; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"></path></svg>End session</a>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 4px">
+<span style="flex: 2; height: 8px; border-radius: 4px; background: #F5A524"></span>
+<span style="flex: 5; height: 8px; border-radius: 4px; background: #2C323C; overflow: hidden"><span style="display: block; width: 60%; height: 8px; background: #F5A524"></span></span>
+<span style="flex: 8; height: 8px; border-radius: 4px; background: #2C323C"></span>
+<span style="flex: 3; height: 8px; border-radius: 4px; background: #2C323C"></span>
+<span style="flex: 2; height: 8px; border-radius: 4px; background: #2C323C"></span>
+</div>
+<div style="display: flex; gap: 4px; font-size: 13px; color: #A8B0BC">
+<span style="flex: 2">Warm-up</span><span style="flex: 5; color: #F3F1EC; font-weight: 600">Focus</span><span style="flex: 8">Your song</span><span style="flex: 3">Jam</span><span style="flex: 2">Check</span>
+</div>
+</div>
+<div role="img" aria-label="Microphone is listening" style="display: flex; align-items: center; gap: 4px; height: 30px">
+<span class="mic {{ pauseClass }}" style="width: 5px; height: 10px; border-radius: 3px; background: #5CB8FF"></span>
+<span class="mic m2 {{ pauseClass }}" style="width: 5px; height: 10px; border-radius: 3px; background: #5CB8FF"></span>
+<span class="mic m3 {{ pauseClass }}" style="width: 5px; height: 10px; border-radius: 3px; background: #5CB8FF"></span>
+<span class="mic m4 {{ pauseClass }}" style="width: 5px; height: 10px; border-radius: 3px; background: #5CB8FF"></span>
+<span class="mic m5 {{ pauseClass }}" style="width: 5px; height: 10px; border-radius: 3px; background: #5CB8FF"></span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end">
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 34px; font-weight: 700; line-height: 1">0:19</span>
+<span style="font-size: 13px; color: #A8B0BC">left this minute</span>
+</div>
+</header>
+
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 900px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #5CB8FF">Focus · for Scarborough Fair</p>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.4px">One-minute changes: C ↔ G</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.45; color: #D7DCE3">Strum each chord once, then change. The mic counts your strums. Tip: fingers 2 and 3 keep their shape and move over one string together.</p>
+</div>
+<div role="group" aria-label="Diagram view" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C; flex-shrink: 0">
+<button type="button" onClick="{{ showDiagram }}" aria-pressed="{{ isDiagram }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ dBg }}; color: {{ dFg }}">Chord diagram</button>
+<button type="button" onClick="{{ showSeen }}" aria-pressed="{{ isSeen }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ sBg }}; color: {{ sFg }}">As you see it</button>
+</div>
+</div>
+
+<div style="flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 16px">
+
+<section aria-label="C major" style="flex: 1; min-width: 0; background: #1A1E24; border: 1px solid #2A3039; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 60px; font-weight: 700; line-height: 1">C</h2>
+<sc-if value="{{ isDiagram }}" hint-placeholder-val="{{ true }}">
+<svg width="300" height="380" viewBox="0 0 300 380" font-family="Inter, system-ui, sans-serif" role="img" aria-label="C major chord diagram: string 6 not played, finger 3 on string 5 fret 3, finger 2 on string 4 fret 2, string 3 open, finger 1 on string 2 fret 1, string 1 open">
+<path d="M42 32L58 48M58 32L42 48" stroke="#A8B0BC" stroke-width="3" stroke-linecap="round"></path>
+<circle cx="170" cy="40" r="9" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="250" cy="40" r="9" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<rect x="47" y="60" width="206" height="9" rx="2" fill="#F3F1EC"></rect>
+<line x1="47" y1="129" x2="253" y2="129" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="189" x2="253" y2="189" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="249" x2="253" y2="249" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="309" x2="253" y2="309" stroke="#59616E" stroke-width="3"></line>
+<line x1="50" y1="64" x2="50" y2="330" stroke="#C9CED6" stroke-width="3"></line>
+<line x1="90" y1="64" x2="90" y2="330" stroke="#C9CED6" stroke-width="2.6"></line>
+<line x1="130" y1="64" x2="130" y2="330" stroke="#C9CED6" stroke-width="2.2"></line>
+<line x1="170" y1="64" x2="170" y2="330" stroke="#C9CED6" stroke-width="1.8"></line>
+<line x1="210" y1="64" x2="210" y2="330" stroke="#C9CED6" stroke-width="1.5"></line>
+<line x1="250" y1="64" x2="250" y2="330" stroke="#C9CED6" stroke-width="1.2"></line>
+<text x="12" y="104" font-size="14" fill="#8B94A1" text-anchor="middle">1</text>
+<text x="12" y="164" font-size="14" fill="#8B94A1" text-anchor="middle">2</text>
+<text x="12" y="224" font-size="14" fill="#8B94A1" text-anchor="middle">3</text>
+<rect x="62" y="131" width="96" height="116" rx="26" fill="none" stroke="#F5A524" stroke-width="2" stroke-dasharray="6 5"></rect>
+<circle cx="90" cy="219" r="22" fill="#F5A524"></circle><text x="90" y="227" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">3</text>
+<circle cx="130" cy="159" r="22" fill="#4ADE80"></circle><text x="130" y="167" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">2</text>
+<circle cx="210" cy="99" r="22" fill="#5CB8FF"></circle><text x="210" y="107" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">1</text>
+<text x="50" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">E</text><text x="90" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">A</text><text x="130" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">D</text><text x="170" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">G</text><text x="210" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">B</text><text x="250" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">E</text>
+</svg>
+</sc-if>
+<sc-if value="{{ isSeen }}" hint-placeholder-val="{{ false }}">
+<svg width="540" height="312" viewBox="0 0 520 300" font-family="Inter, system-ui, sans-serif" role="img" aria-label="C major as you see it looking down at the neck: low E string on top, not played; finger 3 on the A string, fret 3; finger 2 on the D string, fret 2; G open; finger 1 on the B string, fret 1; high E open">
+<text x="44" y="18" font-size="13" fill="#A8B0BC">Low E on top, the string nearest your face</text>
+<rect x="40" y="30" width="470" height="240" fill="#3A2A20"></rect>
+<rect x="34" y="30" width="10" height="240" fill="#F3F1EC"></rect>
+<rect x="138" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="238" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="338" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="438" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<line x1="40" y1="50" x2="510" y2="50" stroke="#D9DDE3" stroke-width="3.2"></line>
+<line x1="40" y1="90" x2="510" y2="90" stroke="#D9DDE3" stroke-width="2.8"></line>
+<line x1="40" y1="130" x2="510" y2="130" stroke="#D9DDE3" stroke-width="2.4"></line>
+<line x1="40" y1="170" x2="510" y2="170" stroke="#D9DDE3" stroke-width="2"></line>
+<line x1="40" y1="210" x2="510" y2="210" stroke="#D9DDE3" stroke-width="1.6"></line>
+<line x1="40" y1="250" x2="510" y2="250" stroke="#D9DDE3" stroke-width="1.2"></line>
+<path d="M12 42L26 58M26 42L12 58" stroke="#A8B0BC" stroke-width="3" stroke-linecap="round"></path>
+<circle cx="19" cy="170" r="8" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="19" cy="250" r="8" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<rect x="166" y="66" width="148" height="88" rx="24" fill="none" stroke="#F5A524" stroke-width="2" stroke-dasharray="6 5"></rect>
+<circle cx="290" cy="90" r="17" fill="#F5A524"></circle><text x="290" y="96" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">3</text>
+<circle cx="190" cy="130" r="17" fill="#4ADE80"></circle><text x="190" y="136" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">2</text>
+<circle cx="92" cy="210" r="17" fill="#5CB8FF"></circle><text x="92" y="216" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">1</text>
+<text x="92" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 1</text><text x="190" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 2</text><text x="290" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 3</text>
+</svg>
+</sc-if>
+</section>
+
+<div style="width: 72px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H20L16 5"></path><path d="M20 15H4L8 19"></path></svg>
+<span style="font-size: 13px; font-weight: 600; color: #A8B0BC; text-align: center">and back</span>
+</div>
+
+<section aria-label="G major" style="flex: 1; min-width: 0; background: #1A1E24; border: 1px solid #2A3039; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 60px; font-weight: 700; line-height: 1">G</h2>
+<sc-if value="{{ isDiagram }}" hint-placeholder-val="{{ true }}">
+<svg width="300" height="380" viewBox="0 0 300 380" font-family="Inter, system-ui, sans-serif" role="img" aria-label="G major chord diagram: finger 3 on string 6 fret 3, finger 2 on string 5 fret 2, strings 4, 3 and 2 open, finger 4 on string 1 fret 3">
+<circle cx="130" cy="40" r="9" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="170" cy="40" r="9" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="210" cy="40" r="9" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<rect x="47" y="60" width="206" height="9" rx="2" fill="#F3F1EC"></rect>
+<line x1="47" y1="129" x2="253" y2="129" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="189" x2="253" y2="189" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="249" x2="253" y2="249" stroke="#59616E" stroke-width="3"></line>
+<line x1="47" y1="309" x2="253" y2="309" stroke="#59616E" stroke-width="3"></line>
+<line x1="50" y1="64" x2="50" y2="330" stroke="#C9CED6" stroke-width="3"></line>
+<line x1="90" y1="64" x2="90" y2="330" stroke="#C9CED6" stroke-width="2.6"></line>
+<line x1="130" y1="64" x2="130" y2="330" stroke="#C9CED6" stroke-width="2.2"></line>
+<line x1="170" y1="64" x2="170" y2="330" stroke="#C9CED6" stroke-width="1.8"></line>
+<line x1="210" y1="64" x2="210" y2="330" stroke="#C9CED6" stroke-width="1.5"></line>
+<line x1="250" y1="64" x2="250" y2="330" stroke="#C9CED6" stroke-width="1.2"></line>
+<text x="12" y="104" font-size="14" fill="#8B94A1" text-anchor="middle">1</text>
+<text x="12" y="164" font-size="14" fill="#8B94A1" text-anchor="middle">2</text>
+<text x="12" y="224" font-size="14" fill="#8B94A1" text-anchor="middle">3</text>
+<rect x="22" y="131" width="96" height="116" rx="26" fill="none" stroke="#F5A524" stroke-width="2" stroke-dasharray="6 5"></rect>
+<circle cx="50" cy="219" r="22" fill="#F5A524"></circle><text x="50" y="227" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">3</text>
+<circle cx="90" cy="159" r="22" fill="#4ADE80"></circle><text x="90" y="167" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">2</text>
+<circle cx="250" cy="219" r="22" fill="#C4A1FF"></circle><text x="250" y="227" font-size="22" font-weight="700" fill="#0F1115" text-anchor="middle">4</text>
+<text x="50" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">E</text><text x="90" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">A</text><text x="130" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">D</text><text x="170" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">G</text><text x="210" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">B</text><text x="250" y="358" font-size="14" fill="#8B94A1" text-anchor="middle">E</text>
+</svg>
+</sc-if>
+<sc-if value="{{ isSeen }}" hint-placeholder-val="{{ false }}">
+<svg width="540" height="312" viewBox="0 0 520 300" font-family="Inter, system-ui, sans-serif" role="img" aria-label="G major as you see it looking down at the neck: finger 3 on the low E string, fret 3; finger 2 on the A string, fret 2; D, G and B open; finger 4 on the high E string, fret 3">
+<text x="44" y="18" font-size="13" fill="#A8B0BC">Low E on top, the string nearest your face</text>
+<rect x="40" y="30" width="470" height="240" fill="#3A2A20"></rect>
+<rect x="34" y="30" width="10" height="240" fill="#F3F1EC"></rect>
+<rect x="138" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="238" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="338" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<rect x="438" y="30" width="5" height="240" fill="#C9CED6"></rect>
+<line x1="40" y1="50" x2="510" y2="50" stroke="#D9DDE3" stroke-width="3.2"></line>
+<line x1="40" y1="90" x2="510" y2="90" stroke="#D9DDE3" stroke-width="2.8"></line>
+<line x1="40" y1="130" x2="510" y2="130" stroke="#D9DDE3" stroke-width="2.4"></line>
+<line x1="40" y1="170" x2="510" y2="170" stroke="#D9DDE3" stroke-width="2"></line>
+<line x1="40" y1="210" x2="510" y2="210" stroke="#D9DDE3" stroke-width="1.6"></line>
+<line x1="40" y1="250" x2="510" y2="250" stroke="#D9DDE3" stroke-width="1.2"></line>
+<circle cx="19" cy="130" r="8" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="19" cy="170" r="8" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<circle cx="19" cy="210" r="8" fill="none" stroke="#F3F1EC" stroke-width="2.5"></circle>
+<rect x="166" y="26" width="148" height="88" rx="24" fill="none" stroke="#F5A524" stroke-width="2" stroke-dasharray="6 5"></rect>
+<circle cx="290" cy="50" r="17" fill="#F5A524"></circle><text x="290" y="56" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">3</text>
+<circle cx="190" cy="90" r="17" fill="#4ADE80"></circle><text x="190" y="96" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">2</text>
+<circle cx="290" cy="250" r="17" fill="#C4A1FF"></circle><text x="290" y="256" font-size="18" font-weight="700" fill="#0F1115" text-anchor="middle">4</text>
+<text x="92" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 1</text><text x="190" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 2</text><text x="290" y="292" font-size="14" fill="#8B94A1" text-anchor="middle">fret 3</text>
+</svg>
+</sc-if>
+</section>
+
+</div>
+
+<div style="display: flex; align-items: center; gap: 28px; padding: 18px 26px; border-radius: 18px; background: #1A1E24; border: 1px solid #2A3039">
+<div style="display: flex; flex-direction: column; gap: 2px; width: 220px">
+<span style="font-size: 14px; color: #A8B0BC">Changes this minute</span>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 52px; font-weight: 700; line-height: 1">27</span>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 15px; color: #A8B0BC"><span>On pace for about <span style="color: #F3F1EC; font-weight: 700">40</span></span><span>Target <span style="color: #F3F1EC; font-weight: 700">40</span> · your best <span style="color: #F3F1EC; font-weight: 700">34</span></span></div>
+<div style="height: 12px; border-radius: 6px; background: #2C323C; overflow: hidden"><div style="width: 68%; height: 12px; background: #F5A524"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<div role="img" aria-label="Metronome at 70 beats per minute" style="display: flex; gap: 10px">
+<span class="beat {{ pauseClass }}" style="width: 28px; height: 28px; border-radius: 14px; background: #2C323C"></span>
+<span class="beat b2 {{ pauseClass }}" style="width: 28px; height: 28px; border-radius: 14px; background: #2C323C"></span>
+<span class="beat b3 {{ pauseClass }}" style="width: 28px; height: 28px; border-radius: 14px; background: #2C323C"></span>
+<span class="beat b4 {{ pauseClass }}" style="width: 28px; height: 28px; border-radius: 14px; background: #2C323C"></span>
+</div>
+<span style="font-size: 14px; color: #A8B0BC">70 bpm</span>
+</div>
+</div>
+
+<div style="display: flex; gap: 16px; height: 72px">
+<a href="Main.dc.html" style="width: 220px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 1px solid #3A414C; background: #1A1E24; color: #F3F1EC; font-size: 18px; font-weight: 600; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12L15 18"></path></svg>Back</a>
+<button type="button" onClick="{{ togglePause }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; border: 0; background: #262B34; color: #F3F1EC; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer">{{ pauseLabel }}</button>
+<a href="SongPlay.dc.html" style="width: 260px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: #F5A524; color: #1A1300; font-size: 18px; font-weight: 700; text-decoration: none">Next: your song<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6L15 12L9 18"></path></svg></a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1376,"height":1032}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const view = st.view || 'diagram';
+    const paused = !!st.paused;
+    const isD = view === 'diagram';
+    return {
+      isDiagram: isD,
+      isSeen: !isD,
+      dBg: isD ? '#F5A524' : 'transparent',
+      dFg: isD ? '#1A1300' : '#D7DCE3',
+      sBg: isD ? 'transparent' : '#F5A524',
+      sFg: isD ? '#D7DCE3' : '#1A1300',
+      showDiagram: () => this.setState({ view: 'diagram' }),
+      showSeen: () => this.setState({ view: 'seen' }),
+      pauseClass: paused ? 'paused' : '',
+      pauseLabel: paused ? 'Resume' : 'Pause (or tap anywhere)',
+      togglePause: () => this.setState({ paused: !paused })
+    };
+  }
+}
+</script>
+</body>
+</html>

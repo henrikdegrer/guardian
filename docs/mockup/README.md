@@ -1,0 +1,56 @@
+# Guardian mockup
+
+A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond, but nothing real happens yet: no microphone, no AI and no saved progress.
+
+## Open it on the iPad
+
+1. On GitHub, open the repository's **Settings → Pages**. Under *Build and deployment*, set *Source* to **Deploy from a branch**, choose the branch `claude/beautiful-brahmagupta-c5g3xi` and the folder `/docs`, then press **Save**.
+2. After a minute or two, open **https://henrikdegrer.github.io/guardian/mockup/** in Safari.
+3. For full screen, tap **Share → Add to Home Screen**, then open it from the Home Screen.
+
+## Files
+
+- `*.dc.html`: one file per screen. They were made on a claude.ai design canvas, which has its own runtime.
+- `support.js`: a small player that runs the same files in any browser.
+- `canvas.json`: the canvas layout.
+- `screenshots/`: one picture per screen, taken in Chromium.
+
+## Screens
+
+### Today
+![Today](screenshots/Main.png)
+
+### Road to Intermediate
+![Road to Intermediate](screenshots/Road.png)
+
+### Songs
+![Songs](screenshots/Songs.png)
+
+### Christmas songs
+![Christmas songs](screenshots/Songs-christmas.png)
+
+### Melody as tab, difficulty 1–5
+![Melody as tab](screenshots/Songs-melody.png)
+![Melody at difficulty 5, chord melody](screenshots/Songs-melody-level5.png)
+
+### Song player (full screen)
+![Song player, melody](screenshots/SongPlay-melody.png)
+![Song player, difficulty 5](screenshots/SongPlay-level5.png)
+![Song player, chords](screenshots/SongPlay-chords.png)
+
+### Learn: fretting hand
+![Learn: fretting hand, step 1](screenshots/Learn.png)
+![Learn: fretting hand, step 2](screenshots/Learn-step2.png)
+
+### Practice session (music-stand mode)
+![Practice session](screenshots/Session.png)
+
+### Tuner and string check
+![Tuner](screenshots/Tuner.png)
+![String check](screenshots/Tuner-string-check.png)
+
+### Jam
+![Jam](screenshots/Jam.png)
+
+### Coach
+![Coach](screenshots/Coach.png)

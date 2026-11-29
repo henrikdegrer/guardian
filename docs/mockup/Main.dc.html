@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0F1115}
+a{color:#F5A524}a:hover{color:#FFC35C}
+</style>
+</helmet>
+<div style="width: 1376px; height: 1032px; display: flex; background: #0F1115; color: #F3F1EC; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<nav aria-label="Main" style="width: 232px; flex-shrink: 0; height: 1032px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 28px 14px 22px 14px; background: #14171C; border-right: 1px solid #262B33">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 12px 24px 12px">
+<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C24 2 29 6 29 11C29 18 22 26 16 30C10 26 3 18 3 11C3 6 8 2 16 2Z" fill="#F5A524"></path><path d="M10 11H22M10 15H22M10 19H22" stroke="#14171C" stroke-width="1.6" stroke-linecap="round"></path></svg>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 21px; font-weight: 700">Guardian</span>
+</div>
+<a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; background: #262B34; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11L12 4L21 11"></path><path d="M5 9.5V20H10V14H14V20H19V9.5"></path></svg>Today</a>
+<a href="Songs.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5L20 3V16"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>Songs</a>
+<a href="Jam.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12H5L8 5L12 19L15 9L17 13H22"></path></svg>Jam</a>
+<a href="Road.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4H17L14.5 8L17 12H5"></path></svg>Road</a>
+<a href="Learn.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5C6 4 9 4 12 6C15 4 18 4 21 5V19C18 18 15 18 12 20C9 18 6 18 3 19Z"></path><path d="M12 6V20"></path></svg>Learn</a>
+<a href="Tuner.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17A8 8 0 1 1 20 17"></path><path d="M12 17L16 11"></path></svg>Tuner</a>
+<a href="Coach.dc.html" style="display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 12px; color: #C3CAD4; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12A8 8 0 0 1 8.5 19.2L4 20.5L5.3 16.2A8 8 0 1 1 20 12Z"></path></svg>Coach</a>
+<div style="flex-grow: 1"></div>
+<a href="Road.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: #1C2027; border: 1px solid #2A3039; color: #F3F1EC; text-decoration: none">
+<span style="font-size: 13px; color: #A8B0BC; font-weight: 500">Road to Intermediate</span>
+<span style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700">43%</span><span style="font-size: 13px; color: #A8B0BC">Level 4 of 8</span></span>
+<span style="display: block; height: 8px; border-radius: 4px; background: #2C323C; overflow: hidden"><span style="display: block; width: 43%; height: 8px; border-radius: 4px; background: #F5A524"></span></span>
+</a>
+<p style="margin: 10px 0 0 0; padding: 0 14px; font-size: 13px; color: #A8B0BC">Guitar today: <span style="color: #F3F1EC; font-weight: 600">{{ guitarLabel }}</span></p>
+<button type="button" style="display: flex; align-items: center; gap: 12px; height: 48px; margin-top: 6px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: #C3CAD4; font: inherit; font-size: 15px; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 3V5.5M12 18.5V21M3 12H5.5M18.5 12H21M5.6 5.6L7.4 7.4M16.6 16.6L18.4 18.4M5.6 18.4L7.4 16.6M16.6 7.4L18.4 5.6"></path></svg>Settings</button>
+</nav>
+
+<main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 30px 40px 32px 40px; display: flex; flex-direction: column; gap: 22px">
+
+<header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+<div>
+<p style="margin: 0 0 4px 0; font-size: 14px; font-weight: 500; color: #A8B0BC">Sunday</p>
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 36px; font-weight: 700; letter-spacing: -0.3px">Today</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="font-size: 14px; color: #A8B0BC">Playing on</span>
+<div role="group" aria-label="Guitar" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C">
+<button type="button" onClick="{{ pickAcoustic }}" aria-pressed="{{ isAcoustic }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ acBg }}; color: {{ acFg }}">Acoustic</button>
+<button type="button" onClick="{{ pickElectric }}" aria-pressed="{{ isElectric }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ elBg }}; color: {{ elFg }}">Electric</button>
+</div>
+</div>
+</header>
+
+<div style="display: flex; gap: 20px; flex: 1; min-height: 0">
+
+<div style="width: 640px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px">
+
+<section aria-label="Road to Intermediate" style="background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">Road to Intermediate</h2>
+<a href="Road.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">See the whole road</a>
+</div>
+<div style="display: flex; align-items: center; gap: 18px">
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 46px; font-weight: 700; line-height: 1">43%</span>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 4px">
+<div style="flex: 1; height: 12px; border-radius: 6px; background: #2C323C; overflow: hidden"><div style="width: 93%; height: 12px; background: #F5A524"></div></div>
+<div style="flex: 1; height: 12px; border-radius: 6px; background: #2C323C; position: relative"><div style="width: 79%; height: 12px; border-radius: 6px 0 0 6px; background: #F5A524"></div><div style="position: absolute; left: 79%; top: -6px; width: 4px; height: 24px; margin-left: -2px; border-radius: 2px; background: #FFFFFF"></div></div>
+<div style="flex: 1; height: 12px; border-radius: 6px; background: #2C323C"></div>
+<div style="flex: 1; height: 12px; border-radius: 6px; background: #2C323C"></div>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5A524" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Goal"><path d="M5 21V4"></path><path d="M5 4H17L14.5 8L17 12H5"></path></svg>
+</div>
+<div style="display: flex; gap: 4px; font-size: 13px; color: #A8B0BC"><span style="flex: 1">Foundations</span><span style="flex: 1; color: #F3F1EC; font-weight: 600">Beginner (you)</span><span style="flex: 1">Improver</span><span style="flex: 1">Intermediate</span><span style="width: 22px"></span></div>
+</div>
+</div>
+<div style="height: 1px; background: #2A3039"></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; font-weight: 600">Level 4 · Rhythm &amp; songs</span>
+<span style="font-size: 14px; color: #A8B0BC">4 of 7 skills · next up: D-DU-UDU at 80 bpm (your best: 76)</span>
+</div>
+<div style="width: 150px; height: 8px; border-radius: 4px; background: #2C323C; overflow: hidden"><div style="width: 57%; height: 8px; background: #5CB8FF"></div></div>
+</div>
+</section>
+
+<section aria-label="Today's session" style="flex: 1; min-height: 0; background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div>
+<h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700">Today's session</h2>
+<p style="margin: 4px 0 0 0; font-size: 14px; color: #A8B0BC">{{ musicShare }}</p>
+</div>
+<div role="group" aria-label="Session length" style="display: flex; gap: 6px">
+<sc-for list="{{ lengths }}" as="l" hint-placeholder-count="3">
+<button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="height: 44px; min-width: 70px; white-space: nowrap; padding: 0 12px; border-radius: 10px; border: 1px solid {{ l.border }}; background: {{ l.bg }}; color: {{ l.fg }}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{ l.label }}</button>
+</sc-for>
+</div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="5">
+<li style="display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 8px 16px; box-sizing: border-box; border-radius: 12px; background: #20252D">
+<span style="width: 52px; flex-shrink: 0; font-size: 15px; font-weight: 700; color: {{ b.tagColor }}">{{ b.min }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0"><span style="font-size: 16px; font-weight: 600">{{ b.title }}</span><span style="font-size: 14px; color: #A8B0BC">{{ b.sub }}</span></span>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: {{ b.tagColor }}">{{ b.tag }}</span>
+</li>
+</sc-for>
+</ol>
+<div style="flex: 1"></div>
+<a href="Session.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 60px; border-radius: 14px; background: #F5A524; color: #1A1300; font-size: 18px; font-weight: 700; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L19 12Z" fill="#1A1300"></path></svg>Start session</a>
+</section>
+
+</div>
+
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+<section aria-label="Your song" style="background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">Your song</h2>
+<a href="Songs.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">All songs</a>
+</div>
+<div>
+<p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700">{{ song.title }}</p>
+<p style="margin: 3px 0 0 0; font-size: 14px; color: #A8B0BC">{{ song.meta }}</p>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; height: 10px; border-radius: 5px; background: #2C323C; overflow: hidden"><div style="width: {{ song.pct }}%; height: 10px; background: #F5A524"></div></div>
+<span style="font-size: 15px; font-weight: 700">{{ song.pct }}% ready</span>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px">
+<sc-for list="{{ song.needs }}" as="n" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+<sc-if value="{{ n.done }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#5CB8FF"></circle><path d="M7.5 12.5L10.5 15.5L16.5 9" stroke="#0F1115" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{ n.todo }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#F5A524" stroke-width="2.4"></circle><path d="M12 3A9 9 0 0 1 12 21Z" fill="#F5A524"></path></svg></sc-if>
+<span style="flex: 1; color: #D7DCE3">{{ n.text }}</span>
+<span style="color: #A8B0BC">{{ n.val }}</span>
+</li>
+</sc-for>
+</ul>
+</section>
+
+<section aria-label="This week" style="background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">This week</h2>
+<div style="display: flex; align-items: baseline; gap: 12px">
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 700">2 of 3 sessions</span>
+<span style="font-size: 14px; color: #A8B0BC">40 of 60 minutes</span>
+</div>
+<div role="img" aria-label="Practised Monday and Thursday. Today is Sunday." style="display: flex; gap: 8px">
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #F5A524; color: #1A1300">M</span>
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #262B34; color: #A8B0BC">T</span>
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #262B34; color: #A8B0BC">W</span>
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #F5A524; color: #1A1300">T</span>
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #262B34; color: #A8B0BC">F</span>
+<span style="width: 38px; height: 38px; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; background: #262B34; color: #A8B0BC">S</span>
+<span style="width: 38px; height: 38px; box-sizing: border-box; border-radius: 19px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2px solid #F5A524; color: #F3F1EC">S</span>
+</div>
+<p style="margin: 0; font-size: 13px; color: #A8B0BC">One more session today reaches your goal. A 5-minute short day in between is a bonus.</p>
+</section>
+
+<section aria-label="One habit at a time" style="background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 20px 22px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A8B0BC">One habit at a time</h2>
+<p style="margin: 0; font-size: 18px; font-weight: 600">Thumb behind the neck</p>
+<p style="margin: 0; font-size: 14px; color: #A8B0BC">1 of 3 clean checks. Today's quick check counts.</p>
+<a href="Learn.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">See how it should look</a>
+</section>
+
+<section aria-label="Hear your progress" style="background: #1A1E24; border: 1px solid #2A3039; border-radius: 18px; padding: 16px 22px; display: flex; align-items: center; gap: 14px">
+<button type="button" aria-label="Play your recording from November 1" style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 24px; border: 0; background: #262B34; color: #F3F1EC; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L19 12Z" fill="#F3F1EC"></path></svg></button>
+<div style="flex: 1; min-width: 0">
+<p style="margin: 0; font-size: 15px; font-weight: 600">Monthly recording due Dec 1</p>
+<p style="margin: 2px 0 0 0; font-size: 13px; color: #A8B0BC">Same song as on Nov 1, so you can hear the difference.</p>
+</div>
+</section>
+
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1376,"height":1032}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const guitar = st.guitar || 'acoustic';
+    const len = st.len || 20;
+    const AMBER = '#F5A524', BLUE = '#5CB8FF', PURPLE = '#C4A1FF';
+    const P = (n, title, sub, kind) => ({ n: n, min: n + ' min', title: title, sub: sub, kind: kind });
+    const plans = {
+      acoustic: {
+        5: [P(1, 'Warm-up', 'Spider 1-2-3-4, slow and clean', 'practice'),
+            P(4, 'Your song: Scarborough Fair', 'A short day: just play it through', 'music')],
+        20: [P(2, 'Warm-up: a melody', 'Jingle Bells chorus from tab, slowly', 'music'),
+             P(5, 'Focus: C ↔ G changes', 'One-minute changes, for Scarborough Fair', 'practice'),
+             P(8, 'Your song: Scarborough Fair', 'Loop bars 3–4 slowly, then play along', 'music'),
+             P(3, 'Jam', 'Folk strum in A minor. Play anything.', 'music'),
+             P(2, 'Quick check', 'Thumb behind the neck, your one habit', 'check')],
+        30: [P(3, 'Warm-up: a melody', 'Silent Night from tab, slowly', 'music'),
+             P(5, 'Focus: C ↔ G changes', 'One-minute changes, for Scarborough Fair', 'practice'),
+             P(5, 'Rhythm: D-DU-UDU', 'From 76 towards 80 bpm', 'practice'),
+             P(10, 'Your song: Scarborough Fair', 'Loop bars 3–4, then play along twice', 'music'),
+             P(5, 'Jam', 'Folk strum in A minor. Play anything.', 'music'),
+             P(2, 'Quick check', 'Thumb behind the neck, your one habit', 'check')]
+      },
+      electric: {
+        5: [P(1, 'Warm-up', 'Spider with alternate picking', 'practice'),
+            P(4, 'Your song: 12-bar blues in A', 'A short day: just play it through', 'music')],
+        20: [P(2, 'Warm-up', 'Spider with alternate picking', 'practice'),
+             P(5, 'Focus: D-DU-UDU', 'From 76 towards 80 bpm, with muted strums', 'practice'),
+             P(8, 'Your song: 12-bar blues in A', 'Loop the turnaround, then play along', 'music'),
+             P(3, 'Jam', 'Blues shuffle in A with 3 notes', 'music'),
+             P(2, 'Quick check', 'Thumb behind the neck, your one habit', 'check')],
+        30: [P(3, 'Warm-up', 'Spider with alternate picking', 'practice'),
+             P(5, 'Focus: D-DU-UDU', 'From 76 towards 80 bpm, with muted strums', 'practice'),
+             P(5, 'Preview: palm muting', 'A first taste of Level 5', 'practice'),
+             P(10, 'Your song: 12-bar blues in A', 'Loop the turnaround, then play along twice', 'music'),
+             P(5, 'Jam', 'Blues shuffle in A with 3 notes', 'music'),
+             P(2, 'Quick check', 'Thumb behind the neck, your one habit', 'check')]
+      }
+    };
+    const blocks = plans[guitar][len].map((b) => Object.assign({}, b, {
+      tag: b.kind === 'music' ? 'Music' : (b.kind === 'check' ? 'Check' : 'Practice'),
+      tagColor: b.kind === 'music' ? AMBER : (b.kind === 'check' ? PURPLE : BLUE)
+    }));
+    const musicMin = blocks.filter((b) => b.kind === 'music').reduce((s, b) => s + b.n, 0);
+    const lengths = [5, 20, 30].map((n) => ({
+      label: n + ' min',
+      on: n === len,
+      bg: n === len ? AMBER : '#20252D',
+      fg: n === len ? '#1A1300' : '#D7DCE3',
+      border: n === len ? AMBER : '#2C323C',
+      pick: () => this.setState({ len: n })
+    }));
+    const songs = {
+      acoustic: { title: 'Scarborough Fair', meta: 'Traditional · A minor · 3/4 waltz', pct: 80, needs: [
+        { done: true, todo: false, text: 'Chords Am, G, C and D', val: '' },
+        { done: true, todo: false, text: 'Waltz strum D-DU-DU', val: '' },
+        { done: false, todo: true, text: 'C ↔ G changes', val: '34 / 40 a min' },
+        { done: false, todo: true, text: 'Full tempo', val: '84 / 100 bpm' }
+      ] },
+      electric: { title: '12-bar blues in A', meta: 'Shuffle riff · A7, D7 and E7', pct: 70, needs: [
+        { done: true, todo: false, text: 'A7, D7 and E7 chords', val: '' },
+        { done: true, todo: false, text: 'Shuffle feel', val: '' },
+        { done: false, todo: true, text: 'Riff at full tempo', val: '70 / 90 bpm' },
+        { done: false, todo: true, text: 'Palm muting', val: 'Level 5' }
+      ] }
+    };
+    const isA = guitar === 'acoustic';
+    return {
+      blocks: blocks,
+      lengths: lengths,
+      musicShare: (len === 5 ? 'A short day still counts: ' : 'Mostly music: ') + musicMin + ' of ' + len + ' minutes are songs, melodies and jamming.',
+      song: songs[guitar],
+      guitarLabel: isA ? 'Acoustic' : 'Electric',
+      isAcoustic: isA,
+      isElectric: !isA,
+      acBg: isA ? AMBER : 'transparent',
+      acFg: isA ? '#1A1300' : '#D7DCE3',
+      elBg: isA ? 'transparent' : AMBER,
+      elFg: isA ? '#D7DCE3' : '#1A1300',
+      pickAcoustic: () => this.setState({ guitar: 'acoustic' }),
+      pickElectric: () => this.setState({ guitar: 'electric' })
+    };
+  }
+}
+</script>
+</body>
+</html>

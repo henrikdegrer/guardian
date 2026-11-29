@@ -1,8 +1,8 @@
 # Guardian — guitar learning app: plan
 
-*Draft 2, for review. "Guardian" is a working name taken from the repo. Open questions are at the end. A clickable mockup of the main screens exists as a private claude.ai artifact.*
+*Draft 3, for review. "Guardian" is a working name taken from the repo. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md).*
 
-**Player:** right-handed, between beginner and intermediate, may have some beginner habits. Plays both acoustic and electric.
+**Player:** right-handed, between beginner and intermediate, may have some beginner habits. Plays both acoustic and electric, about 3 × 20 minutes a week. Wants to play melodies from tab as well as chords.
 **Goal:** become a solid intermediate player. Advanced stays optional.
 **Device:** iPad Pro 13" in landscape (1376 × 1032 pt), installed to the Home Screen. Portrait and Split View still work.
 
@@ -20,6 +20,16 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 - **Choice.** Pick your song, swap an exercise, and choose which guitar you're playing today.
 - **Honest progress bars.** Only passed skills move the bars, and your best results show inside each skill.
 
+### Added in draft 3
+
+- **Christmas songs:** a collection of six carols, all using chords you already know.
+- **Melodies with tab:** every song can have a melody part next to its chords, shown as tab with the words under the notes, in five difficulty levels you pick per song.
+- **A full-screen song player** that shows a whole song's tab or chord chart at once, plus more tab on the Songs screen itself.
+- **No copyright limits in your personal version** (section 2).
+- **Weekly goal of 3 × 20 minutes,** with the time estimates adjusted to match.
+- **The mockup is in the repo,** with screenshots, so it can open full screen on the iPad.
+- **Ideas for more Claude API features** (section 11), still to decide.
+
 ---
 
 ## 1. Principles
@@ -27,7 +37,7 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 1. **Music first.** Every skill is there to get you playing songs. Sessions are at least 50 % songs and jamming.
 2. **Technique without nagging.** Work on one habit at a time, with clear drawings and a short drill.
 3. **Measure where it helps.** The mic checks tuning, strings that ring, notes and timing, and you can always override it.
-4. **Small, steady steps.** Have a weekly goal (e.g. 5 days or 100 min), sessions of 5 to 45 min, and no streak to lose.
+4. **Small, steady steps.** A weekly goal (default: 3 sessions of 20 minutes), sessions of 5 to 45 minutes, and no streak to lose. Optional 5-minute short days in between count as a bonus.
 5. **Always know where you are.** One road to intermediate, with a clear finish line.
 6. **Built for playing, not tapping.** The iPad sits on a stand 60–80 cm away, so text and diagrams are big and buttons are large. Timers and the mic move you forward, and the screen stays awake.
 
@@ -42,7 +52,17 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 5. **Record a take.** Once a month you compare "then vs now".
 6. **"By heart" songs** go into your repertoire and come back for occasional review.
 
-Your own songs are entered as chord charts: chords, sections, strum pattern and tempo, with no lyrics needed. The coach can draft a chart for you to check against the recording. Built-in songs are traditional or public domain, because the app can't ship tabs of copyrighted songs.
+**Melodies too.** A song can have a melody part as well as chords. The Songs screen switches between the chord chart and the melody as tab, with the words under the notes to show the rhythm. The app can play the melody so you hear how it goes, and the mic follows each note as you play; single notes are easy for it to hear. Every melody comes in **five difficulty levels**, chosen per song:
+
+1. The main notes only; the app plays the rest.
+2. The whole melody in open position.
+3. The melody plus a bass note on each bar.
+4. The melody higher up the neck, an octave up where it fits.
+5. Chord melody, with the chord under the melody.
+
+The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
+
+**Any song you like.** In your personal version nothing is off limits. You can add any song as chords or tab by typing it in, importing a photo or PDF of a tab you own, or letting the coach draft the chords. Your songs stay on your iPad. Only the songs that ship inside the app stay traditional or public domain, because they also end up in the public repo; a public version of the app would need licensed songs. A **Christmas** collection comes with it: Silent Night, Jingle Bells, We Wish You a Merry Christmas, O Christmas Tree, Deck the Halls, and God Rest Ye Merry, Gentlemen, all using chords you already know. In the mockup, Silent Night, Jingle Bells and Ode to Joy have melody tabs.
 
 ---
 
@@ -52,14 +72,14 @@ Your own songs are entered as chord charts: chords, sections, strum pattern and 
 
 There are 4 stages with 2 levels each, so 8 levels. Each level has 6–7 skills, and each skill has a checkpoint. Advanced (2 more levels) is hidden as "beyond your goal".
 
-| Stage | Levels | Rough time at 20–30 min/day* |
+| Stage | Levels | Rough time at 3 × 20 min a week* |
 |---|---|---|
-| Foundations | L1 Set-up · L2 First chords & first jam | 1–2 months |
-| Beginner | L3 Core open chords · L4 Rhythm & songs | 3–6 months |
-| Improver | L5 Barre & power chords · L6 Lead & fingerpicking | 6–12 months |
-| Intermediate | L7 Fretboard & theory · L8 Musicality | 6–12 months |
+| Foundations | L1 Set-up · L2 First chords & first jam | 2–4 months |
+| Beginner | L3 Core open chords · L4 Rhythm & songs | 6–12 months |
+| Improver | L5 Barre & power chords · L6 Lead & fingerpicking | 1–2 years |
+| Intermediate | L7 Fretboard & theory · L8 Musicality | 1–2 years |
 
-\*Very rough, and it varies a lot from person to person. From where you are now, expect roughly 1–2 years of regular practice to reach the finish line.
+\*Very rough, and it varies a lot from person to person. From where you are now, expect roughly 2–4 years at 3 × 20 minutes a week. Short extra days, even 5 minutes of chord changes or a melody, shorten that noticeably, because frequent practice beats long practice for hand skills.
 
 ### The finish line: you're intermediate when you can
 
@@ -110,6 +130,8 @@ Targets are first proposals.
 
 **L8 Musicality** (6): improvise for 2 minutes (coach feedback) · sus, add9, maj7 and m7 chords · ear training (intervals, major vs minor) · a melody by ear · groove with a drum loop · **10 songs by heart**.
 
+**Melody track**, running alongside the levels: L2 the Jingle Bells chorus on two strings · L3 Silent Night in open position · L4 melodies from tab with rhythm · L6 melodies higher up the neck · L8 a melody by ear.
+
 **Beyond your goal (hidden):** L9 Fretboard mastery (CAGED, triads, modes, 16ths at 100 bpm) · L10 Style & performance.
 
 ---
@@ -127,13 +149,13 @@ Targets are first proposals.
 | Length | Content |
 |---|---|
 | **5 min, a short day** | 1 min warm-up + 4 min playing your song. It still counts. |
-| **20 min (default)** | 2 warm-up · 5 focus (a drill for your song or current skill) · 8 your song · 3 jam · 2 quick check (your habit or a review) |
+| **20 min (default)** | 2 warm-up (often a melody from tab) · 5 focus (a drill for your song or current skill) · 8 your song · 3 jam · 2 quick check (your habit or a review) |
 | **30 min** | 3 warm-up · 5 focus · 5 rhythm/technique · 10 your song · 5 jam · 2 quick check |
 
 - Songs and jamming make up 50–80 % of every session.
 - You choose which guitar you're playing today. Blocks and tips adapt: strumming and songs suit the acoustic; riffs, lead, bends and palm muting suit the electric.
 - **The session player runs in music-stand mode:** full screen, big diagrams, a mic indicator, metronome beats, and timers that move you on automatically. Tap anywhere to pause. The screen stays awake.
-- **Weekly goal:** days or minutes per week, with no daily streak.
+- **Weekly goal:** 3 sessions of 20 minutes by default, with no daily streak. A 5-minute short day in between is a bonus.
 
 ---
 
@@ -190,6 +212,18 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 
   The coach never hears audio; the app measures.
 
+**More the Claude API could do (to decide):**
+
+- **Photo technique check:** take a photo with the iPad camera while holding a chord, and Claude points out problems with the thumb, finger arch, wrist or guitar angle. It's a second opinion, not a teacher.
+- **Import from a photo or PDF:** photograph a songbook page, a chord sheet or a tab, and Claude turns it into the app's chord chart or tab format for you to check.
+- **Make a song fit your hands:** Claude suggests a capo position or easier chord shapes (for example Fmaj7 instead of F) so you can play a song now.
+- **Exercises written for you:** short drills and melodies as tab, aimed at your weak spots. The app plays them back, so a wrong note is easy to hear.
+- **A coach that acts in the app:** "make Wednesday a 10-minute session with only Silent Night" changes the plan, tempo or song list directly.
+- **Hands-free questions:** ask with your voice while holding the guitar (iPad dictation) and hear the answer read aloud.
+- **Monthly progress letter:** a short summary of what improved, based on your practice log and the measurements from your recordings.
+
+Cost: with Claude Opus 5.5, a typical question costs a few cents, so normal use is a few dollars a month.
+
 ---
 
 ## 12. Screens (see the mockup)
@@ -197,7 +231,8 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 | Screen | What it shows |
 |---|---|
 | Today | journey bar, level bar, today's session (5/20/30 min, acoustic/electric), your song's readiness, weekly goal, one habit, monthly recording |
-| Songs | your songs with readiness, the chord chart with the hard bars marked, "what this song needs", loop / play along / play along with the original / record |
+| Songs | your songs and a Christmas collection with readiness, a switch between the chord chart (hard bars marked) and the melody as tab with difficulty 1–5, "what this song needs", loop / backing track / with the original / record |
+| Song player | full screen: a whole song's tab or chord chart at once, with the chord shapes, strum pattern, difficulty 1–5, tempo and play |
 | Jam | backing tracks, notes on the fretboard (3 notes or the full box), how to jam, player |
 | Road | 8 level nodes on a line, stage labels, the skills in the selected level, skill detail (how it's checked, best vs target, drill), the finish line |
 | Learn | guide chips, 4 illustrated steps with "do this" and "common mistake", why it matters, self-check, drill |
@@ -211,7 +246,7 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 
 ## 13. Tech & hosting
 
-- **Built entirely in the cloud.** The app is a web app (React + TypeScript + Vite) installed as a PWA that works offline. GitHub Actions builds it and publishes it to **GitHub Pages**, so the repo needs to be public. On the iPad you open it in Safari and add it to the Home Screen.
+- **Built entirely in the cloud.** The app is a web app (React + TypeScript + Vite) installed as a PWA that works offline. GitHub Actions builds it and publishes it to **GitHub Pages** (the repo is public). On the iPad you open it in Safari and add it to the Home Screen. Until then, GitHub Pages serves the mockup from the `docs/` folder.
 - **Audio** uses the Web Audio API: pitch detection, onset detection (timing, counting strums) and plucked-string synthesis. Backing tracks are generated on the device.
 - **Data** stays on the iPad (IndexedDB), with backup and restore to a file. There are no secrets in the repo.
 - **AI:** the iPad calls the Claude API directly with your key, which is stored only on the iPad.
@@ -221,7 +256,7 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 
 ## 14. Build phases
 
-- **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (built-in songs, your own chord charts, readiness); the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
+- **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (built-in and Christmas songs, your own chord charts, melody tabs with difficulty 1–5, readiness) and the full-screen song player; the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
 - **1b: more fun.** Jam with backing tracks, the strum trainer with timing feedback, the coach chat, playing along with the original, recordings and the monthly then-and-now, and the content for Levels 3–4.
 - **2: Improver.** Levels 5–6 (barre, power chords, palm muting, pentatonic, bends, fingerpicking), the troubleshooter, coach feedback on exercise data, the weekly plan, and chord-chart drafting.
 - **3: Intermediate.** Levels 7–8, ear training, quizzes on notes on the neck, and improvisation feedback. Optional: the Advanced levels and a native wrap.
@@ -231,5 +266,5 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 ## 15. Open questions
 
 1. **Which songs, artists or styles do you want to play?** This decides the built-in content and your first song goals.
-2. **How much time is realistic per week?** The default is a weekly goal of 5 days and 100 minutes.
+2. **Which of the Claude API features in section 11 do you want?**
 3. **Feedback on the mockup:** what feels right, and what's missing?

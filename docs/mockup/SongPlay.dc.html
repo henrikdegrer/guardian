@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Song player</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0F1115}
+a{color:#F5A524}a:hover{color:#FFC35C}
+</style>
+</helmet>
+<div style="width: 1376px; height: 1032px; box-sizing: border-box; padding: 20px 32px 24px 32px; display: flex; flex-direction: column; gap: 14px; background: #0F1115; color: #F3F1EC; font-family: Inter, system-ui, sans-serif; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 12px">
+<a href="Songs.dc.html" style="display: flex; align-items: center; gap: 6px; height: 48px; box-sizing: border-box; padding: 0 16px 0 10px; border-radius: 12px; border: 1px solid #3A414C; color: #F3F1EC; font-size: 15px; font-weight: 600; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12L15 18"></path></svg>Songs</a>
+<div role="group" aria-label="Song" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C">
+<sc-for list="{{ songTabs }}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="height: 40px; padding: 0 14px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.title }}</button>
+</sc-for>
+</div>
+<div style="flex: 1"></div>
+<div role="group" aria-label="Show chords or melody" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C">
+<button type="button" onClick="{{ showChords }}" aria-pressed="{{ isChords }}" style="height: 40px; padding: 0 14px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ chBg }}; color: {{ chFg }}">Chords</button>
+<button type="button" onClick="{{ showMelody }}" aria-pressed="{{ isMelody }}" style="height: 40px; padding: 0 14px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: {{ meBg }}; color: {{ meFg }}">Melody</button>
+</div>
+<sc-if value="{{ isMelody }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Melody difficulty" style="display: flex; align-items: center; gap: 4px">
+<span style="margin-right: 4px; font-size: 13px; color: #A8B0BC">Level</span>
+<sc-for list="{{ levels }}" as="lv" hint-placeholder-count="5">
+<button type="button" onClick="{{ lv.pick }}" aria-pressed="{{ lv.on }}" aria-label="{{ lv.aria }}" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid {{ lv.border }}; background: {{ lv.bg }}; color: {{ lv.fg }}; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{ lv.n }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div role="group" aria-label="Tempo" style="display: flex; align-items: center; gap: 6px">
+<button type="button" onClick="{{ slower }}" aria-label="Slower" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #3A414C; background: #1A1E24; color: #F3F1EC; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer">−</button>
+<span style="min-width: 74px; text-align: center; font-size: 15px; font-weight: 700">{{ tempoText }}</span>
+<button type="button" onClick="{{ faster }}" aria-label="Faster" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #3A414C; background: #1A1E24; color: #F3F1EC; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer">+</button>
+</div>
+<button type="button" onClick="{{ togglePlay }}" aria-label="{{ playAria }}" style="width: 52px; height: 52px; flex-shrink: 0; border-radius: 26px; border: 0; background: #F5A524; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{ isStopped }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5V18.5L19 12Z" fill="#1A1300"></path></svg></sc-if>
+<sc-if value="{{ isPlaying }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="#1A1300"></rect><rect x="14" y="5" width="4" height="14" rx="1" fill="#1A1300"></rect></svg></sc-if>
+</button>
+</header>
+
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 20px">
+<div style="display: flex; align-items: baseline; gap: 14px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; font-weight: 700">{{ cur.title }}</h1>
+<span style="font-size: 15px; color: #A8B0BC">{{ cur.meta }}</span>
+</div>
+<span style="font-size: 15px; color: #D7DCE3">{{ statusText }}</span>
+</div>
+
+<sc-if value="{{ isMelody }}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; font-size: 15px; line-height: 1.4; color: #D7DCE3"><span style="font-weight: 700; color: #F5A524">Level {{ levelNum }} of 5.</span> {{ levelText }} The chord for each bar is shown above it, and the words or counts under the notes show the rhythm.</p>
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{ tabRows }}" as="tr" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px">
+<div aria-hidden="true" style="display: grid; grid-template-rows: 20px repeat(6, 24px); width: 14px; font-size: 13px; line-height: 24px; color: #8B94A1"><span></span><span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span></div>
+<div style="position: relative; width: calc((100% - 22px) * {{ tr.frac }}); display: flex; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #59616E 11px, #59616E 13px, transparent 13px, transparent 24px); background-size: 100% 144px; background-position: 0 20px; background-repeat: no-repeat">
+<sc-for list="{{ tr.bars }}" as="bar" hint-placeholder-count="6">
+<div style="position: relative; flex: 1; display: flex; flex-direction: column; border-radius: 8px; background: {{ bar.bg }}">
+<span style="height: 20px; padding-left: 10px; font-size: 14px; font-weight: 700; line-height: 20px; color: {{ bar.chordColor }}">{{ bar.chord }}</span>
+<span style="position: absolute; left: 0; top: 31px; width: 2px; height: 122px; background: #8B94A1"></span>
+<div style="display: flex; justify-content: space-around; padding: 0 6px 0 10px">
+<sc-for list="{{ bar.notes }}" as="n" hint-placeholder-count="3">
+<div style="display: grid; grid-template-rows: repeat(6, 24px) 28px; justify-items: center; min-width: 30px">
+<sc-for list="{{ n.cells }}" as="c" hint-placeholder-count="6">
+<span style="height: 24px; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 5px; text-align: center; font-size: 19px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{ c.color }}; background: {{ c.bg }}">{{ c.t }}</span>
+</sc-for>
+<span style="font-size: 15px; line-height: 28px; color: #A8B0BC; white-space: nowrap">{{ n.syl }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<span style="position: absolute; right: 0; top: 31px; width: 2px; height: 122px; background: #8B94A1"></span>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isChords }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: flex-end; gap: 30px; padding: 18px 24px 22px 24px; border-radius: 16px; background: #1A1E24; border: 1px solid #2A3039">
+<span style="align-self: center; width: 120px; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #A8B0BC">Chords in this song</span>
+<sc-for list="{{ shapes }}" as="sh" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 26px">
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700">{{ sh.name }}</span>
+<div role="img" aria-label="{{ sh.aria }}" style="position: relative; width: 112px; height: 138px; box-sizing: border-box; border-top: 6px solid #F3F1EC; background-image: repeating-linear-gradient(to right, #C9CED6 0px, #C9CED6 2px, transparent 2px, transparent 22px), repeating-linear-gradient(to bottom, transparent 0px, transparent 30px, #59616E 30px, #59616E 32px)">
+<sc-for list="{{ sh.marks }}" as="m" hint-placeholder-count="2">
+<span style="position: absolute; left: {{ m.left }}px; top: -28px; width: 16px; text-align: center; font-size: 15px; font-weight: 700; color: {{ m.color }}">{{ m.t }}</span>
+</sc-for>
+<sc-for list="{{ sh.dots }}" as="d" hint-placeholder-count="3">
+<span style="position: absolute; left: {{ d.left }}px; top: {{ d.top }}px; width: 24px; height: 24px; border-radius: 12px; background: {{ d.bg }}; color: #0F1115; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center">{{ d.finger }}</span>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="flex: 1"></div>
+<div style="align-self: center; display: flex; flex-direction: column; gap: 4px; text-align: right">
+<span style="font-size: 13px; color: #A8B0BC">Strum pattern</span>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 700">{{ cur.strum }}</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ chordRows }}" as="row" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ row.bars }}" as="b" hint-placeholder-count="8">
+<div style="position: relative; height: 132px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{ b.border }}; background: {{ b.bg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+<span style="position: absolute; left: 10px; top: 6px; font-size: 12px; font-weight: 600; color: #8B94A1">{{ b.num }}</span>
+<span style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 46px; font-weight: 700; color: {{ b.color }}">{{ b.chord }}</span>
+<span style="font-size: 18px; letter-spacing: 6px; color: #8B94A1">{{ b.slashes }}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1376,"height":1032}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const songId = st.song || 'sn';
+    const view = st.view || 'melody';
+    const mlevels = st.mlevel || {};
+    const tempos = st.tempo || {};
+    const playing = !!st.playing;
+    // Melody tabs: one array per bar, each note is [string (1 = high e), fret, syllable or count].
+    const SN = [
+      [[4, 0, 'Si'], [4, 2, 'lent'], [4, 0, 'night']], [[5, 2, '–']], [[4, 0, 'Ho'], [4, 2, 'ly'], [4, 0, 'night']], [[5, 2, '–']],
+      [[3, 2, 'All'], [3, 2, 'is']], [[4, 4, 'calm']], [[3, 0, 'all'], [3, 0, 'is']], [[4, 0, 'bright']],
+      [[4, 2, 'Round'], [4, 2, 'yon']], [[3, 0, 'vir'], [4, 4, 'gin'], [4, 2, 'mo']], [[4, 0, 'ther'], [4, 2, 'and'], [4, 0, 'child']], [[5, 2, '–']],
+      [[4, 2, 'Ho'], [4, 2, 'ly']], [[3, 0, 'in'], [4, 4, 'fant'], [4, 2, 'so']], [[4, 0, 'ten'], [4, 2, 'der'], [4, 0, 'and']], [[5, 2, 'mild']],
+      [[3, 2, 'Sleep'], [3, 2, 'in']], [[2, 1, 'heav'], [3, 2, 'en'], [4, 4, 'ly']], [[3, 0, 'peace']], [[2, 0, '–']],
+      [[3, 0, 'Sleep'], [4, 0, 'in'], [5, 2, 'heav']], [[4, 0, 'en'], [5, 3, 'ly'], [5, 0, '–']], [[6, 3, 'peace']], []
+    ];
+    const JB = [
+      [[2, 0, 'Jin'], [2, 0, 'gle'], [2, 0, 'bells']], [[2, 0, 'jin'], [2, 0, 'gle'], [2, 0, 'bells']],
+      [[2, 0, 'jin'], [2, 3, 'gle'], [3, 0, 'all'], [3, 2, 'the']], [[2, 0, 'way']],
+      [[2, 1, 'Oh'], [2, 1, 'what'], [2, 1, 'fun'], [2, 1, 'it']], [[2, 1, 'is'], [2, 0, 'to'], [2, 0, 'ride'], [2, 0, 'in'], [2, 0, 'a']],
+      [[2, 0, 'one'], [3, 2, 'horse'], [3, 2, 'o'], [2, 0, 'pen']], [[3, 2, 'sleigh'], [2, 3, 'hey']],
+      [[2, 0, 'Jin'], [2, 0, 'gle'], [2, 0, 'bells']], [[2, 0, 'jin'], [2, 0, 'gle'], [2, 0, 'bells']],
+      [[2, 0, 'jin'], [2, 3, 'gle'], [3, 0, 'all'], [3, 2, 'the']], [[2, 0, 'way']],
+      [[2, 1, 'Oh'], [2, 1, 'what'], [2, 1, 'fun'], [2, 1, 'it']], [[2, 1, 'is'], [2, 0, 'to'], [2, 0, 'ride'], [2, 0, 'in'], [2, 0, 'a']],
+      [[2, 3, 'one'], [2, 3, 'horse'], [2, 1, 'o'], [3, 2, 'pen']], [[3, 0, 'sleigh']]
+    ];
+    const OJ = [
+      [[1, 0, '1'], [1, 0, '2'], [1, 1, '3'], [1, 3, '4']], [[1, 3, '1'], [1, 1, '2'], [1, 0, '3'], [2, 3, '4']],
+      [[2, 1, '1'], [2, 1, '2'], [2, 3, '3'], [1, 0, '4']], [[1, 0, '1'], [2, 3, '2&'], [2, 3, '3']],
+      [[1, 0, '1'], [1, 0, '2'], [1, 1, '3'], [1, 3, '4']], [[1, 3, '1'], [1, 1, '2'], [1, 0, '3'], [2, 3, '4']],
+      [[2, 1, '1'], [2, 1, '2'], [2, 3, '3'], [1, 0, '4']], [[2, 3, '1'], [2, 1, '2&'], [2, 1, '3']],
+      [[2, 3, '1'], [2, 3, '2'], [1, 0, '3'], [2, 1, '4']], [[2, 3, '1'], [1, 0, '2'], [1, 1, '&'], [1, 0, '3'], [2, 1, '4']],
+      [[2, 3, '1'], [1, 0, '2'], [1, 1, '&'], [1, 0, '3'], [2, 3, '4']], [[2, 1, '1'], [2, 3, '2'], [3, 0, '3']],
+      [[1, 0, '1'], [1, 0, '2'], [1, 1, '3'], [1, 3, '4']], [[1, 3, '1'], [1, 1, '2'], [1, 0, '3'], [2, 3, '4']],
+      [[2, 1, '1'], [2, 1, '2'], [2, 3, '3'], [1, 0, '4']], [[2, 3, '1'], [2, 1, '2&'], [2, 1, '3']]
+    ];
+    const SONGS = [
+      { id: 'sn', title: 'Silent Night', meta: 'Gruber, 1818 · G major · 3/4', beats: 3, strum: 'D-DU-DU', tempo: 84, tab: SN,
+        rows: [['G', 'G', 'G', 'G'], ['D7', 'D7', 'G', 'G'], ['C', 'C', 'G', 'G'], ['C', 'C', 'G', 'G'], ['D7', 'D7', 'G', 'Em'], ['G', 'D7', 'G', 'G']] },
+      { id: 'jb', title: 'Jingle Bells', meta: 'Pierpont, 1857 · G major · 4/4 · chorus', beats: 4, strum: 'D-DU-UDU', tempo: 96, tab: JB,
+        rows: [['G', 'G', 'G', 'G'], ['C', 'G', 'A7', 'D7'], ['G', 'G', 'G', 'G'], ['C', 'G', 'D7', 'G']] },
+      { id: 'oj', title: 'Ode to Joy', meta: 'Beethoven, 1824 · C major · 4/4', beats: 4, strum: 'D-D-D-D', tempo: 80, tab: OJ,
+        rows: [['C', 'G', 'C', 'G'], ['C', 'G', 'C', 'G C'], ['G', 'G', 'G', 'C G'], ['C', 'G', 'C', 'G C']] }
+    ];
+    const c = SONGS.find((s) => s.id === songId) || SONGS[0];
+    const level = mlevels[c.id] || 2;
+    const tempo = tempos[c.id] || c.tempo;
+    const NOW = 4;
+    const AMBER = '#F5A524';
+
+    const OPEN = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
+    const BASS = { G: [6, 3], C: [5, 3], D: [4, 0], D7: [4, 0], A: [5, 0], A7: [5, 0], Am: [5, 0], Em: [6, 0], E7: [6, 0], B7: [5, 2], Dm: [4, 0] };
+    const SHAPES = {
+      G: { 6: 3, 5: 2, 4: 0, 3: 0, 2: 0, 1: 3 }, C: { 5: 3, 4: 2, 3: 0, 2: 1, 1: 0 }, D: { 4: 0, 3: 2, 2: 3, 1: 2 },
+      D7: { 4: 0, 3: 2, 2: 1, 1: 2 }, A7: { 5: 0, 4: 2, 3: 0, 2: 2, 1: 0 }, Am: { 5: 0, 4: 2, 3: 2, 2: 1, 1: 0 },
+      Em: { 6: 0, 5: 2, 4: 2, 3: 0, 2: 0, 1: 0 }, E7: { 6: 0, 5: 2, 4: 0, 3: 1, 2: 0, 1: 0 }, B7: { 5: 2, 4: 1, 3: 2, 2: 0, 1: 2 }
+    };
+    const bars = [].concat(...c.rows);
+    const chordOfBar = bars.map((b) => b.split(' ')[0]);
+    const place = (pitch, ranges) => {
+      for (const [lo, hi] of ranges) {
+        for (let t = 1; t <= 6; t++) { const f = pitch - OPEN[t]; if (f >= lo && f <= hi) return [t, f]; }
+      }
+      return null;
+    };
+    const octaveOk = [].concat(...c.tab).every((n) => place(OPEN[n[0]] + n[1] + 12, [[7, 10], [5, 12]]));
+    const neck = (s, f) => place(OPEN[s] + f + (octaveOk ? 12 : 0), octaveOk ? [[7, 10], [5, 12]] : [[5, 8], [4, 9]]) || [s, f];
+    const arranged = c.tab.map((bar, bi) => (level === 1 ? bar.slice(0, 1) : bar).map((n, ni) => {
+      const pos = [level === 4 ? neck(n[0], n[1]) : [n[0], n[1]]];
+      const chord = chordOfBar[bi];
+      if (ni === 0 && level === 3 && BASS[chord] && BASS[chord][0] > n[0]) pos.push(BASS[chord]);
+      if (ni === 0 && level === 5 && SHAPES[chord]) {
+        Object.keys(SHAPES[chord]).map(Number).filter((s) => s > n[0]).forEach((s) => pos.push([s, SHAPES[chord][s]]));
+      }
+      return { syl: n[2], pos: pos };
+    }));
+    const tabRows = [];
+    arranged.forEach((bar, i) => {
+      if (i % 6 === 0) tabRows.push({ bars: [] });
+      const now = i === NOW;
+      tabRows[tabRows.length - 1].bars.push({
+        chord: bars[i],
+        chordColor: now ? AMBER : '#8B94A1',
+        bg: now ? 'rgba(245, 165, 36, 0.10)' : 'transparent',
+        notes: bar.map((n) => ({
+          syl: n.syl,
+          cells: [1, 2, 3, 4, 5, 6].map((s) => {
+            const k = n.pos.findIndex((p) => p[0] === s);
+            return { t: k < 0 ? '' : String(n.pos[k][1]), bg: k < 0 ? 'transparent' : (now ? '#262016' : '#0F1115'), color: k === 0 ? '#F3F1EC' : '#8FB4D9' };
+          })
+        }))
+      });
+    });
+
+    const FINGER = { 1: '#5CB8FF', 2: '#4ADE80', 3: '#F5A524', 4: '#C4A1FF' };
+    const CHORDS = {
+      G: { 6: [3, 3], 5: [2, 2], 4: [0], 3: [0], 2: [0], 1: [3, 4] },
+      C: { 6: 'x', 5: [3, 3], 4: [2, 2], 3: [0], 2: [1, 1], 1: [0] },
+      D: { 6: 'x', 5: 'x', 4: [0], 3: [2, 1], 2: [3, 3], 1: [2, 2] },
+      D7: { 6: 'x', 5: 'x', 4: [0], 3: [2, 2], 2: [1, 1], 1: [2, 3] },
+      Em: { 6: [0], 5: [2, 2], 4: [2, 3], 3: [0], 2: [0], 1: [0] },
+      Am: { 6: 'x', 5: [0], 4: [2, 2], 3: [2, 3], 2: [1, 1], 1: [0] },
+      A7: { 6: 'x', 5: [0], 4: [2, 2], 3: [0], 2: [2, 3], 1: [0] }
+    };
+    const used = [];
+    bars.forEach((b) => b.split(' ').forEach((ch) => { if (used.indexOf(ch) < 0 && CHORDS[ch]) used.push(ch); }));
+    const shapes = used.map((name) => {
+      const sh = CHORDS[name];
+      const marks = [];
+      const dots = [];
+      [6, 5, 4, 3, 2, 1].forEach((s) => {
+        const x = (6 - s) * 22 + 1;
+        const v = sh[s];
+        if (v === 'x') marks.push({ t: '×', left: x - 8, color: '#A8B0BC' });
+        else if (v[0] === 0) marks.push({ t: '○', left: x - 8, color: '#F3F1EC' });
+        else dots.push({ left: x - 12, top: (v[0] - 0.5) * 32 - 12, bg: FINGER[v[1]], finger: String(v[1]) });
+      });
+      return { name: name, marks: marks, dots: dots, aria: name + ' chord diagram' };
+    });
+    tabRows.forEach((r) => { r.frac = String(r.bars.length / 6); });
+    const chordRows = [];
+    bars.forEach((b, i) => {
+      if (i % 8 === 0) chordRows.push({ bars: [] });
+      const now = i === NOW;
+      chordRows[chordRows.length - 1].bars.push({
+        chord: b,
+        num: String(i + 1),
+        slashes: c.beats === 3 ? '/ / /' : '/ / / /',
+        bg: now ? '#2A2416' : '#1A1E24',
+        border: now ? AMBER : '#2A3039',
+        color: now ? AMBER : '#F3F1EC'
+      });
+    });
+
+    const LEVEL_TEXT = {
+      1: 'Main notes only: the first note of each bar. The app plays the rest.',
+      2: 'The whole melody in open position.',
+      3: 'The melody plus a bass note (blue) at the start of each bar.',
+      4: octaveOk ? 'The melody an octave higher, around frets 7–10.' : 'The same melody higher up the neck, around frets 5–8.',
+      5: 'Chord melody: the chord (blue) under the melody at the start of each bar.'
+    };
+    const isM = view === 'melody';
+    const setTempo = (d) => this.setState({ tempo: Object.assign({}, tempos, { [c.id]: Math.max(40, Math.min(160, tempo + d)) }) });
+    return {
+      cur: c,
+      songTabs: SONGS.map((s) => ({
+        title: s.title,
+        on: s.id === c.id,
+        bg: s.id === c.id ? AMBER : 'transparent',
+        fg: s.id === c.id ? '#1A1300' : '#D7DCE3',
+        pick: () => this.setState({ song: s.id })
+      })),
+      isMelody: isM,
+      isChords: !isM,
+      chBg: isM ? 'transparent' : AMBER,
+      chFg: isM ? '#D7DCE3' : '#1A1300',
+      meBg: isM ? AMBER : 'transparent',
+      meFg: isM ? '#1A1300' : '#D7DCE3',
+      showChords: () => this.setState({ view: 'chords' }),
+      showMelody: () => this.setState({ view: 'melody' }),
+      levels: [1, 2, 3, 4, 5].map((n) => ({
+        n: String(n),
+        on: n === level,
+        aria: 'Difficulty ' + n + ' of 5',
+        bg: n === level ? AMBER : '#1A1E24',
+        fg: n === level ? '#1A1300' : '#D7DCE3',
+        border: n === level ? AMBER : '#3A414C',
+        pick: () => this.setState({ mlevel: Object.assign({}, mlevels, { [c.id]: n }) })
+      })),
+      levelNum: String(level),
+      levelText: LEVEL_TEXT[level],
+      tempoText: tempo + ' bpm',
+      slower: () => setTempo(-4),
+      faster: () => setTempo(4),
+      isPlaying: playing,
+      isStopped: !playing,
+      playAria: playing ? 'Pause' : 'Play',
+      togglePlay: () => this.setState({ playing: !playing }),
+      statusText: (playing ? 'Playing · bar ' : 'Bar ') + (NOW + 1) + ' of ' + bars.length + (playing ? '' : ' · press play to start'),
+      tabRows: tabRows,
+      shapes: shapes,
+      chordRows: chordRows
+    };
+  }
+}
+</script>
+</body>
+</html>
