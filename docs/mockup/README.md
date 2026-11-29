@@ -1,6 +1,6 @@
 # Guardian mockup
 
-A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond, but nothing real happens yet: no microphone, no AI and no saved progress.
+A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond. The song player plays sound: the melody tab at the level you pick, or the chords strummed, after a one-bar count-in. The microphone, the AI coach and saved progress aren't connected yet.
 
 ## Open it on the iPad
 
@@ -35,6 +35,7 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 
 ### Song player (full screen)
 ![Song player, melody](screenshots/SongPlay-melody.png)
+![Song player, playing: the current note lights up](screenshots/SongPlay-playing.png)
 ![Song player, difficulty 5](screenshots/SongPlay-level5.png)
 ![Song player, chords](screenshots/SongPlay-chords.png)
 
