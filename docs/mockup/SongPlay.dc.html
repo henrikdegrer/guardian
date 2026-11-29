@@ -18,10 +18,18 @@ a{color:#F5A524}a:hover{color:#FFC35C}
 
 <header style="display: flex; align-items: center; gap: 12px">
 <a href="Songs.dc.html" style="display: flex; align-items: center; gap: 6px; height: 48px; box-sizing: border-box; padding: 0 16px 0 10px; border-radius: 12px; border: 1px solid #3A414C; color: #F3F1EC; font-size: 15px; font-weight: 600; text-decoration: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6L9 12L15 18"></path></svg>Songs</a>
-<div role="group" aria-label="Song" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C">
-<sc-for list="{{ songTabs }}" as="t" hint-placeholder-count="3">
-<button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="height: 40px; padding: 0 14px; border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.title }}</button>
+<div style="position: relative">
+<button type="button" onClick="{{ toggleMenu }}" aria-haspopup="true" aria-expanded="{{ menuOpen }}" style="display: flex; align-items: center; gap: 10px; height: 48px; max-width: 420px; box-sizing: border-box; padding: 0 12px 0 16px; border-radius: 12px; border: 1px solid #3A414C; background: #1A1E24; color: #F3F1EC; font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer"><span style="font-weight: 500; color: #A8B0BC">Song</span><span style="overflow: hidden; text-overflow: ellipsis">{{ cur.title }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 9L12 15L18 9"></path></svg></button>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Songs with a melody tab" style="position: absolute; top: 56px; left: 0; z-index: 20; width: 400px; max-height: 820px; overflow-y: auto; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-radius: 16px; background: #1A1E24; border: 1px solid #3A414C; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55)">
+<sc-for list="{{ menuGroups }}" as="g" hint-placeholder-count="2">
+<span style="padding: 10px 12px 6px 12px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #A8B0BC">{{ g.label }}</span>
+<sc-for list="{{ g.songs }}" as="o" hint-placeholder-count="5">
+<button type="button" role="menuitemradio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; flex-shrink: 0; padding: 0 12px; border: 0; border-radius: 10px; background: {{ o.bg }}; color: {{ o.fg }}; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer"><span>{{ o.title }}</span><span style="font-size: 13px; font-weight: 500; color: {{ o.subColor }}; white-space: nowrap">{{ o.sub }}</span></button>
 </sc-for>
+</sc-for>
+</div>
+</sc-if>
 </div>
 <div style="flex: 1"></div>
 <div role="group" aria-label="Show chords or melody" style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #1A1E24; border: 1px solid #2C323C">
@@ -63,7 +71,7 @@ a{color:#F5A524}a:hover{color:#FFC35C}
 <div aria-hidden="true" style="display: grid; grid-template-rows: 20px repeat(6, 24px); width: 14px; font-size: 13px; line-height: 24px; color: #8B94A1"><span></span><span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span></div>
 <div style="position: relative; width: calc((100% - 22px) * {{ tr.frac }}); display: flex; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 11px, #59616E 11px, #59616E 13px, transparent 13px, transparent 24px); background-size: 100% 144px; background-position: 0 20px; background-repeat: no-repeat">
 <sc-for list="{{ tr.bars }}" as="bar" hint-placeholder-count="6">
-<button type="button" onClick="{{ bar.pick }}" aria-label="{{ bar.aria }}" style="position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 8px; background: {{ bar.bg }}; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<button type="button" onClick="{{ bar.pick }}" aria-label="{{ bar.aria }}" style="position: relative; flex: {{ bar.flex }}; min-width: 0; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 8px; background: {{ bar.bg }}; color: inherit; font: inherit; text-align: left; cursor: pointer">
 <span style="height: 20px; padding-left: 10px; font-size: 14px; font-weight: 700; line-height: 20px; color: {{ bar.chordColor }}">{{ bar.chord }}</span>
 <span style="position: absolute; left: 0; top: 31px; width: 2px; height: 122px; background: #8B94A1"></span>
 <span style="display: flex; justify-content: space-around; padding: 0 6px 0 10px">
@@ -130,58 +138,356 @@ a{color:#F5A524}a:hover{color:#FFC35C}
 class Component extends DCLogic {
   // ---------- song data ----------
   songs() {
-    // Melody tabs: one array per bar; a note is [string (1 = high e), fret, syllable or count, length in beats].
-    const sn = [
-      [[4, 0, 'Si', 1.5], [4, 2, 'lent', 0.5], [4, 0, 'night', 1]], [[5, 2, '–', 3]],
-      [[4, 0, 'Ho', 1.5], [4, 2, 'ly', 0.5], [4, 0, 'night', 1]], [[5, 2, '–', 3]],
-      [[3, 2, 'All', 2], [3, 2, 'is', 1]], [[4, 4, 'calm', 3]], [[3, 0, 'all', 2], [3, 0, 'is', 1]], [[4, 0, 'bright', 3]],
-      [[4, 2, 'Round', 2], [4, 2, 'yon', 1]], [[3, 0, 'vir', 1.5], [4, 4, 'gin', 0.5], [4, 2, 'mo', 1]],
-      [[4, 0, 'ther', 1.5], [4, 2, 'and', 0.5], [4, 0, 'child', 1]], [[5, 2, '–', 3]],
-      [[4, 2, 'Ho', 2], [4, 2, 'ly', 1]], [[3, 0, 'in', 1.5], [4, 4, 'fant', 0.5], [4, 2, 'so', 1]],
-      [[4, 0, 'ten', 1.5], [4, 2, 'der', 0.5], [4, 0, 'and', 1]], [[5, 2, 'mild', 3]],
-      [[3, 2, 'Sleep', 2], [3, 2, 'in', 1]], [[2, 1, 'heav', 1.5], [3, 2, 'en', 0.5], [4, 4, 'ly', 1]], [[3, 0, 'peace', 3]], [[2, 0, '–', 3]],
-      [[3, 0, 'Sleep', 1.5], [4, 0, 'in', 0.5], [5, 2, 'heav', 1]], [[4, 0, 'en', 1.5], [5, 3, 'ly', 0.5], [5, 0, '–', 1]], [[6, 3, 'peace', 3]], []
-    ];
-    const j1 = [[2, 0, 'Jin', 1], [2, 0, 'gle', 1], [2, 0, 'bells', 2]];
-    const j2 = [[2, 0, 'jin', 1], [2, 0, 'gle', 1], [2, 0, 'bells', 2]];
-    const j3 = [[2, 0, 'jin', 1], [2, 3, 'gle', 1], [3, 0, 'all', 1.5], [3, 2, 'the', 0.5]];
-    const j4 = [[2, 0, 'way', 4]];
-    const j5 = [[2, 1, 'Oh', 1], [2, 1, 'what', 1], [2, 1, 'fun', 1.5], [2, 1, 'it', 0.5]];
-    const j6 = [[2, 1, 'is', 1], [2, 0, 'to', 1], [2, 0, 'ride', 1], [2, 0, 'in', 0.5], [2, 0, 'a', 0.5]];
-    const jb = [j1, j2, j3, j4, j5, j6,
-      [[2, 0, 'one', 1], [3, 2, 'horse', 1], [3, 2, 'o', 1], [2, 0, 'pen', 1]], [[3, 2, 'sleigh', 2], [2, 3, 'hey', 2]],
-      j1, j2, j3, j4, j5, j6,
-      [[2, 3, 'one', 1], [2, 3, 'horse', 1], [2, 1, 'o', 1], [3, 2, 'pen', 1]], [[3, 0, 'sleigh', 4]]];
-    const o1 = [[1, 0, '1', 1], [1, 0, '2', 1], [1, 1, '3', 1], [1, 3, '4', 1]];
-    const o2 = [[1, 3, '1', 1], [1, 1, '2', 1], [1, 0, '3', 1], [2, 3, '4', 1]];
-    const o3 = [[2, 1, '1', 1], [2, 1, '2', 1], [2, 3, '3', 1], [1, 0, '4', 1]];
-    const o8 = [[2, 3, '1', 1.5], [2, 1, '2&', 0.5], [2, 1, '3', 2]];
-    const oj = [o1, o2, o3, [[1, 0, '1', 1.5], [2, 3, '2&', 0.5], [2, 3, '3', 2]], o1, o2, o3, o8,
-      [[2, 3, '1', 1], [2, 3, '2', 1], [1, 0, '3', 1], [2, 1, '4', 1]],
-      [[2, 3, '1', 1], [1, 0, '2', 0.5], [1, 1, '&', 0.5], [1, 0, '3', 1], [2, 1, '4', 1]],
-      [[2, 3, '1', 1], [1, 0, '2', 0.5], [1, 1, '&', 0.5], [1, 0, '3', 1], [2, 3, '4', 1]],
-      [[2, 1, '1', 1], [2, 3, '2', 1], [3, 0, '3', 2]], o1, o2, o3, o8];
-    return [
-      { id: 'sn', title: 'Silent Night', meta: 'Gruber, 1818 · G major · 3/4', beats: 3, strum: 'D-DU-DU', tempo: 84, tab: sn,
-        rows: [['G', 'G', 'G', 'G'], ['D7', 'D7', 'G', 'G'], ['C', 'C', 'G', 'G'], ['C', 'C', 'G', 'G'], ['D7', 'D7', 'G', 'Em'], ['G', 'D7', 'G', 'G']] },
-      { id: 'jb', title: 'Jingle Bells', meta: 'Pierpont, 1857 · G major · 4/4 · chorus', beats: 4, strum: 'D-DU-UDU', tempo: 96, tab: jb,
-        rows: [['G', 'G', 'G', 'G'], ['C', 'G', 'A7', 'D7'], ['G', 'G', 'G', 'G'], ['C', 'G', 'D7', 'G']] },
-      { id: 'oj', title: 'Ode to Joy', meta: 'Beethoven, 1824 · C major · 4/4', beats: 4, strum: 'D-D-D-D', tempo: 80, tab: oj,
-        rows: [['C', 'G', 'C', 'G'], ['C', 'G', 'C', 'G C'], ['G', 'G', 'G', 'C G'], ['C', 'G', 'C', 'G C']] }
-    ];
+    // MELODIES:BEGIN generated by tools/melodies/build.py from tools/melodies/songs.txt. Edit those, not this block.
+    // A note is [string (1 = high e), fret, syllable, beats]; string 0 is a rest. chords has one entry per bar.
+    const MELODIES = {
+      sn: { title: "Silent Night", meta: "Gruber, 1818 · G major · 3/4", beats: 3, tempo: 84, strum: "D-DU-DU",
+        chords: ["G", "G", "G", "G", "D7", "D7", "G", "G", "C", "C", "G", "G", "C", "C", "G", "G", "D7*", "D7*", "G*", "Em*", "G", "D7", "G", "G"],
+        pick: [],
+        tab: [
+          [[4, 0, "Si", 1.5], [4, 2, "lent", 0.5], [4, 0, "night", 1]],
+          [[5, 2, "–", 3]],
+          [[4, 0, "Ho", 1.5], [4, 2, "ly", 0.5], [4, 0, "night", 1]],
+          [[5, 2, "–", 3]],
+          [[3, 2, "All", 2], [3, 2, "is", 1]],
+          [[4, 4, "calm", 3]],
+          [[3, 0, "all", 2], [3, 0, "is", 1]],
+          [[4, 0, "bright", 3]],
+          [[4, 2, "Round", 2], [4, 2, "yon", 1]],
+          [[3, 0, "vir", 1.5], [4, 4, "gin", 0.5], [4, 2, "mo", 1]],
+          [[4, 0, "ther", 1.5], [4, 2, "and", 0.5], [4, 0, "child", 1]],
+          [[5, 2, "–", 3]],
+          [[4, 2, "Ho", 2], [4, 2, "ly", 1]],
+          [[3, 0, "in", 1.5], [4, 4, "fant", 0.5], [4, 2, "so", 1]],
+          [[4, 0, "ten", 1.5], [4, 2, "der", 0.5], [4, 0, "and", 1]],
+          [[5, 2, "mild", 3]],
+          [[3, 2, "Sleep", 2], [3, 2, "in", 1]],
+          [[2, 1, "heav", 1.5], [3, 2, "en", 0.5], [4, 4, "ly", 1]],
+          [[3, 0, "peace", 3]],
+          [[2, 0, "–", 3]],
+          [[3, 0, "Sleep", 1.5], [4, 0, "in", 0.5], [5, 2, "heav", 1]],
+          [[4, 0, "en", 1.5], [5, 3, "ly", 0.5], [5, 0, "–", 1]],
+          [[6, 3, "peace", 3]],
+          [[0, 0, "", 3]]
+        ] },
+      jb: { title: "Jingle Bells", meta: "Pierpont, 1857 · G major · 4/4 · chorus", beats: 4, tempo: 96, strum: "D-DU-UDU",
+        chords: ["G", "G", "G", "G", "C", "G", "A7*", "D7*", "G", "G", "G", "G", "C", "G", "D7", "G"],
+        pick: [],
+        tab: [
+          [[2, 0, "Jin", 1], [2, 0, "gle", 1], [2, 0, "bells", 2]],
+          [[2, 0, "jin", 1], [2, 0, "gle", 1], [2, 0, "bells", 2]],
+          [[2, 0, "jin", 1], [2, 3, "gle", 1], [3, 0, "all", 1.5], [3, 2, "the", 0.5]],
+          [[2, 0, "way", 4]],
+          [[2, 1, "Oh", 1], [2, 1, "what", 1], [2, 1, "fun", 1.5], [2, 1, "it", 0.5]],
+          [[2, 1, "is", 1], [2, 0, "to", 1], [2, 0, "ride", 1], [2, 0, "in", 0.5], [2, 0, "a", 0.5]],
+          [[2, 0, "one", 1], [3, 2, "horse", 1], [3, 2, "o", 1], [2, 0, "pen", 1]],
+          [[3, 2, "sleigh", 2], [2, 3, "hey", 2]],
+          [[2, 0, "Jin", 1], [2, 0, "gle", 1], [2, 0, "bells", 2]],
+          [[2, 0, "jin", 1], [2, 0, "gle", 1], [2, 0, "bells", 2]],
+          [[2, 0, "jin", 1], [2, 3, "gle", 1], [3, 0, "all", 1.5], [3, 2, "the", 0.5]],
+          [[2, 0, "way", 4]],
+          [[2, 1, "Oh", 1], [2, 1, "what", 1], [2, 1, "fun", 1.5], [2, 1, "it", 0.5]],
+          [[2, 1, "is", 1], [2, 0, "to", 1], [2, 0, "ride", 1], [2, 0, "in", 0.5], [2, 0, "a", 0.5]],
+          [[2, 3, "one", 1], [2, 3, "horse", 1], [2, 1, "o", 1], [3, 2, "pen", 1]],
+          [[3, 0, "sleigh", 4]]
+        ] },
+      oj: { title: "Ode to Joy", meta: "Beethoven, 1824 · C major · 4/4", beats: 4, tempo: 80, strum: "D-D-D-D",
+        chords: ["C", "G", "C", "G", "C", "G", "C", "G C", "G", "G*", "G*", "C G", "C", "G", "C", "G C"],
+        pick: [],
+        tab: [
+          [[1, 0, "1", 1], [1, 0, "2", 1], [1, 1, "3", 1], [1, 3, "4", 1]],
+          [[1, 3, "1", 1], [1, 1, "2", 1], [1, 0, "3", 1], [2, 3, "4", 1]],
+          [[2, 1, "1", 1], [2, 1, "2", 1], [2, 3, "3", 1], [1, 0, "4", 1]],
+          [[1, 0, "1", 1.5], [2, 3, "2&", 0.5], [2, 3, "3", 2]],
+          [[1, 0, "1", 1], [1, 0, "2", 1], [1, 1, "3", 1], [1, 3, "4", 1]],
+          [[1, 3, "1", 1], [1, 1, "2", 1], [1, 0, "3", 1], [2, 3, "4", 1]],
+          [[2, 1, "1", 1], [2, 1, "2", 1], [2, 3, "3", 1], [1, 0, "4", 1]],
+          [[2, 3, "1", 1.5], [2, 1, "2&", 0.5], [2, 1, "3", 2]],
+          [[2, 3, "1", 1], [2, 3, "2", 1], [1, 0, "3", 1], [2, 1, "4", 1]],
+          [[2, 3, "1", 1], [1, 0, "2", 0.5], [1, 1, "&", 0.5], [1, 0, "3", 1], [2, 1, "4", 1]],
+          [[2, 3, "1", 1], [1, 0, "2", 0.5], [1, 1, "&", 0.5], [1, 0, "3", 1], [2, 3, "4", 1]],
+          [[2, 1, "1", 1], [2, 3, "2", 1], [3, 0, "3", 2]],
+          [[1, 0, "1", 1], [1, 0, "2", 1], [1, 1, "3", 1], [1, 3, "4", 1]],
+          [[1, 3, "1", 1], [1, 1, "2", 1], [1, 0, "3", 1], [2, 3, "4", 1]],
+          [[2, 1, "1", 1], [2, 1, "2", 1], [2, 3, "3", 1], [1, 0, "4", 1]],
+          [[2, 3, "1", 1.5], [2, 1, "2&", 0.5], [2, 1, "3", 2]]
+        ] },
+      sf: { title: "Scarborough Fair", meta: "Traditional · A minor · 3/4", beats: 3, tempo: 96, strum: "D-DU-DU",
+        chords: ["Am", "Am", "G", "Am", "C", "Am", "Am D*", "Am", "Am", "C", "Am", "G", "Am", "G", "G", "Am"],
+        pick: [],
+        tab: [
+          [[3, 2, "Are", 2], [3, 2, "you", 1]],
+          [[1, 0, "go", 0.5], [1, 0, "ing", 1.5], [1, 0, "to", 1]],
+          [[2, 0, "Scar", 1.5], [2, 1, "bor", 0.5], [2, 0, "ough", 1]],
+          [[3, 2, "Fair", 3]],
+          [[0, 0, "", 1], [1, 0, "Pars", 1], [1, 3, "ley", 1]],
+          [[1, 5, "sage", 2], [1, 3, "rose", 1]],
+          [[1, 0, "ma", 1], [1, 2, "ry", 1], [2, 3, "and", 1]],
+          [[1, 0, "thyme", 2], [1, 5, "Re", 1]],
+          [[1, 5, "mem", 2], [1, 5, "ber", 1]],
+          [[1, 3, "me", 2], [1, 0, "to", 1]],
+          [[1, 0, "one", 1], [2, 3, "who", 1], [2, 1, "lives", 1]],
+          [[2, 0, "there", 3]],
+          [[3, 2, "she", 2], [1, 0, "once", 1]],
+          [[2, 3, "was", 2], [2, 1, "a", 1]],
+          [[2, 0, "true", 1], [3, 2, "love", 1], [3, 0, "of", 1]],
+          [[3, 2, "mine", 3]]
+        ] },
+      bl: { title: "12-bar blues in A", meta: "Shuffle riff · A · 4/4 · play the eighths long-short", beats: 4, tempo: 90, strum: "D-U shuffle",
+        chords: ["A7", "A7", "A7", "A7", "D7", "D7", "A7", "A7", "E7*", "D7*", "A7*", "E7*"],
+        pick: [],
+        tab: [
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[4, 0, "1", 0.667], [4, 4, "&", 0.333], [3, 2, "2", 0.667], [2, 0, "&", 0.333], [2, 1, "3", 0.667], [2, 0, "&", 0.333], [3, 2, "4", 0.667], [4, 4, "&", 0.333]],
+          [[4, 0, "1", 0.667], [4, 4, "&", 0.333], [3, 2, "2", 0.667], [2, 0, "&", 0.333], [2, 1, "3", 0.667], [2, 0, "&", 0.333], [3, 2, "4", 0.667], [4, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[6, 0, "1", 0.667], [6, 4, "&", 0.333], [5, 2, "2", 0.667], [5, 4, "&", 0.333], [4, 0, "3", 0.667], [5, 4, "&", 0.333], [5, 2, "4", 0.667], [6, 4, "&", 0.333]],
+          [[4, 0, "1", 0.667], [4, 4, "&", 0.333], [3, 2, "2", 0.667], [2, 0, "&", 0.333], [2, 1, "3", 0.667], [2, 0, "&", 0.333], [3, 2, "4", 0.667], [4, 4, "&", 0.333]],
+          [[5, 0, "1", 0.667], [5, 4, "&", 0.333], [4, 2, "2", 0.667], [4, 4, "&", 0.333], [3, 0, "3", 0.667], [4, 4, "&", 0.333], [4, 2, "4", 0.667], [5, 4, "&", 0.333]],
+          [[6, 0, "1", 0.667], [6, 4, "&", 0.333], [5, 2, "2", 0.667], [5, 4, "&", 0.333], [4, 0, "3", 0.667], [5, 4, "&", 0.333], [5, 2, "4", 0.667], [6, 4, "&", 0.333]]
+        ] },
+      ds: { title: "Drunken Sailor", meta: "Traditional · D minor · 4/4 · verse", beats: 4, tempo: 112, strum: "D-U-D-U",
+        chords: ["Dm", "Dm", "C", "C", "Dm", "Dm", "Am", "Dm"],
+        pick: [],
+        tab: [
+          [[3, 2, "What", 1], [3, 2, "shall", 0.5], [3, 2, "we", 0.5], [3, 2, "do", 1], [3, 2, "with", 0.5], [3, 2, "the", 0.5]],
+          [[3, 2, "drunk", 1], [4, 0, "en", 1], [4, 3, "sail", 1], [3, 2, "or", 1]],
+          [[3, 0, "What", 1], [3, 0, "shall", 0.5], [3, 0, "we", 0.5], [3, 0, "do", 1], [3, 0, "with", 0.5], [3, 0, "the", 0.5]],
+          [[3, 0, "drunk", 1], [5, 3, "en", 1], [4, 2, "sail", 1], [3, 0, "or", 1]],
+          [[3, 2, "What", 1], [3, 2, "shall", 0.5], [3, 2, "we", 0.5], [3, 2, "do", 1], [3, 2, "with", 0.5], [3, 2, "the", 0.5]],
+          [[3, 2, "drunk", 1], [2, 0, "en", 1], [2, 1, "sail", 1], [2, 3, "or", 1]],
+          [[2, 1, "Ear", 1], [3, 2, "ly", 1], [3, 0, "in", 1], [4, 2, "the", 1]],
+          [[4, 0, "morn", 2], [4, 0, "ing", 2]]
+        ] },
+      ag: { title: "Amazing Grace", meta: "Traditional · G major · 3/4", beats: 3, tempo: 72, strum: "D-DU-DU",
+        chords: ["G", "G", "C", "G", "G", "G", "D", "D", "G", "G", "C", "G", "G", "D", "G", "G"],
+        pick: [[4, 0, "A", 1]],
+        tab: [
+          [[3, 0, "ma", 2], [2, 0, "zing", 0.5], [3, 0, "–", 0.5]],
+          [[2, 0, "grace", 2], [3, 2, "how", 1]],
+          [[3, 0, "sweet", 2], [4, 2, "the", 1]],
+          [[4, 0, "sound", 2], [4, 0, "that", 1]],
+          [[3, 0, "saved", 2], [2, 0, "a", 0.5], [3, 0, "–", 0.5]],
+          [[2, 0, "wretch", 2], [3, 2, "like", 1]],
+          [[2, 3, "me", 3]],
+          [[0, 0, "", 2], [2, 0, "I", 1]],
+          [[2, 3, "once", 1.5], [2, 0, "–", 0.5], [2, 3, "was", 0.5], [2, 0, "–", 0.5]],
+          [[3, 0, "lost", 2], [4, 0, "but", 1]],
+          [[4, 2, "now", 1.5], [3, 0, "–", 0.5], [3, 0, "am", 0.5], [4, 2, "–", 0.5]],
+          [[4, 0, "found", 2], [4, 0, "was", 1]],
+          [[3, 0, "blind", 2], [2, 0, "but", 0.5], [3, 0, "–", 0.5]],
+          [[2, 0, "now", 2], [3, 2, "I", 1]],
+          [[3, 0, "see", 3]],
+          [[0, 0, "", 3]]
+        ] },
+      ot: { title: "O Christmas Tree", meta: "Traditional German · G major · 3/4", beats: 3, tempo: 90, strum: "D-DU-DU",
+        chords: ["G", "G", "Am D7*", "D7 G*", "C", "D7", "D7", "G", "G", "G", "Am D7", "D7 G"],
+        pick: [[4, 0, "O", 0.5]],
+        tab: [
+          [[3, 0, "Christ", 0.75], [3, 0, "mas", 0.25], [3, 0, "tree", 1], [3, 2, "O", 1]],
+          [[2, 0, "Christ", 0.75], [2, 0, "mas", 0.25], [2, 0, "tree", 1.5], [2, 0, "how", 0.5]],
+          [[3, 2, "love", 0.5], [2, 0, "ly", 0.5], [2, 1, "are", 1], [4, 4, "thy", 1]],
+          [[3, 2, "branch", 1], [3, 0, "es", 1.5], [2, 3, "Not", 0.5]],
+          [[2, 3, "on", 0.5], [2, 0, "ly", 0.5], [1, 0, "green", 1.5], [2, 3, "when", 0.5]],
+          [[2, 3, "sum", 0.5], [2, 1, "mer's", 0.5], [2, 1, "here", 1.5], [2, 1, "but", 0.5]],
+          [[2, 1, "al", 0.5], [3, 2, "so", 0.5], [2, 3, "when", 1.5], [2, 1, "'tis", 0.5]],
+          [[2, 1, "cold", 0.5], [2, 0, "and", 0.5], [2, 0, "drear", 1.5], [4, 0, "O", 0.5]],
+          [[3, 0, "Christ", 0.75], [3, 0, "mas", 0.25], [3, 0, "tree", 1], [3, 2, "O", 1]],
+          [[2, 0, "Christ", 0.75], [2, 0, "mas", 0.25], [2, 0, "tree", 1.5], [2, 0, "how", 0.5]],
+          [[3, 2, "love", 0.5], [2, 0, "ly", 0.5], [2, 1, "are", 1], [4, 4, "thy", 1]],
+          [[3, 2, "branch", 1], [3, 0, "es", 2]]
+        ] },
+      am: { title: "Away in a Manger", meta: "Kirkpatrick, 1895 · G major · 3/4", beats: 3, tempo: 90, strum: "D-DU-DU",
+        chords: ["G", "G", "C", "G", "G", "D7", "C", "G", "G", "G", "C", "G", "D7", "G", "D7", "G"],
+        pick: [[2, 3, "A", 1]],
+        tab: [
+          [[2, 3, "way", 1.5], [2, 1, "in", 0.5], [2, 0, "a", 1]],
+          [[2, 0, "man", 1.5], [3, 2, "ger", 0.5], [3, 0, "no", 1]],
+          [[3, 0, "crib", 1], [4, 4, "for", 1], [4, 2, "a", 1]],
+          [[4, 0, "bed", 2], [4, 0, "the", 1]],
+          [[4, 0, "lit", 1.5], [4, 2, "tle", 0.5], [4, 0, "Lord", 1]],
+          [[4, 0, "Je", 1], [3, 2, "sus", 1], [4, 4, "laid", 1]],
+          [[4, 2, "down", 1], [4, 0, "his", 1], [3, 0, "sweet", 1]],
+          [[2, 0, "head", 2], [2, 3, "the", 1]],
+          [[2, 3, "stars", 1.5], [2, 1, "in", 0.5], [2, 0, "the", 1]],
+          [[2, 0, "sky", 1.5], [3, 2, "–", 0.5], [3, 0, "looked", 1]],
+          [[3, 0, "down", 1], [4, 4, "where", 1], [4, 2, "he", 1]],
+          [[4, 0, "lay", 2], [4, 0, "the", 1]],
+          [[2, 1, "lit", 1.5], [2, 0, "tle", 0.5], [3, 2, "Lord", 1]],
+          [[2, 0, "Je", 1], [3, 2, "sus", 1], [3, 0, "a", 1]],
+          [[3, 2, "sleep", 1], [4, 2, "on", 1], [4, 4, "the", 1]],
+          [[3, 0, "hay", 2]]
+        ] },
+      ww: { title: "We Wish You a Merry Christmas", meta: "Traditional · G major · 3/4", beats: 3, tempo: 120, strum: "D-DU-DU",
+        chords: ["G", "C", "A7", "D", "B7*", "Em*", "C D7", "G"],
+        pick: [[4, 0, "We", 1]],
+        tab: [
+          [[3, 0, "wish", 1], [3, 0, "you", 0.5], [3, 2, "a", 0.5], [3, 0, "mer", 0.5], [4, 4, "ry", 0.5]],
+          [[4, 2, "Christ", 1], [4, 2, "mas", 1], [4, 2, "we", 1]],
+          [[3, 2, "wish", 1], [3, 2, "you", 0.5], [2, 0, "a", 0.5], [3, 2, "mer", 0.5], [3, 0, "ry", 0.5]],
+          [[4, 4, "Christ", 1], [4, 0, "mas", 1], [4, 0, "we", 1]],
+          [[2, 0, "wish", 1], [2, 0, "you", 0.5], [2, 1, "a", 0.5], [2, 0, "mer", 0.5], [3, 2, "ry", 0.5]],
+          [[3, 0, "Christ", 1], [4, 2, "mas", 1], [4, 0, "and", 0.5], [4, 0, "a", 0.5]],
+          [[4, 2, "hap", 1], [3, 2, "py", 1], [4, 4, "new", 1]],
+          [[3, 0, "year", 2]]
+        ] },
+      dh: { title: "Deck the Halls", meta: "Traditional Welsh · G major · 4/4", beats: 4, tempo: 110, strum: "D-DU-UDU",
+        chords: ["G", "G", "D7", "G", "G", "G", "D7", "G", "D", "G", "A7*", "D*", "G", "G", "C D7", "G"],
+        pick: [],
+        tab: [
+          [[2, 3, "Deck", 1.5], [2, 1, "the", 0.5], [2, 0, "halls", 1], [3, 2, "with", 1]],
+          [[3, 0, "boughs", 1], [3, 2, "of", 1], [2, 0, "hol", 1], [3, 0, "ly", 1]],
+          [[3, 2, "Fa", 0.5], [2, 0, "la", 0.5], [2, 1, "la", 0.5], [3, 2, "la", 0.5], [2, 0, "la", 1.5], [3, 2, "la", 0.5]],
+          [[3, 0, "la", 1], [4, 4, "la", 1], [3, 0, "la", 2]],
+          [[2, 3, "'Tis", 1.5], [2, 1, "the", 0.5], [2, 0, "sea", 1], [3, 2, "son", 1]],
+          [[3, 0, "to", 1], [3, 2, "be", 1], [2, 0, "jol", 1], [3, 0, "ly", 1]],
+          [[3, 2, "Fa", 0.5], [2, 0, "la", 0.5], [2, 1, "la", 0.5], [3, 2, "la", 0.5], [2, 0, "la", 1.5], [3, 2, "la", 0.5]],
+          [[3, 0, "la", 1], [4, 4, "la", 1], [3, 0, "la", 2]],
+          [[3, 2, "Don", 1.5], [2, 0, "we", 0.5], [2, 1, "now", 1], [3, 2, "our", 1]],
+          [[2, 0, "gay", 1.5], [2, 1, "ap", 0.5], [2, 3, "par", 1], [3, 2, "el", 1]],
+          [[2, 0, "Fa", 0.5], [2, 2, "la", 0.5], [2, 3, "la", 1], [1, 0, "la", 0.5], [1, 2, "la", 0.5], [1, 3, "la", 1]],
+          [[1, 2, "la", 1], [1, 0, "la", 1], [2, 3, "la", 2]],
+          [[2, 3, "Troll", 1.5], [2, 1, "the", 0.5], [2, 0, "an", 1], [3, 2, "cient", 1]],
+          [[3, 0, "Yule", 1], [3, 2, "tide", 1], [2, 0, "car", 1], [3, 0, "ol", 1]],
+          [[1, 0, "Fa", 0.5], [1, 0, "la", 0.5], [1, 0, "la", 0.5], [1, 0, "la", 0.5], [2, 3, "la", 1.5], [2, 1, "la", 0.5]],
+          [[2, 0, "la", 1], [3, 2, "la", 1], [3, 0, "la", 2]]
+        ] },
+      jw: { title: "Joy to the World", meta: "Mason, 1839 · G major · 2/4", beats: 2, tempo: 100, strum: "D-DU",
+        chords: ["G", "G C", "G D7", "G", "C", "D", "G", "G", "G", "G", "G", "G", "G", "G", "D", "D7", "G C", "G", "G D7", "G"],
+        pick: [],
+        tab: [
+          [[1, 3, "Joy", 1], [1, 2, "to", 0.75], [1, 0, "the", 0.25]],
+          [[2, 3, "world", 1.5], [2, 1, "the", 0.5]],
+          [[2, 0, "Lord", 1], [3, 2, "is", 1]],
+          [[3, 0, "come", 1.5], [2, 3, "Let", 0.5]],
+          [[1, 0, "earth", 1.5], [1, 0, "re", 0.5]],
+          [[1, 2, "ceive", 1.5], [1, 2, "her", 0.5]],
+          [[1, 3, "King", 2]],
+          [[0, 0, "", 1.5], [1, 3, "Let", 0.5]],
+          [[1, 3, "ev'", 0.5], [1, 2, "–", 0.5], [1, 0, "ry", 0.5], [2, 3, "–", 0.5]],
+          [[2, 3, "heart", 0.75], [2, 1, "–", 0.25], [2, 0, "–", 0.5], [1, 3, "pre", 0.5]],
+          [[1, 3, "pare", 0.5], [1, 2, "–", 0.5], [1, 0, "Him", 0.5], [2, 3, "–", 0.5]],
+          [[2, 3, "room", 0.75], [2, 1, "–", 0.25], [2, 0, "–", 0.5], [2, 0, "And", 0.5]],
+          [[2, 0, "heav'n", 0.5], [2, 0, "and", 0.5], [2, 0, "na", 0.5], [2, 0, "ture", 0.25], [2, 1, "–", 0.25]],
+          [[2, 3, "sing", 1.5], [2, 1, "And", 0.25], [2, 0, "–", 0.25]],
+          [[3, 2, "heav'n", 0.5], [3, 2, "and", 0.5], [3, 2, "na", 0.5], [3, 2, "ture", 0.25], [2, 0, "–", 0.25]],
+          [[2, 1, "sing", 1.5], [2, 0, "and", 0.25], [3, 2, "–", 0.25]],
+          [[2, 0, "heav", 0.5], [1, 3, "en", 1], [1, 0, "and", 0.5]],
+          [[2, 3, "heav", 0.75], [2, 1, "–", 0.25], [2, 0, "en", 0.5], [2, 1, "and", 0.5]],
+          [[2, 0, "na", 1], [3, 2, "ture", 1]],
+          [[3, 0, "sing", 2]]
+        ] },
+      oc: { title: "O Come, All Ye Faithful", meta: "Wade, 1751 · G major · 4/4", beats: 4, tempo: 96, strum: "D-DU-UDU",
+        chords: ["G", "D", "G", "G D", "Em D", "D", "D A7*", "D", "G", "Am G", "D Em", "D", "G", "G", "G", "G D", "C G", "D C", "G D", "G"],
+        pick: [[3, 0, "O", 1]],
+        tab: [
+          [[3, 0, "come", 2], [4, 0, "all", 1], [3, 0, "ye", 1]],
+          [[3, 2, "faith", 2], [4, 0, "ful", 2]],
+          [[2, 0, "joy", 1], [3, 2, "ful", 1], [2, 0, "and", 1], [2, 1, "tri", 1]],
+          [[2, 0, "um", 2], [3, 2, "phant", 1], [3, 0, "O", 1]],
+          [[3, 0, "come", 2], [4, 4, "ye", 1], [4, 2, "O", 1]],
+          [[4, 4, "come", 1], [3, 0, "–", 1], [3, 2, "ye", 1], [2, 0, "to", 1]],
+          [[4, 4, "Beth", 2], [4, 2, "–", 1.5], [4, 0, "le", 0.5]],
+          [[4, 0, "hem", 4]],
+          [[2, 3, "Come", 2], [2, 1, "and", 1], [2, 0, "be", 1]],
+          [[2, 1, "hold", 2], [2, 0, "him", 2]],
+          [[3, 2, "born", 1], [2, 0, "the", 1], [3, 0, "King", 1], [3, 2, "of", 1]],
+          [[4, 4, "an", 2], [4, 0, "gels", 1], [3, 0, "O", 1]],
+          [[3, 0, "come", 1], [4, 4, "let", 1], [3, 0, "us", 1], [3, 2, "a", 1]],
+          [[3, 0, "dore", 2], [4, 0, "him", 1], [2, 0, "O", 1]],
+          [[2, 0, "come", 1], [3, 2, "let", 1], [2, 0, "us", 1], [2, 1, "a", 1]],
+          [[2, 0, "dore", 2], [3, 2, "him", 1], [2, 0, "O", 1]],
+          [[2, 1, "come", 1], [2, 0, "let", 1], [3, 2, "us", 1], [3, 0, "a", 1]],
+          [[4, 4, "dore", 2], [3, 0, "him", 1], [2, 1, "–", 1]],
+          [[2, 0, "Christ", 2], [3, 2, "–", 1.5], [3, 0, "the", 0.5]],
+          [[3, 0, "Lord", 4]]
+        ] },
+      gr: { title: "God Rest Ye Merry, Gentlemen", meta: "Traditional English · E minor · 4/4", beats: 4, tempo: 120, strum: "D-DU-UDU",
+        chords: ["Em B7", "Em C", "Em", "B7", "Em B7", "Em C", "Em", "B7", "Am G", "G B7", "Em D", "D Em", "G C*", "G B7*", "Em", "D", "G C", "G B7", "Em"],
+        pick: [[4, 2, "God", 1]],
+        tab: [
+          [[4, 2, "rest", 1], [2, 0, "ye", 1], [2, 0, "mer", 1], [3, 2, "ry", 1]],
+          [[3, 0, "gen", 1], [4, 4, "tle", 1], [4, 2, "men", 1], [4, 0, "let", 1]],
+          [[4, 2, "noth", 1], [4, 4, "ing", 1], [3, 0, "you", 1], [3, 2, "dis", 1]],
+          [[2, 0, "may", 3], [4, 2, "For", 1]],
+          [[4, 2, "Je", 1], [2, 0, "sus", 1], [2, 0, "Christ", 1], [3, 2, "our", 1]],
+          [[3, 0, "Sa", 1], [4, 4, "vi", 1], [4, 2, "our", 1], [4, 0, "was", 1]],
+          [[4, 2, "born", 1], [4, 4, "up", 1], [3, 0, "on", 1], [3, 2, "this", 1]],
+          [[2, 0, "day", 3], [2, 0, "To", 1]],
+          [[2, 1, "save", 1], [3, 2, "us", 1], [2, 0, "all", 1], [2, 1, "from", 1]],
+          [[2, 3, "Sa", 1], [1, 0, "tan's", 1], [2, 0, "power", 1], [3, 2, "when", 1]],
+          [[3, 0, "we", 1], [4, 2, "were", 1], [4, 4, "gone", 1], [3, 0, "a", 1]],
+          [[3, 2, "stray", 2], [3, 0, "O", 1], [3, 2, "–", 1]],
+          [[2, 0, "tid", 2], [2, 1, "ings", 1], [2, 0, "of", 1]],
+          [[2, 0, "com", 1], [3, 2, "–", 1], [3, 0, "fort", 1], [4, 4, "and", 1]],
+          [[4, 2, "joy", 2], [3, 0, "com", 0.5], [4, 4, "fort", 0.5], [4, 2, "and", 1]],
+          [[3, 2, "joy", 2], [3, 0, "O", 1], [3, 2, "–", 1]],
+          [[2, 0, "tid", 1], [2, 1, "–", 1], [2, 3, "ings", 1], [1, 0, "of", 1]],
+          [[2, 0, "com", 1], [3, 2, "–", 1], [3, 0, "fort", 1], [4, 4, "and", 1]],
+          [[4, 2, "joy", 3]]
+        ] },
+      wk: { title: "We Three Kings", meta: "Hopkins, 1857 · E minor · 3/4", beats: 3, tempo: 132, strum: "D-DU-DU",
+        chords: ["Em", "Em", "B7", "Em", "Em", "Em", "B7", "Em", "Em", "D", "G", "G", "Am", "Em B7", "Em", "D7", "G", "G", "C", "G", "G", "G", "C", "G", "Em", "D G", "C G", "D G", "G C", "G", "C", "G"],
+        pick: [],
+        tab: [
+          [[2, 0, "We", 2], [3, 2, "three", 1]],
+          [[3, 0, "kings", 2], [4, 2, "of", 1]],
+          [[4, 4, "O", 1], [3, 0, "ri", 1], [4, 4, "ent", 1]],
+          [[4, 2, "are", 3]],
+          [[2, 0, "Bear", 2], [3, 2, "ing", 1]],
+          [[3, 0, "gifts", 2], [4, 2, "we", 1]],
+          [[4, 4, "tra", 1], [3, 0, "verse", 1], [4, 4, "a", 1]],
+          [[4, 2, "far", 3]],
+          [[3, 0, "Field", 2], [3, 0, "and", 1]],
+          [[3, 2, "foun", 2], [3, 2, "tain", 1]],
+          [[2, 0, "moor", 2], [2, 0, "and", 1]],
+          [[2, 3, "moun", 1], [2, 1, "–", 1], [2, 0, "tain", 1]],
+          [[3, 2, "Fol", 1], [2, 0, "low", 1], [3, 2, "ing", 1]],
+          [[3, 0, "yon", 2], [4, 4, "der", 1]],
+          [[4, 2, "star", 3]],
+          [[4, 4, "O", 2], [3, 2, "–", 1]],
+          [[3, 0, "star", 2], [3, 0, "of", 1]],
+          [[3, 0, "won", 2], [4, 0, "der", 1]],
+          [[3, 0, "star", 2], [4, 2, "of", 1]],
+          [[3, 0, "night", 3]],
+          [[3, 0, "Star", 2], [3, 0, "with", 1]],
+          [[3, 0, "roy", 2], [4, 0, "al", 1]],
+          [[3, 0, "beau", 2], [4, 2, "ty", 1]],
+          [[3, 0, "bright", 3]],
+          [[3, 0, "West", 2], [3, 0, "ward", 1]],
+          [[3, 2, "lead", 2], [2, 0, "ing", 1]],
+          [[2, 1, "still", 2], [2, 0, "pro", 1]],
+          [[3, 2, "ceed", 2], [2, 0, "ing", 1]],
+          [[3, 0, "Guide", 2], [3, 0, "us", 1]],
+          [[3, 0, "to", 2], [4, 0, "thy", 1]],
+          [[3, 0, "per", 2], [4, 2, "fect", 1]],
+          [[3, 0, "light", 3]]
+        ] }
+    };
+    // MELODIES:END
+    const XMAS = { sn: 1, jb: 1, ot: 1, am: 1, ww: 1, dh: 1, jw: 1, oc: 1, gr: 1, wk: 1 };
+    return Object.keys(MELODIES).map((id) => Object.assign({}, MELODIES[id], {
+      id: id,
+      group: XMAS[id] ? 'Christmas' : 'My songs',
+      bars: MELODIES[id].chords.map((b) => b.replace('*', ''))
+    }));
   }
 
   // Open-string pitches (MIDI) and chord shapes: string -> 'x' or [fret, finger].
   static get OPEN() { return { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 }; }
   static get CHORDS() {
     return {
-      G: { 6: [3, 3], 5: [2, 2], 4: [0], 3: [0], 2: [0], 1: [3, 4] },
-      C: { 6: 'x', 5: [3, 3], 4: [2, 2], 3: [0], 2: [1, 1], 1: [0] },
-      D: { 6: 'x', 5: 'x', 4: [0], 3: [2, 1], 2: [3, 3], 1: [2, 2] },
-      D7: { 6: 'x', 5: 'x', 4: [0], 3: [2, 2], 2: [1, 1], 1: [2, 3] },
-      Em: { 6: [0], 5: [2, 2], 4: [2, 3], 3: [0], 2: [0], 1: [0] },
-      Am: { 6: 'x', 5: [0], 4: [2, 2], 3: [2, 3], 2: [1, 1], 1: [0] },
-      A7: { 6: 'x', 5: [0], 4: [2, 2], 3: [0], 2: [2, 3], 1: [0] }
+      G: { 6: [3, 3], 5: [2, 2], 4: [0], 3: [0], 2: [0], 1: [3, 4] }, C: { 6: 'x', 5: [3, 3], 4: [2, 2], 3: [0], 2: [1, 1], 1: [0] },
+      D: { 6: 'x', 5: 'x', 4: [0], 3: [2, 1], 2: [3, 3], 1: [2, 2] }, D7: { 6: 'x', 5: 'x', 4: [0], 3: [2, 2], 2: [1, 1], 1: [2, 3] },
+      Em: { 6: [0], 5: [2, 2], 4: [2, 3], 3: [0], 2: [0], 1: [0] }, Am: { 6: 'x', 5: [0], 4: [2, 2], 3: [2, 3], 2: [1, 1], 1: [0] },
+      A7: { 6: 'x', 5: [0], 4: [2, 2], 3: [0], 2: [2, 3], 1: [0] }, E: { 6: [0], 5: [2, 2], 4: [2, 3], 3: [1, 1], 2: [0], 1: [0] },
+      A: { 6: 'x', 5: [0], 4: [2, 1], 3: [2, 2], 2: [2, 3], 1: [0] }, Dm: { 6: 'x', 5: 'x', 4: [0], 3: [2, 2], 2: [3, 3], 1: [1, 1] },
+      E7: { 6: [0], 5: [2, 2], 4: [0], 3: [1, 1], 2: [0], 1: [0] }, B7: { 6: 'x', 5: [2, 2], 4: [1, 1], 3: [2, 3], 2: [0], 1: [2, 4] },
+      G7: { 6: [3, 3], 5: [2, 2], 4: [0], 3: [0], 2: [0], 1: [1, 1] }, C7: { 6: 'x', 5: [3, 3], 4: [2, 2], 3: [3, 4], 2: [1, 1], 1: [0] }
     };
   }
 
@@ -195,7 +501,7 @@ class Component extends DCLogic {
     const level = (st.mlevel || {})[c.id] || 2;
     const tempo = (st.tempo || {})[c.id] || c.tempo;
     const view = st.view || 'melody';
-    const bars = [].concat(...c.rows);
+    const bars = c.bars;
     const firstChord = bars.map((b) => b.split(' ')[0]);
     const place = (pitch, ranges) => {
       for (const [lo, hi] of ranges) {
@@ -203,7 +509,8 @@ class Component extends DCLogic {
       }
       return null;
     };
-    const octaveOk = [].concat(...c.tab).every((n) => place(OPEN[n[0]] + n[1] + 12, [[7, 10], [5, 12]]));
+    const sounding = [].concat(c.pick, ...c.tab).filter((n) => n[0] > 0);
+    const octaveOk = sounding.every((n) => place(OPEN[n[0]] + n[1] + 12, [[7, 10], [5, 12]]));
     const neck = (s, f) => place(OPEN[s] + f + (octaveOk ? 12 : 0), octaveOk ? [[7, 10], [5, 12]] : [[5, 8], [4, 9]]) || [s, f];
     const shapeFrets = (name) => {
       const sh = CHORDS[name] || {};
@@ -211,24 +518,35 @@ class Component extends DCLogic {
       Object.keys(sh).forEach((s) => { if (sh[s] !== 'x') out[s] = sh[s][0]; });
       return out;
     };
-    const notes = c.tab.map((bar, bi) => {
+    // One bar of tab at the chosen level: the notes to show and play, each with its start in beats.
+    // A rest (string 0) only takes time.
+    const arrange = (bar, chord) => {
+      const out = [];
       let at = 0;
-      return bar.map((n, ni) => {
-        const pos = [level === 4 ? neck(n[0], n[1]) : [n[0], n[1]]];
-        const frets = shapeFrets(firstChord[bi]);
-        const strings = Object.keys(frets).map(Number);
-        if (ni === 0 && level === 3 && strings.length) {
-          const low = Math.max.apply(null, strings);
-          if (low > n[0]) pos.push([low, frets[low]]);
+      bar.forEach((n, ni) => {
+        if (n[0] > 0) {
+          const first = out.length === 0;
+          const pos = [level === 4 ? neck(n[0], n[1]) : [n[0], n[1]]];
+          const frets = chord ? shapeFrets(chord) : {};
+          const strings = Object.keys(frets).map(Number);
+          if (first && level === 3 && strings.length) {
+            const low = Math.max.apply(null, strings);
+            if (low > n[0]) pos.push([low, frets[low]]);
+          }
+          if (first && level === 5) strings.filter((s) => s > n[0]).sort((a, b) => a - b).forEach((s) => pos.push([s, frets[s]]));
+          out.push({ syl: n[2], at: at, index: ni, pos: pos, shown: level !== 1 || first });
         }
-        if (ni === 0 && level === 5) strings.filter((s) => s > n[0]).sort((a, b) => a - b).forEach((s) => pos.push([s, frets[s]]));
-        const item = { syl: n[2], at: at, index: ni, pos: pos, shown: level !== 1 || ni === 0 };
         at += n[3];
-        return item;
       });
-    });
+      return out;
+    };
+    const notes = c.tab.map((bar, bi) => arrange(bar, firstChord[bi]));
+    // The pickup: notes before bar 1, played during the end of the count-in.
+    const pick = arrange(c.pick, null).map((n) => Object.assign(n, { shown: level !== 1 }));
+    const pickBeats = c.pick.reduce((sum, n) => sum + n[3], 0);
+    const toEvents = (bar) => bar.map((n) => ({ at: n.at, note: n.index, pitches: n.pos.map((p) => OPEN[p[0]] + p[1]) }));
     const events = view === 'melody'
-      ? notes.map((bar) => bar.map((n) => ({ at: n.at, note: n.index, pitches: n.pos.map((p) => OPEN[p[0]] + p[1]) })))
+      ? notes.map(toEvents)
       : bars.map((b) => {
         const parts = b.split(' ');
         const out = [];
@@ -241,6 +559,7 @@ class Component extends DCLogic {
         return out;
       });
     return { st: st, c: c, level: level, tempo: tempo, view: view, bars: bars, notes: notes, events: events, octaveOk: octaveOk,
+      pick: pick, pickEvents: view === 'melody' ? toEvents(pick) : [], pickBeats: pickBeats,
       cursor: st.cursor || 0, now: st.now || null, playing: !!st.playing };
   }
 
@@ -315,6 +634,13 @@ class Component extends DCLogic {
 
   componentWillUnmount() { this.stopAudio(); }
 
+  // Open the song chosen on the Songs screen, if there is one.
+  componentDidMount() {
+    let id = null;
+    try { id = window.localStorage.getItem('guitair.song'); } catch (e) { id = null; }
+    if (id && this.songs().some((s) => s.id === id)) this.setState({ song: id });
+  }
+
   play() {
     const ctx = this.audio();
     if (!ctx) return;
@@ -326,6 +652,14 @@ class Component extends DCLogic {
     for (let i = 0; i < m.c.beats; i++) this.click(t0 + i * beat, i === 0);
     const timeline = [];
     let t = t0 + m.c.beats * beat;
+    // From the start, a pickup sounds during the last beats of the count-in.
+    if (startBar === 0) {
+      m.pickEvents.forEach((ev) => {
+        const at = t + (ev.at - m.pickBeats) * beat;
+        ev.pitches.forEach((p) => this.pluck(p, at, 0.6));
+        timeline.push({ bar: -1, note: ev.note, at: at });
+      });
+    }
     for (let b = startBar; b < m.events.length; b++) {
       m.events[b].forEach((ev) => {
         const at = t + ev.at * beat;
@@ -351,7 +685,7 @@ class Component extends DCLogic {
       const key = cur ? cur.bar + ':' + cur.note : 'count';
       if (key !== this.lastKey) {
         this.lastKey = key;
-        if (cur) this.setState({ cursor: cur.bar, now: { bar: cur.bar, note: cur.note } });
+        if (cur) this.setState({ cursor: Math.max(0, cur.bar), now: { bar: cur.bar, note: cur.note } });
       }
     }, 30);
   }
@@ -368,39 +702,53 @@ class Component extends DCLogic {
     const AMBER = '#F5A524';
     const FINGER = { 1: '#5CB8FF', 2: '#4ADE80', 3: '#F5A524', 4: '#C4A1FF' };
     const isM = m.view === 'melody';
-    const nowBar = m.now ? m.now.bar : -1;
-    const nowNote = m.now ? m.now.note : -2;
+    // The bar and note sounding now; bar -1 is the pickup before bar 1.
+    const nowBar = m.now ? m.now.bar : -99;
+    const nowNote = m.now ? m.now.note : -99;
 
+    const noteView = (n, playingNow, here) => ({
+      syl: n.syl,
+      sylColor: playingNow ? AMBER : '#A8B0BC',
+      sylWeight: playingNow ? '700' : '400',
+      cells: [1, 2, 3, 4, 5, 6].map((s) => {
+        const k = n.pos.findIndex((p) => p[0] === s);
+        const lit = playingNow && k === 0;
+        return {
+          t: k < 0 ? '' : String(n.pos[k][1]),
+          bg: k < 0 ? 'transparent' : (lit ? AMBER : (here ? '#262016' : '#0F1115')),
+          color: lit ? '#1A1300' : (k === 0 ? '#F3F1EC' : '#8FB4D9')
+        };
+      })
+    });
+    // Six bars to a row, or four when a bar holds more notes than six bars leave room for.
+    const perRow = Math.max.apply(null, m.notes.map((bar) => bar.filter((n) => n.shown).length).concat([0])) > 6 ? 4 : 6;
     const tabRows = [];
     m.notes.forEach((bar, i) => {
-      if (i % 6 === 0) tabRows.push({ bars: [] });
+      if (i % perRow === 0) tabRows.push({ bars: [] });
       const here = i === m.cursor;
       tabRows[tabRows.length - 1].bars.push({
         chord: m.bars[i],
         chordColor: here ? AMBER : '#8B94A1',
         bg: here ? 'rgba(245, 165, 36, 0.10)' : 'transparent',
+        flex: '1 1 0',
         aria: 'Bar ' + (i + 1) + ', ' + m.bars[i] + '. Start here.',
         pick: () => this.change({ cursor: i }),
-        notes: bar.filter((n) => n.shown).map((n) => {
-          const playingNow = i === nowBar && n.index === nowNote;
-          return {
-            syl: n.syl,
-            sylColor: playingNow ? AMBER : '#A8B0BC',
-            sylWeight: playingNow ? '700' : '400',
-            cells: [1, 2, 3, 4, 5, 6].map((s) => {
-              const k = n.pos.findIndex((p) => p[0] === s);
-              const lit = playingNow && k === 0;
-              return {
-                t: k < 0 ? '' : String(n.pos[k][1]),
-                bg: k < 0 ? 'transparent' : (lit ? AMBER : (here ? '#262016' : '#0F1115')),
-                color: lit ? '#1A1300' : (k === 0 ? '#F3F1EC' : '#8FB4D9')
-              };
-            })
-          };
-        })
+        notes: bar.filter((n) => n.shown).map((n) => noteView(n, i === nowBar && n.index === nowNote, here))
       });
     });
-    tabRows.forEach((r) => { r.frac = String(r.bars.length / 6); });
+    const pickShown = m.pick.filter((n) => n.shown);
+    if (pickShown.length && tabRows.length) {
+      tabRows[0].bars.unshift({
+        chord: '',
+        chordColor: '#8B94A1',
+        bg: 'transparent',
+        flex: '0 0 auto',
+        aria: 'Pickup before bar 1. Start from the beginning.',
+        pick: () => this.change({ cursor: 0 }),
+        notes: pickShown.map((n) => noteView(n, nowBar === -1 && n.index === nowNote, false))
+      });
+    }
+    tabRows.forEach((r) => { r.frac = String(Math.min(1, r.bars.filter((b) => b.flex === '1 1 0').length / perRow)); });
 
     const used = [];
     m.bars.forEach((b) => b.split(' ').forEach((ch) => { if (used.indexOf(ch) < 0 && Component.CHORDS[ch]) used.push(ch); }));
@@ -446,12 +794,22 @@ class Component extends DCLogic {
     const counting = m.playing && !m.now;
     return {
       cur: c,
-      songTabs: this.songs().map((s) => ({
-        title: s.title,
-        on: s.id === c.id,
-        bg: s.id === c.id ? AMBER : 'transparent',
-        fg: s.id === c.id ? '#1A1300' : '#D7DCE3',
-        pick: () => this.change({ song: s.id, cursor: 0 })
+      menuOpen: !!m.st.menu,
+      toggleMenu: () => this.setState({ menu: !m.st.menu }),
+      menuGroups: ['Christmas', 'My songs'].map((label) => ({
+        label: label,
+        songs: this.songs().filter((s) => s.group === label).map((s) => ({
+          title: s.title,
+          sub: s.meta.split(' · ')[1] || '',
+          on: s.id === c.id,
+          bg: s.id === c.id ? AMBER : 'transparent',
+          fg: s.id === c.id ? '#1A1300' : '#F3F1EC',
+          subColor: s.id === c.id ? '#4A3A12' : '#A8B0BC',
+          pick: () => {
+            try { window.localStorage.setItem('guitair.song', s.id); } catch (e) { /* the choice just isn't remembered */ }
+            this.change({ song: s.id, cursor: 0, menu: false });
+          }
+        }))
       })),
       isMelody: isM,
       isChords: !isM,
@@ -479,7 +837,7 @@ class Component extends DCLogic {
       isStopped: !m.playing,
       playAria: m.playing ? 'Stop' : 'Play',
       togglePlay: () => { if (m.playing) this.change({}); else this.play(); },
-      statusText: counting ? 'Count-in…' : (m.playing ? 'Playing · bar ' + (m.cursor + 1) + ' of ' + m.bars.length : 'Bar ' + (m.cursor + 1) + ' of ' + m.bars.length + ' · press play to listen'),
+      statusText: counting ? 'Count-in…' : (m.playing ? (m.now && m.now.bar === -1 ? 'Playing · pickup' : 'Playing · bar ' + (m.cursor + 1) + ' of ' + m.bars.length) : 'Bar ' + (m.cursor + 1) + ' of ' + m.bars.length + ' · press play to listen'),
       statusColor: m.playing ? AMBER : '#D7DCE3',
       tabRows: tabRows,
       shapes: shapes,

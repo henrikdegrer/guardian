@@ -77,7 +77,9 @@ The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 - **Christmas (22 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
 - **Famous (24 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
 
-Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad. In the mockup, Silent Night, Jingle Bells and Ode to Joy have melody tabs.
+Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad.
+
+**Melody tabs in the mockup (15 songs):** Silent Night, Jingle Bells, O Christmas Tree, Away in a Manger, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, O Come All Ye Faithful, God Rest Ye Merry Gentlemen, We Three Kings, Ode to Joy, Scarborough Fair, Amazing Grace, Drunken Sailor and a 12-bar blues riff. Each has the words under the notes, a chord chart that matches it bar by bar, and a pickup where the song starts before bar 1. The carols follow published public-domain scores. Still missing: Oh! Susanna and Up on the Housetop (no reliable score found yet), and House of the Rising Sun (the well-known version is a copyrighted arrangement). The tabs live in `tools/melodies/songs.txt`, and a small script builds them into the screens.
 
 ---
 

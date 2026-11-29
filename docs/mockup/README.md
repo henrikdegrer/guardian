@@ -4,6 +4,8 @@
 
 A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond. The song player plays sound: the melody tab at the level you pick, or the chords strummed, after a one-bar count-in. The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.
 
+15 songs have a melody tab in five difficulty levels: 10 Christmas carols and 5 of My songs, all of them free to share. Songs still under copyright come as chord charts; their melodies come from a PDF you import, and stay on the iPad.
+
 ## Open it on the iPad
 
 1. On GitHub, open the repository's **Settings → Pages**. Under *Build and deployment*, set *Source* to **Deploy from a branch**, choose the branch `claude/beautiful-brahmagupta-c5g3xi` and the folder `/docs`, then press **Save**.
@@ -16,6 +18,7 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 - `support.js`: a small player that runs the same files in any browser.
 - `canvas.json`: the canvas layout.
 - `brand/`: the logo (`logo.svg`), the app icon (`app-icon.svg`, and `apple-touch-icon.png` for the Home Screen) and the banner above.
+- The melody tabs are written in `tools/melodies/songs.txt`. Run `python3 tools/melodies/build.py` to copy them into the Songs screen and the song player.
 - `screenshots/`: one picture per screen, taken in Chromium.
 
 ## Screens
@@ -38,9 +41,11 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 ### Melody as tab, difficulty 1–5
 ![Melody as tab](screenshots/Songs-melody.png)
 ![Melody at difficulty 5, chord melody](screenshots/Songs-melody-level5.png)
+![We Three Kings as tab](screenshots/Songs-melody-carol.png)
 
 ### Song player (full screen)
 ![Song player, melody](screenshots/SongPlay-melody.png)
+![Song player, choosing one of the 15 songs](screenshots/SongPlay-songs.png)
 ![Song player, playing: the current note lights up](screenshots/SongPlay-playing.png)
 ![Song player, difficulty 5](screenshots/SongPlay-level5.png)
 ![Song player, chords](screenshots/SongPlay-chords.png)

@@ -1,0 +1,349 @@
+# Melody tabs for the GuitAIr mockup.
+#
+# tools/melodies/build.py turns this file into the MELODIES block inside
+# docs/mockup/Songs.dc.html and docs/mockup/SongPlay.dc.html. Edit this file,
+# then run:  python3 tools/melodies/build.py
+#
+# Only songs that are free to share go here (traditional or public domain),
+# because the repository and the web page are public.
+#
+# A song is a block of lines:
+#   song   <id> | <title> | <meta shown in the player>
+#   time   <beats per bar> | tempo <beats per minute> | strum <pattern>
+#   chords <bar> | <bar> | ...   One entry per bar. Two chords in a bar are split by a
+#                                space ("Am D7"); a * marks a hard bar ("B7*").
+#   pick   <notes>               Optional pickup: notes before bar 1.
+#   bar    <notes>               One line per bar, in order.
+#
+# A note is PITCH:syllable:beats, for example G3:Christ:.75
+#   PITCH is a pitch like D3, F#3 or Bb3 (C4 is middle C). The builder places it in
+#   open position. To choose the place yourself, write string/fret instead: 4/0:Si:1.5
+#   The syllable is a word or part of a word under the note; - continues the word before.
+#   r:beats is a rest (or a held note: nothing new is played).
+# Guitar music sounds an octave lower than it is written, so these pitches are the
+# sung melody moved down an octave.
+#
+# Sources for the traditional tunes: the scores in the English Wikipedia articles
+# (O Tannenbaum; Away in a Manger, Kirkpatrick's tune; Joy to the World, Mason 1839;
+# O Come, All Ye Faithful; God Rest Ye Merry, Gentlemen; We Three Kings; Amazing Grace;
+# Scarborough Fair, the version commonly sung today), moved to the keys of the app's
+# chord charts. Silent Night, Jingle Bells, Ode to Joy, Deck the Halls, We Wish You a
+# Merry Christmas and Drunken Sailor are written from the well-known tunes. The blues
+# riff is a standard walking shuffle pattern.
+
+song sn | Silent Night | Gruber, 1818 · G major · 3/4
+time 3 | tempo 84 | strum D-DU-DU
+chords G | G | G | G | D7 | D7 | G | G | C | C | G | G | C | C | G | G | D7* | D7* | G* | Em* | G | D7 | G | G
+bar 4/0:Si:1.5 4/2:lent:.5 4/0:night:1
+bar 5/2:-:3
+bar 4/0:Ho:1.5 4/2:ly:.5 4/0:night:1
+bar 5/2:-:3
+bar 3/2:All:2 3/2:is:1
+bar 4/4:calm:3
+bar 3/0:all:2 3/0:is:1
+bar 4/0:bright:3
+bar 4/2:Round:2 4/2:yon:1
+bar 3/0:vir:1.5 4/4:gin:.5 4/2:mo:1
+bar 4/0:ther:1.5 4/2:and:.5 4/0:child:1
+bar 5/2:-:3
+bar 4/2:Ho:2 4/2:ly:1
+bar 3/0:in:1.5 4/4:fant:.5 4/2:so:1
+bar 4/0:ten:1.5 4/2:der:.5 4/0:and:1
+bar 5/2:mild:3
+bar 3/2:Sleep:2 3/2:in:1
+bar 2/1:heav:1.5 3/2:en:.5 4/4:ly:1
+bar 3/0:peace:3
+bar 2/0:-:3
+bar 3/0:Sleep:1.5 4/0:in:.5 5/2:heav:1
+bar 4/0:en:1.5 5/3:ly:.5 5/0:-:1
+bar 6/3:peace:3
+bar r:3
+
+song jb | Jingle Bells | Pierpont, 1857 · G major · 4/4 · chorus
+time 4 | tempo 96 | strum D-DU-UDU
+chords G | G | G | G | C | G | A7* | D7* | G | G | G | G | C | G | D7 | G
+bar 2/0:Jin:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
+bar 2/0:way:4
+bar 2/1:Oh:1 2/1:what:1 2/1:fun:1.5 2/1:it:.5
+bar 2/1:is:1 2/0:to:1 2/0:ride:1 2/0:in:.5 2/0:a:.5
+bar 2/0:one:1 3/2:horse:1 3/2:o:1 2/0:pen:1
+bar 3/2:sleigh:2 2/3:hey:2
+bar 2/0:Jin:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
+bar 2/0:way:4
+bar 2/1:Oh:1 2/1:what:1 2/1:fun:1.5 2/1:it:.5
+bar 2/1:is:1 2/0:to:1 2/0:ride:1 2/0:in:.5 2/0:a:.5
+bar 2/3:one:1 2/3:horse:1 2/1:o:1 3/2:pen:1
+bar 3/0:sleigh:4
+
+song oj | Ode to Joy | Beethoven, 1824 · C major · 4/4
+time 4 | tempo 80 | strum D-D-D-D
+chords C | G | C | G | C | G | C | G C | G | G* | G* | C G | C | G | C | G C
+bar 1/0:1:1 1/0:2:1 1/1:3:1 1/3:4:1
+bar 1/3:1:1 1/1:2:1 1/0:3:1 2/3:4:1
+bar 2/1:1:1 2/1:2:1 2/3:3:1 1/0:4:1
+bar 1/0:1:1.5 2/3:2&:.5 2/3:3:2
+bar 1/0:1:1 1/0:2:1 1/1:3:1 1/3:4:1
+bar 1/3:1:1 1/1:2:1 1/0:3:1 2/3:4:1
+bar 2/1:1:1 2/1:2:1 2/3:3:1 1/0:4:1
+bar 2/3:1:1.5 2/1:2&:.5 2/1:3:2
+bar 2/3:1:1 2/3:2:1 1/0:3:1 2/1:4:1
+bar 2/3:1:1 1/0:2:.5 1/1:&:.5 1/0:3:1 2/1:4:1
+bar 2/3:1:1 1/0:2:.5 1/1:&:.5 1/0:3:1 2/3:4:1
+bar 2/1:1:1 2/3:2:1 3/0:3:2
+bar 1/0:1:1 1/0:2:1 1/1:3:1 1/3:4:1
+bar 1/3:1:1 1/1:2:1 1/0:3:1 2/3:4:1
+bar 2/1:1:1 2/1:2:1 2/3:3:1 1/0:4:1
+bar 2/3:1:1.5 2/1:2&:.5 2/1:3:2
+
+song sf | Scarborough Fair | Traditional · A minor · 3/4
+time 3 | tempo 96 | strum D-DU-DU
+chords Am | Am | G | Am | C | Am | Am D* | Am | Am | C | Am | G | Am | G | G | Am
+bar A3:Are:2 A3:you:1
+bar E4:go:.5 E4:ing:1.5 E4:to:1
+bar B3:Scar:1.5 C4:bor:.5 B3:ough:1
+bar A3:Fair:3
+bar r:1 E4:Pars:1 G4:ley:1
+bar 1/5:sage:2 G4:rose:1
+bar E4:ma:1 F#4:ry:1 D4:and:1
+bar E4:thyme:2 1/5:Re:1
+bar 1/5:mem:2 1/5:ber:1
+bar G4:me:2 E4:to:1
+bar E4:one:1 D4:who:1 C4:lives:1
+bar B3:there:3
+bar A3:she:2 E4:once:1
+bar D4:was:2 C4:a:1
+bar B3:true:1 A3:love:1 G3:of:1
+bar A3:mine:3
+
+song bl | 12-bar blues in A | Shuffle riff · A · 4/4 · play the eighths long-short
+time 4 | tempo 90 | strum D-U shuffle
+chords A7 | A7 | A7 | A7 | D7 | D7 | A7 | A7 | E7* | D7* | A7* | E7*
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar D3:1:.667 F#3:&:.333 A3:2:.667 B3:&:.333 C4:3:.667 B3:&:.333 A3:4:.667 F#3:&:.333
+bar D3:1:.667 F#3:&:.333 A3:2:.667 B3:&:.333 C4:3:.667 B3:&:.333 A3:4:.667 F#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar E2:1:.667 G#2:&:.333 B2:2:.667 C#3:&:.333 D3:3:.667 C#3:&:.333 B2:4:.667 G#2:&:.333
+bar D3:1:.667 F#3:&:.333 A3:2:.667 B3:&:.333 C4:3:.667 B3:&:.333 A3:4:.667 F#3:&:.333
+bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
+bar E2:1:.667 G#2:&:.333 B2:2:.667 C#3:&:.333 D3:3:.667 C#3:&:.333 B2:4:.667 G#2:&:.333
+
+song ds | Drunken Sailor | Traditional · D minor · 4/4 · verse
+time 4 | tempo 112 | strum D-U-D-U
+chords Dm | Dm | C | C | Dm | Dm | Am | Dm
+bar A3:What:1 A3:shall:.5 A3:we:.5 A3:do:1 A3:with:.5 A3:the:.5
+bar A3:drunk:1 D3:en:1 F3:sail:1 A3:or:1
+bar G3:What:1 G3:shall:.5 G3:we:.5 G3:do:1 G3:with:.5 G3:the:.5
+bar G3:drunk:1 C3:en:1 E3:sail:1 G3:or:1
+bar A3:What:1 A3:shall:.5 A3:we:.5 A3:do:1 A3:with:.5 A3:the:.5
+bar A3:drunk:1 B3:en:1 C4:sail:1 D4:or:1
+bar C4:Ear:1 A3:ly:1 G3:in:1 E3:the:1
+bar D3:morn:2 D3:ing:2
+
+song ag | Amazing Grace | Traditional · G major · 3/4
+time 3 | tempo 72 | strum D-DU-DU
+chords G | G | C | G | G | G | D | D | G | G | C | G | G | D | G | G
+pick D3:A:1
+bar G3:ma:2 B3:zing:.5 G3:-:.5
+bar B3:grace:2 A3:how:1
+bar G3:sweet:2 E3:the:1
+bar D3:sound:2 D3:that:1
+bar G3:saved:2 B3:a:.5 G3:-:.5
+bar B3:wretch:2 A3:like:1
+bar D4:me:3
+bar r:2 B3:I:1
+bar D4:once:1.5 B3:-:.5 D4:was:.5 B3:-:.5
+bar G3:lost:2 D3:but:1
+bar E3:now:1.5 G3:-:.5 G3:am:.5 E3:-:.5
+bar D3:found:2 D3:was:1
+bar G3:blind:2 B3:but:.5 G3:-:.5
+bar B3:now:2 A3:I:1
+bar G3:see:3
+bar r:3
+
+song ot | O Christmas Tree | Traditional German · G major · 3/4
+time 3 | tempo 90 | strum D-DU-DU
+chords G | G | Am D7* | D7 G* | C | D7 | D7 | G | G | G | Am D7 | D7 G
+pick D3:O:.5
+bar G3:Christ:.75 G3:mas:.25 G3:tree:1 A3:O:1
+bar B3:Christ:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
+bar A3:love:.5 B3:ly:.5 C4:are:1 F#3:thy:1
+bar A3:branch:1 G3:es:1.5 D4:Not:.5
+bar D4:on:.5 B3:ly:.5 E4:green:1.5 D4:when:.5
+bar D4:sum:.5 C4:mer's:.5 C4:here:1.5 C4:but:.5
+bar C4:al:.5 A3:so:.5 D4:when:1.5 C4:'tis:.5
+bar C4:cold:.5 B3:and:.5 B3:drear:1.5 D3:O:.5
+bar G3:Christ:.75 G3:mas:.25 G3:tree:1 A3:O:1
+bar B3:Christ:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
+bar A3:love:.5 B3:ly:.5 C4:are:1 F#3:thy:1
+bar A3:branch:1 G3:es:2
+
+song am | Away in a Manger | Kirkpatrick, 1895 · G major · 3/4
+time 3 | tempo 90 | strum D-DU-DU
+chords G | G | C | G | G | D7 | C | G | G | G | C | G | D7 | G | D7 | G
+pick D4:A:1
+bar D4:way:1.5 C4:in:.5 B3:a:1
+bar B3:man:1.5 A3:ger:.5 G3:no:1
+bar G3:crib:1 F#3:for:1 E3:a:1
+bar D3:bed:2 D3:the:1
+bar D3:lit:1.5 E3:tle:.5 D3:Lord:1
+bar D3:Je:1 A3:sus:1 F#3:laid:1
+bar E3:down:1 D3:his:1 G3:sweet:1
+bar B3:head:2 D4:the:1
+bar D4:stars:1.5 C4:in:.5 B3:the:1
+bar B3:sky:1.5 A3:-:.5 G3:looked:1
+bar G3:down:1 F#3:where:1 E3:he:1
+bar D3:lay:2 D3:the:1
+bar C4:lit:1.5 B3:tle:.5 A3:Lord:1
+bar B3:Je:1 A3:sus:1 G3:a:1
+bar A3:sleep:1 E3:on:1 F#3:the:1
+bar G3:hay:2
+
+song ww | We Wish You a Merry Christmas | Traditional · G major · 3/4
+time 3 | tempo 120 | strum D-DU-DU
+chords G | C | A7 | D | B7* | Em* | C D7 | G
+pick D3:We:1
+bar G3:wish:1 G3:you:.5 A3:a:.5 G3:mer:.5 F#3:ry:.5
+bar E3:Christ:1 E3:mas:1 E3:we:1
+bar A3:wish:1 A3:you:.5 B3:a:.5 A3:mer:.5 G3:ry:.5
+bar F#3:Christ:1 D3:mas:1 D3:we:1
+bar B3:wish:1 B3:you:.5 C4:a:.5 B3:mer:.5 A3:ry:.5
+bar G3:Christ:1 E3:mas:1 D3:and:.5 D3:a:.5
+bar E3:hap:1 A3:py:1 F#3:new:1
+bar G3:year:2
+
+song dh | Deck the Halls | Traditional Welsh · G major · 4/4
+time 4 | tempo 110 | strum D-DU-UDU
+chords G | G | D7 | G | G | G | D7 | G | D | G | A7* | D* | G | G | C D7 | G
+bar D4:Deck:1.5 C4:the:.5 B3:halls:1 A3:with:1
+bar G3:boughs:1 A3:of:1 B3:hol:1 G3:ly:1
+bar A3:Fa:.5 B3:la:.5 C4:la:.5 A3:la:.5 B3:la:1.5 A3:la:.5
+bar G3:la:1 F#3:la:1 G3:la:2
+bar D4:'Tis:1.5 C4:the:.5 B3:sea:1 A3:son:1
+bar G3:to:1 A3:be:1 B3:jol:1 G3:ly:1
+bar A3:Fa:.5 B3:la:.5 C4:la:.5 A3:la:.5 B3:la:1.5 A3:la:.5
+bar G3:la:1 F#3:la:1 G3:la:2
+bar A3:Don:1.5 B3:we:.5 C4:now:1 A3:our:1
+bar B3:gay:1.5 C4:ap:.5 D4:par:1 A3:el:1
+bar B3:Fa:.5 C#4:la:.5 D4:la:1 E4:la:.5 F#4:la:.5 G4:la:1
+bar F#4:la:1 E4:la:1 D4:la:2
+bar D4:Troll:1.5 C4:the:.5 B3:an:1 A3:cient:1
+bar G3:Yule:1 A3:tide:1 B3:car:1 G3:ol:1
+bar E4:Fa:.5 E4:la:.5 E4:la:.5 E4:la:.5 D4:la:1.5 C4:la:.5
+bar B3:la:1 A3:la:1 G3:la:2
+
+song jw | Joy to the World | Mason, 1839 · G major · 2/4
+time 2 | tempo 100 | strum D-DU
+chords G | G C | G D7 | G | C | D | G | G | G | G | G | G | G | G | D | D7 | G C | G | G D7 | G
+bar G4:Joy:1 F#4:to:.75 E4:the:.25
+bar D4:world:1.5 C4:the:.5
+bar B3:Lord:1 A3:is:1
+bar G3:come:1.5 D4:Let:.5
+bar E4:earth:1.5 E4:re:.5
+bar F#4:ceive:1.5 F#4:her:.5
+bar G4:King:2
+bar r:1.5 G4:Let:.5
+bar G4:ev':.5 F#4:-:.5 E4:ry:.5 D4:-:.5
+bar D4:heart:.75 C4:-:.25 B3:-:.5 G4:pre:.5
+bar G4:pare:.5 F#4:-:.5 E4:Him:.5 D4:-:.5
+bar D4:room:.75 C4:-:.25 B3:-:.5 B3:And:.5
+bar B3:heav'n:.5 B3:and:.5 B3:na:.5 B3:ture:.25 C4:-:.25
+bar D4:sing:1.5 C4:And:.25 B3:-:.25
+bar A3:heav'n:.5 A3:and:.5 A3:na:.5 A3:ture:.25 B3:-:.25
+bar C4:sing:1.5 B3:and:.25 A3:-:.25
+bar B3:heav:.5 G4:en:1 E4:and:.5
+bar D4:heav:.75 C4:-:.25 B3:en:.5 C4:and:.5
+bar B3:na:1 A3:ture:1
+bar G3:sing:2
+
+song oc | O Come, All Ye Faithful | Wade, 1751 · G major · 4/4
+time 4 | tempo 96 | strum D-DU-UDU
+chords G | D | G | G D | Em D | D | D A7* | D | G | Am G | D Em | D | G | G | G | G D | C G | D C | G D | G
+pick G3:O:1
+bar G3:come:2 D3:all:1 G3:ye:1
+bar A3:faith:2 D3:ful:2
+bar B3:joy:1 A3:ful:1 B3:and:1 C4:tri:1
+bar B3:um:2 A3:phant:1 G3:O:1
+bar G3:come:2 F#3:ye:1 E3:O:1
+bar F#3:come:1 G3:-:1 A3:ye:1 B3:to:1
+bar F#3:Beth:2 E3:-:1.5 D3:le:.5
+bar D3:hem:4
+bar D4:Come:2 C4:and:1 B3:be:1
+bar C4:hold:2 B3:him:2
+bar A3:born:1 B3:the:1 G3:King:1 A3:of:1
+bar F#3:an:2 D3:gels:1 G3:O:1
+bar G3:come:1 F#3:let:1 G3:us:1 A3:a:1
+bar G3:dore:2 D3:him:1 B3:O:1
+bar B3:come:1 A3:let:1 B3:us:1 C4:a:1
+bar B3:dore:2 A3:him:1 B3:O:1
+bar C4:come:1 B3:let:1 A3:us:1 G3:a:1
+bar F#3:dore:2 G3:him:1 C4:-:1
+bar B3:Christ:2 A3:-:1.5 G3:the:.5
+bar G3:Lord:4
+
+song gr | God Rest Ye Merry, Gentlemen | Traditional English · E minor · 4/4
+time 4 | tempo 120 | strum D-DU-UDU
+chords Em B7 | Em C | Em | B7 | Em B7 | Em C | Em | B7 | Am G | G B7 | Em D | D Em | G C* | G B7* | Em | D | G C | G B7 | Em
+pick E3:God:1
+bar E3:rest:1 B3:ye:1 B3:mer:1 A3:ry:1
+bar G3:gen:1 F#3:tle:1 E3:men:1 D3:let:1
+bar E3:noth:1 F#3:ing:1 G3:you:1 A3:dis:1
+bar B3:may:3 E3:For:1
+bar E3:Je:1 B3:sus:1 B3:Christ:1 A3:our:1
+bar G3:Sa:1 F#3:vi:1 E3:our:1 D3:was:1
+bar E3:born:1 F#3:up:1 G3:on:1 A3:this:1
+bar B3:day:3 B3:To:1
+bar C4:save:1 A3:us:1 B3:all:1 C4:from:1
+bar D4:Sa:1 E4:tan's:1 B3:power:1 A3:when:1
+bar G3:we:1 E3:were:1 F#3:gone:1 G3:a:1
+bar A3:stray:2 G3:O:1 A3:-:1
+bar B3:tid:2 C4:ings:1 B3:of:1
+bar B3:com:1 A3:-:1 G3:fort:1 F#3:and:1
+bar E3:joy:2 G3:com:.5 F#3:fort:.5 E3:and:1
+bar A3:joy:2 G3:O:1 A3:-:1
+bar B3:tid:1 C4:-:1 D4:ings:1 E4:of:1
+bar B3:com:1 A3:-:1 G3:fort:1 F#3:and:1
+bar E3:joy:3
+
+song wk | We Three Kings | Hopkins, 1857 · E minor · 3/4
+time 3 | tempo 132 | strum D-DU-DU
+chords Em | Em | B7 | Em | Em | Em | B7 | Em | Em | D | G | G | Am | Em B7 | Em | D7 | G | G | C | G | G | G | C | G | Em | D G | C G | D G | G C | G | C | G
+bar B3:We:2 A3:three:1
+bar G3:kings:2 E3:of:1
+bar F#3:O:1 G3:ri:1 F#3:ent:1
+bar E3:are:3
+bar B3:Bear:2 A3:ing:1
+bar G3:gifts:2 E3:we:1
+bar F#3:tra:1 G3:verse:1 F#3:a:1
+bar E3:far:3
+bar G3:Field:2 G3:and:1
+bar A3:foun:2 A3:tain:1
+bar B3:moor:2 B3:and:1
+bar D4:moun:1 C4:-:1 B3:tain:1
+bar A3:Fol:1 B3:low:1 A3:ing:1
+bar G3:yon:2 F#3:der:1
+bar E3:star:3
+bar F#3:O:2 A3:-:1
+bar G3:star:2 G3:of:1
+bar G3:won:2 D3:der:1
+bar G3:star:2 E3:of:1
+bar G3:night:3
+bar G3:Star:2 G3:with:1
+bar G3:roy:2 D3:al:1
+bar G3:beau:2 E3:ty:1
+bar G3:bright:3
+bar G3:West:2 G3:ward:1
+bar A3:lead:2 B3:ing:1
+bar C4:still:2 B3:pro:1
+bar A3:ceed:2 B3:ing:1
+bar G3:Guide:2 G3:us:1
+bar G3:to:2 D3:thy:1
+bar G3:per:2 E3:fect:1
+bar G3:light:3
