@@ -1,7 +1,7 @@
 // Checks the built app (docs/app) in Chromium. Claude is simulated: no request leaves this machine
 // and no API key is needed.
 // Build first (cd app && npm run build), then run from the repo root:  node tools/tests/app.js
-// To keep screenshots for a look:  SHOTS=/some/folder node tools/tests/app.js
+// To keep screenshots for a look:  SHOTS=/some/folder node tools/tests/app.js   (add SHOTS_SCALE=2 for sharp ones)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const http = require('http');
@@ -12,6 +12,7 @@ const docs = path.join(root, 'docs');
 const library = JSON.parse(fs.readFileSync(path.join(root, 'app/src/data/library.json'), 'utf8'));
 const DEFAULT_MODEL = /DEFAULT_MODEL = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'app/src/lib/claude.ts'), 'utf8'))[1];
 const shots = process.env.SHOTS || '';
+const shotScale = Number(process.env.SHOTS_SCALE) || 1;
 const KEY = 'test-key-123'; // not a real key
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -132,7 +133,7 @@ async function answer(route) {
   };
 
   async function newPage(options = {}) {
-    const context = await browser.newContext({ viewport: { width: 1376, height: 1032 }, acceptDownloads: true, serviceWorkers: 'block', ...options });
+    const context = await browser.newContext({ viewport: { width: 1376, height: 1032 }, deviceScaleFactor: shotScale, acceptDownloads: true, serviceWorkers: 'block', ...options });
     await context.route('https://api.anthropic.com/**', answer);
     await context.addInitScript(() => {
       window.__violations = [];
@@ -151,7 +152,7 @@ async function answer(route) {
   }
 
   const { context, page } = await newPage();
-  const shot = async (name, scale2 = false) => { if (shots) await page.screenshot({ path: path.join(shots, name), scale: scale2 ? 'device' : 'css' }); };
+  const shot = async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name), scale: 'device' }); };
   const seen = (text, timeout = 5000) => page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout }).then(() => true, () => false);
   const status = () => page.locator('.song .status').innerText();
   const rail = (name) => page.locator('.rail').getByRole('button', { name });
