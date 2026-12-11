@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Builds the MELODIES block in the mockup screens from tools/melodies/songs.txt.
+"""Builds the song data from tools/melodies/songs.txt and chords.txt.
 
-    python3 tools/melodies/build.py            # updates docs/mockup
-    python3 tools/melodies/build.py DIR ...    # also updates the screens in DIR
+    python3 tools/melodies/build.py            # updates docs/mockup and the app
+    python3 tools/melodies/build.py DIR ...    # also updates the mockup screens in DIR
 
-The block sits between the lines "// MELODIES:BEGIN" and "// MELODIES:END" in
-Songs.dc.html and SongPlay.dc.html. The script checks every bar before it writes.
+It writes two things:
+- the block between "// MELODIES:BEGIN" and "// MELODIES:END" in the mockup
+  screens Songs.dc.html and SongPlay.dc.html (CHORD_SHAPES and MELODIES);
+- app/src/data/library.json for the real app, when the app folder exists.
+
+Every bar and every chord is checked before anything is written.
 """
 import json
 import pathlib
@@ -13,10 +17,12 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'tools' / 'melodies' / 'songs.txt'
+HERE = ROOT / 'tools' / 'melodies'
 SCREENS = ['Songs.dc.html', 'SongPlay.dc.html']
+APP_DATA = ROOT / 'app' / 'src' / 'data'
 OPEN = {1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40}  # MIDI pitch of each open string, 1 = high e
 STEPS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+SHELVES = ('mine', 'xmas', 'famous')
 INDENT = '    '
 
 
@@ -24,7 +30,7 @@ def number(text, where):
     try:
         value = float(text)
     except ValueError:
-        raise SystemExit(f'{where}: "{text}" is not a number of beats')
+        raise SystemExit(f'{where}: "{text}" is not a number')
     return int(value) if value == int(value) else value
 
 
@@ -57,7 +63,7 @@ def note(token, where):
     return [string, fret, syllable, number(parts[2], where)]
 
 
-def parse(text):
+def parse_songs(text):
     songs = []
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -69,12 +75,16 @@ def parse(text):
             fields = [f.strip() for f in rest.split('|')]
             if len(fields) != 3:
                 raise SystemExit(f'{where}: song needs "id | title | meta"')
-            songs.append({'id': fields[0], 'title': fields[1], 'meta': fields[2], 'pick': [], 'bars': [], 'line': lineno})
+            songs.append({'id': fields[0], 'title': fields[1], 'meta': fields[2], 'shelf': 'mine', 'pick': [], 'bars': [], 'line': lineno})
             continue
         if not songs:
             raise SystemExit(f'{where}: "{key}" comes before the first song')
         song = songs[-1]
-        if key == 'time':
+        if key == 'shelf':
+            if rest.strip() not in SHELVES:
+                raise SystemExit(f'{where}: shelf must be one of {", ".join(SHELVES)}')
+            song['shelf'] = rest.strip()
+        elif key == 'time':
             fields = [f.strip() for f in rest.split('|')]
             song['beats'] = number(fields[0], where)
             for field in fields[1:]:
@@ -91,11 +101,48 @@ def parse(text):
     return songs
 
 
-def check(song):
+def parse_shapes(text):
+    """chords.txt -> {name: {string: 'x' or [fret, finger]}}; an open string is [0]."""
+    shapes = {}
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        where = f'chords.txt line {lineno}'
+        fields = line.split()
+        if len(fields) != 3 or len(fields[1]) != 6 or len(fields[2]) != 6:
+            raise SystemExit(f'{where}: expected "name frets fingers" with six characters each')
+        name, frets, fingers = fields
+        shape = {}
+        for i, (fret, finger) in enumerate(zip(frets, fingers)):
+            string = str(6 - i)
+            if fret == 'x':
+                shape[string] = 'x'
+            elif fret == '0':
+                shape[string] = [0]
+            elif fret in '1234' and finger in '1234':
+                shape[string] = [int(fret), int(finger)]
+            else:
+                raise SystemExit(f'{where}: string {string} needs a fret 1-4 with a finger 1-4, x, or 0')
+        if all(v == 'x' for v in shape.values()):
+            raise SystemExit(f'{where}: {name} has no played string')
+        shapes[name] = shape
+    return shapes
+
+
+def check(song, shapes):
     where = f'{song["id"]} (songs.txt line {song["line"]})'
     for field in ('beats', 'tempo', 'strum', 'chords'):
         if field not in song:
             raise SystemExit(f'{where}: missing "{field}"')
+    for bar in song['chords']:
+        for chord in bar.replace('*', '').split():
+            if chord not in shapes:
+                raise SystemExit(f'{where}: chord {chord} has no shape in chords.txt')
+    if not song['bars']:
+        if song['pick']:
+            raise SystemExit(f'{where}: a pickup needs bar lines')
+        return
     if len(song['chords']) != len(song['bars']):
         raise SystemExit(f'{where}: {len(song["chords"])} chord bars but {len(song["bars"])} tab bars')
     for i, bar in enumerate(song['bars'], 1):
@@ -107,21 +154,38 @@ def check(song):
         raise SystemExit(f'{where}: the pickup is a whole bar or longer')
 
 
-def block(songs):
-    q = lambda value: json.dumps(value, ensure_ascii=False)
+def q(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def block(songs, shapes):
     lines = [
-        INDENT + '// MELODIES:BEGIN generated by tools/melodies/build.py from tools/melodies/songs.txt. Edit those, not this block.',
+        INDENT + '// MELODIES:BEGIN generated by tools/melodies/build.py from songs.txt and chords.txt there. Edit those, not this block.',
+        INDENT + '// A chord shape is string -> "x" (not played) or [fret, finger]; an open string is [0].',
+        INDENT + 'const CHORD_SHAPES = {',
+    ]
+    names = list(shapes)
+    for i, name in enumerate(names):
+        lines.append(f'{INDENT}  {q(name)}: {q(shapes[name])}' + (',' if i < len(names) - 1 else ''))
+    lines += [
+        INDENT + '};',
         INDENT + '// A note is [string (1 = high e), fret, syllable, beats]; string 0 is a rest. chords has one entry per bar.',
+        INDENT + '// A song with an empty tab is a chord chart only.',
         INDENT + 'const MELODIES = {',
     ]
     for i, s in enumerate(songs):
-        lines.append(f"{INDENT}  {s['id']}: {{ title: {q(s['title'])}, meta: {q(s['meta'])}, beats: {s['beats']}, tempo: {s['tempo']}, strum: {q(s['strum'])},")
+        end = ',' if i < len(songs) - 1 else ''
+        head = f"{INDENT}  {s['id']}: {{ title: {q(s['title'])}, meta: {q(s['meta'])}, shelf: {q(s['shelf'])}, beats: {s['beats']}, tempo: {s['tempo']}, strum: {q(s['strum'])},"
+        lines.append(head)
+        if not s['bars']:
+            lines.append(f"{INDENT}    chords: {q(s['chords'])}, pick: [], tab: [] }}{end}")
+            continue
         lines.append(f"{INDENT}    chords: {q(s['chords'])},")
         lines.append(f"{INDENT}    pick: {q(s['pick'])},")
         lines.append(f'{INDENT}    tab: [')
         for j, bar in enumerate(s['bars']):
             lines.append(f'{INDENT}      {q(bar)}' + (',' if j < len(s['bars']) - 1 else ''))
-        lines.append(f'{INDENT}    ] }}' + (',' if i < len(songs) - 1 else ''))
+        lines.append(f'{INDENT}    ] }}{end}')
     lines.append(INDENT + '};')
     lines.append(INDENT + '// MELODIES:END')
     return '\n'.join(lines)
@@ -135,20 +199,32 @@ def inject(path, code):
     path.write_text(pattern.sub(lambda m: code, text, count=1))
 
 
+def app_library(songs, shapes):
+    return {
+        'shapes': shapes,
+        'songs': [{'id': s['id'], 'title': s['title'], 'meta': s['meta'], 'shelf': s['shelf'], 'beats': s['beats'], 'tempo': s['tempo'],
+                   'strum': s['strum'], 'chords': s['chords'], 'pick': s['pick'], 'tab': s['bars']} for s in songs],
+    }
+
+
 def main():
-    songs = parse(SOURCE.read_text())
+    songs = parse_songs((HERE / 'songs.txt').read_text())
+    shapes = parse_shapes((HERE / 'chords.txt').read_text())
     ids = [s['id'] for s in songs]
     if len(ids) != len(set(ids)):
         raise SystemExit('two songs have the same id')
     for song in songs:
-        check(song)
-    code = block(songs)
-    folders = [ROOT / 'docs' / 'mockup'] + [pathlib.Path(a) for a in sys.argv[1:]]
-    for folder in folders:
+        check(song, shapes)
+    code = block(songs, shapes)
+    for folder in [ROOT / 'docs' / 'mockup'] + [pathlib.Path(a) for a in sys.argv[1:]]:
         for name in SCREENS:
             inject(folder / name, code)
             print('updated', folder / name)
-    print(f'{len(songs)} songs:', ', '.join(f"{s['id']} ({len(s['bars'])} bars)" for s in songs))
+    if APP_DATA.is_dir():
+        (APP_DATA / 'library.json').write_text(json.dumps(app_library(songs, shapes), ensure_ascii=False, separators=(',', ':')) + '\n')
+        print('updated', APP_DATA / 'library.json')
+    with_tab = [s for s in songs if s['bars']]
+    print(f'{len(songs)} songs: {len(with_tab)} with a tab, {len(songs) - len(with_tab)} chord charts; {len(shapes)} chord shapes')
 
 
 if __name__ == '__main__':

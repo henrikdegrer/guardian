@@ -4,7 +4,7 @@
 
 A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond. The song player plays sound: the melody tab at the level you pick, or the chords strummed, after a one-bar count-in. The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.
 
-18 songs have a tab in five difficulty levels: 11 Christmas carols and 7 of My songs, all of them free to share. Two of them are a guitar part rather than the sung melody: the 12-bar blues riff and the picking pattern for House of the Rising Sun. Songs still under copyright come as chord charts; their melodies come from a PDF you import, and stay on the iPad.
+27 songs have a tab in five difficulty levels: 15 Christmas carols and 12 of My songs, all of them free to share. Two of them are a guitar part rather than the sung melody: the 12-bar blues riff and the picking pattern for House of the Rising Sun. Another 34 songs, still under copyright, are chord charts: the player strums them and shows a picking pattern built from the chord shapes. Their melodies come from a PDF you import, and stay on the iPad. The player can loop any bars, and "Loop the hard part" on the Songs screen starts it on a song's hard bars.
 
 ## Open it on the iPad
 
@@ -18,7 +18,8 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 - `support.js`: a small player that runs the same files in any browser.
 - `canvas.json`: the canvas layout.
 - `brand/`: the logo (`logo.svg`), the app icon (`app-icon.svg`, and `apple-touch-icon.png` for the Home Screen) and the banner above.
-- The melody tabs are written in `tools/melodies/songs.txt`. Run `python3 tools/melodies/build.py` to copy them into the Songs screen and the song player.
+- The songs are written in `tools/melodies/songs.txt` and the chord shapes in `tools/melodies/chords.txt`. Run `python3 tools/melodies/build.py` to copy them into the Songs screen and the song player. `tools/melodies/ly2tab.py` turns a LilyPond melody into lines for `songs.txt`.
+- `tools/tests/mockup.js` checks every screen in Chromium and retakes the screenshots: `node tools/tests/mockup.js docs/mockup`.
 - `screenshots/`: one picture per screen, taken in Chromium.
 
 ## Screens
@@ -45,7 +46,9 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 
 ### Song player (full screen)
 ![Song player, melody](screenshots/SongPlay-melody.png)
-![Song player, choosing one of the 18 songs](screenshots/SongPlay-songs.png)
+![Song player, choosing a song](screenshots/SongPlay-songs.png)
+![Song player, looping the hard part](screenshots/SongPlay-loop.png)
+![Song player, a picking pattern for a chord-only song](screenshots/SongPlay-picking.png)
 ![Song player, playing: the current note lights up](screenshots/SongPlay-playing.png)
 ![Song player, difficulty 5](screenshots/SongPlay-level5.png)
 ![Song player, chords](screenshots/SongPlay-chords.png)

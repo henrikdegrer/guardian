@@ -1,0 +1,37 @@
+# Chord shapes for the GuitAIr mockup and app, frets 0 to 4 only.
+#
+#   name   frets   fingers
+#
+# Both are written from string 6 (low E) to string 1 (high e).
+# frets:   x = not played, 0 = open.
+# fingers: 1 = index, 2 = middle, 3 = ring, 4 = little; 0 or x where no finger is used.
+#
+# tools/melodies/build.py puts these into the screens as CHORD_SHAPES and checks
+# that every chord in songs.txt has a shape here.
+
+G       320003  320004
+C       x32010  x32010
+D       xx0232  xx0132
+D7      xx0212  xx0213
+Em      022000  023000
+Am      x02210  x02310
+A7      x02020  x02030
+E       022100  023100
+A       x02220  x01230
+Dm      xx0231  xx0231
+E7      020100  020100
+B7      x21202  x21304
+G7      320001  320001
+C7      x32310  x32410
+Em7     022033  012034
+Dsus4   xx0233  xx0123
+A7sus4  x02033  x01034
+D6/9    2x0200  1x0200
+Gmaj7   320002  320001
+G6      320000  210000
+
+# Barre chords and small versions of them.
+Bm      x24432  x13421
+F       xx3211  xx3211
+Fm      xx3111  xx3111
+Cm      x31013  x31024

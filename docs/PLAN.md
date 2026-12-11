@@ -35,7 +35,7 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 ### Added in draft 4
 
 - **New name and logo:** GuitAIr. The logo is an amber guitar pick with a spark for the AI, on a dark tile with six tab lines. The same picture is the Home Screen icon.
-- **A bigger song library:** 22 Christmas songs and 24 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
+- **A bigger song library:** 27 Christmas songs and 24 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
 - **Photo check and PDF import** are the first Claude features (section 11), with two new screens.
 
 ---
@@ -74,12 +74,18 @@ The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 
 **Built-in shelves, easiest first:**
 
-- **Christmas (22 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
+- **Christmas (27 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
 - **Famous (24 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
 
 Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad.
 
-**Tabs in the mockup (18 songs):** Silent Night, Jingle Bells, O Christmas Tree, Up on the Housetop, Away in a Manger, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, O Come All Ye Faithful, God Rest Ye Merry Gentlemen, We Three Kings, Ode to Joy, Scarborough Fair, Amazing Grace, Oh! Susanna, Drunken Sailor, a 12-bar blues riff, and the fingerpicking pattern for House of the Rising Sun. Each has the words under the notes, a chord chart that matches it bar by bar, and a pickup where the song starts before bar 1. The carols follow published public-domain scores; Oh! Susanna and Up on the Housetop follow tabs you supplied (for Up on the Housetop, only the melody line of the arrangement). House of the Rising Sun has its picking pattern (from a tab you supplied) but not its sung melody: the version with the melody is a copyrighted arrangement, so it belongs in the PDF import, on the iPad only. The tabs live in `tools/melodies/songs.txt`, and a small script builds them into the screens.
+**Tabs in the mockup (27 songs):** 15 carols (Silent Night, Jingle Bells, O Christmas Tree, Up on the Housetop, Away in a Manger, I Saw Three Ships, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, O Come All Ye Faithful, Angels We Have Heard on High, O Little Town of Bethlehem, God Rest Ye Merry Gentlemen, We Three Kings, Ding Dong Merrily on High) and 12 of My songs (Ode to Joy, Scarborough Fair, Amazing Grace, Oh! Susanna, Drunken Sailor, Twinkle Twinkle, Happy Birthday, Frère Jacques, Aura Lea, Auld Lang Syne, a 12-bar blues riff, and the fingerpicking pattern for House of the Rising Sun). Each has the words under the notes, a chord chart that matches it bar by bar, and a pickup where the song starts before bar 1. Most follow published public-domain scores; Oh! Susanna, Up on the Housetop and the House of the Rising Sun pattern follow tabs you supplied. House of the Rising Sun's sung melody isn't included: the version with it is a copyrighted arrangement, so it belongs in the PDF import.
+
+**Chord charts (34 songs):** every song still under copyright that has chords gets the main part as a bar-by-bar chart, simplified and written from memory, so check it against a recording. The player strums it and builds a picking pattern from the chord shapes (thumb on the bass note, fingers on strings 3, 2 and 1). Two riff songs have neither.
+
+**Loop:** the player loops any bars; tap one bar for the start and another for the end. "Loop the hard part" on the Songs screen opens the player with the song's hard bars looping.
+
+All songs live in `tools/melodies/songs.txt` and the chord shapes in `tools/melodies/chords.txt`; a small script builds them into the screens and into the app.
 
 ---
 
@@ -251,7 +257,7 @@ Cost: a typical question, photo check or PDF page costs a few cents, so normal u
 | Screen | What it shows |
 |---|---|
 | Today | journey bar, level bar, today's session (5/20/30 min, acoustic/electric), your song's readiness, weekly goal, one habit, monthly recording |
-| Songs | My songs, Christmas (22) and Famous (24), easiest first, with difficulty and readiness; a switch between the chord chart (hard bars marked, chord diagrams) and the melody as tab with difficulty 1–5; "what this song needs"; loop / backing track / with the original / record; add a song from a PDF |
+| Songs | My songs (12), Christmas (27) and Famous (24), easiest first, with difficulty and readiness; a switch between the chord chart (hard bars marked, chord diagrams) and the melody as tab with difficulty 1–5; "what this song needs"; loop / backing track / with the original / record; add a song from a PDF |
 | Song player | full screen: a whole song's tab or chord chart at once, with the chord shapes, strum pattern, difficulty 1–5, tempo and play |
 | Jam | backing tracks, notes on the fretboard (3 notes or the full box), how to jam, player |
 | Road | 8 level nodes on a line, stage labels, the skills in the selected level, skill detail (how it's checked, best vs target, drill), the finish line |
