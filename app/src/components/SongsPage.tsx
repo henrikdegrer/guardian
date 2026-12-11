@@ -1,5 +1,6 @@
 // The song lists (My songs, Christmas, Famous) with the chosen song beside them.
 import { useState } from 'react';
+import { useScreenOn } from '../lib/awake';
 import { SHELVES, library, partOf, shelfSongs } from '../lib/library';
 import type { Place } from '../lib/store';
 import type { Song } from '../types';
@@ -19,6 +20,7 @@ const TAG: Record<ReturnType<typeof partOf>, string> = { melody: 'Melody tab', r
 export function SongsPage({ imported, place, onPlace, onDelete, onImport }: Props) {
   const [wide, setWide] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  useScreenOn();
 
   const shelf = place.shelf;
   const songs = shelfSongs(shelf, imported);

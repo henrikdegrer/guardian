@@ -22,6 +22,8 @@ interface Props {
   onStatus: (status: ImportStatus) => void;
 }
 
+const sizeText = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} kB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
 type Stage =
   | { name: 'choose' }
   | { name: 'reading'; since: number; characters: number }
@@ -182,7 +184,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
                 }}
               />
             </label>
-            <span className="file-name">{file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Nothing chosen yet'}</span>
+            <span className="file-name">{file ? `${file.name} · ${sizeText(file.size)}` : 'Nothing chosen yet'}</span>
           </div>
           <span className="muted small">
             A PDF, or a photo or screenshot of one page. {file && isPdf(file) ? 'The whole PDF is sent, so a one-page PDF costs least.' : 'One page at a time reads best and costs least.'}

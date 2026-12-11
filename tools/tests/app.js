@@ -137,6 +137,10 @@ async function answer(route) {
     await context.addInitScript(() => {
       window.__violations = [];
       document.addEventListener('securitypolicyviolation', (event) => window.__violations.push(`${event.violatedDirective}: ${event.blockedURI}`));
+      // Counts how often the app asks to keep the screen on, and answers as a device that agrees.
+      window.__screenOn = 0;
+      if (!navigator.wakeLock) Object.defineProperty(navigator, 'wakeLock', { value: {} });
+      navigator.wakeLock.request = async () => { window.__screenOn += 1; return { release: async () => { window.__screenOn -= 1; } }; };
     });
     const page = await context.newPage();
     // A failed request that the test caused on purpose shows up as a console error; anything else is a problem.
@@ -187,6 +191,7 @@ async function answer(route) {
   await page.evaluate(() => document.fonts.ready);
   ok(await page.evaluate(() => document.fonts.check('16px Inter') && document.fonts.check('700 16px "Space Grotesk"')), 'The app’s own fonts load');
   ok((await page.locator('.wordmark').innerText()) === 'GuitAIr' && (await page.locator('.wordmark b').innerText()) === 'AI', 'The name shows as GuitAIr with AI set apart');
+  ok((await page.evaluate(() => window.__screenOn)) === 1, 'The screen is kept on while a song is open');
 
   for (const [shelf, label] of [['mine', 'My songs'], ['xmas', 'Christmas'], ['famous', 'Famous']]) {
     await page.locator('.shelves').getByRole('button', { name: label, exact: true }).click();
@@ -309,6 +314,7 @@ async function answer(route) {
   // --- settings: the key ---
   await rail('Add a song').click();
   ok(await seen('One step first'), 'Without a key the Add a song screen says what is missing');
+  ok((await page.evaluate(() => window.__screenOn)) === 0, 'Away from the songs the screen may dim again');
   ok(await page.getByRole('button', { name: 'Read with Claude' }).isDisabled(), 'Read is off until there is a key and a file');
   await page.getByRole('button', { name: 'Open Settings' }).click();
   claude.models = '401';
@@ -338,7 +344,7 @@ async function answer(route) {
   });
   await rail('Add a song').click();
   await page.locator('.import input[type=file]').setInputFiles({ name: 'photo of a sheet.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
-  ok(await seen('photo of a sheet.png'), 'The chosen file is named');
+  ok(await seen('photo of a sheet.png · '), 'The chosen file is named, with its size');
   await page.getByPlaceholder('For example').fill('only the melody line');
   await shot('import-choose.png');
   claude.calls.length = 0;

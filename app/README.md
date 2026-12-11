@@ -4,7 +4,7 @@ The real app, first version. Open **https://henrikdegrer.github.io/guardian/app/
 
 ## What it does
 
-- **Songs.** Three lists (My songs, Christmas, Famous). A song shows its tab at five levels or its chords, plays with a one-bar count-in, follows the music on the screen, changes tempo, and loops the hard part or any bars you tap.
+- **Songs.** Three lists (My songs, Christmas, Famous). A song shows its tab at five levels or its chords, plays with a one-bar count-in, follows the music on the screen, changes tempo, and loops the hard part or any bars you tap. The screen stays on while a song is open.
 - **Add a song.** Choose a PDF or a photo of a sheet you have. Claude reads it into chords and tab. You check it, play it, correct the title or tempo, and save it to My songs.
 - **Settings.** Your Claude API key, the model that reads sheets, and backup and restore of your songs.
 
