@@ -20,6 +20,7 @@
   h1 img { width: 60px; height: 60px; }
   p { color: #A8B0BC; font-size: 17px; line-height: 1.5; margin: 0 0 28px; max-width: 640px; }
   .start { display: inline-flex; align-items: center; height: 56px; padding: 0 24px; border-radius: 14px; background: #F5A524; color: #1A1300; font-weight: 700; font-size: 18px; text-decoration: none; margin-bottom: 32px; }
+  .start.second { background: #1A1E24; color: #F3F1EC; border: 1px solid #3A414C; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   li a { display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 18px 20px; border-radius: 16px; background: #1A1E24; border: 1px solid #2A3039; color: #F3F1EC; text-decoration: none; }
   li a:hover, li a:focus-visible { border-color: #F5A524; }
@@ -30,8 +31,10 @@
 <body>
 <main>
 <h1><img src="brand/logo.svg" alt=""><span>Guit<b>AI</b>r</span></h1>
-<p>A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape. The screens link to each other and most buttons respond. The song player plays sound (turn the volume up). The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.</p>
-<a class="start" href="Main.dc.html">Open the app mockup</a>
+<p>The real app has started: the songs with tabs, chords, sound and a loop, and adding your own songs from a PDF or photo with your Claude API key. It works offline once it has been opened.</p>
+<a class="start" href="../app/">Open the app</a>
+<p>The rest is still a clickable mockup, designed for an iPad Pro 13" in landscape. The screens link to each other and most buttons respond. The song player plays sound (turn the volume up). In the mockup the camera, the microphone, the AI and saved progress aren't connected, so the photo check and the PDF import show sample results.</p>
+<a class="start second" href="Main.dc.html">Open the app mockup</a>
 <ul>
 <li><a href="Main.dc.html"><strong>Today</strong><span>Progress, today's session, your song</span></a></li>
 <li><a href="Songs.dc.html"><strong>Songs</strong><span>12 of your songs, 27 Christmas songs, 24 famous songs, easiest first</span></a></li>

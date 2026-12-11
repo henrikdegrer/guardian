@@ -2,7 +2,7 @@
 
 # GuitAIr — guitar learning app: plan
 
-*Draft 4, for review. The app is called **GuitAIr**; in the logo "AI" is bold and amber. The repository keeps its old name, `guardian`, so the web address stays the same. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md).*
+*Draft 5, for review. The app is called **GuitAIr**; in the logo "AI" is bold and amber. The repository keeps its old name, `guardian`, so the web address stays the same. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md); the real app has started in [app/](../app/README.md).*
 
 **Player:** right-handed, between beginner and intermediate, may have some beginner habits. Plays both acoustic and electric, about 3 × 20 minutes a week. Wants to play melodies from tab as well as chords.
 **Goal:** become a solid intermediate player. Advanced stays optional.
@@ -37,6 +37,16 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 - **New name and logo:** GuitAIr. The logo is an amber guitar pick with a spark for the AI, on a dark tile with six tab lines. The same picture is the Home Screen icon.
 - **A bigger song library:** 27 Christmas songs and 24 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
 - **Photo check and PDF import** are the first Claude features (section 11), with two new screens.
+
+### Added in draft 5
+
+- **The real app has started.** Open https://henrikdegrer.github.io/guardian/app/ on the iPad and add it to the Home Screen. The first version has:
+  - the menu, and offline use once the app has been opened;
+  - Songs: the three lists, the tab at five levels, chord shapes and charts, sound with a count-in, a tempo control, and a loop that starts on the hard part;
+  - Add a song from a PDF or photo: Claude reads the page with your own API key into chords and tab, you check it and play it, and it is saved on the iPad only;
+  - Settings: the API key, the model, and backup and restore of your songs.
+- **Not in the app yet:** Today, the Road, Jam, the guides, the tuner, the coach and the photo check. They are still mockup screens.
+- **15 more chord shapes** (Am7, Cadd9, F#m, Bb and others), so that songs you add show a chord box more often.
 
 ---
 
@@ -275,10 +285,10 @@ Cost: a typical question, photo check or PDF page costs a few cents, so normal u
 
 ## 13. Tech & hosting
 
-- **Built entirely in the cloud.** The app is a web app (React + TypeScript + Vite) installed as a PWA that works offline. GitHub Actions builds it and publishes it to **GitHub Pages** (the repo is public). On the iPad you open it in Safari and add it to the Home Screen. Until then, GitHub Pages serves the mockup from the `docs/` folder.
+- **Built entirely in the cloud.** The app is a web app (React + TypeScript + Vite) installed as a PWA that works offline. **GitHub Pages** serves it from the `docs/` folder of the public repo: the built app is in `docs/app`, next to the mockup in `docs/mockup`. For now the app is built in the cloud session and the built files are committed; a GitHub Actions build can replace that later. On the iPad you open it in Safari and add it to the Home Screen.
 - **Audio** uses the Web Audio API: pitch detection, onset detection (timing, counting strums) and plucked-string synthesis. Backing tracks are generated on the device.
 - **Data** stays on the iPad (IndexedDB), with backup and restore to a file. There are no secrets in the repo.
-- **AI:** the iPad calls the Claude API directly with your key, which is stored only on the iPad.
+- **AI:** the iPad calls the Claude API directly with your key, which is stored only on the iPad. The page may connect only to Anthropic (a content security policy), and the key is never written to a backup.
 - **Native later, if needed:** the web app can be wrapped with Capacitor and built in Xcode on the Mac Mini, for example to get Apple's Vision hand tracking.
 
 ---
@@ -286,6 +296,8 @@ Cost: a typical question, photo check or PDF page costs a few cents, so normal u
 ## 14. Build phases
 
 - **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (the Christmas and Famous shelves, your own chord charts, melody tabs with difficulty 1–5, readiness), adding a song from a PDF, and the full-screen song player; the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
+  - *Done so far:* the app shell with offline use and backup, Songs with the player, and adding a song from a PDF or photo.
+  - *Next:* Today with the session player, the Road, the tuner and string check, and the guides.
 - **1b: more fun.** Jam with backing tracks, the strum trainer with timing feedback, the coach chat, the photo check, playing along with the original, recordings and the monthly then-and-now, and the content for Levels 3–4.
 - **2: Improver.** Levels 5–6 (barre, power chords, palm muting, pentatonic, bends, fingerpicking), the troubleshooter, coach feedback on exercise data, the weekly plan, and chord-chart drafting.
 - **3: Intermediate.** Levels 7–8, ear training, quizzes on notes on the neck, and improvisation feedback. Optional: the Advanced levels and a native wrap.

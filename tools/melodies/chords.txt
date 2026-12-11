@@ -35,3 +35,20 @@ Bm      x24432  x13421
 F       xx3211  xx3211
 Fm      xx3111  xx3111
 Cm      x31013  x31024
+
+# More shapes, for songs you add yourself from a PDF or photo.
+Am7     x02010  x02010
+Dm7     xx0211  xx0211
+Cmaj7   x32000  x32000
+Fmaj7   xx3210  xx3210
+Cadd9   x32033  x21034
+Asus2   x02200  x01200
+Asus4   x02230  x01240
+Dsus2   xx0230  xx0130
+Esus4   022200  023400
+Dmaj7   xx0222  xx0111
+Amaj7   x02120  x02130
+Bm7     x20202  x10203
+F#m     244222  134111
+Bb      x13331  x12341
+B       x24442  x12341

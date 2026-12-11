@@ -2,6 +2,8 @@
 
 # GuitAIr mockup
 
+The real app has started and lives in [`app/`](../../app/README.md): open **https://henrikdegrer.github.io/guardian/app/** on the iPad. It has the songs, the player and the import from a PDF or photo. The screens below are the design for the rest.
+
 A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape (1376 × 1032 points). The screens link to each other and most buttons respond. The song player plays sound: the melody tab at the level you pick, or the chords strummed, after a one-bar count-in. The camera, the microphone, the AI and saved progress aren't connected yet, so the photo check and the PDF import show sample results.
 
 27 songs have a tab in five difficulty levels: 15 Christmas carols and 12 of My songs, all of them free to share. Two of them are a guitar part rather than the sung melody: the 12-bar blues riff and the picking pattern for House of the Rising Sun. Another 34 songs, still under copyright, are chord charts: the player strums them and shows a picking pattern built from the chord shapes. Their melodies come from a PDF you import, and stay on the iPad. The player can loop any bars, and "Loop the hard part" on the Songs screen starts it on a song's hard bars.
