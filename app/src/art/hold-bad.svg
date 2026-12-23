@@ -49,7 +49,7 @@
 <path d="M258 84l0-30M253.6 60.1L258 54L262.4 60.1" stroke="#FF7A59" stroke-width="3"/>
 <path d="M222 20c-7.1-.3-14.2 1.8-20 6-6.7 4.8-11.4 11.9-13 20M194.5 40.9L189 46L186 39.1" stroke="#FF7A59" stroke-width="3"/>
 </g>
-<g font-size="16" font-weight="600"><text x="17" y="191" fill="#FF7A59">neck sinks</text>
+<g font-size="21" font-weight="600"><text x="6" y="191" fill="#FF7A59">neck sinks</text>
 <text x="267" y="72" fill="#FF7A59">shoulder up</text>
 <text x="228" y="30" fill="#FF7A59">bent over</text></g>
-</svg>
+<text x="17" y="30" font-size="21" fill="#A7B0BC">as in a mirror</text></svg>

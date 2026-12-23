@@ -7,13 +7,13 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 ## What the teachers agree on
 
 1. **Real music from the first days.** Justin Sandercoe, Andy Crowley, Paul Andrews, Lisa McCormick and Fender Play all have a song or a riff in the first week. Justin Sandercoe and Andy Crowley give songs about half of the time. → A tune in session 1, a whole two-chord song in the first week.
-2. **The beat never waits.** A missing chord is fine, a stop is not. Steve Stine, Justin Sandercoe, the RGT guitar exams and Trinity College say so. One strum for every chord leaves room for the change; more strums come when that is easy. → The chart goes on, and the screen says when to join in again.
-3. **One small new thing.** Hear it, see it, play it. Suzuki teachers keep a lesson to one point, Andy Crowley adds one thing a day. → One card a session. The app plays it first.
+2. **The beat never waits.** A missing chord is fine, a stop is not. Steve Stine, Justin Sandercoe, the RGT guitar exams and Trinity College say so. One strum for every chord leaves room for the change; more strums come when that is easy. → The chart goes on, and the screen says when to join in again. In a step about new chords the songs begin with one strum. In a step about a strum they begin with that strum, slowly, and on chords you know.
+3. **One small new thing.** Hear it, see it, play it. Suzuki teachers keep a lesson to one point, Andy Crowley adds one thing a day. → One card a session. Only the first session of a step with new chords may show two or three, because nobody can play a song with chords they have not seen.
 4. **Count, do not guess.** Justin Sandercoe's first grade ends with plain tests such as 30 chord changes in a minute. The RGT exams ask yes or no. → Every check is a number or a yes/no question that you answer. The app never says that it heard you.
 5. **Repair the bar where it breaks.** Tom Hess, Allen Mathews and Andy Crowley warn against always starting at the top. In a small study the best pianists found the exact spot, slowed down and fixed it (Duke, Simmons and Cash 2009). → You tap the bar where your hand stopped. The app loops it, slower, and lets the loop grow.
 6. **Clean, quick and in the song are three jobs.** Justin Sandercoe, Paul Andrews and Lisa McCormick practise them apart. → Three screens that never share a score.
 7. **A small job for the hand.** Few shapes, and a finger that stays where it is. Justin Sandercoe, Andy Crowley, Steve Stine and Lisa McCormick all look for that finger. → Changes are drawn as two chord boxes, and what stays is marked. A small G, D instead of Bm and Fmaj7 instead of F count as real chords.
-8. **Good enough, move on, come back.** Justin Sandercoe says to go on after a few weeks even without the 30 changes. Andy Crowley goes on when the new skill works seven or eight times out of ten and you can play along with the backing track. → Every step says what is good enough. When its sessions are used up, the next one opens anyway. Old songs return.
+8. **Good enough, move on, come back.** Justin Sandercoe says to go on after a few weeks even without the 30 changes. Andy Crowley goes on when the new skill works seven or eight times out of ten and you can play along with the backing track. → Every step says what is good enough. When its sessions are used up, the next one opens anyway. Old songs return. A finished step is asked about again after some weeks, and then the number that let you go on is enough.
 9. **Look for the cause, one habit at a time.** Tom Hess separates what you hear from what causes it. Lauren Bateman shows how a guitar that leans back bends the wrist and mutes strings. → For a string that does not ring, the app shows the likely cause. One reminder stays on the screen, not five.
 10. **Hear the real song, then play along with it.** Andy Crowley asks for five songs along with the record before you leave his beginner course. Justin Sandercoe and Paul Andrews say the same thing. → Charts that fit a record name it, and the capo.
 
@@ -23,7 +23,7 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 |---|---|---|
 | First chords | Em and D6/9, for a whole famous song in the first week (Lauren Bateman's opening) | A and D (Justin Sandercoe), E and A (Andy Crowley), a one-finger G and C (Fender Play, Paul Andrews, Lisa McCormick) |
 | Fingers for A | 2-1-3, because finger 1 can stay through A, D and E. If you learned 1-2-3, keep it. | 1-2-3 in many books |
-| Which G | Fingers 2-3-4, or the one where finger 3 stays from D. You count both and keep the better one. | One of the two |
+| Which G | Fingers 2-3-4, because fingers 2 and 3 move in one piece from D and to C. If you learned 1-2-3, that is a good G too. | 1-2-3, or all four fingers |
 | How many changes are enough | 20 to go on, 30 to skip a step. The 30 is Justin Sandercoe's, the 20 is mine. | 60, in older courses |
 | F and barre chords | An easy F together with C, the small barre late | F from week 4 (Steve Stine), F last (Marty Schwartz) |
 | How often | Three times 20 minutes on three days, with a 5-minute version | 5 to 10 minutes every day (Tony Polecastro), at least five days (Jamie Andreas) |
@@ -33,24 +33,30 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 
 | | Minutes | |
 |---|---|---|
-| Get ready | 2 | Tune, let go of the neck, shoulders down |
-| One thing from last time | 1 | Once, cold, before anything was practised today |
-| New today | 2 | One card, or one common mistake |
+| Get ready | 2 | Give each string its right note, let go of the neck, shoulders down |
+| One thing from last time | 1 | Once, cold, before anything was practised today. Every second time a question from a finished step instead, 2 minutes |
+| New today | 2 | One card. When all cards are shown, one common mistake |
+| Watch for this | 1 | One common mistake and its cure, beside the card, when there is time |
 | Exercise | 3 | The exercise of the step |
-| Hard bars | 2 | The bars where your hand stops |
-| The song | 4 | Straight through, as simple as you need it |
+| Hard bars | 2 | The bars where your hand stops. Songs without a hard bar skip this |
+| The song | 3 to 6 | Straight through, as simple as you need it |
 | A tune beside it | 3 | Or chords, in the steps about tunes |
 | Once more | 1 | The new thing again |
 | Just play | 2 | Something you like. Nothing is counted. |
 
-So 11 of the 20 minutes are music: songs, tunes and the hard bars of the song.
+So 9 to 11 of the 20 minutes are music: songs, tunes and the hard bars of the song. Never less than 7, also when a question or a big card takes its time.
+
+The 5-minute version has nothing new in it. It repeats one exercise and one song.
+
+Pauses do no harm. Whoever plays every other week walks the same road as everybody else. After a break that is long for this player, at least ten days, the first evening only brings back what is already known. A question that is still open costs one more week at most, and then the road goes on.
 
 There is no daily streak. In seven studies people were less likely to carry on after a broken one. The app counts sessions a week, out of three.
 
 ## What is my own idea and has not been tested
 
 - Testing first in order to skip a step. Teachers test at the end.
-- The exact minutes, the pass marks, and old songs coming back after about 1, 3 and 8 weeks.
+- The exact minutes, the pass marks, and finished steps coming back after about 1, 3 and 8 weeks.
+- Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
 - The first speed of a song, worked out from your own count of changes.
 - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
 - The whole road takes about 125 sessions from nothing, or 42 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.

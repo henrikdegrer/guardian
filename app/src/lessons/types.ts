@@ -20,6 +20,8 @@ export interface Point {
   show?: Show;
   /** Other words for a player who fingers a chord differently, by the name of that shape. */
   other?: Record<string, string>;
+  /** The chord of this card is rare: who skips the step sees the card once, before the first song with the chord. */
+  rare?: string;
 }
 
 export interface Mistake {
@@ -50,7 +52,7 @@ export interface StepSong {
   part?: string;
   /** Only these bars, round and round, from 1. */
   bars?: [number, number];
-  /** Easier chords instead of the ones in the chart, like D for Bm. */
+  /** Easier chords instead of the ones in the chart, like D for Bm, or for a whole bar, like D7 for "C D7". */
   swap?: Record<string, string>;
   /** In bars with two chords only the first one is played. */
   first?: boolean;
@@ -67,8 +69,11 @@ export interface StepSong {
 }
 
 export type Exercise =
-  /** Changes between two chords for a minute. The player counts. */
-  | { kind: 'changes'; pairs: [string, string][]; target: number }
+  /**
+   * Changes between two chords for a minute. The player counts. In a check `target` lets the step be skipped, and `enough` is
+   * the lower number with which a finished step counts as still there.
+   */
+  | { kind: 'changes'; pairs: [string, string][]; target: number; enough?: number }
   /**
    * One bar of strumming with the click, faster when the hand does not stop. `chords` go round, one for each bar;
    * without them the left hand mutes the strings. `string` picks one open string instead.
@@ -105,9 +110,10 @@ export interface CheckItem {
   fix?: number;
   /**
    * When this question comes back alone: what to do for it, and with which exercises. An empty list: the player only tries it
-   * with the guitar. Without all this it is the exercise of the check that has the chords of the question.
+   * with the guitar. `read` is a text to read out loud meanwhile. Without all this it is the exercise of the check that has the
+   * chords of the question.
    */
-  alone?: { task: string; tools: Exercise[] };
+  alone?: { task: string; tools: Exercise[]; read?: string };
 }
 
 export interface Step {

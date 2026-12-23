@@ -20,5 +20,5 @@
 <circle cx="217" cy="83.4" r="9" fill="none" stroke="#FF7A59" stroke-width="2.6"/>
 <circle cx="222.7" cy="117.8" r="9" fill="none" stroke="#FF7A59" stroke-width="2.6"/>
 <circle cx="233.3" cy="152.2" r="9" fill="none" stroke="#FF7A59" stroke-width="2.6"/>
-<text x="223" y="278" font-size="16" font-weight="600" fill="#FF7A59" text-anchor="middle">not pressed</text>
+<text x="223" y="278" font-size="21" font-weight="600" fill="#FF7A59" text-anchor="middle">not pressed</text>
 </svg>

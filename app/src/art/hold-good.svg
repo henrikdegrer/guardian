@@ -50,7 +50,7 @@
 <path d="M237 82l61 0" stroke-dasharray="6 5" stroke="#5CB8FF" stroke-width="2.5"/>
 <path d="M246 55l0-38M241.6 23.1L246 17L250.4 23.1" stroke="#5CB8FF" stroke-width="3"/>
 </g>
-<g font-size="16" font-weight="600"><text x="17" y="196" fill="#5CB8FF">neck rises</text>
-<text x="257" y="74" fill="#5CB8FF">shoulders level</text>
+<g font-size="21" font-weight="600"><text x="8" y="196" fill="#5CB8FF">neck rises</text>
+<text x="243" y="74" fill="#5CB8FF">shoulders level</text>
 <text x="257" y="38" fill="#5CB8FF">back upright</text></g>
-</svg>
+<text x="17" y="30" font-size="21" fill="#A7B0BC">as in a mirror</text></svg>

@@ -47,6 +47,6 @@
 <path d="M172 206l38-54" stroke="#FF7A59" stroke-width="3"/>
 <path d="M156 217l59.6-17.6" stroke="#FF7A59" stroke-width="2"/>
 </g>
-<g font-size="16" font-weight="600"><text x="189" y="160" fill="#FF7A59" text-anchor="end">guitar lies back</text>
-<text x="150" y="223" fill="#FF7A59" text-anchor="end">wrist bent hard</text></g>
+<g font-size="21" font-weight="600"><text x="189" y="160" fill="#FF7A59" text-anchor="end">guitar lies back</text>
+<text x="150" y="223" fill="#FF7A59" text-anchor="end">wrist bent</text></g>
 </svg>

@@ -23,8 +23,8 @@
 <circle cx="159" cy="154.1" r="9" fill="none" stroke="#FF7A59" stroke-width="2.6"/>
 <path d="M169.4 189.1c6.8 .1 13.7 .1 20.3-2c27.9-8.9 31.9-40.8 34.2-65.8" fill="none" stroke="#FF7A59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M214.7 165L291.4 200.3" fill="none" stroke="#FF7A59" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="276" y="52" font-size="16" font-weight="600" fill="#FF7A59">thumb over</text>
-<text x="276" y="72" font-size="16" font-weight="600" fill="#FF7A59">the top</text>
-<text x="297" y="207" font-size="16" font-weight="600" fill="#FF7A59">no gap</text>
-<text x="150" y="42" font-size="16" font-weight="500" fill="#A8B0BC" text-anchor="end">string 6</text>
+<text x="276" y="48" font-size="21" font-weight="600" fill="#FF7A59">thumb over</text>
+<text x="276" y="72" font-size="21" font-weight="600" fill="#FF7A59">the top</text>
+<text x="297" y="207" font-size="21" font-weight="600" fill="#FF7A59">no gap</text>
+<text x="150" y="42" font-size="21" font-weight="500" fill="#A8B0BC" text-anchor="end">string 6</text>
 </svg>

@@ -22,6 +22,6 @@
 <path d="M290.9 78A8 8 0 0 1 290.9 88.8M295 74.4A13.5 13.5 0 0 1 295 92.4M299.1 70.7A19 19 0 0 1 299.1 96.1" fill="none" stroke="#5CB8FF" stroke-width="2.8" stroke-linecap="round"/>
 <path d="M272.8 -18.4C266.8 -7.4 210.8 -6.4 193.8 -19.4M200.2 -18.9L193.8 -19.4L194.9 -13" fill="none" stroke="#5CB8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="184" y="25" font-size="16" font-weight="600" fill="#5CB8FF" text-anchor="end">rolled a little</text>
-<text x="290" y="48" font-size="16" font-weight="600" fill="#5CB8FF">both ring</text>
+<text x="184" y="25" font-size="21" font-weight="600" fill="#5CB8FF" text-anchor="end">rolled a little</text>
+<text x="290" y="48" font-size="21" font-weight="600" fill="#5CB8FF">both ring</text>
 </svg>
