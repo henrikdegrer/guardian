@@ -10,7 +10,7 @@ import { useMusic } from '../../music/useMusic';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { currentStep, mainSongs, songsDue } from '../plan';
-import { chordsNeeded, hardBars, isWinter, nextTempo, rungToday, sameEvening, songKey, tempoToday } from '../songs';
+import { chordsNeeded, firstSongs, hardBars, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songKey, tempoToday } from '../songs';
 import type { Click, StepSong } from '../types';
 import { Choice, Five } from './answers';
 import { BarPick, Speed, StrumPick } from './controls';
@@ -257,6 +257,10 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song): StepSong =>
   const step = currentStep(steps, progress, stage.now());
   const reached = steps.filter((s) => s === step || progress.done[s.id]);
   const entry = reached.flatMap((s) => s.songs).filter(({ id }) => id === song.id).pop();
+  // The steps before the one with whole tunes have easier forms than the first evening.
+  const easier = steps.slice(0, steps.findIndex(({ id }) => id === 'tune-from-tab'));
+  const early = playedFirst(song, progress);
+  if (early && !reached.some((s) => !easier.includes(s) && s.songs.some(({ id }) => id === song.id))) return early;
   const tempos = [Math.max(40, Math.round((song.tempo * 0.7) / 2) * 2), song.tempo];
   if (!entry) return { id: song.id, how: '', view: song.chords.some((bar) => bar.trim()) ? 'chords' : 'tune', tempos };
   if (entry.mine) {
@@ -291,15 +295,6 @@ export function OldPart({ then, away }: { then: string; away: boolean }) {
     </stage.Screen>
   );
 }
-
-/** The first evening of someone who plays already: two songs with common chords and a whole tune, none of them the way a beginner plays it. */
-const firstSongs = (now: number): StepSong[] => [
-  { id: 'tb', view: 'chords', strum: 'D-D-D-D-', full: true, tempos: [74], how: 'A, D and E, one strum down on every beat.' },
-  { id: 'sh', view: 'chords', wide: true, strum: 'D-D-D-D-', full: true, tempos: [72, 84, 98], how: 'D, C and G, one strum down on every beat.' },
-  isWinter(now)
-    ? { id: 'jb', view: 'tune', level: 2, tempos: [72, 84, 96], how: 'The whole tune, every note.' }
-    : { id: 'oj', view: 'tune', level: 2, tempos: [72, 80], how: 'The whole tune, every note.' },
-];
 
 /** The last minutes: anything the player likes. */
 export function LikedPart({ then, step, first }: { then: string; step?: string; first?: boolean }) {

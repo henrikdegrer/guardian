@@ -204,11 +204,21 @@ export class Band {
     [0, 0.22, 0.44].forEach((later, i) => this.beep(c, at + before + seconds + later, i === 2 ? 880 : 660, 0.5, 0.35));
   }
 
+  private end(string: number, when: number) {
+    this.ringing.get(string)?.setTargetAtTime(0, when, 0.017);
+    this.ringing.delete(string);
+  }
+
+  /** As on a guitar, a new chord ends the tones of the old one, also when it is the player who strums it and the app keeps still. */
+  private change(chord: string | undefined, at: number) {
+    if (chord !== this.chord) for (const string of [...this.ringing.keys()]) if (string > 0) this.end(string, at);
+    this.chord = chord;
+  }
+
   private guitar(c: AudioContext, sound: Sound, at: number, beat: number, capo = 0) {
-    // As on a guitar, a string that is struck again ends its old tone, and so does a new chord. A tune is one voice.
-    const end = (string: number, when: number) => { this.ringing.get(string)?.setTargetAtTime(0, when, 0.017); this.ringing.delete(string); };
-    if (sound.strum ? sound.chord !== this.chord : sound.pitches.length > 1) for (const string of [...this.ringing.keys()]) if (sound.strum ? string > 0 : string < 0) end(string, at);
-    if (sound.strum) this.chord = sound.chord;
+    // A string that is struck again ends its old tone. A tune is one voice, and what lies under it another.
+    if (sound.strum) this.change(sound.chord, at);
+    else if (sound.pitches.length > 1) for (const string of [...this.ringing.keys()]) if (string < 0) this.end(string, at);
     sound.pitches.forEach((midi, i) => {
       const tone = stringTone(c, midi + capo);
       const source = c.createBufferSource();
@@ -220,7 +230,7 @@ export class Band {
       if (sound.muted) gain.gain.setTargetAtTime(0, when + 0.012, 0.014);
       else if (sound.strum) gain.gain.setTargetAtTime(0, when + Math.max(0.5, beat * 1.9), 0.08);
       const string = sound.strings?.[i] ?? -i;
-      end(string, when);
+      this.end(string, when);
       this.ringing.set(string, gain.gain);
       source.connect(gain).connect(this.out!);
       this.start(source, when);
@@ -350,7 +360,7 @@ export class Band {
         if (m.sound && !quiet && !m.sound.silent && !(m.sound.hand && mute[m.sound.hand])) {
           if (request.instrument === 'piano') this.piano(c, m.sound, at, beat);
           else this.guitar(c, m.sound, at, beat, capo);
-        }
+        } else if (m.sound?.silent && m.sound.strum) this.change(m.sound.chord, at);
       }
       let changed = false;
       const heard = heardAt(c);

@@ -59,7 +59,7 @@ const twoInABar = (song: Song) => {
   return bars.filter((bar) => namesIn(bar).length > 1).length >= bars.length / 4;
 };
 
-/** Do most chords last two bars or more? Then there is time for a change at any speed. */
+/** Do most chords last two bars or more? Then a song is no harder than the exercise. */
 function longChords(song: Song): boolean {
   const lasts: number[] = [];
   const names = barChords(song);
@@ -93,14 +93,14 @@ function slowestCount(song: Song, progress: Progress): number | null {
 /**
  * How fast the changes of a song can go with a strum. 20 changes in a minute leave 3 seconds for each one. With one strum
  * in a bar the whole bar is free, with four only the last two beats, so the same hand allows 60 beats a minute or 30.
- * A quarter is taken off, because a song is harder than an exercise.
+ * A quarter is taken off where the chords come quickly, because then a song is harder than an exercise.
  */
 function limitOf(song: Song, marks: string, progress: Progress): number | null {
   const count = slowestCount(song, progress);
   if (count === null) return null;
   const half = secondChordAt(song.beats);
   const free = twoInABar(song) ? Math.min(half, song.beats - half) : freeBeats(marks, song.beats);
-  return count * free * 0.75;
+  return count * free * (longChords(song) ? 1 : 0.75);
 }
 
 /** Slower than three quarters of the first speed a song no longer sounds like one, and one strum less is better. */
@@ -131,9 +131,8 @@ export function tempoToday(song: Song, entry: StepSong, marks: string | undefine
   const reached = lastOf(progress.tempos[songKey(entry, entry.view === 'tune' ? undefined : marks)]);
   const wanted = nextTempo(entry, reached);
   if (reached !== null || entry.view === 'tune' || entry.mine || entry.full || !marks) return wanted;
-  const easy = simplified(song, entry);
-  const limit = limitOf(easy, marks, progress);
-  if (limit === null || longChords(easy)) return wanted;
+  const limit = limitOf(simplified(song, entry), marks, progress);
+  if (limit === null) return wanted;
   // A fuller strum comes when the song is known, so it need not begin slower than two thirds of the first speed.
   const least = marks === rungsTo(song.beats, entry.strum)[0] ? 0 : Math.round(entry.tempos[0] / 6) * 4;
   return Math.max(song.beats === 6 ? 80 : 40, least, Math.min(wanted, Math.round(limit / 4) * 4));
@@ -171,6 +170,17 @@ export const isWinter = (now: number): boolean => {
   const day = new Date(now);
   return day.getMonth() >= 10 || (day.getMonth() === 0 && day.getDate() <= 6);
 };
+
+/** The first evening of someone who plays already: two songs with common chords and a whole tune, none of them the way a beginner plays it. */
+const FIRST: StepSong[] = [
+  { id: 'tb', view: 'chords', strum: 'D-D-D-D-', full: true, tempos: [74], how: 'A, D and E, one strum down on every beat.' },
+  { id: 'sh', view: 'chords', wide: true, strum: 'D-D-D-D-', full: true, tempos: [72, 84, 98], how: 'D, C and G, one strum down on every beat.' },
+  { id: 'jb', view: 'tune', level: 2, tempos: [72, 84, 96], how: 'The whole tune, every note.' },
+  { id: 'oj', view: 'tune', level: 2, tempos: [72, 80], how: 'The whole tune, every note.' },
+];
+export const firstSongs = (now: number): StepSong[] => FIRST.filter(({ id }) => id !== (isWinter(now) ? 'oj' : 'jb'));
+/** The form of the first evening, when the song went through in it. */
+export const playedFirst = (song: Song, progress: Progress): StepSong | undefined => FIRST.find((entry) => entry.id === song.id && progress.tempos[goalKey(song, entry)]?.length);
 
 /** The songs of a step with the carols in front, or behind the others. One that has to wait, or has no changes in it, stays where it is. */
 export function inSeason<T extends { id: string; last?: boolean; mine?: string[] }>(list: T[], songs: Pick<Song, 'id' | 'shelf'>[], now: number, first = isWinter(now)): T[] {

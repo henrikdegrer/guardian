@@ -98,7 +98,7 @@
 .bp-stages li::before { content: ''; position: absolute; left: 24px; right: -24px; top: 23px; height: 3px; background: var(--line2); }
 .bp-stages li:last-child::before { display: none; }
 .bp-stages li.done::before { background: var(--muted); }
-.bp-stages li button { position: relative; display: block; width: 100%; padding: 0 4px 4px 0; text-align: left; }
+.bp-stages li button { position: relative; display: block; width: 100%; padding: 0 8px 4px 0; text-align: left; letter-spacing: -0.015em; }
 .bp-stages i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--line2); background: var(--bg); font: 600 21px/1 var(--display); }
 .bp-stages .done i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
 .bp-stages .now i { border: 4px solid var(--accent); }

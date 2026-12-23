@@ -48,8 +48,8 @@ export function downOn(beats: number, strokes: number[]): Pattern {
   return { beats, marks: Array.from({ length: beats * perBeat }, (_, i) => (strokes.some((beat) => beat * perBeat === i) ? 'D' : '-')).join('') };
 }
 
-/** Where the second of two chords in a bar begins, in beats. */
-export const secondChordAt = (beats: number) => (beats === 6 ? 3 : Math.ceil(beats / 2));
+/** Where the second of two chords in a bar begins, in beats. In threes it begins with a group of three. */
+export const secondChordAt = (beats: number) => (inThrees(beats) ? Math.ceil(beats / 6) * 3 : Math.ceil(beats / 2));
 
 /** One bar of a song at one of the three levels. `chords` is how many chords the bar has. */
 export function patternFor(song: Song, level: StrumLevel, chords = 1): Pattern {
@@ -94,7 +94,7 @@ const NAMES: Record<string, [name: string, text: string]> = {
   'B-D-B-D-': ['Bass and strum', 'The bass string on 1 and 3, a strum on 2 and 4'],
 };
 const nameOf = (marks: string): [name: string, text: string] | undefined => {
-  if (/^D-+$/.test(marks)) return ['Once a bar', 'One strum on each 1. When a bar has two chords, each gets one strum.'];
+  if (/^D-+$/.test(marks)) return ['Once a bar', 'One strum on each 1. When a bar has two chords, each gets one strum'];
   return /^(D-)+$/.test(marks) ? ['Every beat', 'Down on every beat'] : NAMES[marks];
 };
 

@@ -62,7 +62,7 @@ function grown(before: Progress, after: Progress, titles: { step: (id: string) =
   const songs: Grown[] = [];
   for (const [id, song] of Object.entries(after.songs)) {
     const old = before.songs[id];
-    if (old && song.times === old.times) continue;
+    if (old && song.at === old.at) continue;
     const speeds = Object.entries(after.tempos).filter(([key, list]) => key.startsWith(`song ${id} `) && list.at(-1)?.at !== before.tempos[key]?.at(-1)?.at);
     const [key, list] = speeds.sort(([, a], [, b]) => b[b.length - 1].at - a[a.length - 1].at)[0] ?? [];
     const last = key ? lastOf(before.tempos[key]) : null;

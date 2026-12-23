@@ -388,6 +388,18 @@ where = 'the first evening';
     const first = songOf(state, {});
     need(songOf(state, { [first]: { at: SPRING, times: 1 } }) !== first, `${first} comes twice`);
   }
+  // Its three songs are there, and what went well in this form is found again.
+  for (const now of [YULE, SPRING]) {
+    const list = pieces.firstSongs(now);
+    need(list.length === 3, `${list.length} songs to begin with`);
+    for (const entry of list) {
+      const song = songs.get(entry.id);
+      if (!need(song && pieces.fits(song, entry), `${entry.id} cannot be played like this`)) continue;
+      const after = { ...store.noProgress(), tempos: { [pieces.goalKey(song, entry)]: [{ n: 74, at: now }] } };
+      need(!pieces.playedFirst(song, store.noProgress()) && pieces.playedFirst(song, after) === entry, `${song.title} is not found again`);
+    }
+  }
+  need([4, 5, 6, 7, 9, 12].map(strum.secondChordAt).join(' ') === '2 3 3 4 6 6', 'the second chord of a bar begins in the middle of a group');
   need(plan.stillFinding(steps[3], progress) && !plan.stillFinding(steps[3], { ...progress, start: 'found' }), 'the checks that look for the place go on, or they do not');
 }
 
