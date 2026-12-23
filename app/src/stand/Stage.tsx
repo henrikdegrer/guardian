@@ -8,7 +8,7 @@ import { canFix } from '../piano/stand';
 import { Full } from './Full';
 import { PauseSign, Thread, look } from './Thread';
 import { useSize } from '../music/Sheet';
-import { partsOf, type Music } from '../music/useMusic';
+import { SILENT, partsOf, type Music } from '../music/useMusic';
 import { About } from './About';
 import { BigPage, type Size } from './BigPage';
 import { Fingers } from './Fingers';
@@ -122,6 +122,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 
       {on && (saying ? <p className="bp-saying">A tap anywhere pauses.</p> : <Thread music={music} />)}
       {on && <PauseSign onPause={player.pause} />}
+      {music.silent && !on && <div className="bp-trouble" role="alert"><p>{SILENT}</p></div>}
 
       <div className="bp-desk" inert={on}>
         <Ledge music={music} title={title} onFull={() => setFull(true)} onFix={() => setFixing(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />

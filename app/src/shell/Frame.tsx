@@ -74,7 +74,8 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
   );
 }
 
-/** The music of a part, as large as the page allows. Before it plays it shows a few bars, and while it plays as many as the stand. */
-export const Sheet = ({ music, taps = false }: { music: Music; taps?: boolean }) => (
-  <div className="bp-peek"><BigPage music={music} inView={music.playing ? 16 : music.view === 'chords' ? 8 : 4} quiet={!taps} numbers taps={taps && !music.playing} /></div>
-);
+/** The music of a part, as large as the page allows. Before it plays it shows a few bars, and while it plays as many as the stand. At the piano, where a bar is to be tapped, it is a page of a book: as many bars as can be read, in their order. */
+export const Sheet = ({ music, taps = false }: { music: Music; taps?: boolean }) => {
+  const book = taps && !music.playing && music.piece.instrument === 'piano';
+  return <div className="bp-peek"><BigPage music={music} inView={music.playing || book ? 16 : music.view === 'chords' ? 8 : 4} quiet={!taps} numbers={music.playing} taps={taps && !music.playing} whole={book} leaf={book} /></div>;
+};

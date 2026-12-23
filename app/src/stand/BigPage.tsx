@@ -34,6 +34,9 @@ export interface BigPageProps {
 }
 export interface Size { step: number; last: boolean }
 
+/** So much height the numbers of the count-in need below a single row. */
+const COUNT = 130;
+
 const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter', '400 18px "Piano Words"'];
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
@@ -59,11 +62,17 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const ready = width > 0 && height > 0;
   const box = { width, height };
   const range = { first, count };
-  const lay = (all: boolean) => (all ? fitWhole(music, box, range) : (shapes && fitShapes(music, box, range)) || fitMusic(music, box, range, inView));
+  const layIn = (place: typeof box, all: boolean) => (all ? fitWhole(music, place, range) : (shapes && fitShapes(music, place, range)) || fitMusic(music, place, range, inView));
+  // The numbers of the count-in may not cover a single row, so it leaves them their place.
+  const covered = ({ rows, head, row }: Fit) => numbers && rows === 1 && head + row > height - COUNT;
+  const lower = { width, height: height - COUNT };
+  const lay = (all: boolean) => { const laid = layIn(box, all); return covered(laid) ? layIn(lower, all) : laid; };
   const { fit, step, last } = useMemo(() => {
     if (!ready) return { fit: null, step: 0, last: true };
     // The shapes of the chords have a size of their own.
-    return whole || shapes || !onSize ? { fit: lay(whole), step: 0, last: true } : fitSmaller(music, box, range, inView, smaller);
+    if (whole || shapes || !onSize) return { fit: lay(whole), step: 0, last: true };
+    const sized = fitSmaller(music, box, range, inView, smaller);
+    return covered(sized.fit) ? fitSmaller(music, lower, range, inView, smaller) : sized;
   }, [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, letters, smaller]);
   useLayoutEffect(() => { if (fit) onSize?.({ step, last }); }, [fit]);
   useLayoutEffect(() => {
@@ -104,11 +113,12 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const next = rows > places ? current + 1 : loop ? mod(row + 1, rows) : row + 1;
   const due = playing && !counting && rows > 1 && bar === first + Math.min(count, (row + 1) * fit.perRow) - 1 ? slots.indexOf(next) : -1;
   const used = fit.head + slots.length * fit.row + fit.gap * (slots.length - 1);
-  const top = (height - used) / 2;
+  const single = numbers && slots.length === 1;
+  const top = single ? Math.max(0, Math.min((height - used) / 2, height - used - COUNT)) : (height - used) / 2;
   // The numbers of the count-in take the place of one row only, the one that is due last. A single row has free space below it.
   const spot = counting && numbers && slots.length > 1 ? mod(at - 1, slots.length) : -1;
   const under = top + fit.head + (spot < 0 ? fit.row : spot * (fit.row + fit.gap));
-  const room = spot < 0 ? Math.max(height - under, 130) : fit.row;
+  const room = spot < 0 ? Math.max(height - under, COUNT) : fit.row;
   const size = Math.min(218, room * 0.86, width / piece.beats);
 
   return (

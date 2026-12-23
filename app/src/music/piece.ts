@@ -188,3 +188,4 @@ export const pieceById = (instrument: Instrument, id: string): AnyPiece => piece
 
 /** The notes of a chord on the keyboard, for the piano's chord charts. */
 export { chordKeys } from '../piano/stand';
+export { deepFinger } from '../piano/music/arrange';

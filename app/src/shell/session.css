@@ -25,6 +25,8 @@
 .bp-tune .strings { gap: 16px; }
 .bp-tune .strings button { padding: 24px 0 20px; border: 0; border-radius: 24px; }
 .bp-tune .strings b { font-size: 60px; } .bp-tune .strings small { font-size: 22px; }
+/* The road of the piano is longer, so it stands in three columns. */
+.ls-road.three { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); }
 .bp-look .art:not(.guitar-art) { border-radius: 16px; overflow: hidden; background: var(--panel); }
 .bp-look.running { touch-action: none; padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
 .bp-look .bp-thread { gap: 6px; }

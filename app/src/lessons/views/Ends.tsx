@@ -1,10 +1,14 @@
 // How a session begins and how it ends.
-import { bestOf, lastOf, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
+import { useState } from 'react';
+import { bestOf, lastOf, playedWhole, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
 import { Week, word } from '../../shell/Week';
-import { currentStep, cueToday, road, stillFinding } from '../plan';
+import { currentStep, cueToday, drillKey, road, stillFinding } from '../plan';
+import type { Step } from '../types';
+import { Picture } from './Picture';
 import { Strings } from './Strings';
-import { useStage } from './stage';
+import { isNew, useStage } from './stage';
+import { Tool } from './tools';
 
 /** How many sessions make a good week. */
 export const GOAL = 3;
@@ -12,17 +16,47 @@ export const GOAL = 3;
 /** The goal of a step for someone who is only about to learn it. */
 export const afterwards = (goal: string): string => goal.replace(/^You can/, 'After this step you can');
 
-export function ReadyPart({ then }: { then: string }) {
+/** The few words to keep in mind today. */
+function Cue({ step }: { step: Step }) {
+  const stage = useStage();
+  return <p className="bp-hint">Think of one thing only:<b>{cueToday(stage.steps, step, stage.progress)}</b></p>;
+}
+
+export function ReadyPart({ then, short }: { then: string; /** For the session of five minutes. */ short: boolean }) {
   const stage = useStage();
   const step = currentStep(stage.steps, stage.progress, stage.now());
+  if (stage.instrument === 'piano') return <PianoReady step={step} then={then} short={short} />;
   return (
     <stage.Screen
       title="Tune the six strings"
       say="Tap a string and turn its peg until yours sounds the same, or use your tuner. Then let your shoulders drop and breathe out once."
       main={{ text: then, sign: 'next', go: stage.next }}
-      tools={step && <p className="bp-hint">Think of one thing only:<b>{cueToday(stage.steps, step, stage.progress)}</b></p>}
+      tools={step && <Cue step={step} />}
     >
       <Strings />
+    </stage.Screen>
+  );
+}
+
+/** The echo has the slow walk of a song. */
+const ECHO = 72;
+
+/** At the piano there is nothing to tune. One good sound first, then a rhythm to play back, another one in every session. */
+function PianoReady({ step, then, short }: { step?: Step; then: string; short: boolean }) {
+  const stage = useStage();
+  const [echo, setEcho] = useState(false);
+  const rhythms = (step ?? stage.steps.at(-1))?.rhythms ?? [];
+  const evening = stage.progress.sessions.length;
+  const today = [0, 1].map((i) => rhythms[(evening + i) % rhythms.length]);
+  if (echo) return <Tool exercise={{ kind: 'echo', rhythms: today, tempo: ECHO }} title="Echo the rhythm" once last={null} done={stage.next} then={then} />;
+  return (
+    <stage.Screen
+      title="Sit well, and play one good sound"
+      say={`Front half of the bench, feet flat, elbows as high as the keys. Let your shoulders drop and breathe out once. Then let finger 3${isNew(stage) ? ', the middle finger,' : ''} fall on a D, five times.`}
+      main={rhythms.length && !short ? { text: 'Next: a rhythm to echo', sign: 'next', go: () => setEcho(true) } : { text: then, sign: 'next', go: stage.next }}
+      tools={step && <Cue step={step} />}
+    >
+      <Picture show={{ art: 'piano-seat-good' }} />
     </stage.Screen>
   );
 }
@@ -42,7 +76,7 @@ export function StartPart({ then }: { then: string }) {
       say={more ? `Next time the quick checks go on from step ${before + 1}.` : step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
-      <ol className="ls-road">
+      <ol className={`ls-road${steps.length > 16 ? ' three' : ''}`}>
         {steps.map((s, i) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={24} strokeWidth={3} /> : i + 1}</i><span>{s.title}</span></li>)}
       </ol>
     </stage.Screen>
@@ -54,8 +88,14 @@ const DAY = 86_400_000;
 /** One line of the last page: what it is about, what happened, and the number of the time before. */
 interface Grown { what: string; now: string; before?: string }
 
+/** The name of a pair of chords for the player: "C and G7", and at the piano how many notes and which hand. */
+function pairText(name: string): string {
+  const [pair, how] = name.split(' ');
+  return pair.replace('–', ' and ') + (how ? `, ${how[1] === '2' ? 'two' : 'three'} notes, ${how[0] === 'l' ? 'left' : 'right'} hand` : '');
+}
+
 /** What has grown since the start of the session, the best news first. Only what the player counted or said. */
-function grown(before: Progress, after: Progress, titles: { step: (id: string) => string; song: (id: string) => string }): Grown[] {
+function grown(before: Progress, after: Progress, piano: boolean, steps: Step[], titles: { step: (id: string) => string; song: (id: string) => string }): Grown[] {
   const news: Grown[] = [];
   for (const id of Object.keys(after.done)) if (!before.done[id]) news.push({ what: titles.step(id), now: after.done[id].how === 'check' ? 'You know this step already' : 'This step is finished' });
   // The speed of a song says more than how often it was played. It grows with the same strum only.
@@ -67,7 +107,10 @@ function grown(before: Progress, after: Progress, titles: { step: (id: string) =
     const [key, list] = speeds.sort(([, a], [, b]) => b[b.length - 1].at - a[a.length - 1].at)[0] ?? [];
     const last = key ? lastOf(before.tempos[key]) : null;
     const tempo = lastOf(list);
-    const line = { what: titles.song(id), now: `${old ? 'To the end' : 'To the end for the first time'}${tempo ? `, at ${tempo}` : ''}`, before: last === null ? undefined : `${last} last time` };
+    // At the piano a step may have asked for a few bars only, and then the whole song still has its first time.
+    const bars = piano && / bars (\d+)-(\d+)/.exec(key ?? '');
+    const again = piano ? playedWhole(before).has(id) : old;
+    const line = { what: titles.song(id), now: `${bars ? `Bars ${bars[1]} to ${bars[2]} without a stop` : piano && / hand l/.test(key ?? '') ? 'The left hand to the end' : again ? 'To the end' : 'To the end for the first time'}${tempo ? `, at ${tempo}` : ''}`, before: last === null ? undefined : `${last} last time` };
     if (old) songs.push(line); else news.push(line);
   }
   for (const [pair, list] of Object.entries(after.changes)) {
@@ -76,9 +119,20 @@ function grown(before: Progress, after: Progress, titles: { step: (id: string) =
     if (!fresh.length) continue;
     const today = Math.max(...fresh.map((s) => s.n));
     const last = lastOf(old);
-    news.push({ what: pair.replace('–', ' and '), now: `${today} changes in a minute`, before: last === null ? 'your first number' : today > (bestOf(old) ?? 0) ? 'your best so far' : `${last} last time` });
+    news.push({ what: pairText(pair), now: `${today} changes in a minute`, before: last === null ? 'your first number' : today > (bestOf(old) ?? 0) ? 'your best so far' : `${last} last time` });
   }
-  return [...news, ...songs].slice(0, 5);
+  // At the piano some evenings have no song that went through. What worked in the exercise is good news then.
+  const exercises = !piano ? [] : steps.flatMap((step) => step.drills.flatMap((drill, form): Grown[] => {
+    const list = after.tempos[drillKey(step, form)];
+    const old = before.tempos[drillKey(step, form)];
+    const n = lastOf(list);
+    if (n === null || n === 0 || list!.at(-1)!.at === old?.at(-1)?.at) return [];
+    const last = lastOf(old);
+    const now = drill.kind === 'copy' ? `${n} of ${drill.bits.length} bits by ear` : drill.kind === 'loop' ? `Five clean rounds at ${n}` : drill.kind === 'find' ? `${n} of 10 keys found`
+      : drill.kind === 'echo' ? `${n} of ${drill.rhythms.length} rhythms sounded the same` : drill.kind === 'click' ? 'Together with the click' : drill.kind !== 'tries' ? '' : n === 5 ? 'All five tries worked' : n === 4 ? '3 or 4 of five tries worked' : '';
+    return now ? [{ what: drill.name, now, before: last === null || drill.kind === 'tries' || drill.kind === 'click' ? undefined : `${last} last time` }] : [];
+  }));
+  return [...news, ...exercises, ...songs].slice(0, 5);
 }
 
 export function EndPart({ before, minutes, onDone }: { before: Progress; minutes: number; onDone: () => void }) {
@@ -86,7 +140,7 @@ export function EndPart({ before, minutes, onDone }: { before: Progress; minutes
   const { progress } = stage;
   const step = currentStep(stage.steps, progress, stage.now());
   const week = sessionsThisWeek(progress, stage.now());
-  const news = grown(before, progress, {
+  const news = grown(before, progress, stage.instrument === 'piano', stage.steps, {
     step: (id) => stage.steps.find((s) => s.id === id)?.title ?? id,
     song: (id) => stage.songs.find((s) => s.id === id)?.title ?? id,
   });

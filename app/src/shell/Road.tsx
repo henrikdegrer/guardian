@@ -9,7 +9,8 @@ import { CheckIcon } from '../music/icons';
 import type { AnyPiece } from '../music/piece';
 import type { Start } from '../music/useMusic';
 import type { Song } from '../types';
-import { BeginButton, waiting } from './Begin';
+import { BeginButton, waiting, type Lessons } from './Begin';
+import { startOf } from '../stand/SongStand';
 import { Top, type TopProps } from './Top';
 import { goalOf, pickedStep } from './road';
 
@@ -22,19 +23,32 @@ const songsOf = (step: Step, songs: Song[]): { entry: StepSong; song: Song }[] =
     return song && step.songs.findIndex((other) => other.id === entry.id && other.view === entry.view) === i ? [{ entry, song }] : [];
   });
 
+/** At the piano a step brings the same song in several ways: a few bars, one hand, all of it. Here it stands once, as whole as the step plays it: if it can be, with both hands heard. */
+const pianoSongsOf = (step: Step, songs: Song[]): { entry: StepSong; song: Song }[] =>
+  [...new Set(step.songs.map((entry) => entry.id))].flatMap((id) => {
+    const song = songs.find((s) => s.id === id);
+    const ways = step.songs.filter((entry) => entry.id === id);
+    const whole = ways.filter((way) => !way.bars && !way.part);
+    const entry = whole.filter((way) => !way.hand).at(-1) ?? whole.at(-1) ?? ways.at(-1);
+    return song && entry ? [{ entry, song }] : [];
+  });
+
 /** A song the way the step plays it, at the speed the step begins with. */
 function asInStep({ entry, song }: { entry: StepSong; song: Song }): [AnyPiece, Start] {
   const piece = entryPiece(song, entry);
   const tempo = entry.tempos[0];
+  if (piece.instrument === 'piano') return [piece, { ...startOf(piece), level: entry.level, tempo, mute: entry.hand && { [entry.hand]: true } }];
   return [piece, entry.view === 'tune'
     ? { view: 'notes', level: entry.level ?? 2, tempo }
     : { view: 'chords', level: rungsTo(song.beats, entry.strum).length, tempo, loop: piece.bars <= 8 ? { a: 0, b: piece.bars - 1 } : null }];
 }
 
+/** With more steps than this in one row, the shorter rows get wider places of their own, so that their names need only two lines. */
+const ROOMY = 7;
+
 export interface RoadProps {
   top: TopProps;
-  steps: Step[];
-  songs: Song[];
+  lessons: Lessons;
   progress: Progress;
   now: number;
   /** The step that was looked at when a song was opened from here. */
@@ -46,7 +60,8 @@ export interface RoadProps {
   onSong: (piece: AnyPiece, start: Start) => void;
 }
 
-export function Road({ top, steps, songs, progress, now, looked, onLook, onStart, onPick, onUnpick, onSong }: RoadProps) {
+export function Road({ top, lessons, progress, now, looked, onLook, onStart, onPick, onUnpick, onSong }: RoadProps) {
+  const { instrument, steps, songs } = lessons;
   const onRoad = road(steps, now, progress);
   const here = currentStep(steps, progress, now);
   const [chosen, setChosen] = useState(looked || (here?.id ?? onRoad[onRoad.length - 1].id));
@@ -56,20 +71,22 @@ export function Road({ top, steps, songs, progress, now, looked, onLook, onStart
   const numberOf = (s: Step) => onRoad.indexOf(s) + 1;
   // A second shape of a chord, like "G small", is no new name.
   const chords = [...new Set(step.chords.map((name) => name.split(' ')[0]))];
-  const session = waiting(steps, songs, progress, now);
-  const before = steps.find((s) => s.id === pickedStep(progress)?.from);
+  const session = waiting(lessons, progress, now);
+  const before = steps.find((s) => s.id === pickedStep(progress, instrument)?.from);
   const stages = STAGES.map((stage) => ({ ...stage, steps: onRoad.filter((s) => s.stage === stage.id) }));
   const most = Math.max(...stages.map((stage) => stage.steps.length));
+  // Only the road of the piano is that long. The one of the guitar keeps its columns.
+  const long = instrument === 'piano' && most > ROOMY;
   // The amber button comes where the finger has just been, so a second quick tap must not press it.
   const changed = useRef(-1000);
   const change = (how: () => void) => () => { if (performance.now() - changed.current < 650) return; changed.current = performance.now(); how(); };
   const calm = (how: () => void) => () => { if (performance.now() - changed.current > 650) how(); };
   return (
-    <main className="bp-place bp-road">
+    <main className={`bp-place bp-road${long ? ' long' : ''}`}>
       <Top {...top} />
       <div className="bp-stages" style={{ '--most': most } as CSSProperties}>
         {stages.map((stage) => (
-          <section key={stage.id} aria-label={stage.name}>
+          <section key={stage.id} aria-label={stage.name} style={long ? { '--most': Math.max(ROOMY, stage.steps.length) } as CSSProperties : undefined}>
             <h2>{stage.name}</h2>
             <ol>
               {stage.steps.map((s) => (
@@ -99,7 +116,7 @@ export function Road({ top, steps, songs, progress, now, looked, onLook, onStart
         </div>
         <dl>
           <dt>Songs</dt>
-          <dd className="songs">{songsOf(step, songs).map((it) => <button type="button" key={`${it.entry.id} ${it.entry.view}`} data-song={it.entry.id} onClick={() => onSong(...asInStep(it))}>{it.song.title}{it.entry.view === 'tune' && <small>tune</small>}</button>)}</dd>
+          <dd className="songs">{(instrument === 'piano' ? pianoSongsOf : songsOf)(step, songs).map((it) => <button type="button" key={`${it.entry.id} ${it.entry.view}`} data-song={it.entry.id} onClick={() => onSong(...asInStep(it))}>{it.song.title}{instrument === 'guitar' && it.entry.view === 'tune' && <small>tune</small>}</button>)}</dd>
           <dt>Ideas from</dt>
           <dd>{step.from.map(([name, page]) => <a key={page} href={page} target="_blank" rel="noreferrer">{name}</a>)}</dd>
         </dl>

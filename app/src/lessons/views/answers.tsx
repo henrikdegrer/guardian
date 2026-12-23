@@ -1,4 +1,4 @@
-// The ways to answer in a lesson. All of them are one tap, with targets that can be hit with a guitar on the lap.
+// The ways to answer in a lesson. All of them are one tap, with targets that can be hit with a guitar on the lap or from the piano.
 import { CheckIcon } from '../../music/icons';
 
 /** Questions with yes or no. The answers are true, false, or null while a question is open. */
@@ -28,11 +28,11 @@ export function Choice({ answers }: { answers: { text: string; note?: string; go
 }
 
 /** The numbers from 0 to 69 on one page, ten in a row. The number of last time has a frame. */
-export function NumberRow({ last, onPick }: { last: number | null; onPick: (n: number) => void }) {
+export function NumberRow({ last, onPick, look = '' }: { last: number | null; onPick: (n: number) => void; look?: string }) {
   // Who gets close to the end sees the numbers after it.
   const from = last !== null && last > 55 ? 40 : 0;
   return (
-    <div className="ls-numbers" role="group" aria-label="How many">
+    <div className={`ls-numbers ${look}`} role="group" aria-label="How many">
       {Array.from({ length: 70 }, (_, i) => from + i).map((n) => <button type="button" key={n} className={n === last ? 'last' : ''} onClick={() => onPick(n)}>{n}</button>)}
     </div>
   );
@@ -44,3 +44,11 @@ export const Five = ({ done, good }: { done: number; good?: boolean[] }) => (
     {[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < done ? (good && !good[i] ? 'no' : 'yes') : i === done ? 'now' : ''} />)}
   </div>
 );
+
+/** How a number compares with the one before. It never sounds like a reproach: some days are slower, and hands get tired. */
+export function compared(n: number, before: { n: number; today: boolean } | null): string {
+  if (!before) return 'That is your first number.';
+  const { today } = before;
+  const then = today ? 'a moment ago' : 'last time';
+  return n > before.n ? `${n - before.n} more than ${then}.` : n === before.n ? `The same as ${then}.` : today ? `A moment ago it was ${before.n}. Hands get tired.` : `Last time it was ${before.n}. Some days are slower.`;
+}

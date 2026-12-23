@@ -1,6 +1,6 @@
 # MusicAI
 
-A guitar teacher for the iPad on the music stand. Large music, one thing to do at a time, and nothing to tap while you play.
+A teacher for the guitar and the piano, for the iPad on the music stand. Large music, one thing to do at a time, and nothing to tap while you play.
 
 ## Put it on the iPad
 
@@ -14,10 +14,11 @@ A new version comes by itself when you open the app with a connection. If you st
 
 ## What it does
 
-- **Today.** The next 20 minutes, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
-- **Road.** All steps from sitting and tuning to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
-- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
-- **Add a song.** Photograph a sheet and Claude reads it into chords and tab.
+- **Guitar or piano.** The switch at the top right changes the instrument. Each one has its own road, its own sessions and its own list of songs, and the app remembers where you were in both.
+- **Today.** The next 20 minutes, or 15 at the piano, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
+- **Road.** All steps from the first sound to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
+- **Songs.** Songs with tab or notes, chords and sound, first the ones you can play now. At the piano the list says how to begin a song: with the tune, one low note, two notes or whole chords. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
+- **Add a song.** Photograph a sheet and Claude reads it into chords and tab, or into notes for both hands.
 - **Settings.** Dark or light, backup, your Claude key, starting over.
 
 The app cannot hear you. It asks how it went.
@@ -36,7 +37,7 @@ The pages, and an answer you have not checked yet, stay on the iPad until you sa
 ## Your data
 
 - Songs, progress, settings and the key are stored in the browser of the device and nowhere else. There is no server.
-- **Settings → Make a backup** writes your own songs, your place in the lessons, how you left the songs and your fingerings into one file. The key is never in it. Restoring adds to what is there. Backups of GuitAIr still work.
+- **Settings → Make a backup** writes your own songs, your place in the lessons of both instruments, how you left the songs and your fingerings into one file. The key is never in it. Restoring adds to what is there. Backups of GuitAIr, and those from before the piano, still work.
 - The app on the Home Screen has its own storage, apart from Safari. Enter the key in the app you opened from the Home Screen.
 - Every page published under `henrikdegrer.github.io` shares this storage in Safari and could read the key. Publish only pages you trust there.
 - A sheet leaves the device only when you tap Read. It goes to Anthropic with your key. If the model declines a page, Anthropic may pass it to another model; the check names the one that answered. The built page may talk to no other address (the content policy in `vite.config.ts`).
@@ -54,25 +55,27 @@ npm run build                    # checks the types, then writes ../docs/app, wh
 | Folder | What is in it |
 | --- | --- |
 | `src/shell` | the three places Today, Road and Songs, and the frame of a session |
-| `src/lessons` | the steps (`guitar.ts`), what a session holds (`plan.ts`), how it runs (`day.ts`), its pages (`views/`) |
+| `src/lessons` | the steps (`guitar.ts`, `piano/`), what a session holds (`plan.ts`), how it runs (`day.ts`), its pages (`views/`) |
+| `src/piano` | the piano: its songs and their levels, the written notes, the keyboard, its sound |
 | `src/stand` | the page of music, the tools on pause, the full screen |
 | `src/music` | a song as something to show and play, the sound, the drawings, and `theme.css` with the colours |
 | `src/components` | adding a song, checking it, the settings |
-| `src/lib` | storage, progress, the request to Claude (`claude.ts`) and the form of its answer (`sheet.ts`) |
+| `src/lib` | storage, progress, the chosen instrument (`instrument.ts`), the request to Claude (`claude.ts`) and the form of its answer (`sheet.ts`) |
 | `public` | the icons, the manifest, `look.js` (the look before the app has started) and `sw.js` (use without a connection) |
 
-The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are from the time when the app was called GuitAIr. They have to stay, or players lose their songs.
+The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are from the time when the app was called GuitAIr. They have to stay, or players lose their songs. What is stored for the piano has the same names with `.piano` at the end.
 
 `python3 tools/melodies/build.py` writes the songs and chord shapes from `tools/melodies/` into `src/data/library.json`.
 
 ## Tests
 
 ```
-node tools/tests/lessons.mjs                    # plays the whole road many times, without a browser
+node tools/tests/lessons.mjs                    # plays both roads many times, without a browser
+node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
 APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
 ```
 
-The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app.
+The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app. `piano` reads a sheet for the piano, `piano-shell` has the switch, the piano's sessions, its road and its songs, `piano-tools` its exercises, and `piano-days` what a player notices from one evening to the next.
 
 Claude and the camera are simulated, so the test needs no key and sends nothing. A real camera, a real read and Safari on the iPad have to be tried by hand.

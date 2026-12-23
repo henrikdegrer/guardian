@@ -1,4 +1,6 @@
 // What the player has done in the lessons. It is kept on this device and goes into the backup.
+import type { Instrument } from '../music/piece';
+import { keyFor } from './instrument';
 import { read, write } from './store';
 
 /** A number the player counted, and when. */
@@ -27,7 +29,7 @@ export interface Progress {
   changes: Record<string, Score[]>;
   /** The speeds at which an exercise or a song went well, by step or by song. */
   tempos: Record<string, Score[]>;
-  /** A long session is the one of 20 minutes, which also teaches; a short one only repeats. */
+  /** A long session is the whole one, which also teaches; a short one only repeats. */
   sessions: { at: number; step: string; minutes: number; long: boolean }[];
   /** Songs played to the end without a stop. */
   songs: Record<string, { at: number; times: number }>;
@@ -43,6 +45,9 @@ const KEY = 'guitair.lessons';
 const KEEP = 60; // of each list of numbers, the newest
 
 export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {} });
+
+/** Has the player done anything in the lessons? */
+export const hasPractised = (p: Progress): boolean => !!p.start || p.sessions.length > 0 || Object.keys(p.checks).length > 0 || Object.keys(p.done).length > 0;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -92,15 +97,15 @@ export function toProgress(value: unknown): Progress {
   };
 }
 
-export function loadProgress(): Progress {
+export function loadProgress(instrument: Instrument): Progress {
   try {
-    return toProgress(JSON.parse(read(KEY) || 'null'));
+    return toProgress(JSON.parse(read(keyFor(KEY, instrument)) || 'null'));
   } catch {
     return noProgress();
   }
 }
 
-export const saveProgress = (progress: Progress) => write(KEY, JSON.stringify(progress));
+export const saveProgress = (progress: Progress, instrument: Instrument) => write(keyFor(KEY, instrument), JSON.stringify(progress));
 
 const joined = (a: Score[] = [], b: Score[] = []): Score[] =>
   [...a, ...b.filter((s) => !a.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at).slice(-KEEP);
@@ -139,12 +144,19 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   };
 }
 
-/** The name of a chord pair, the same in both directions. */
-export const pairName = (a: string, b: string) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–');
+/**
+ * The name of a chord pair, the same in both directions. At the piano two notes of a chord are not the same work as three, and
+ * neither are the two hands, so each of them is counted by itself.
+ */
+export const pairName = (a: string, b: string, { hand, notes }: { hand?: 'l' | 'r'; notes?: number } = {}) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–') + (hand && notes ? ` ${hand}${notes}` : '');
 
 export const addScore = (list: Score[] | undefined, n: number, at: number): Score[] => [...(list ?? []), { at, n }].slice(-KEEP);
 export const lastOf = (list: Score[] | undefined): number | null => (list?.length ? list[list.length - 1].n : null);
 export const bestOf = (list: Score[] | undefined): number | null => (list?.length ? Math.max(...list.map((s) => s.n)) : null);
+
+/** The songs that went through as a whole, not only some of their bars or only the low notes. The names of the speeds say which it was. */
+export const playedWhole = (progress: Progress): Set<string> =>
+  new Set(Object.keys(progress.tempos).flatMap((key) => (key.startsWith('song ') && !/ bars | hand l/.test(key) ? [key.split(' ')[1]] : [])));
 
 /** The Monday on which the week of a moment began. */
 function weekStart(at: number): number {
@@ -154,7 +166,7 @@ function weekStart(at: number): number {
   return day.getTime();
 }
 
-/** How many of the 20-minute sessions were about a step. */
+/** How many of the long sessions were about a step. */
 export const sessionsOn = (progress: Progress, step: string): number => progress.sessions.filter((s) => s.step === step && s.long).length;
 
 export const sessionsThisWeek = (progress: Progress, now: number): number => progress.sessions.filter((s) => s.at >= weekStart(now)).length;

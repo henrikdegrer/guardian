@@ -1,8 +1,10 @@
-// Checks the road itself, without a browser. Every step may only ask for chords that were taught by then, every song,
-// drawing and place it names must exist, every speed must be reachable, and the sessions must add up. Players that are
-// made up then walk the whole road: no session may ask them for a chord whose card they have not seen, none may be held up
-// by long pauses, and what an older version of the app has stored must do no harm. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--keep <folder>]
+// Checks the roads of both instruments, without a browser. For the guitar every step may only ask for chords that were
+// taught by then, every song, drawing and place it names must exist, and every speed must be reachable (the steps of the
+// piano have a test of their own for this, piano-road.mjs). Players that are made up then walk both roads: the sessions must
+// add up, none may ask them for something no card has shown, none may be held up by long pauses, and what an older version
+// of the app has stored must do no harm. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--keep <folder>]
 // With --keep the progress of the first player before every session goes into files, as starting points for the browser.
+// Those of the piano go into a folder beside it, whose name ends with -piano.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -14,10 +16,9 @@ globalThis.window = { localStorage: { getItem: (key) => kept.get(key) ?? null, s
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, plan, days, pieces, strum, store] = await Promise.all(['lessons/guitar.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts'].map(load));
+const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts'].map(load));
 const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json'), 'utf8'));
 const songs = new Map(library.songs.map((song) => [song.id, song]));
-const course = { steps, songs: library.songs };
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
 const SKETCHES = ['strings', 'first-tab', 'read-box', 'frets', 'blocks', 'loops', 'capo', 'angle', 'small', 'land', 'covered', 'swap', 'five'];
 
@@ -184,162 +185,190 @@ if (process.argv.includes('--read')) {
 // ---------- the sessions ----------
 
 const DAY = 86_400_000;
+const PRACTISED = ['drill', 'again', 'cold', 'line', 'spot', 'song', 'other'];
 
-/** Does everything a block points to exist? */
-function checkBlock(block) {
-  if (!block.step) return;
-  const step = steps.find((s) => s.id === block.step);
-  if (!need(step, `a block without its step: ${JSON.stringify(block)}`)) return;
-  if (block.kind === 'card') need(block.points.length && block.points.every((i) => step.points[i]), `no card ${block.points} in ${step.id}`);
-  if (block.kind === 'watch') need(step.mistakes[block.mistake], `no mistake ${block.mistake} in ${step.id}`);
-  if (['drill', 'again', 'cold'].includes(block.kind)) need(step.drills[block.form], `no exercise ${block.form} in ${step.id}`);
-  if (block.kind === 'check') need(!block.items || block.items.every((i) => step.check.items[i]), `no question ${block.items} in ${step.id}`);
-  if (block.nth !== undefined) need(step.songs[block.nth], `no song ${block.nth} in ${step.id}`);
-}
+/** Everything that walks one of the two roads. */
+function walkerOf(course) {
+  const { instrument, steps, songs: list } = course;
+  const songs = new Map(list.map((song) => [song.id, song]));
+  const piano = instrument === 'piano';
+  const LONG = plan.MINUTES[instrument];
 
-/** The chords a picture teaches. */
-const taughtBy = (show) => (!show ? [] : show.sketch === 'read-box' ? ['Em', 'D6/9'] : [...(show.chords ?? []), ...(show.either ?? []), ...(show.halves ? [show.halves] : []), ...(show.strum ?? []).flatMap((bar) => bar.chord ?? [])]).map((name) => name.split(' ')[0]);
-
-/**
- * The chords the player has met: all of a step that was finished by its check, except a rare one, and those on the cards that were shown.
- */
-const metBy = (progress) => new Set(steps.flatMap((step) => [
-  ...(progress.done[step.id] ? step.chords.filter((chord) => !step.points.some((point) => point.rare === chord)) : []),
-  ...step.points.slice(0, progress.cards[step.id] ?? 0).flatMap((point) => taughtBy(point.show)),
-]));
-
-const cardsOf = (block) => (block.kind === 'card' ? block.points.flatMap((i) => taughtBy(steps.find((s) => s.id === block.step).points[i].show)) : []);
-
-/** The chords a block asks for. A quick check may ask for new ones, because that is what it is for. */
-function asksFor(block) {
-  const step = steps.find((s) => s.id === block.step);
-  const of = (entry) => pieces.chordsNeeded(songs.get(entry.id), entry);
-  const inTool = (tool) => [...(tool.pairs?.flat() ?? []), ...(tool.chords ?? []), ...(tool.song ? of(tool.song) : [])];
-  if (['spot', 'song', 'other'].includes(block.kind)) return of(step.songs[block.nth]);
-  if (['drill', 'again', 'cold'].includes(block.kind)) return inTool(step.drills[block.form]);
-  return block.kind === 'check' && block.items ? plan.toTry(step, block.items).tools.flatMap(inTool) : [];
-}
-const checkMet = (block, met) => { const strange = [...new Set(asksFor(block))].filter((chord) => !met.has(chord)); need(!strange.length, `${block.kind} of ${block.step} needs ${strange.join(', ')}, and no card has shown it`); };
-
-/** Does what the player would do in one block, and gives back the progress. `player` says how it goes. */
-function play(block, progress, now, player) {
-  const step = steps.find((s) => s.id === block.step);
-  const at = steps.indexOf(step);
-  const sessions = step ? store.sessionsOn(progress, step.id) : 0;
-  const best = Math.round(8 + player.pace * (sessions + 1) + (at < player.knows ? 30 : 0));
-  if (block.kind === 'song' || block.kind === 'other') {
-    const entry = step.songs[block.nth];
-    if (!need(entry, `no song for ${step.id}`)) return progress;
-    const song = songs.get(entry.id);
-    const rungs = strum.rungsTo(song.beats, entry.strum);
-    const marks = entry.view === 'chords' ? rungs[pieces.rungToday(song, entry, step.chords.length > 0, progress)] : undefined;
-    need(entry.view === 'tune' || marks, `no strum for ${song.title}`);
-    const tempo = pieces.tempoToday(song, entry, marks, progress);
-    need(tempo >= 40 && tempo <= entry.tempos.at(-1), `${song.title} at ${tempo}`);
-    const key = pieces.songKey(entry, marks);
-    const times = (progress.songs[entry.id]?.times ?? 0) + 1;
-    return { ...progress, tempos: { ...progress.tempos, [key]: store.addScore(progress.tempos[key], tempo, now) }, songs: { ...progress.songs, [entry.id]: { at: now, times } } };
+  /** Does everything a block points to exist? */
+  function checkBlock(block) {
+    if (!block.step) return;
+    const step = steps.find((s) => s.id === block.step);
+    if (!need(step, `a block without its step: ${JSON.stringify(block)}`)) return;
+    if (block.kind === 'card') need(block.points.length && block.points.every((i) => step.points[i]), `no card ${block.points} in ${step.id}`);
+    if (block.kind === 'watch') need(step.mistakes[block.mistake], `no mistake ${block.mistake} in ${step.id}`);
+    if (['drill', 'again', 'cold'].includes(block.kind)) need(step.drills[block.form], `no exercise ${block.form} in ${step.id}`);
+    if (block.kind === 'check') need(!block.items || block.items.every((i) => step.check.items[i]), `no question ${block.items} in ${step.id}`);
+    if (block.kind === 'line') need(step.reads?.[block.nth], `no line ${block.nth} in ${step.id}`);
+    else if (block.nth !== undefined) need(step.songs[block.nth], `no song ${block.nth} in ${step.id}`);
   }
-  if (block.kind === 'drill' || block.kind === 'cold') {
-    const drill = step.drills[block.form];
-    let next = progress;
-    if (drill.kind === 'changes') for (const pair of block.pair ? [block.pair] : drill.pairs) next = { ...next, changes: { ...next.changes, [store.pairName(...pair)]: store.addScore(next.changes[store.pairName(...pair)], Math.min(45, best), now) } };
-    else if (drill.kind === 'strum' || drill.kind === 'loop') next = plan.drilled(next, step, block.form, Math.min(drill.target, drill.from + 4 * sessions), now);
-    else if (drill.kind === 'strings') next = plan.drilled(next, step, block.form, Math.min(5, 1 + sessions), now);
-    return next;
-  }
-  return progress;
-}
 
-/** A player who is made up walks the road. `knows` says how many steps they can do already, `pace` how fast they learn. */
-function walk(player) {
-  where = player.name;
-  let progress = { ...store.noProgress(), start: player.start };
-  let now = player.from;
-  let count = 0;
-  const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {} };
-  const met = new Set();
-  for (; count < player.limit && plan.currentStep(steps, progress, now); count++) {
-    if (player.pause?.at === count) now += player.pause.days * DAY;
-    if (player.keep) { const step = plan.currentStep(steps, progress, now); fs.writeFileSync(path.join(player.keep, `${String(steps.indexOf(step) + 1).padStart(2, '0')}-${store.sessionsOn(progress, step.id) + 1}.json`), JSON.stringify({ now, progress })); }
-    let day = days.begin(course, progress, now, 'long');
-    const planned = day.blocks.reduce((sum, b) => sum + b.minutes, 0);
-    where = `${player.name}, session ${count + 1}`;
-    need(planned === 20, `planned for ${planned} minutes: ${day.blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
-    let used = 0;
-    while (true) {
-      const block = days.blockOf(day);
-      const step = steps.find((s) => s.id === block.step);
-      checkBlock(block);
-      metBy(progress).forEach((chord) => met.add(chord));
-      cardsOf(block).forEach((chord) => met.add(chord));
-      need(!(block.kind === 'cold' && block.pair?.includes('D6/9') && progress.done[steps[1].id]), 'the first try is a pair with a rare chord');
-      checkMet(block, met);
-      need(block.minutes >= (block.kind === 'end' ? 0 : 1) && block.minutes <= 14, `${block.kind} for ${block.minutes} minutes`);
-      used += block.minutes;
-      day = { ...day, seconds: used * 60 };
-      seen.kinds[block.kind] = (seen.kinds[block.kind] ?? 0) + 1;
-      if (days.isOver(day)) break;
-      if (block.kind === 'card') for (const point of block.points) (seen.cards[step.id] ??= new Set()).add(point);
-      if (block.kind === 'drill') seen.forms.add(`${step.id} ${block.form}`);
-      if (block.kind === 'song' || block.kind === 'other') (seen.songs[`${step.id} ${block.kind}`] ??= []).push(step.songs[block.nth]?.id);
-      if (block.kind === 'song' && step.songs[block.nth].view === 'chords') { const entry = step.songs[block.nth]; (seen.strums[step.id] ??= []).push(pieces.rungToday(songs.get(entry.id), entry, step.chords.length > 0, progress) === strum.rungsTo(songs.get(entry.id).beats, entry.strum).length - 1); }
-      progress = play(block, progress, now, player);
-      let next = { day, progress };
-      if (block.kind === 'check') {
-        const at = steps.indexOf(step);
-        const yes = block.review ? [count % 5 > 0] : block.items ? block.items.map(() => count % 2 === 0) : step.check.items.map((_, q) => at < player.knows && !(at % 3 === 2 && q === 0));
-        next = days.checked(day, course, progress, yes, now);
-      }
-      if (block.kind === 'enough') {
-        const goesOn = count % 4 !== 3 || plan.longEnough(step, progress);
-        next = days.decided(day, course, progress, goesOn, now);
-        if (goesOn) seen.taught[step.id] = store.sessionsOn(progress, step.id);
-      }
-      ({ day, progress } = days.onward(next.day, course, next.progress, now));
-      if (!need(day.blocks.length < 40, 'the session does not end')) break;
+  /** The chords a picture teaches. */
+  const taughtBy = (show) => (!show ? [] : show.sketch === 'read-box' ? ['Em', 'D6/9'] : [...(show.chords ?? []), ...(show.either ?? []), ...(show.halves ? [show.halves] : []), ...(show.strum ?? []).flatMap((bar) => bar.chord ?? [])]).map((name) => name.split(' ')[0]);
+
+  /** At the piano a card explains more than a chord, so nothing of a step may come before its first card, or before it was finished by its check. */
+  const hasMet = (step, progress) => (progress.cards[step.id] ?? 0) > 0 || !!progress.done[step.id];
+
+  /**
+   * The chords the player has met: all of a step that was finished by its check, except a rare one, and those on the cards that were shown.
+   */
+  const metBy = (progress) => new Set(steps.flatMap((step) => piano ? (hasMet(step, progress) ? step.chords : []) : [
+    ...(progress.done[step.id] ? step.chords.filter((chord) => !step.points.some((point) => point.rare === chord)) : []),
+    ...step.points.slice(0, progress.cards[step.id] ?? 0).flatMap((point) => taughtBy(point.show)),
+  ]));
+
+  const cardsOf = (block) => (block.kind === 'card' ? block.points.flatMap((i) => taughtBy(steps.find((s) => s.id === block.step).points[i].show)) : []);
+
+  /** The chords a block asks for. A quick check may ask for new ones, because that is what it is for. */
+  function asksFor(block) {
+    const step = steps.find((s) => s.id === block.step);
+    // At the piano the first levels need no chord: a tune with one low note, or only one of the hands.
+    const of = (entry) => (piano && (entry.hand || entry.level < 3) ? [] : pieces.chordsNeeded(songs.get(entry.id), piano ? { ...entry, view: 'chords' } : entry));
+    const inTool = (tool) => [...(tool.pairs?.flat() ?? []), ...(tool.chords ?? []), ...(tool.song ? of(tool.song) : [])];
+    if (['spot', 'song', 'other'].includes(block.kind)) return of(step.songs[block.nth]);
+    if (['drill', 'again', 'cold'].includes(block.kind)) return inTool(step.drills[block.form]);
+    return block.kind === 'check' && block.items ? plan.toTry(step, block.items).tools.flatMap(inTool) : [];
+  }
+  const checkMet = (block, met, progress) => {
+    if (piano && PRACTISED.includes(block.kind)) need(hasMet(steps.find((s) => s.id === block.step), progress), `${block.kind} of ${block.step} comes before its first card`);
+    const strange = [...new Set(asksFor(block))].filter((chord) => !met.has(chord)); need(!strange.length, `${block.kind} of ${block.step} needs ${strange.join(', ')}, and no card has shown it`);
+  };
+
+  /** Does what the player would do in one block, and gives back the progress. `player` says how it goes. */
+  function play(block, progress, now, player) {
+    const step = steps.find((s) => s.id === block.step);
+    const at = steps.indexOf(step);
+    const sessions = step ? store.sessionsOn(progress, step.id) : 0;
+    const best = Math.round(8 + player.pace * (sessions + 1) + (at < player.knows ? 30 : 0));
+    if (block.kind === 'song' || block.kind === 'other') {
+      const entry = step.songs[block.nth];
+      if (!need(entry, `no song for ${step.id}`)) return progress;
+      const song = songs.get(entry.id);
+      const rungs = strum.rungsTo(song.beats, entry.strum);
+      const marks = entry.view === 'chords' && !piano ? rungs[pieces.rungToday(song, entry, step.chords.length > 0, progress)] : undefined;
+      need(entry.view === 'tune' || piano || marks, `no strum for ${song.title}`);
+      const tempo = pieces.tempoToday(song, entry, marks, progress);
+      need(tempo >= 40 && tempo <= entry.tempos.at(-1), `${song.title} at ${tempo}`);
+      const key = pieces.songKey(entry, marks);
+      const times = (progress.songs[entry.id]?.times ?? 0) + 1;
+      return { ...progress, tempos: { ...progress.tempos, [key]: store.addScore(progress.tempos[key], tempo, now) }, songs: { ...progress.songs, [entry.id]: { at: now, times } } };
     }
-    const { blocks } = day;
-    need(used === 20 && blocks.slice(0, -1).every((b) => b.kind !== 'end'), `lasted ${used} minutes: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
-    need(blocks.at(-1).kind === 'end', 'no end');
-    // The exercise and the hard bars are never the same bars, and the pair of a rare chord does not come back.
-    const loop = blocks.flatMap((b) => (b.kind === 'drill' ? steps.find((s) => s.id === b.step).drills[b.form] : [])).find((d) => d.kind === 'loop');
-    const spot = blocks.find((b) => b.kind === 'spot');
-    if (loop && spot) { const entry = steps.find((s) => s.id === spot.step).songs[spot.nth]; const { a, b } = pieces.hardBars(songs.get(entry.id), entry); need(entry.id !== loop.song.id || entry.view !== loop.song.view || loop.within[0] > b + 1 || loop.within[1] < a + 1, `the exercise and the hard bars are the same bars of ${entry.id}`); }
-    need(progress.sessions.at(-1)?.minutes === 20, 'the session was not written down with its 20 minutes');
-    const music = blocks.filter((b) => ['song', 'other', 'spot', 'liked', 'old'].includes(b.kind)).reduce((sum, b) => sum + b.minutes, 0);
-    need(music >= 7, `only ${music} minutes of music: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
-    const five = plan.planSession(steps, library.songs, progress, now, 'short');
-    five.forEach(checkBlock);
-    const metNow = new Set([...met, ...metBy(progress)]);
-    for (const block of five) { cardsOf(block).forEach((chord) => metNow.add(chord)); checkMet(block, metNow); }
-    need(five.reduce((sum, b) => sum + b.minutes, 0) === 5, 'a short session is not 5 minutes long');
-    if (player.show === count + 1 || player.show === true) console.log(`   ${count + 1}: ${blocks.map((b) => `${b.kind}${b.step ? ` ${steps.findIndex((s) => s.id === b.step) + 1}` : ''}${b.points ? `.${b.points.map((n) => n + 1).join('+')}` : ''}${b.pair ? ` ${b.pair.join('-')}` : ''}${b.items ? (b.review ? ' (still there?)' : ' (the gap again)') : ''} ${b.minutes}'`).join(' · ')}`);
-    const kept = store.toProgress(JSON.parse(JSON.stringify(progress)));
-    need(JSON.stringify(Object.entries(kept).sort()) === JSON.stringify(Object.entries(progress).sort()), 'the progress changes when it is saved');
-    progress = kept;
-    now += player.every * DAY;
+    if (block.kind === 'drill' || block.kind === 'cold') {
+      const drill = step.drills[block.form];
+      let next = progress;
+      if (drill.kind === 'changes') for (const pair of block.pair ? [block.pair] : drill.pairs) next = { ...next, changes: { ...next.changes, [store.pairName(...pair, drill)]: store.addScore(next.changes[store.pairName(...pair, drill)], Math.min(45, best), now) } };
+      else if (drill.kind === 'strum' || drill.kind === 'loop') next = plan.drilled(next, step, block.form, Math.min(drill.target, drill.from + 4 * sessions), now);
+      else if (drill.kind === 'copy') next = plan.drilled(next, step, block.form, Math.min(drill.bits.length, 1 + sessions), now);
+      else if (drill.kind === 'find') next = plan.drilled(next, step, block.form, Math.min(10, 4 + sessions), now);
+      else if (drill.kind === 'strings') next = plan.drilled(next, step, block.form, Math.min(5, 1 + sessions), now);
+      return next;
+    }
+    return progress;
   }
-  where = player.name;
-  const left = plan.road(steps, now).filter((step) => !progress.done[step.id]);
-  need(player.unfinished || !left.length, `not finished after ${count} sessions: ${left.map((s) => s.id)}`);
-  need(!Object.values(progress.gaps).length || player.unfinished || left.length === 0, 'gaps are left');
-  for (const [id, sessions] of Object.entries(seen.taught)) {
-    const step = steps.find((s) => s.id === id);
-    need((seen.cards[id]?.size ?? 0) === step.points.length, `only ${seen.cards[id]?.size ?? 0} of ${step.points.length} cards of ${id} came in ${sessions} sessions`);
+
+  /** A player who is made up walks the road. `knows` says how many steps they can do already, `pace` how fast they learn. */
+  function walk(player) {
+    const called = piano ? `piano, ${player.name}` : player.name;
+    where = called;
+    let progress = { ...store.noProgress(), start: player.start };
+    let now = player.from;
+    let count = 0;
+    const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {} };
+    const met = new Set();
+    for (; count < player.limit && plan.currentStep(steps, progress, now); count++) {
+      if (player.pause?.at === count) now += player.pause.days * DAY;
+      if (player.keep) { const step = plan.currentStep(steps, progress, now); fs.writeFileSync(path.join(player.keep, `${String(steps.indexOf(step) + 1).padStart(2, '0')}-${store.sessionsOn(progress, step.id) + 1}.json`), JSON.stringify({ now, progress })); }
+      let day = days.begin(course, progress, now, 'long');
+      const planned = day.blocks.reduce((sum, b) => sum + b.minutes, 0);
+      where = `${called}, session ${count + 1}`;
+      need(planned === LONG, `planned for ${planned} minutes: ${day.blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
+      let used = 0;
+      while (true) {
+        const block = days.blockOf(day);
+        const step = steps.find((s) => s.id === block.step);
+        checkBlock(block);
+        metBy(progress).forEach((chord) => met.add(chord));
+        cardsOf(block).forEach((chord) => met.add(chord));
+        if (!piano) need(!(block.kind === 'cold' && block.pair?.includes('D6/9') && progress.done[steps[1].id]), 'the first try is a pair with a rare chord');
+        checkMet(block, met, progress);
+        need(block.minutes >= (block.kind === 'end' ? 0 : 1) && block.minutes <= 14, `${block.kind} for ${block.minutes} minutes`);
+        used += block.minutes;
+        day = { ...day, seconds: used * 60 };
+        seen.kinds[block.kind] = (seen.kinds[block.kind] ?? 0) + 1;
+        if (days.isOver(day)) break;
+        if (block.kind === 'card') for (const point of block.points) (seen.cards[step.id] ??= new Set()).add(point);
+        if (block.kind === 'drill') seen.forms.add(`${step.id} ${block.form}`);
+        if (block.kind === 'song' || block.kind === 'other') (seen.songs[`${step.id} ${block.kind}`] ??= []).push(step.songs[block.nth]?.id);
+        if (!piano && block.kind === 'song' && step.songs[block.nth].view === 'chords') { const entry = step.songs[block.nth]; (seen.strums[step.id] ??= []).push(pieces.rungToday(songs.get(entry.id), entry, step.chords.length > 0, progress) === strum.rungsTo(songs.get(entry.id).beats, entry.strum).length - 1); }
+        progress = play(block, progress, now, player);
+        let next = { day, progress };
+        if (block.kind === 'check') {
+          const at = steps.indexOf(step);
+          const yes = block.review ? [count % 5 > 0] : block.items ? block.items.map(() => count % 2 === 0) : step.check.items.map((_, q) => at < player.knows && !(at % 3 === 2 && q === 0));
+          next = days.checked(day, course, progress, yes, now);
+        }
+        if (block.kind === 'enough') {
+          const goesOn = count % 4 !== 3 || plan.longEnough(step, progress);
+          next = days.decided(day, course, progress, goesOn, now);
+          if (goesOn) seen.taught[step.id] = store.sessionsOn(progress, step.id);
+        }
+        ({ day, progress } = days.onward(next.day, course, next.progress, now));
+        if (!need(day.blocks.length < 40, 'the session does not end')) break;
+      }
+      const { blocks } = day;
+      need(used === LONG && blocks.slice(0, -1).every((b) => b.kind !== 'end'), `lasted ${used} minutes: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
+      need(blocks.at(-1).kind === 'end', 'no end');
+      // The exercise and the hard bars are never the same bars, and the pair of a rare chord does not come back.
+      const loop = blocks.flatMap((b) => (b.kind === 'drill' ? steps.find((s) => s.id === b.step).drills[b.form] : [])).find((d) => d.kind === 'loop');
+      const spot = blocks.find((b) => b.kind === 'spot');
+      if (loop && spot) { const entry = steps.find((s) => s.id === spot.step).songs[spot.nth]; const { a, b } = pieces.hardBars(songs.get(entry.id), entry); need(entry.id !== loop.song.id || entry.view !== loop.song.view || loop.within[0] > b + 1 || loop.within[1] < a + 1, `the exercise and the hard bars are the same bars of ${entry.id}`); }
+      need(progress.sessions.at(-1)?.minutes === LONG, 'the session was not written down with its minutes');
+      const music = blocks.filter((b) => ['song', 'other', 'spot', 'liked', 'old', 'line'].includes(b.kind)).reduce((sum, b) => sum + b.minutes, 0);
+      // The session at the piano is shorter. Questions about two steps leave less, and so do two or three cards on the first evening of a step.
+      const questions = blocks.filter((b) => b.kind === 'check' || b.kind === 'enough').length;
+      need(music >= (!piano ? 7 : questions > 1 ? 5 : questions && blocks.some((b) => b.kind === 'card' && b.points.length > 1) ? 6 : 7), `only ${music} minutes of music: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
+      const five = plan.planSession(steps, list, progress, now, 'short', instrument);
+      five.forEach(checkBlock);
+      const metNow = new Set([...met, ...metBy(progress)]);
+      for (const block of five) { cardsOf(block).forEach((chord) => metNow.add(chord)); checkMet(block, metNow, five.some((b) => b.kind === 'card' && b.step === block.step) ? { ...progress, cards: { ...progress.cards, [block.step]: 1 } } : progress); }
+      need(five.reduce((sum, b) => sum + b.minutes, 0) === 5, 'a short session is not 5 minutes long');
+      if (player.show === count + 1 || player.show === true) console.log(`   ${count + 1}: ${blocks.map((b) => `${b.kind}${b.step ? ` ${steps.findIndex((s) => s.id === b.step) + 1}` : ''}${b.points ? `.${b.points.map((n) => n + 1).join('+')}` : ''}${b.pair ? ` ${b.pair.join('-')}` : ''}${b.items ? (b.review ? ' (still there?)' : ' (the gap again)') : ''} ${b.minutes}'`).join(' · ')}`);
+      const kept = store.toProgress(JSON.parse(JSON.stringify(progress)));
+      need(JSON.stringify(Object.entries(kept).sort()) === JSON.stringify(Object.entries(progress).sort()), 'the progress changes when it is saved');
+      progress = kept;
+      now += player.every * DAY;
+    }
+    where = called;
+    const left = plan.road(steps, now).filter((step) => !progress.done[step.id]);
+    need(player.unfinished || !left.length, `not finished after ${count} sessions: ${left.map((s) => s.id)}`);
+    need(!Object.values(progress.gaps).length || player.unfinished || left.length === 0, 'gaps are left');
+    for (const [id, sessions] of Object.entries(seen.taught)) {
+      const step = steps.find((s) => s.id === id);
+      need((seen.cards[id]?.size ?? 0) === step.points.length, `only ${seen.cards[id]?.size ?? 0} of ${step.points.length} cards of ${id} came in ${sessions} sessions`);
+    }
+    console.log(`${called}: ${count} sessions, ${left.length ? `${left.length} steps left` : 'all steps done'}, ${Object.entries(seen.kinds).map(([kind, times]) => `${kind} ${times}`).join(', ')}`);
+    if (player.show) console.log(`   sessions for each step: ${steps.map((s, n) => (seen.taught[s.id] ? `${n + 1}: ${seen.taught[s.id]} of ${s.sessions}` : '')).filter(Boolean).join(', ')}`);
+    // Nothing is left to learn: the sessions go on with songs.
+    if (!left.length) for (const length of ['long', 'short']) { const after = plan.planSession(steps, list, progress, now + 2 * DAY, length, instrument); after.forEach(checkBlock); need(after.reduce((sum, b) => sum + b.minutes, 0) === (length === 'long' ? LONG : 5), `after the last step a ${length} session has a strange length`); }
+    return { count, seen, progress };
   }
-  console.log(`${player.name}: ${count} sessions, ${left.length ? `${left.length} steps left` : 'all steps done'}, ${Object.entries(seen.kinds).map(([kind, times]) => `${kind} ${times}`).join(', ')}`);
-  if (player.show) console.log(`   sessions for each step: ${steps.map((s, n) => (seen.taught[s.id] ? `${n + 1}: ${seen.taught[s.id]} of ${s.sessions}` : '')).filter(Boolean).join(', ')}`);
-  // Nothing is left to learn: the sessions go on with songs.
-  if (!left.length) for (const length of ['long', 'short']) { const after = plan.planSession(steps, library.songs, progress, now + 2 * DAY, length); after.forEach(checkBlock); need(after.reduce((sum, b) => sum + b.minutes, 0) === (length === 'long' ? 20 : 5), `after the last step a ${length} session has a strange length`); }
-  return { count, seen, progress };
+
+  return { checkBlock, walk };
 }
+
+const guitar = { instrument: 'guitar', steps, songs: library.songs };
+const piano = { instrument: 'piano', steps: pianoSteps, songs: pianoLibrary };
 
 const YULE = Date.UTC(2026, 11, 23, 18);
 const SPRING = Date.UTC(2027, 2, 1, 18);
 const show = process.argv.includes('--sessions');
 const keep = process.argv.includes('--keep') ? process.argv[process.argv.indexOf('--keep') + 1] : '';
 if (keep) fs.mkdirSync(keep, { recursive: true });
+const { walk } = walkerOf(guitar);
 const fresh = walk({ name: 'from nothing, in spring', start: 'nothing', knows: 0, pace: 1.6, from: SPRING, every: 2.4, limit: 300, show, keep });
 for (const step of steps.filter((s) => fresh.seen.taught[s.id])) step.drills.forEach((drill, i) => need(step.sessions < 7 || fresh.seen.forms.has(`${step.id} ${i}`), `the exercise "${drill.name}" of ${step.id} never came`));
 // A step is played with different songs: nobody should hear the same one every evening.
@@ -382,7 +411,7 @@ where = 'the first evening';
   const known = { at: SPRING, how: 'check' };
   const progress = { ...store.noProgress(), start: 'finding', done: Object.fromEntries(steps.slice(0, 3).map(({ id }) => [id, known])) };
   const gap = { ...progress, done: { ...progress.done, [steps[0].id]: { at: SPRING, how: 'nearly' } }, gaps: { [steps[0].id]: { items: [0], left: 2 } } };
-  const songOf = (state, played) => { const block = plan.afterAnswers(steps, library.songs, { ...state, songs: played }, SPRING, 13, 3).find((b) => b.kind === 'song'); return steps.find((s) => s.id === block.step).songs[block.nth].id; };
+  const songOf = (state, played) => { const block = plan.afterAnswers(steps, library.songs, { ...state, songs: played }, SPRING, 13, 3, 'guitar').find((b) => b.kind === 'song'); return steps.find((s) => s.id === block.step).songs[block.nth].id; };
   // Also with a question of step 1 left open, and when the first step is the player's own: that step has only one song with its main thing.
   for (const state of [progress, gap, { ...progress, done: {} }]) {
     const first = songOf(state, {});
@@ -403,29 +432,79 @@ where = 'the first evening';
   need(plan.stillFinding(steps[3], progress) && !plan.stillFinding(steps[3], { ...progress, start: 'found' }), 'the checks that look for the place go on, or they do not');
 }
 
+// ---------- the same at the piano ----------
+
+if (keep) fs.mkdirSync(`${keep}-piano`, { recursive: true });
+if (piano.steps.length) {
+  const { walk: play } = walkerOf(piano);
+  const begun = play({ name: 'from nothing, in spring', start: 'nothing', knows: 0, pace: 1.6, from: SPRING, every: 1.6, limit: 400, show, keep: keep && `${keep}-piano` });
+  for (const step of piano.steps.filter((s) => begun.seen.taught[s.id])) {
+    where = `piano, ${step.id}`;
+    step.drills.forEach((drill, i) => need(step.sessions < 7 || begun.seen.forms.has(`${step.id} ${i}`), `the exercise "${drill.name}" never came`));
+    // There is one song in a session, so all songs of the step have to take turns for it.
+    const played = begun.seen.songs[`${step.id} song`] ?? [];
+    for (const { id } of step.songs) need(played.length < step.sessions || played.includes(id), `${id} never came in ${played.length} sessions: ${played.join(' ')}`);
+    need(!played.some((id, i) => i >= 3 && played.slice(i - 3, i).every((other) => other === id)) || new Set(step.songs.map(({ id }) => id)).size < 3, `the same song came more than three times in a row: ${played.join(' ')}`);
+  }
+  const reads = play({ name: 'reads some notes, at Christmas', start: 'finding', knows: 5, pace: 2, from: YULE, every: 1.6, limit: 400, pause: { at: 6, days: 14 }, show });
+  need(reads.count < begun.count, 'someone who plays already needs as long as someone who does not');
+  play({ name: 'knows everything', start: 'finding', knows: 21, pace: 9, from: YULE, every: 1.6, limit: 60, show });
+  play({ name: 'learns very slowly', start: 'nothing', knows: 0, pace: 0.2, from: YULE, every: 5, limit: 500 });
+  for (const start of ['nothing', 'finding']) {
+    const slow = play({ name: `every 14 days, ${start}`, start, knows: start === 'nothing' ? 0 : 5, pace: 1.6, from: SPRING, every: 14, limit: 400 });
+    need(slow.count < begun.count * 1.15, `${slow.count} sessions, ${begun.count} without the long pauses`);
+  }
+  // The first evening of someone who plays already: Jingle Bells to warm up and in the check, so the song after it is another one, or at least not its first bars.
+  where = 'piano, the first evening of someone who plays';
+  const [one, two] = piano.steps;
+  const tonight = { ...store.noProgress(), start: 'found', songs: { jb: { at: SPRING, times: 1 } }, checks: { [one.id]: { at: SPRING, yes: [true, true, true, true] }, [two.id]: { at: SPRING, yes: [true, true, false, true] } },
+    done: { [one.id]: { at: SPRING, how: 'check' }, [two.id]: { at: SPRING, how: 'nearly' } }, gaps: { [two.id]: { items: [2], left: 3 } } };
+  const after = plan.afterAnswers(piano.steps, piano.songs, tonight, SPRING, 9, 2, 'piano').find((b) => b.kind === 'song');
+  const chosen = piano.steps.find((s) => s.id === after.step).songs[after.nth];
+  need(chosen.id !== 'jb', `after a check with Jingle Bells comes ${chosen.id}, bars ${chosen.bars ?? 'all'}, once more`);
+  const both = plan.afterAnswers(piano.steps, piano.songs, { ...tonight, songs: { jb: { at: SPRING, times: 1 }, oj: { at: SPRING, times: 1 } } }, SPRING, 9, 2, 'piano').find((b) => b.kind === 'song');
+  const whole = piano.steps.find((s) => s.id === both.step).songs[both.nth];
+  need(!whole.bars, `a song that was just played comes back as its bars ${whole.bars}`);
+  // The evening after it, with one question of an earlier step still open: again not the first bars of its song.
+  const next = plan.planSession(piano.steps, piano.songs, { ...tonight, sessions: [{ at: SPRING, step: '', minutes: 15, long: true }], checks: { ...tonight.checks, [piano.steps[2].id]: { at: SPRING, yes: [] } } }, SPRING + 2 * DAY, 'long', 'piano').find((b) => b.kind === 'song');
+  const later = piano.steps.find((s) => s.id === next.step).songs[next.nth];
+  need(next.step !== two.id || !later.bars, `an open question of ${next.step} brings back the bars ${later.bars} of ${later.id}`);
+  // Once a whole song went through, some bars of it are no song of the day any more.
+  const well = { ...store.noProgress(), tempos: Object.fromEntries(two.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING, n: entry.tempos.at(-1) }]])) };
+  for (let i = 0, p = well; i < 8; i++) { const entry = plan.songToday(two, two.songs, piano.songs, p, SPRING + i * DAY); need(!entry.bars, `${entry.id} comes back as the bars ${entry.bars} after the whole of it`); p = plan.turned(p, two, entry); }
+} else console.log('piano: there are no steps yet');
+
 // ---------- what an older version has stored ----------
 
-where = 'an older version';
-{
+for (const course of [guitar, piano].filter((one) => one.steps.length)) {
+  where = `an older version, ${course.instrument}`;
+  const { instrument, steps, songs: list } = course;
+  const { checkBlock } = walkerOf(course);
+  const key = instrument === 'piano' ? 'guitair.session.piano' : 'guitair.session';
   const now = SPRING;
   const old = { ...store.noProgress(), start: 'found', chosen: 'gone', done: { gone: { at: now - DAY, how: 'lesson' }, [steps[0].id]: { at: now - 9 * DAY, how: 'nearly' }, [steps[1].id]: { at: now - 9 * DAY, how: 'nearly' } },
     gaps: { gone: { items: [0], left: 0 }, [steps[0].id]: { items: [9], left: 0 }, [steps[1].id]: { items: [1], left: 2 } }, cards: { [steps[2].id]: 99, gone: 2 }, ready: { gone: now }, asked: { [steps[2].id]: 40 }, turns: { 'hn chords': 7, 'jb tune': 3 },
     tempos: { 'song gone chords': [{ at: 1, n: 60 }], 'drill gone 9': [{ at: 1, n: 60 }], 'song hn chords D-------': [{ at: 1, n: 82 }] }, songs: { gone: { at: 1, times: 4 } }, sessions: [{ at: now - 3 * DAY, step: 'gone', minutes: 20, long: true }] };
   const clean = days.cleaned(steps, store.toProgress(JSON.parse(JSON.stringify(old))));
   need(!clean.gaps.gone && !clean.gaps[steps[0].id] && clean.gaps[steps[1].id], 'a gap without its question stays');
-  for (const length of ['long', 'short']) { const blocks = plan.planSession(steps, library.songs, clean, now, length); blocks.forEach(checkBlock); need(blocks.reduce((sum, b) => sum + b.minutes, 0) === (length === 'long' ? 20 : 5), `a ${length} session has a strange length`); }
+  for (const length of ['long', 'short']) { const blocks = plan.planSession(steps, list, clean, now, length, instrument); blocks.forEach(checkBlock); need(blocks.reduce((sum, b) => sum + b.minutes, 0) === (length === 'long' ? plan.MINUTES[instrument] : 5), `a ${length} session has a strange length`); }
   const day = { ...days.begin(course, clean, now, 'long'), index: 2, seconds: 600 };
-  days.keepDay(day);
-  need(days.keptDay(steps, now)?.index === 2, 'a session of a moment ago is not picked up');
-  need(!days.keptDay(steps, now + DAY), 'a session of yesterday is picked up');
-  need(days.isStale(steps, now + DAY) && !days.isStale(steps, now), 'a session of yesterday stays on the screen, or one of a moment ago does not');
+  days.keepDay(day, instrument);
+  need(kept.has(key) && kept.size === 1, `the session is kept as ${[...kept.keys()]}`);
+  need(days.keptDay(course, now)?.index === 2, 'a session of a moment ago is not picked up');
+  need(!days.keptDay(course, now + DAY), 'a session of yesterday is picked up');
+  need(days.isStale(course, now + DAY) && !days.isStale(course, now), 'a session of yesterday stays on the screen, or one of a moment ago does not');
   const id = steps[2].id;
-  for (const lost of [{ kind: 'card', step: id, points: [9] }, { kind: 'watch', step: id, mistake: 9 }, { kind: 'song', step: id, nth: 9 }, { kind: 'drill', step: id, form: 9 }, { kind: 'check', step: id, items: [9] }, { kind: 'check', step: 'gone' }]) {
-    days.keepDay({ ...day, blocks: day.blocks.map((block, i) => (i === 3 ? { part: 'new', minutes: 2, ...lost } : block)) });
-    need(!days.keptDay(steps, now), `a kept session with ${JSON.stringify(lost)} goes on`);
+  for (const lost of [{ kind: 'card', step: id, points: [9] }, { kind: 'watch', step: id, mistake: 9 }, { kind: 'song', step: id, nth: 9 }, { kind: 'drill', step: id, form: 9 }, { kind: 'check', step: id, items: [9] }, { kind: 'check', step: 'gone' }, { kind: 'line', step: id, nth: 9 }]) {
+    days.keepDay({ ...day, blocks: day.blocks.map((block, i) => (i === 3 ? { part: 'new', minutes: 2, ...lost } : block)) }, instrument);
+    need(!days.keptDay(course, now), `a kept session with ${JSON.stringify(lost)} goes on`);
     days.settle(course, clean, now + DAY);
   }
-  for (const broken of ['{', 'null', '{"blocks":[]}', '{"at":1,"index":3,"seconds":null,"blocks":[{"kind":"end"}]}']) { window.localStorage.setItem('guitair.session', broken); need(!days.keptDay(steps, now) && days.settle(course, clean, now) === clean, `a damaged session does harm: ${broken}`); }
+  for (const broken of ['{', 'null', '{"blocks":[]}', '{"at":1,"index":3,"seconds":null,"blocks":[{"kind":"end"}]}']) { window.localStorage.setItem(key, broken); need(!days.keptDay(course, now) && days.settle(course, clean, now) === clean, `a damaged session does harm: ${broken}`); }
+  kept.clear();
+}
+where = 'a backup';
+{
   // A backup: a gap that was closed since stays closed, and no song loses its rounds.
   const step = steps[4].id;
   const now2 = { ...store.noProgress(), done: { [step]: { at: 200, how: 'check' } }, songs: { hn: { at: 200, times: 1 } } };
@@ -437,7 +516,7 @@ where = 'an older version';
   need(counted(40, 31) === true && counted(40, 9) === false && counted(40) === null && counted(24, 21) === false && counted(24, 21, true) === true && counted(24, 19, true) === false, 'the count of two pairs answers the question wrongly');
 }
 
-console.log(`${steps.length} steps, ${taught.size} chords, ${new Set(steps.flatMap((s) => s.songs.map((x) => x.id))).size} songs, ${steps.reduce((sum, s) => sum + s.sessions, 0)} sessions`);
+console.log(`guitar: ${steps.length} steps, ${taught.size} chords, ${new Set(steps.flatMap((s) => s.songs.map((x) => x.id))).size} songs, ${steps.reduce((sum, s) => sum + s.sessions, 0)} sessions`);
 for (const problem of [...new Set(problems)]) console.log(`  ${problem}`);
 console.log(problems.length ? `${new Set(problems).size} problems` : 'no problems');
 process.exitCode = problems.length ? 1 : 0;

@@ -99,19 +99,6 @@ export class Piano implements Instrument {
   }
 }
 
-let fingers: Piano | null = null;
-/** Counts the keys that were tapped, so that only the last one sounds when the speaker wakes up. */
-let taps = 0;
-/** Sounds one key at once, for the drawn keyboard. Loads the piano first if that has not happened yet. */
-export async function pressKey(key: number, hand: Hand = 'r', length = 0.9) {
-  const tap = ++taps;
-  const ctx = audio(); // still inside the tap
-  await loadPiano();
-  if (ctx && ctx.state !== 'running' && !await moves(ctx, () => tap === taps)) return;
-  fingers ??= new Piano();
-  fingers.note(hand, key, 0, length, 0.75);
-}
-
 /** Calls back when the device takes the sound away, as for a phone call. Returns how to stop listening. */
 export function onSoundLost(lost: () => void): () => void {
   const ctx = audio();

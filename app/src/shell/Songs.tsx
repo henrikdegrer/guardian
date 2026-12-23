@@ -4,7 +4,7 @@ import { CloseIcon } from '../music/icons';
 import type { AnyPiece } from '../music/piece';
 import type { Song } from '../types';
 import { Top, type TopProps } from './Top';
-import { groupsOf, isOwn, missing, opensAt, pieceOf, search, type Group, type Skill } from './songs';
+import { beside, groupsOf, isOwn, pieceOf, search, type Group, type Skill } from './songs';
 
 export type Shelf = 'mine' | 'christmas' | 'famous' | 'folk';
 const SHELVES: Record<Shelf, string> = { mine: 'My songs', christmas: 'Christmas', famous: 'Famous', folk: 'Traditional' };
@@ -25,12 +25,11 @@ export interface SongsProps {
   onAdd: () => void;
 }
 
-/** What is new in a song, and the step that brings it. Two names are enough to see how far it is. */
-function Missing({ piece, skill, step }: { piece: AnyPiece; skill: Skill; step: boolean }) {
-  const names = missing(piece, skill);
-  const at = step ? opensAt(piece, skill) : 0;
-  if (!names.length) return null;
-  return <span><b>{names.slice(0, 2).join(' ')}{names.length > 2 && ` +${names.length - 2}`}</b>{at > 0 && <small>step {at}</small>}</span>;
+/** On the guitar the names of the chords that are new, at the piano how to begin. And the step that brings what is missing. */
+function Beside({ piece, skill, group }: { piece: AnyPiece; skill: Skill; group: Group['id'] }) {
+  const { text, step } = beside(piece, skill, group);
+  if (!text && !step) return null;
+  return <span>{text && (skill.instrument === 'piano' ? <small>{text}</small> : <b>{text}</b>)}{step > 0 && <small>step {step}</small>}</span>;
 }
 
 export function Songs({ top, songs, skill, left, onLeft, onOpen, onAdd }: SongsProps) {
@@ -71,8 +70,8 @@ export function Songs({ top, songs, skill, left, onLeft, onOpen, onAdd }: SongsP
               {g.songs.map((p) => (
                 <li key={p.id}>
                   <button type="button" data-song={p.id} onClick={() => { onLeft({ top: list.current?.scrollTop ?? 0, shelf, text }); onOpen(p); }}>
-                    <b>{p.title}{isOwn(p) && shelf !== 'mine' && <em>yours</em>}</b>
-                    <Missing piece={p} skill={skill} step={g.id === 'near' || g.id === 'later'} />
+                    <b>{p.title}{isOwn(p) && shelf !== 'mine' && g.id !== 'own' && <em>yours</em>}</b>
+                    <Beside piece={p} skill={skill} group={g.id} />
                   </button>
                 </li>
               ))}

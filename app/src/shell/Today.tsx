@@ -6,8 +6,7 @@ import { GOAL } from '../lessons/views/Ends';
 import { PARTS } from '../lessons/views/Session';
 import { sessionsOn, type Progress } from '../lib/progress';
 import type { AnyPiece } from '../music/piece';
-import type { Song } from '../types';
-import { BeginButton, thisWeek, waiting } from './Begin';
+import { BeginButton, thisWeek, waiting, type Lessons } from './Begin';
 import { Three } from './Three';
 import { Top, type TopProps } from './Top';
 import { Week, weekWords } from './Week';
@@ -16,8 +15,7 @@ import type { Offer } from './songs';
 
 export interface TodayProps {
   top: TopProps;
-  steps: Step[];
-  songs: Song[];
+  lessons: Lessons;
   progress: Progress;
   offers: Offer[];
   now: number;
@@ -52,11 +50,12 @@ function about(step: Step | undefined, blocks: Block[], progress: Progress, now:
   return { title: step.title, say: goalOf(step, false) };
 }
 
-export function Today({ top, steps, songs, progress, offers, now, onStart, onSong }: TodayProps) {
-  const session = useMemo(() => waiting(steps, songs, progress, now), [steps, songs, progress, now]);
+export function Today({ top, lessons, progress, offers, now, onStart, onSong }: TodayProps) {
+  const { steps } = lessons;
+  const session = useMemo(() => waiting(lessons, progress, now), [lessons, progress, now]);
   const step = currentStep(steps, progress, now);
   const parts = partsOf(session.blocks);
-  const done = thisWeek(steps, progress, now);
+  const done = thisWeek(lessons, progress, now);
   const onRoad = road(steps, now, progress);
   const { title, say } = about(step, session.blocks.slice(session.index), progress, now);
   // Five minutes only repeat, so there has to be something to repeat.

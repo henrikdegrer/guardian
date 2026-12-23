@@ -74,9 +74,10 @@ export const sameEvening = (a: number, b: number) => Math.abs(a - b) < 3 * 3_600
  * Under this name the speed is kept at which an entry went through without a stop. A few bars, or only one of the chords,
  * is less than the whole song and has a name of its own.
  */
-export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' | 'bars' | 'mine' | 'wide' | 'electric'>, marks?: string): string {
-  const how = entry.view === 'tune' ? `tune ${entry.level ?? 2}` : `chords ${marks ?? ''}`.trim();
-  const less = `${entry.bars ? ` bars ${entry.bars.join('-')}` : ''}${entry.mine ? ` mine ${entry.mine.join(' ') || 'none'}` : ''}`;
+export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' | 'bars' | 'mine' | 'wide' | 'electric' | 'hand'>, marks?: string): string {
+  // At the piano the chords have levels too, and no strum.
+  const how = entry.view === 'tune' ? `tune ${entry.level ?? 2}` : entry.level ? `chords level ${entry.level}` : `chords ${marks ?? ''}`.trim();
+  const less = `${entry.bars ? ` bars ${entry.bars.join('-')}` : ''}${entry.mine ? ` mine ${entry.mine.join(' ') || 'none'}` : ''}${entry.hand ? ` hand ${entry.hand}` : ''}`;
   return `song ${entry.id} ${how}${entry.part ? ` ${entry.part}` : ''}${less}${entry.wide ? ' wide' : ''}${entry.electric ? ' electric' : ''}`;
 }
 

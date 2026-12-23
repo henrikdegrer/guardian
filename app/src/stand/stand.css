@@ -95,6 +95,7 @@
 .bp-time i { display: block; height: 100%; border-radius: 3px; background: var(--muted); }
 
 .bp-pause { position: absolute; right: 0; bottom: 0; width: 132px; height: 104px; display: flex; align-items: flex-end; justify-content: flex-end; gap: 7px; padding: 0 var(--edge) 15px 0; }
+.bp-stage .bp-trouble { top: 24px; bottom: auto; }
 .bp-saying { position: absolute; left: var(--edge); bottom: 15px; font-size: 20px; line-height: 26px; color: var(--soft); }
 .bp-pause i { width: 8px; height: 26px; border-radius: 2px; background: var(--muted); }
 

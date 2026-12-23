@@ -58,7 +58,7 @@ export function SongStand({ piece, atOnce, start, next, onLeave, onNext, onPlaye
   useEffect(() => { if (finished) seconds.current = 0; }, [finished]);
 
   const guitar = piece.instrument === 'guitar';
-  const tools: Tool[] = guitar ? ['repeat', 'level', 'view', 'fingers', 'about'] : view === 'notes' ? ['repeat', 'level', 'hands', 'fingers', 'about'] : ['repeat', 'level', 'fingers', 'about'];
+  const tools: Tool[] = guitar ? ['repeat', 'level', 'view', 'fingers', 'about'] : ['repeat', 'level', 'hands', 'fingers', 'about'];
   return (
     <Stage player={player} title={piece.title} tools={tools} onLeave={onLeave} next={{ kind: 'Next song', name: next.title, go: onNext }} nextOnPause={goesRound}
       shapes={fingers} onShapes={guitar ? setFingers : undefined} onDelete={onDelete} />

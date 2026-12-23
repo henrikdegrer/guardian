@@ -110,6 +110,8 @@ export function shapesOf(song: PianoSong): Shape[][] {
 
 /** With one low note per chord the hand lies on C to G. For A it moves up one key. In a chart it lies an octave lower. */
 const BASS_FINGER: Record<number, number> = { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 };
+/** The finger for the deep note under a chord of the right hand. */
+export const deepFinger = (key: number): number | null => BASS_FINGER[key + 12] ?? null;
 /**
  * The order in which a hand plays a broken chord, by the number of beats it has. With one or two beats there is no time
  * for all of it, but it has to stay this chord: the left hand then plays the note that names it, and in a chart the
@@ -284,7 +286,7 @@ function chordOf(shape: Shape, level: Level, beats: number): Played[] {
 function arrangeChart(song: PianoSong, level: Level): Arrangement {
   const bars = shapesOf(song).map((shapes, bar): Bar => ({
     beats: song.beats,
-    left: printable(withRests(level === 2 ? [] : shapes.map(({ at, until, deep }) => ({ at, beats: until - at, keys: [deep], fingers: [BASS_FINGER[deep + 12] ?? null] })), song.beats, 'l', bar), song.unit, song.beats),
+    left: printable(withRests(level === 2 ? [] : shapes.map(({ at, until, deep }) => ({ at, beats: until - at, keys: [deep], fingers: [deepFinger(deep)] })), song.beats, 'l', bar), song.unit, song.beats),
     right: printable(withRests(level === 1 ? [] : shapes.flatMap((shape) => chordOf(shape, level, song.beats)), song.beats, 'r', bar), song.unit, song.beats),
     chords: shapes.map(({ at, name }) => ({ at, name })),
   }));

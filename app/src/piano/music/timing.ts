@@ -101,12 +101,6 @@ export function countFrom({ begin, barLine, beatsPerBar }: Music): number {
   return start;
 }
 
-/** The first and last bar of a choice, in order. */
-export const inOrder = ([a, b]: [number, number]): [number, number] => (a <= b ? [a, b] : [b, a]);
-
 /** The fastest and slowest tempo that can be chosen. */
 export const TEMPO = { min: 40, max: 220, step: 4 };
 export const limitTempo = (tempo: number) => Math.max(TEMPO.min, Math.min(TEMPO.max, tempo));
-
-/** What the beat is called next to the tempo. */
-export const beatName = (song: PianoSong) => (song.unit === 8 ? 'eighths' : 'beats');

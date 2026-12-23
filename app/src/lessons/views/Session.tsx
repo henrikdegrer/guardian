@@ -2,10 +2,11 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useScreenOn } from '../../lib/awake';
 import { lastOf, type Progress } from '../../lib/progress';
+import type { Instrument } from '../../music/piece';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
 import { begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, onward, type Day } from '../day';
-import { drillKey, drilled, slowestPair, type Block, type Part } from '../plan';
+import { drillKey, drilled, grownBy, grownKey, slowestPair, type Block, type Part } from '../plan';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
 import { CheckPart, EnoughPart } from './Check';
@@ -17,13 +18,13 @@ import { Tool } from './tools';
 
 /** What the parts are called, on the start page and on the buttons. */
 export const PARTS: Record<Part, string> = {
-  ready: 'Get ready', new: 'New today', drill: 'Exercise', hard: 'Hard bars', song: 'Song', other: 'Second song', fun: 'For fun', end: 'The end',
+  ready: 'Get ready', new: 'New today', drill: 'Exercise', read: 'A new line', hard: 'Hard bars', song: 'Song', other: 'Second song', fun: 'For fun', end: 'The end',
 };
 
 /** The small line at the top of a page: what kind of page it is. */
 export const SMALL: Record<Block['kind'], string> = {
   ready: 'Get ready', card: 'New today', watch: 'A common mistake', check: 'Quick check', enough: 'The next step', cold: 'First try today', drill: 'Exercise',
-  spot: 'Hard bars', song: 'Song', other: 'Second song', old: 'Songs', again: 'Once more', liked: 'For fun', start: 'Where you begin', end: '',
+  line: 'A new line', spot: 'Hard bars', song: 'Song', other: 'Second song', old: 'Songs', again: 'Once more', liked: 'For fun', start: 'Where you begin', end: '',
 };
 
 export interface SessionState {
@@ -37,6 +38,7 @@ export interface SessionState {
 }
 
 export interface SessionProps {
+  instrument: Instrument;
   steps: Step[];
   songs: Song[];
   progress: Progress;
@@ -50,8 +52,8 @@ export interface SessionProps {
   Sheet: ComponentType<{ music: Music }>;
 }
 
-export function Session({ steps, songs, progress, onProgress, length, resume, onLeave, Frame, Sheet }: SessionProps) {
-  const course = useMemo(() => ({ steps, songs }), [steps, songs]);
+export function Session({ instrument, steps, songs, progress, onProgress, length, resume, onLeave, Frame, Sheet }: SessionProps) {
+  const course = useMemo(() => ({ instrument, steps, songs }), [instrument, steps, songs]);
   const now = useCallback(() => Date.now(), []);
   const [day, setDay] = useState<Day>(() => (resume ? { ...resume, at: now() } : begin(course, progress, now(), length)));
   const block = blockOf(day);
@@ -71,8 +73,8 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
   }, [isOver(day)]);
   useEffect(() => setSpent(0), [day.index]);
   // Every quarter of a minute is enough, so that little is lost when the iPad closes the app.
-  useEffect(() => keepDay(day), [day.index, day.blocks, Math.floor(day.seconds / 15)]);
-  // The guitar is in both hands, so the screen stays on for the whole session.
+  useEffect(() => keepDay(day, instrument), [day.index, day.blocks, Math.floor(day.seconds / 15)]);
+  // The player has no hand free, so the screen stays on for the whole session.
   useScreenOn(!isOver(day));
   const left = Math.max(0, block.minutes * 60 - spent);
 
@@ -82,20 +84,20 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
   const next = () => { const { day: d, progress: p } = latest.current; go(onward(d, course, p, now())); };
   const answer = (how: typeof lessonInstead) => { const { day: d, progress: p } = latest.current; const after = how(d, course, p, now()); go(onward(after.day, course, after.progress, now())); };
   // The place is kept: the start page offers to go on from here. What was done counts when the session is not picked up again.
-  const leave = () => { keepDay({ ...latest.current.day, at: now() }); onLeave(); };
+  const leave = () => { keepDay({ ...latest.current.day, at: now() }, instrument); onLeave(); };
   const state: SessionState = { day, block, index: day.index, left, next, leave };
 
   // The frame has to stay the same component from one drawing to the next, or everything in it would begin anew.
   const frame = useRef(state);
   frame.current = state;
   const Screen = useMemo(() => function LessonScreen(props: ScreenProps) { return <Frame {...props} session={frame.current} />; }, [Frame]);
-  const stage: Stage = { steps, songs, progress, change, now, left, next, Screen, Sheet };
+  const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, Screen, Sheet };
 
   const after = day.blocks[day.index + 1];
   const then = !after || after.kind === 'end' ? 'Finish' : `Next: ${nameOf(after, steps, songs)}`;
   const part = () => {
     switch (block.kind) {
-      case 'ready': return <ReadyPart then={then} />;
+      case 'ready': return <ReadyPart then={then} short={block.minutes < 2} />;
       case 'card': return <CardPart step={block.step} points={block.points} then={then} />;
       case 'watch': return <WatchPart step={block.step} mistake={block.mistake} then={then} />;
       case 'check': return <CheckPart step={block.step} items={block.items} review={block.review} then="Go on" onAnswers={(yes) => answer((d, c, p, at) => checked(d, c, p, yes, at))} onLesson={() => answer(lessonInstead)} />;
@@ -103,12 +105,13 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
       case 'cold': return <DrillPart step={block.step} form={block.form} pair={block.pair} once="cold" then={then} />;
       case 'drill': return <DrillPart step={block.step} form={block.form} then={then} />;
       case 'again': return <DrillPart step={block.step} form={block.form} once="again" then={then} />;
+      case 'line': return <LinePart step={block.step} nth={block.nth} then={then} />;
       case 'spot': return <SpotPart step={block.step} nth={block.nth} then={then} />;
       case 'song': case 'other': return <SongPart step={block.step} nth={block.nth} then={then} />;
       case 'old': return <OldPart then={then} away={!!block.away} />;
       case 'liked': return <LikedPart then={then} step={lastStep(day.blocks)} first={day.index === 1 && !progress.sessions.length} />;
       case 'start': return <StartPart then={then} />;
-      case 'end': return <EndPart before={day.before} minutes={Math.max(1, Math.round(day.seconds / 60))} onDone={() => { keepDay(null); onLeave(); }} />;
+      case 'end': return <EndPart before={day.before} minutes={Math.max(1, Math.round(day.seconds / 60))} onDone={() => { keepDay(null, instrument); onLeave(); }} />;
     }
   };
   return <PartGuard key={day.index} Screen={Screen} then={then} next={next}><StageProvider value={stage}>{part()}</StageProvider></PartGuard>;
@@ -146,6 +149,13 @@ export function nameOf(block: Block, steps: Step[], songs: Song[]): string {
 /** The step this session is about, for the words of its last minutes. */
 const lastStep = (blocks: Block[]): string | undefined => blocks.flatMap((block) => (block.kind === 'song' ? [block.step] : [])).pop();
 
+/** One new line to read, made the way the step asks for. */
+function LinePart({ step: id, nth, then }: { step: string; nth: number; then: string }) {
+  const stage = useStage();
+  const exercise = stepOf(stage, id).reads![nth];
+  return <Tool exercise={exercise} title="A new line" once last={null} done={stage.next} then={then} />;
+}
+
 /** An exercise of a step: in full, once cold at the start, or once more at the end. */
 function DrillPart({ step: id, form, pair, once, then }: { step: string; form: number; pair?: [string, string]; once?: 'cold' | 'again'; then: string }) {
   const stage = useStage();
@@ -156,8 +166,13 @@ function DrillPart({ step: id, form, pair, once, then }: { step: string; form: n
   const [last] = useState(() => lastOf(stage.progress.tempos[key]));
   const [only] = useState(() => pair ?? (once && drill.kind === 'changes' ? slowestPair([step], stage.progress, 200)?.pair ?? drill.pairs[0] : undefined));
   const keep = (n: number) => stage.change((p) => drilled(p, step, form, n, stage.now()));
-  const say = once === 'cold' ? 'One minute before you practise anything. It shows what has stayed since last time.' : once === 'again' ? 'Once more, as easily as you can.' : drill.how;
-  if (drill.kind === 'song') return <SongPlay entry={drill.song} click={drill.click} task={drill.how} minutes={once ? 1 : undefined} then={then} done={stage.next} />;
+  // At the piano bars that grow over several evenings go on where they were, and so do the bits by ear.
+  const growing = stage.instrument === 'piano' && (drill.kind === 'loop' || drill.kind === 'copy');
+  const [grew] = useState(() => (growing ? lastOf(stage.progress.tempos[grownKey(step, form)]) ?? 0 : 0));
+  const onGrow = growing ? (n: number) => stage.change((p) => grownBy(p, step, form, n, stage.now())) : undefined;
+  // To a click alone nobody would know what to play.
+  const say = drill.kind === 'click' ? drill.how : once === 'cold' ? 'One minute before you practise anything. It shows what has stayed since last time.' : once === 'again' ? 'Once more, as easily as you can.' : drill.how;
+  if (drill.kind === 'song') return <SongPlay entry={drill.song} click={drill.click} task={drill.how} minutes={once ? 1 : drill.minutes} then={then} done={stage.next} />;
   if (drill.kind === 'heart') return <Heart title={drill.name} say={say} entries={step.songs} once={!!once} then={then} done={stage.next} />;
-  return <Tool exercise={drill} title={drill.name} say={say} goal={once ? undefined : drill.goal} once={!!once} pair={only} last={last} keep={keep} done={stage.next} then={then} />;
+  return <Tool exercise={drill} title={drill.name} say={say} goal={once ? undefined : drill.goal} once={!!once} pair={only} last={last} keep={keep} grew={grew} onGrow={onGrow} done={stage.next} then={then} />;
 }

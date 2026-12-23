@@ -1,6 +1,8 @@
 // One session, from the first tap to the last word: what is planned, where the player is, and what an answer changes.
+import { keyFor } from '../lib/instrument';
 import { read, write } from '../lib/store';
 import { saveProgress, toProgress, type Progress } from '../lib/progress';
+import type { Instrument } from '../music/piece';
 import { afterAnswers, answered, closed, currentStep, enoughAnswered, gapAnswered, planSession, reviewed, shown, taught, turned, type Block, type SongFacts } from './plan';
 import type { Step } from './types';
 
@@ -19,21 +21,21 @@ export interface Day {
 /** What a tap in a session leads to: the session goes on and the progress changes. */
 export interface Next { day: Day; progress: Progress }
 
-/** The road and the songs on it. */
-export interface Course { steps: Step[]; songs: SongFacts[] }
+/** The road of an instrument and the songs on it. */
+export interface Course { instrument: Instrument; steps: Step[]; songs: SongFacts[] }
 
-export const begin = ({ steps, songs }: Course, progress: Progress, now: number, length: 'long' | 'short'): Day =>
-  ({ length, blocks: planSession(steps, songs, progress, now, length), index: 0, seconds: 0, before: progress, at: now });
+export const begin = ({ instrument, steps, songs }: Course, progress: Progress, now: number, length: 'long' | 'short'): Day =>
+  ({ length, blocks: planSession(steps, songs, progress, now, length, instrument), index: 0, seconds: 0, before: progress, at: now });
 
 export const blockOf = (day: Day): Block => day.blocks[Math.min(day.index, day.blocks.length - 1)];
 
 const minutesOf = (blocks: Block[]) => blocks.reduce((sum, block) => sum + block.minutes, 0);
 
 /** Everything up to this part is behind the player, and the rest is planned anew: after a check, and when a step is finished. */
-function planRest(day: Day, { steps, songs }: Course, progress: Progress, now: number): Day {
+function planRest(day: Day, { instrument, steps, songs }: Course, progress: Progress, now: number): Day {
   const past = day.blocks.slice(0, day.index + 1);
   const asked = past.filter((block) => (block.kind === 'check' && !block.items) || block.kind === 'enough').length;
-  return { ...day, blocks: [...past, ...afterAnswers(steps, songs, progress, now, minutesOf(past), asked)] };
+  return { ...day, blocks: [...past, ...afterAnswers(steps, songs, progress, now, minutesOf(past), asked, instrument)] };
 }
 
 /** The answers to a quick check, to the question of a gap, or to a step that came back. */
@@ -106,7 +108,7 @@ const KEY = 'guitair.session';
 /** After this long a session is not picked up again: a new one fits the day better. */
 const FRESH = 3 * 60 * 60 * 1000;
 
-export const keepDay = (day: Day | null) => write(KEY, day && !isOver(day) ? JSON.stringify(day) : '');
+export const keepDay = (day: Day | null, instrument: Instrument) => write(keyFor(KEY, instrument), day && !isOver(day) ? JSON.stringify(day) : '');
 
 /** A new version of the app may have other steps, cards, exercises or songs. */
 function exists(block: Block, steps: Step[]): boolean {
@@ -116,6 +118,7 @@ function exists(block: Block, steps: Step[]): boolean {
   switch (block.kind) {
     case 'card': return block.points.every((i) => step.points[i]);
     case 'watch': return !!step.mistakes[block.mistake];
+    case 'line': return !!step.reads?.[block.nth];
     case 'check': return (block.items ?? []).every((i) => step.check.items[i]);
     case 'spot': case 'song': case 'other': return !!step.songs[block.nth];
     case 'cold': case 'drill': case 'again': return !!step.drills[block.form];
@@ -124,9 +127,9 @@ function exists(block: Block, steps: Step[]): boolean {
 }
 
 /** The session that was not brought to its end, whenever that was, or null. */
-function stored(steps: Step[]): Day | null {
+function stored({ instrument, steps }: Course): Day | null {
   try {
-    const kept = JSON.parse(read(KEY) || 'null') as Day | null;
+    const kept = JSON.parse(read(keyFor(KEY, instrument)) || 'null') as Day | null;
     if (!kept || !Number.isFinite(kept.at) || !Number.isFinite(kept.seconds) || !Array.isArray(kept.blocks) || !kept.blocks[kept.index] || kept.index < 1) return null;
     return kept.blocks.every((block) => exists(block, steps)) ? { ...kept, before: toProgress(kept.before) } : null;
   } catch {
@@ -135,24 +138,24 @@ function stored(steps: Step[]): Day | null {
 }
 
 /** The session that was left a short while ago and can go on where it was, or null. */
-export function keptDay(steps: Step[], now: number): Day | null {
-  const kept = stored(steps);
+export function keptDay(course: Course, now: number): Day | null {
+  const kept = stored(course);
   return kept && Math.abs(now - kept.at) <= FRESH ? kept : null;
 }
 
 /** Is there a session that was left too long ago to go on? */
-export const isStale = (steps: Step[], now: number): boolean => !!stored(steps) && !keptDay(steps, now);
+export const isStale = (course: Course, now: number): boolean => !!stored(course) && !keptDay(course, now);
 
 /**
  * Closes the session that was left and is not picked up any more: what was done in it counts. For the start of the app and,
  * with `all`, before a new session begins, also when the old one could still go on.
  */
 export function settle(course: Course, progress: Progress, now: number, all = false): Progress {
-  const kept = stored(course.steps);
-  if (!kept || (!all && keptDay(course.steps, now))) return progress;
-  keepDay(null);
+  const kept = stored(course);
+  if (!kept || (!all && keptDay(course, now))) return progress;
+  keepDay(null, course.instrument);
   const after = left(kept, course, progress, kept.at);
-  if (after !== progress) saveProgress(after);
+  if (after !== progress) saveProgress(after, course.instrument);
   return after;
 }
 

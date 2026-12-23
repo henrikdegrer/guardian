@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChordBox, Keys, type Lit } from '../music/Pictures';
 import { drawStaff, type Drawn } from '../music/Staves';
 import { Arrows, TabRow } from '../music/Tab';
-import { chordKeys, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
+import { chordKeys, deepFinger, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
 import type { Music } from '../music/useMusic';
 import { APART, PAD, partsOfName, type Fit } from './fit';
 
@@ -133,11 +133,13 @@ function Name({ name, size }: { name: string; size: number }) {
 const forApp = (piece: AnyPiece, chords: string[]) => piece.instrument === 'guitar' && !!piece.mine && !chords.some((name) => piece.mine!.includes(name));
 
 function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
-  const { piece, level } = music;
+  const { piece, level, mute } = music;
   const each = width / fit.perRow;
+  // Who plays only the left hand sees its deep note, and not the chords that the app plays.
+  const deep = level === 1 || (!!mute.l && !mute.r);
   const guitar = piece.instrument === 'guitar';
   const mine = guitar && !!piece.mine;
-  const range = useMemo(() => (guitar ? null : keysOf(piece as PianoPiece, level)), [guitar, piece, level]);
+  const range = useMemo(() => (guitar ? null : keysOf(piece as PianoPiece, deep)), [guitar, piece, deep]);
   return (
     <div className={`chart bp-chords${fit.beside ? ' beside' : ''}${fit.picture ? ' pictures' : ''}${fit.tight ? ' tight' : ''}`} role="group" aria-label={`Chords, bars ${from + 1} to ${to + 1}`} style={{ width, height: fit.row }}>
       {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((bar) => {
@@ -152,7 +154,7 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
                 <Name name={name} size={chords.length > 1 ? fit.pair : fit.size} />
                 {fit.picture > 0 && (guitar
                   ? <ChordBox name={name} size={chords.length > 1 ? fit.small : fit.picture} title={false} />
-                  : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, level)} names="none" />)}
+                  : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, deep)} names="none" />)}
               </div>
             ))}
           </div>
@@ -162,18 +164,18 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
   );
 }
 
-/** The piece of the keyboard that holds every chord of a song: the bass on level 1, the right hand on the others. */
-function keysOf(piece: PianoPiece, level: number): { from: number; to: number } {
-  const all = piece.harmony.flatMap((chords, bar) => chords.flatMap((_, i) => { const keys = chordKeys(piece, bar, i); return level === 1 ? [keys.deep] : keys.right; }));
+/** The piece of the keyboard that holds every chord of a song: the deep notes of the left hand, or the right hand. */
+function keysOf(piece: PianoPiece, deep: boolean): { from: number; to: number } {
+  const all = piece.harmony.flatMap((chords, bar) => chords.flatMap((_, i) => { const keys = chordKeys(piece, bar, i); return deep ? [keys.deep] : keys.right; }));
   let from = Math.min(...all);
   let to = Math.max(...all);
   while (![0, 5].includes(from % 12)) from--;
   while (![4, 11].includes(to % 12)) to++;
   return { from, to };
 }
-function litKeys(piece: PianoPiece, bar: number, index: number, level: number): Map<number, Lit> {
+function litKeys(piece: PianoPiece, bar: number, index: number, deep: boolean): Map<number, Lit> {
   const keys = chordKeys(piece, bar, index);
-  return new Map<number, Lit>(level === 1 ? [[keys.deep, { hand: 'l' }]] : keys.right.map((m) => [m, { hand: 'r' }]));
+  return new Map<number, Lit>(deep ? [[keys.deep, { hand: 'l', finger: deepFinger(keys.deep) }]] : keys.right.map((m) => [m, { hand: 'r' }]));
 }
 
 // ---------- how one bar is played ----------

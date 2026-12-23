@@ -1,0 +1,121 @@
+// A new line to read, another one every time. First the eyes and the voice, then the hands, and the ear says whether it was right.
+import { useMemo, useState } from 'react';
+import type { Exercise } from '../types';
+import { useStage, useTimeUp, type Act } from '../views/stage';
+import type { ToolProps } from '../views/tools';
+import { Notes } from './Notes';
+import { helpFor, nameOf, namesFor, newLine } from './made';
+import { Answers, Room } from './parts';
+import { Count } from '../../music/Bits';
+import { SILENT } from '../../music/useMusic';
+import { useTune } from './useTune';
+import './piano-lessons.css';
+
+const PACE = 72;
+const SLOW = 54;
+const NONE: string[] = [];
+
+export function Read({ exercise, title, say, goal, once, keep, done, then }: ToolProps<Extract<Exercise, { kind: 'read' }>>) {
+  const stage = useStage();
+  // The time of opening is the seed. So nobody meets a line twice, and a test that stops the clock always gets the same one.
+  const [seed, setSeed] = useState(stage.now);
+  const line = useMemo(() => newLine(exercise, seed), [exercise, seed]);
+  const [phase, setPhase] = useState<'name' | 'say' | 'hear' | 'answer' | 'after'>('name');
+  /** The names that were wrong are gone, and there is a sentence that helps. */
+  const [wrong, setWrong] = useState<string[]>([]);
+  const [slower, setSlower] = useState(false);
+  const [words, setWords] = useState(false);
+  const [misses, setMisses] = useState(0);
+  const [right, setRight] = useState(0);
+  const [lines, setLines] = useState(1);
+  /** What runs: the player reads with the click, or the app plays the line. */
+  const [reading, setReading] = useState(false);
+  const player = useTune();
+  const tempo = slower ? SLOW : PACE;
+  const first = nameOf(line.keys[0]);
+  const start = `Start on ${first} with ${line.lower ? 'left ' : ''}finger ${line.finger}.`;
+
+  const leave = () => { player.stop(); if (!once && (right || misses)) keep?.(right); done(); };
+  const another = () => { player.stop(); setSeed(seed + 1); setLines(lines + 1); setWrong([]); setWords(false); setMisses(0); setPhase('name'); };
+  const read = () => { setReading(true); player.play(line.tune, { tempo, countIn: true, click: 'beats', quiet: true }, () => setPhase('hear')); };
+  const hear = () => { setReading(false); player.play(line.tune, { tempo }, () => setPhase((p) => (p === 'hear' ? 'answer' : p))); };
+  const answer = (yes: boolean) => {
+    if (yes) setRight(right + 1);
+    else { setMisses(misses + 1); setSlower(true); }
+    setPhase(yes || misses ? 'after' : 'say');
+  };
+
+  const timeUp = useTimeUp(`${phase} ${lines}`);
+  const { now, playing } = player;
+  const running = playing && reading;
+  const listening = playing && !reading;
+  const paper = (
+    <div className="pl-page">
+      <Room>
+        {(width, height) => <Notes {...line} width={width} height={height} under={words && !running ? line.words : NONE} lit={listening ? now?.lit : undefined} label={`A new line that starts on ${phase === 'name' ? 'a note to name' : first}`} />}
+      </Room>
+      {running && <div className="ls-under">{now?.counting && <Count count={now.count} left={now.left} beats={line.tune.beats} />}</div>}
+    </div>
+  );
+  const pace: Act = { text: slower ? 'Faster' : 'Slower', go: () => setSlower(!slower) };
+  const show: Act = { text: words ? 'Hide the words' : 'Show me', go: () => setWords(!words) };
+  const listen: Act = listening ? { text: 'Stop', go: player.stop } : { text: 'Hear it again', go: hear };
+
+  if (phase === 'name') {
+    const tries = namesFor(line, exercise.starts).filter((name) => !wrong.includes(name));
+    return (
+      <stage.Screen
+        title="Which note does it start on?"
+        say={wrong.length ? `Not ${wrong[wrong.length - 1]}. ${helpFor(line.keys[0], line.lower)}` : lines === 1 ? say ?? `A new line for your ${line.lower ? 'left' : 'right'} hand.${goal ? ` Goal: ${goal}` : ''}` : 'Another new line.'}
+        tools={<Answers names answers={tries.map((name) => ({ text: name, go: () => (name === first ? setPhase('say') : setWrong([...wrong, name])) }))} />}
+        side={[{ text: 'Skip', go: leave }]}
+      >
+        {paper}
+      </stage.Screen>
+    );
+  }
+  if (phase === 'say') {
+    return (
+      <stage.Screen
+        title={misses ? 'Once more, slower' : 'Say it first, then play it'}
+        say={player.mute ? SILENT : `${misses ? 'That happens to everybody who reads. ' : ''}Say it out loud: up, down${exercise.skips ? ', the same or a jump' : ' or the same'}. ${start}`}
+        running={running}
+        line={{ at: now && !now.counting ? (now.bar * line.tune.beats + now.count - 1) / (line.tune.bars * line.tune.beats) : 0, of: 1 }}
+        main={running ? { text: 'Stop', sign: 'stop', go: player.stop } : { text: 'Count me in', sign: 'play', go: read }}
+        side={[show, pace]}
+      >
+        {paper}
+      </stage.Screen>
+    );
+  }
+  if (phase === 'hear') {
+    return (
+      <stage.Screen
+        title="Was that the line?" say={player.mute ? SILENT : 'Hear it, and compare it with what you played.'}
+        main={listening ? { text: 'I have heard it', go: () => { player.stop(); setPhase('answer'); } } : { text: 'Hear it', sign: 'play', go: hear }}
+      >
+        {paper}
+      </stage.Screen>
+    );
+  }
+  if (phase === 'answer') {
+    return (
+      <stage.Screen title="Was that the line?" say="Only you can tell." side={[listen]} tools={<Answers answers={[{ text: 'Yes', go: () => { player.stop(); answer(true); } }, { text: 'Not yet', go: () => { player.stop(); answer(false); } }]} />}>
+        {paper}
+      </stage.Screen>
+    );
+  }
+  const readIt = misses < 2;
+  const onward = once || !readIt || timeUp;
+  const more: Act = { text: 'Another line', go: another };
+  return (
+    <stage.Screen
+      title={readIt ? 'You have read it' : 'Enough of this line'}
+      say={readIt ? `You had never seen it before.${right > 1 ? ` That makes ${right} new lines today.` : ''}` : 'Reading comes slowly for most people, a little in every session. The next line is a new one.'}
+      main={onward ? { text: then, sign: 'next', go: leave } : { ...more, sign: 'next' }}
+      side={[listen, onward ? more : { text: then, go: leave }]}
+    >
+      {paper}
+    </stage.Screen>
+  );
+}

@@ -6,8 +6,10 @@
 
 .ls-drawings { display: flex; justify-content: center; align-items: flex-start; }
 .ls-drawings figure { margin: 0; }
-.ls-drawings figcaption { display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; font-size: 24px; font-weight: 600; }
+.ls-drawings figcaption { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; font-size: 24px; font-weight: 600; }
 .ls-drawings .good figcaption svg { color: var(--good); } .ls-drawings .bad figcaption { color: var(--muted); } .ls-drawings .bad figcaption svg { color: var(--bad); }
+
+.ls-facing p { margin: 0; height: 40px; line-height: 40px; text-align: center; font-size: 21px; color: var(--muted); }
 
 .ls-either { display: flex; gap: 40px; }
 .ls-either button { display: grid; justify-items: center; gap: 10px; padding: 18px 26px 14px; border-radius: 24px; border: 2px solid var(--line2); background: var(--panel); }
@@ -20,7 +22,8 @@
 
 /* A mistake: the picture as large as it fits, and below it what helps. */
 .ls-watch { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.ls-watch p { flex: none; max-width: 1140px; font-size: 30px; line-height: 1.3; text-align: center; text-wrap: balance; } .ls-watch p:only-child { font-size: 44px; }
+.ls-watch > p { flex: none; max-width: 1140px; font-size: 30px; line-height: 1.3; text-align: center; text-wrap: balance; } .ls-watch > p:only-child { font-size: 44px; }
+@media (max-height: 920px) { .ls-watch.tall { flex-direction: row; gap: 48px; } .ls-watch.tall > .ls-picture { flex: 1.6 1 0; } .ls-watch.tall > p { flex: 1 1 0; text-align: left; } }
 
 /* ---- answers ---- */
 .ls-questions { display: grid; align-content: center; height: 100%; width: 100%; }
@@ -125,3 +128,5 @@
   .ls-questions li { padding: 10px 0; } .ls-questions button { height: 84px; }
   .ls-road { gap: 3px 40px; } .ls-road li { padding: 4px 14px; } .ls-road i { width: 38px; height: 38px; }
 }
+/* Even lower, as in a page of Claude: four questions and two lines above them. */
+@media (max-height: 870px) { .ls-questions li { padding: 8px 0; } .ls-questions button { height: 74px; } }

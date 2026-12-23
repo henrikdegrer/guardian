@@ -1,0 +1,283 @@
+// What a player at the piano notices from one evening to the next, and at the edges of a page: exercises go on where they
+// were, the large button keeps its meaning, the words of a page can be followed on that page, and nothing covers the notes.
+// Every part opens right at its own page, as a session that was interrupted there.
+const path = require('path');
+const { createRequire } = require('module');
+const { pathToFileURL } = require('url');
+const { fakeSound, readPage } = require('./piano-tools');
+
+const app = path.resolve(__dirname, '../../../app');
+const DAY = 86_400_000;
+const NOW = Date.UTC(2027, 1, 3, 17, 0);
+
+module.exports = async ({ ok, newPage, site }) => {
+  globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
+  const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
+  const { steps } = (await runnerImport(path.resolve(app, 'src/lessons/piano/road.ts'), { configFile: false, root: app, logLevel: 'error' })).module;
+  const stepAt = (id) => steps.findIndex((step) => step.id === id);
+
+  /** What was done before: all steps up to this one, some sessions of this one, and more if it is given. */
+  const before = (id, sessions, more = {}) => ({
+    done: Object.fromEntries(steps.slice(0, stepAt(id)).filter(({ winter }) => !winter).map((step) => [step.id, { at: NOW - 3 * DAY, how: 'lesson', seen: 3 }])),
+    cards: Object.fromEntries(steps.slice(0, stepAt(id) + 1).map((step) => [step.id, step.points.length])),
+    sessions: Array.from({ length: sessions }, (_, i) => ({ at: NOW - (sessions - i) * DAY, step: id, minutes: 15, long: true })),
+    start: 'nothing', chosen: id, tempos: {}, songs: {}, ...more,
+  });
+
+  /** Opens the app at one part of a session, or at its start page when no part is given. */
+  const openAt = async (progress, block, { size = [1376, 844], after = [], start = true } = {}) => {
+    const tools = await newPage({ viewport: { width: size[0], height: size[1] } });
+    const { page } = tools;
+    await page.clock.install({ time: NOW });
+    await page.addInitScript(fakeSound);
+    const day = block && { length: 'long', blocks: [{ part: 'ready', kind: 'ready', minutes: 2 }, block, ...after, { part: 'end', kind: 'end', minutes: 0 }], index: 1, seconds: 300, before: progress, at: NOW - 60_000 };
+    await page.addInitScript(([saved, session]) => {
+      localStorage.setItem('guitair.instrument', 'piano');
+      if (localStorage.getItem('guitair.lessons.piano')) return;
+      localStorage.setItem('guitair.lessons.piano', saved);
+      if (session) localStorage.setItem('guitair.session.piano', session);
+    }, [JSON.stringify(progress), day ? JSON.stringify(day) : '']);
+    await page.goto(site.url);
+    await page.clock.runFor(300);
+    const pass = async (ms, step = 400) => { for (let left = ms; left > 0; left -= step) await page.clock.runFor(Math.min(step, left)); };
+    const faults = [];
+    const read = async () => { const now = await page.evaluate(readPage); if (now) for (const fault of await tools.layoutFaults()) faults.push(`${now.title || 'while it runs'}: ${fault}`); return now; };
+    const tap = async (what, name) => {
+      await (what === 'main' ? page.locator('[data-do=main]') : page.locator(what === 'side' ? '[data-do=side]' : '.ls-choice button', name ? { hasText: name } : {}).first()).click();
+      await pass(900);
+      return read();
+    };
+    const until = async (test, most = 300) => { for (let i = 0; i < most; i++) { const now = await page.evaluate(readPage); if (now && test(now)) { await pass(900); return read(); } await pass(1000); } return page.evaluate(readPage); };
+    const sounds = () => page.evaluate(() => { const all = { struck: window.struck.length, clicks: window.clicks.length }; window.struck = []; window.clicks = []; return all; });
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('guitair.lessons.piano')));
+    if (start) await page.locator('[data-do=start]').click();
+    await pass(900);
+    return { ...tools, pass, read, tap, until, sounds, stored, faults, close: () => tools.context.close() };
+  };
+  const drill = (id, form, minutes = 3, kind = 'drill') => ({ part: 'drill', kind, step: id, form, minutes });
+  const song = (id, nth, minutes = 3) => ({ part: 'song', kind: 'song', step: id, nth, minutes });
+  const fits = (faults, what) => ok(!faults.length, `${what}: every page fits`, [...new Set(faults)].join(' · '));
+
+  // ---------- by ear ----------
+  {
+    // The first try of the day is the exercise of last time, and it says which song it means.
+    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1));
+    let now = await read();
+    for (let i = 0; i < 12 && now.kind !== 'cold'; i++) now = now.running || now.answers.length ? await tap(now.answers.length ? 'answer' : 'main') : await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
+    const [first, second] = steps[stepAt('tune-by-ear')].drills;
+    ok(now.kind === 'cold' && now.title === first.name, 'The first try of the day is the exercise of last time', now.title);
+    ok(/Jingle Bells, bars 1 to 4\. Start on E with finger 3/.test(now.say), 'It says which song and which bars', now.say);
+    for (let i = 0; i < 6 && now.kind !== 'drill'; i++) now = await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
+    ok(now.title === second.name, 'The exercise itself is the next one', now.title);
+    fits(faults, 'The start of an evening');
+    await close();
+  }
+  {
+    const key = 'drill tune-by-ear 0';
+    const { read, tap, stored, close, faults } = await openAt(before('tune-by-ear', 3, { tempos: { [key]: [{ at: NOW - 2 * DAY, n: 2 }], [`${key} bars`]: [{ at: NOW - 2 * DAY, n: 2 }] } }), drill('tune-by-ear', 0, 0));
+    let now = await read();
+    ok(/^Last time two bits worked/.test(now.say), 'The first page says that it goes on', now.say);
+    now = await tap('main');
+    ok(/^Bit 3 of 4/.test(now.say), 'By ear it goes on after the bits that worked last time', now.say);
+    now = await tap('main');
+    ok(now.title === 'Your turn' && now.side.includes('Skip'), 'When the time is up, there is a way out', now.side.join());
+    now = await tap('answer', 'That was it');
+    ok(now.main === 'Finish' && now.side.includes('Next bit'), 'And the large button leads on', `${now.main} · ${now.side}`);
+    await tap('main');
+    ok((await stored()).tempos[key].at(-1).n === 3, 'What worked is kept');
+    fits(faults, 'By ear');
+    await close();
+  }
+  {
+    // A bit that was left for today is the first one tomorrow, even when a later one worked.
+    const key = 'drill tune-by-ear 0';
+    const { tap, until, stored, close } = await openAt(before('tune-by-ear', 0), drill('tune-by-ear', 0, 9));
+    const mine = async () => { const now = await tap('main'); return now.title === 'Your turn' ? now : tap('main'); };
+    await mine();
+    await tap('answer', 'That was it');
+    await mine();
+    for (let i = 0; i < 3; i++) { await tap('answer', 'Not yet'); if (i < 2) await until((p) => p.title === 'Your turn'); }
+    await mine();
+    await tap('answer', 'That was it');
+    await mine();
+    await tap('answer', 'That was it');
+    const end = await tap('main');
+    ok(end.number === '3', 'Three of four bits worked', end.number);
+    await tap('main');
+    const { tempos } = await stored();
+    ok(tempos[key].at(-1).n === 3 && tempos[`${key} bars`].at(-1).n === 1, 'It goes on with the one that is missing', JSON.stringify([tempos[key].at(-1).n, tempos[`${key} bars`]?.at(-1).n]));
+    await close();
+  }
+
+  // ---------- a quick check ----------
+  {
+    const { read, tap, close, faults } = await openAt(before('sit-and-sound', 0), { part: 'new', kind: 'check', step: 'sit-and-sound', minutes: 2 });
+    let now = await read();
+    ok(now.main === 'I have tried it' && now.keys === 1, 'Five tries in a check are on its first page already', now.main);
+    now = await tap('main');
+    ok(now.questions > 0, 'And then come the questions', now.title);
+    fits(faults, 'The first check');
+    await close();
+  }
+  {
+    const { tap, close, faults } = await openAt(before('read-by-step', 0), { part: 'new', kind: 'check', step: 'read-by-step', minutes: 2 });
+    await tap('main');
+    const now = await tap('side', 'Skip');
+    ok(/^Now the tune of Ode to Joy/.test(now.say), 'The second part of a check has words of its own', now.say);
+    fits(faults, 'A check with two parts');
+    await close();
+  }
+
+  // ---------- the last page ----------
+  {
+    const { tap, close, faults } = await openAt(before('sit-and-sound', 1), drill('sit-and-sound', 0));
+    await tap('main');
+    await tap('answer', 'All five');
+    const now = await tap('main');
+    ok(now.title === 'That was today' && /Five slow notes All five tries worked/.test(now.text), 'An evening without a song has its good news too', now.text);
+    fits(faults, 'The last page');
+    await close();
+  }
+
+  // ---------- bars that grow ----------
+  {
+    const id = 'broken-chords';
+    const saved = before(id, 1);
+    const { tap, until, stored, close } = await openAt(saved, drill(id, 0));
+    await tap('main');
+    let now = await until((p) => p.answers.length > 0);
+    now = await tap('answer', 'All five');
+    ok(now.title === 'Now bars 1 to 5', 'Five clean rounds bring one more bar', now.title);
+    const { tempos } = await stored();
+    ok(tempos[`drill ${id} 0 bars`]?.at(-1).n === 1 && !tempos[`drill ${id} 0`], 'How far it came is kept, and not called finished');
+    await close();
+    const next = { ...saved, tempos };
+    const again = await openAt(next, drill(id, 0));
+    now = await again.read();
+    ok(/bars 1 to 5/.test(now.say) && /Bars 1 to 5 of Silent Night/.test(now.text), 'The next evening goes on with these bars', now.say);
+    fits(again.faults, 'Bars that grow');
+    await again.close();
+    const last = await openAt(next, drill(id, 0, 1, 'again'));
+    await last.sounds();
+    await last.tap('main');
+    await last.until((p) => !p.running);
+    const { clicks } = await last.sounds();
+    ok(clicks >= 5 * 3 + 3 && clicks < 8 * 3, '“Once more” has the same bars, not all eight', `${clicks} clicks`);
+    await last.close();
+  }
+
+  // ---------- a song ----------
+  {
+    // The words speak of bars that are not on the page, so there is a button that leads to them.
+    const { page, tap, until, pass, read, close, faults } = await openAt(before('two-whole-songs', 3), song('two-whole-songs', 1, 9));
+    let now = await read();
+    ok(/^Bars 8 to 11 first/.test(now.say) && now.side.includes('Bars 8 to 11 first'), 'The bars that come first are one tap away', now.side.join());
+    await tap('side', 'Bars 8 to 11 first');
+    ok(await page.locator('.bp-look.running .ls-five').count() === 1, 'They go round five times');
+    now = await until((p) => !p.running);
+    ok(now.main === 'Play' && /start/.test(now.say) && !now.side.some((text) => / first$/.test(text)), 'After that comes the whole song', `${now.main} · ${now.side}`);
+    await tap('main');
+    await until((p) => p.answers.length > 0);
+    now = await tap('answer', 'Not yet');
+    ok(now.title === 'Where did you stop?' && /^Five rounds/.test(now.main), 'After “Not yet” the hard bars come first', now.main);
+    await tap('main');
+    await until((p) => !p.running);
+    await pass(10 * 60_000, 30_000);
+    now = await read();
+    ok(now.main === 'Play' && now.side.includes('Go on'), 'The large button keeps its meaning while the page stands', `${now.main} · ${now.side}`);
+    await tap('main');
+    await until((p) => p.answers.length > 0);
+    now = await tap('answer', 'Not yet');
+    ok(now.title === 'Where did you stop?' && now.main === 'Finish', 'The next page leads on, because the time is up', now.main);
+    const numbers = await page.locator('.bp-slot:not(.gone) .bp-number').allInnerTexts();
+    const bars = await page.locator('.bp-slot:not(.gone) .staffbar').count();
+    ok(bars >= 8 && numbers.map(Number).every((n, i, all) => !i || n > all[i - 1]), 'Many bars can be tapped, in their order', `${bars} bars, rows from ${numbers}`);
+    fits(faults, 'A song with hard bars');
+    await close();
+  }
+  {
+    // A song for fun is the version that went through, not the newest one of the step.
+    const { page, tap, until, stored, close } = await openAt(before('broken-chords', 2, {
+      songs: { oj: { at: NOW - 2 * DAY, times: 9 } }, tempos: { 'song oj tune 1': [{ at: NOW - 90 * DAY, n: 80 }], 'song oj tune 4': [{ at: NOW - 20 * DAY, n: 66 }] },
+    }), { part: 'fun', kind: 'liked', minutes: 2 });
+    await page.locator('.ls-cards button', { hasText: 'Ode to Joy' }).click();
+    await tap('main');
+    await until((p) => p.answers.length > 0);
+    await tap('answer', 'Yes');
+    const { tempos } = await stored();
+    ok(tempos['song oj tune 4'].length === 2 && !tempos['song oj tune 5'], 'For fun a song comes back as it was played', Object.keys(tempos).join());
+    await close();
+  }
+
+  // ---------- songs from chord names ----------
+  {
+    const { page, tap, pass, close } = await openAt(before('connected-notes', 3), song('connected-notes', steps[stepAt('connected-notes')].songs.findIndex(({ hand }) => hand === 'l')));
+    await tap('main');
+    await pass(5000);
+    const keys = await page.evaluate(() => ({ left: document.querySelectorAll('.bp-page .keys .on.l').length, right: document.querySelectorAll('.bp-page .keys .on.r').length, fingers: document.querySelectorAll('.bp-page .keys .on.l .finger').length }));
+    ok(keys.left > 0 && !keys.right && keys.fingers === keys.left, 'The left hand alone sees its own keys and fingers', JSON.stringify(keys));
+    await close();
+  }
+  {
+    const id = 'songs-from-chords';
+    const { page, tap, close, faults } = await openAt(before(id, 4), song(id, steps[stepAt(id)].songs.findIndex(({ id: name, level }) => name === 'lb' && level === 3)));
+    const now = await tap('side', 'Chords');
+    ok(now.keys === 4 && now.litKeys === 12 && await page.locator('.pl-chords small').count() === 4, 'The chords of a long song can be looked up, with the deep notes', `${now.keys} keyboards, ${now.litKeys} keys`);
+    ok((await tap('main')).main === 'Play', 'And back to the song');
+    fits(faults, 'The chords');
+    await close();
+  }
+
+  {
+    // From the road a song opens with both hands heard, and the hands of a song from chord names can be changed.
+    const { page, goTo, close } = await openAt(before('connected-notes', 1), null, { start: false });
+    const opened = async (title) => {
+      await goTo('road');
+      await page.locator('[data-step=two-whole-songs]').click();
+      await page.locator('.bp-about button', { hasText: title }).first().click();
+      await page.clock.runFor(900);
+      const hands = await page.locator('.bp-tool', { hasText: 'Hands' }).innerText().catch(() => 'no such button');
+      await page.locator('[data-do=leave]:visible').first().click();
+      await page.clock.runFor(700);
+      return hands.replace(/\s+/g, ' ');
+    };
+    const [ode, letItBe] = [await opened('Ode to Joy'), await opened('Let It Be')];
+    ok(/both play/.test(ode), 'A song from the road is heard with both hands', ode);
+    ok(/only the right/.test(letItBe), 'Where the step has one hand only, the stand says so and can change it', letItBe);
+    await close();
+  }
+
+  // ---------- the click that falls silent ----------
+  {
+    const id = 'play-through';
+    const form = steps[stepAt(id)].drills.findIndex(({ kind }) => kind === 'click');
+    const { read, tap, until, stored, close, faults } = await openAt(before(id, 2), drill(id, form));
+    await tap('main');
+    let now = await until((p) => p.answers.length > 0);
+    ok(/were you together/.test(now.title), 'After the minute the player says whether they met the click again', now.title);
+    now = await tap('answer', 'Not yet');
+    ok(now.main === 'Finish' && now.side.includes('One more minute'), 'And goes on or tries again', now.side.join());
+    ok(!(await stored()).tempos[`drill ${id} ${form}`], 'A no is not kept as a success');
+    fits(faults, 'The click');
+    await close();
+    const again = await openAt(before(id, 2), drill(id, form, 1, 'again'));
+    now = await again.read();
+    ok(/Jingle Bells/.test(now.say), '“Once more” says what to play', now.say);
+    await again.close();
+  }
+
+  // ---------- nothing on the notes ----------
+  for (const [id, height] of [['whole-chords', 892], ['whole-chords', 844], ['play-through', 892], ['f-chord', 844]]) {
+    const form = steps[stepAt(id)].drills.findIndex(({ kind }) => kind === 'loop');
+    const { page, tap, pass, close } = await openAt(before(id, 0), drill(id, form), { size: [1376, height] });
+    await tap('main');
+    await pass(800);
+    const room = await page.evaluate(() => {
+      const numbers = [...document.querySelectorAll('.bp-count b')].map((el) => el.getBoundingClientRect());
+      const notes = [...document.querySelectorAll('.bp-slot .staves .abcjs-note, .bp-slot .staves .abcjs-staff')].map((el) => el.getBoundingClientRect());
+      return numbers.length ? Math.round(Math.min(...numbers.map((box) => box.top)) - Math.max(...notes.map((box) => box.bottom))) : null;
+    });
+    ok(room !== null && room >= 0, `The count before the bars of ${id} stands below the notes at ${height}`, `${room} px`);
+    await close();
+  }
+};

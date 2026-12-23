@@ -52,6 +52,8 @@ const LONGEST = 900;
 const lost = () => void window.dispatchEvent(new Event('soundlost'));
 
 let ctx: AudioContext | null = null;
+/** So many starts put a standing clock to sleep right now and wake it again. That is no loss. */
+let waking = 0;
 /** Wakes the sound. An iPad allows that only in a tap, so the tap that opens a screen with music calls it. */
 export function wake(): AudioContext | null {
   if (!ctx) {
@@ -62,7 +64,7 @@ export function wake(): AudioContext | null {
     if (session) session.type = 'playback'; // an iPad in silent mode mutes a page that does not say it plays music
     // A call or another app takes the sound away. Whoever shows music has to know.
     const c = ctx;
-    c.onstatechange = () => { if (c === ctx && c.state !== 'running') lost(); };
+    c.onstatechange = () => { if (c === ctx && !waking && c.state !== 'running') lost(); };
   }
   if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   return ctx;
@@ -270,8 +272,12 @@ export class Band {
     this.stop();
     const mine = this.run;
     // After a phone call Safari can leave the clock standing, and the music would never begin. So the clock has to move first.
-    const [there] = await Promise.all([request.instrument === 'piano' ? loadRecordings(c).then(() => true, () => false) : true, moves(c, () => mine === this.run)]);
+    // When it does not want to, the next tap gets a new one.
+    const drop = () => { if (c === ctx) ctx = null; void c.close?.().catch(() => {}); };
+    waking++;
+    const [there] = await Promise.all([request.instrument === 'piano' ? loadRecordings(c).then(() => true, () => false) : true, moves(c, () => mine === this.run && c === ctx, drop)]).finally(() => { waking--; });
     if (mine !== this.run) return true; // stopped or started anew while the sound was loading
+    if (c !== ctx) { lost(); return true; }
     if (!there) return false;
     const { sounds, beats, from, to, lead, rounds = 1, countIn = true, mute = {}, click, quiet = false, capo = 0 } = request;
     const start = Math.max(from, Math.min(to, request.start ?? from));

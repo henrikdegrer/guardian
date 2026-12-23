@@ -11,15 +11,17 @@ import { useSize } from '../../music/Sheet';
 import { Arrows } from '../../music/Tab';
 import { Band } from '../../music/band';
 import { shapeOf } from '../../music/piece';
-import { useMusic, type Music } from '../../music/useMusic';
+import { SILENT, useMusic, type Music } from '../../music/useMusic';
 import { clickPiece, entryPiece, strumPiece } from '../made';
+import { TwoShapes } from '../piano/Pictures';
+import { Copy, Echo, Find, Read } from '../piano/tools';
 import { afterFive, cleanMeans } from '../plan';
 import { guilty, silentHelp, stringNames } from '../strings';
 import type { Exercise } from '../types';
-import { Choice, Five, NumberRow } from './answers';
+import { Choice, Five, NumberRow, compared } from './answers';
 import { Speed } from './controls';
 import { Picture } from './Picture';
-import { lineOf, roundsFor, useStage, type Act } from './stage';
+import { lineOf, roundsFor, useStage, useTimeUp, type Act } from './stage';
 
 export interface ToolProps<E extends Exercise = Exercise> {
   exercise: E;
@@ -36,6 +38,9 @@ export interface ToolProps<E extends Exercise = Exercise> {
   /** What was reached last time. */
   last: number | null;
   keep?: (n: number) => void;
+  /** Piano: by how many bars on each side some bars have grown so far, or how many bits by ear worked in a row, and what to do when it is more. */
+  grew?: number;
+  onGrow?: (n: number) => void;
   done: () => void;
   /** What stands on the button when the exercise is over. */
   then: string;
@@ -46,14 +51,6 @@ const HOUR = 3_600_000;
 /** Was this so short ago that it still belongs to this session? */
 const justNow = (score: Score, now: number) => now - score.at < 3 * HOUR;
 
-/** How a number compares with the one before. It never sounds like a reproach: some days are slower, and hands get tired. */
-const compared = (n: number, before: Score | undefined, now: number): string => {
-  if (!before) return 'That is your first number.';
-  const today = justNow(before, now);
-  const then = today ? 'a moment ago' : 'last time';
-  return n > before.n ? `${n - before.n} more than ${then}.` : n === before.n ? `The same as ${then}.` : today ? `A moment ago it was ${before.n}. Hands get tired.` : `Last time it was ${before.n}. Some days are slower.`;
-};
-
 // ---------- chord changes in a minute ----------
 
 const LEAD = 3;
@@ -61,17 +58,18 @@ const MINUTE = 60;
 /** A tap in the last seconds is meant for the end of the minute, so the minute counts. */
 const LATE = 5;
 
-function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: ToolProps<Extract<Exercise, { kind: 'changes' }>>) {
+function Changes({ exercise: { pairs, target, hand = 'l', notes = 3 }, say, once, pair, done, then }: ToolProps<Extract<Exercise, { kind: 'changes' }>>) {
   const stage = useStage();
-  // Every pair once and then the slower one again. A single pair gets a second minute.
-  const rounds = pair ? 1 : once ? pairs.length : pairs.length > 1 ? pairs.length + 1 : 2;
+  const piano = stage.instrument === 'piano';
+  // Every pair once and then the slower one again. A single pair gets a second minute. At the piano two pairs are enough for one evening.
+  const rounds = pair ? 1 : once ? pairs.length : pairs.length > 1 ? pairs.length + (piano ? 0 : 1) : 2;
   const [counts, setCounts] = useState<number[]>([]);
   const [phase, setPhase] = useState<'ready' | 'running' | 'pick' | 'result'>('ready');
   const slower = pairs[pairs.length > 1 && counts[1] < counts[0] ? 1 : 0];
   const pairAt = (at: number) => pair ?? pairs[at] ?? slower;
   const at = phase === 'result' ? counts.length - 1 : counts.length;
   const [a, b] = pairAt(at);
-  const name = pairName(a, b);
+  const name = pairName(a, b, piano ? { hand, notes } : undefined);
   const band = useRef<Band | null>(null);
   useEffect(() => () => band.current?.stop(), []);
   const clock = useCountdown(() => setPhase('pick'));
@@ -94,11 +92,13 @@ function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: T
     setPhase('result');
   };
 
+  const timeUp = useTimeUp(`${phase} ${counts.length}`);
+
   if (phase === 'pick') {
     const last = list[list.length - (wrong ? 2 : 1)];
     return (
-      <stage.Screen title="How many changes?" say={`${last ? `Last time: ${last.n}. ` : ''}${cleanMeans({ kind: 'changes', pairs, target })}`} side={wrong ? [] : [{ text: 'I lost count', go: () => setPhase('ready') }]}>
-        <NumberRow last={last?.n ?? null} onPick={pick} />
+      <stage.Screen title="How many changes?" say={`${last ? `${justNow(last, stage.now()) ? 'Today so far' : 'Last time'}: ${last.n}. ` : ''}${cleanMeans({ kind: 'changes', pairs, target }, piano)}`} side={wrong ? [] : [{ text: 'I lost count', go: () => setPhase('ready') }]}>
+        <NumberRow last={last?.n ?? null} onPick={pick} look={piano ? 'pl-numbers' : ''} />
       </stage.Screen>
     );
   }
@@ -108,12 +108,15 @@ function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: T
     const more = counts.length < rounds;
     const [c, d] = pairAt(counts.length);
     const other: Act = { text: 'Another number', go: () => { setWrong(true); setCounts(counts.slice(0, -1)); setPhase('pick'); } };
+    const another: Act = { text: c === a && d === b ? 'A second minute' : `Next: ${c} and ${d}`, sign: 'next', go: () => setPhase('ready') };
+    // A minute of chords is tiring, so at the piano the way on is the large button as soon as the time is up.
+    const enough = piano && timeUp;
     return (
       <stage.Screen
         title={`${a} and ${b}`}
-        say={`${compared(n, before, stage.now())} ${n >= target ? `You have reached the goal: ${target}.` : `The goal is ${target}.`}`}
-        main={more ? { text: c === a && d === b ? 'A second minute' : `Next: ${c} and ${d}`, sign: 'next', go: () => setPhase('ready') } : { text: then, sign: 'next', go: done }}
-        side={more ? [other, { text: then, go: done }] : [other, { text: 'One more minute', go: () => { setCounts(counts.slice(0, -1)); setPhase('ready'); } }]}
+        say={`${compared(n, before ? { n: before.n, today: justNow(before, stage.now()) } : null)} ${n >= target ? `You have reached the goal: ${target}.` : `The goal is ${target}.`}`}
+        main={more && !enough ? another : { text: then, sign: 'next', go: done }}
+        side={more ? [other, enough ? { ...another, sign: undefined } : { text: then, go: done }] : [other, { text: 'One more minute', go: () => { setCounts(counts.slice(0, -1)); setPhase('ready'); } }]}
       >
         <p className="ls-number"><b>{n}</b><span>{n === 1 ? 'change' : 'changes'} in a minute</span></p>
       </stage.Screen>
@@ -132,8 +135,8 @@ function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: T
       main={running ? { text: 'Stop', sign: 'stop', go: () => halt(clock.left <= LATE ? 'pick' : 'ready') } : { text: 'Start the minute', sign: 'play', go: start }}
       side={[{ text: at > 0 ? then : 'Skip', go: done }]}
     >
-      <TwoChords a={a} b={b} />
-      <p className={`ls-clock${!running ? ' still' : clock.left > MINUTE ? ' soon' : ''}`} role="timer">
+      {piano ? <TwoShapes pair={[a, b]} hand={hand} notes={notes} /> : <TwoChords a={a} b={b} />}
+      <p className={`ls-clock${running ? (clock.left > MINUTE ? ' soon' : '') : piano ? ' still pl-low' : ' still'}`} role="timer">
         {running ? <b>{clock.left > MINUTE ? clock.left - MINUTE : clock.left}</b>
           : <span>{last ? `${justNow(last, stage.now()) ? 'Today so far' : 'Last time'}: ${last.n}. ` : ''}The goal is {target}{last ? '' : ' changes in a minute'}.</span>}
       </p>
@@ -212,6 +215,7 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
     setPhase('rest');
   };
 
+  const timeUp = useTimeUp(`${phase} ${result?.clean} ${result?.tempo}`);
   if (phase === 'ask') {
     const drop = exercise.click === 'drop';
     return (
@@ -223,7 +227,7 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
   const { playing } = music;
   const dark = phase === 'running' && isDropped(music, bars);
   const reached = !!result?.clean && result.tempo >= target;
-  const onward = !!result && (reached || stage.left <= 0);
+  const onward = !!result && (reached || timeUp);
   const words = !result ? say
     : reached ? `A clean minute at ${result.tempo}. Everything faster is extra.`
       : result.clean ? `That was at ${result.tempo}. The next one is a little faster.`
@@ -249,21 +253,31 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
   );
 }
 
-/** Only the click, for a minute. */
-function ClickOnly({ exercise, title, say, done, then }: ToolProps<Extract<Exercise, { kind: 'click' }>>) {
+/** Only the click, for a minute. As an exercise of a step the player says afterwards whether they met it again. */
+function ClickOnly({ exercise, title, say, goal, once, keep, done, then }: ToolProps<Extract<Exercise, { kind: 'click' }>>) {
   const piece = useMemo(() => clickPiece(exercise), [exercise]);
   const music = useMusic(piece, { view: 'chords', level: 1, click: exercise.click ?? 'beats', tempo: exercise.tempo });
   const [over, setOver] = useState(false);
-  useEffect(() => { if (music.finished) setOver(true); }, [music.finished]);
+  const [asking, setAsking] = useState(false);
+  const [met, setMet] = useState<boolean | null>(null);
+  useEffect(() => { if (music.finished) { if (keep && exercise.click === 'drop') setAsking(true); else setOver(true); } }, [music.finished]);
   const stage = useStage();
   const { now, playing } = music;
   const start = () => music.play({ quiet: true, start: 0, rounds: roundsFor(music, 1, MINUTE) });
   useAway(playing, music.stop);
   const dark = isDropped(music, 1);
+  if (asking) {
+    const answer = (yes: boolean) => { if (yes) keep?.(1); setAsking(false); setMet(yes); setOver(true); if (once) done(); };
+    return (
+      <stage.Screen title="When the click came back, were you together?" say="Yes means: three times out of four or more.">
+        <Choice answers={[{ text: 'Yes', go: () => answer(true) }, { text: 'Not yet', go: () => answer(false) }]} />
+      </stage.Screen>
+    );
+  }
   return (
     <stage.Screen
-      title={title}
-      say={say}
+      title={met ? 'Together with the click' : met === false ? 'That comes with time' : title}
+      say={met ? 'You keep the beat by yourself, also when nobody helps.' : met === false ? 'Count aloud through the quiet bars. A slower speed helps too.' : say}
       running={playing}
       line={lineOf(music)}
       main={playing ? { text: 'Stop', sign: 'stop', go: music.stop } : over ? { text: then, sign: 'next', go: done } : { text: 'Start the click', sign: 'play', go: start }}
@@ -273,7 +287,7 @@ function ClickOnly({ exercise, title, say, done, then }: ToolProps<Extract<Exerc
       <div className={`ls-beats${dark ? ' dark' : ''}`} role="img" aria-label={`${exercise.beats} beats`}>
         {Array.from({ length: exercise.beats }, (_, i) => <b key={i} className={now && !dark && now.count === i + 1 ? (now.counting ? 'soon' : 'on') : ''}>{i + 1}</b>)}
       </div>
-      <div className="ls-under"><p>{now?.counting ? 'Get ready.' : dark ? 'No click. Keep going.' : exercise.click === 'drop' ? 'Two bars with the click, two bars without it.' : ''}</p></div>
+      <div className="ls-under"><p>{now?.counting ? 'Get ready.' : dark ? 'No click. Keep going.' : exercise.click !== 'drop' ? '' : goal && !playing ? `Goal: ${goal}` : 'Two bars with the click, two bars without it.'}</p></div>
     </stage.Screen>
   );
 }
@@ -367,6 +381,7 @@ function Tries({ exercise: { show }, title, say, goal, once, keep, done, then }:
   const [asking, setAsking] = useState(false);
   const [worked, setWorked] = useState<number | null>(null);
   const answer = (n: number) => { keep?.(n); setWorked(n); setAsking(false); if (once) done(); };
+  const timeUp = useTimeUp(`${asking} ${worked}`);
   if (asking) {
     return (
       <stage.Screen title="How many of the five worked?" say={goal && `Goal: ${goal}`}>
@@ -374,8 +389,10 @@ function Tries({ exercise: { show }, title, say, goal, once, keep, done, then }:
       </stage.Screen>
     );
   }
-  const onward = worked === 5 || (worked !== null && stage.left <= 0);
-  const again: Act = { text: worked === null ? 'I did five' : 'I did another five', go: () => setAsking(true) };
+  const onward = worked === 5 || (worked !== null && timeUp);
+  // In a check the questions of the check come next.
+  const checked = once && !keep;
+  const again: Act = { text: checked ? 'I have tried it' : worked === null ? 'I did five' : 'I did another five', go: () => (checked ? done() : setAsking(true)) };
   return (
     <stage.Screen
       title={worked === null ? title : worked === 5 ? 'Done, all five' : worked === 4 ? 'Nearly all of them' : 'Slower, and with less force'}
@@ -392,7 +409,7 @@ function Tries({ exercise: { show }, title, say, goal, once, keep, done, then }:
 
 export const barsText = (a: number, b: number) => (a === b ? `Bar ${a + 1}` : `Bars ${a + 1} ${b - a === 1 ? 'and' : 'to'} ${b + 1}`);
 
-export function Loop({ exercise, title, say, goal, once, last, keep, done, then, tempo }: ToolProps<Extract<Exercise, { kind: 'loop' }>> & { tempo?: number }) {
+export function Loop({ exercise, title, say, goal, once, last, keep, grew = 0, onGrow, done, then, tempo }: ToolProps<Extract<Exercise, { kind: 'loop' }>> & { tempo?: number }) {
   const stage = useStage();
   const { song: entry, bars, from, target } = exercise;
   const song = stage.songs.find((s) => s.id === entry.id) ?? stage.songs[0];
@@ -402,9 +419,14 @@ export function Loop({ exercise, title, say, goal, once, last, keep, done, then,
   // Once the whole piece went through, the next session begins with all of it.
   const grown = last !== null && !once && bars < all;
   const begin = (exercise.start ?? exercise.within[0]) - 1;
-  const first = last === null && !once ? { a: begin, b: Math.min(within[1], begin + bars - 1) } : { a: within[0], b: within[1] };
-  const tune = entry.view === 'tune';
+  // As long as not all of it has worked, it goes on with the bars that were reached. The first try and the last one of a session have the same ones.
+  const small = last === null && (!once || !!onGrow);
+  const [steps, setSteps] = useState(grew);
+  const [first] = useState(() => (small ? { a: Math.max(within[0], begin - grew), b: Math.min(within[1], begin + bars - 1 + grew) } : { a: within[0], b: within[1] }));
+  // A song of the piano has the same levels with and without a tune.
+  const tune = entry.view === 'tune' || !!song.piano;
   const music = useMusic(piece, {
+    mute: entry.hand && { [entry.hand]: true },
     view: tune ? 'notes' : 'chords', level: tune ? entry.level ?? 2 : piece.levels.chords.length, click: 'beats',
     tempo: tempo ?? (last === null ? from : once ? last : Math.min(target, last + 4)), loop: first,
   });
@@ -425,6 +447,7 @@ export function Loop({ exercise, title, say, goal, once, last, keep, done, then,
     setFastEnough(false);
     const next = afterFive({ tempo: music.tempo, ...loop }, clean, within, bars <= within[1] - within[0]);
     const speed = clean === 'all' ? Math.max(music.tempo, Math.min(target, next.tempo)) : next.tempo;
+    if (next.a !== loop.a || next.b !== loop.b) { setSteps(steps + 1); onGrow?.(steps + 1); }
     music.setTempo(speed);
     music.setLoop({ a: next.a, b: next.b });
     setWord(clean === 'most' ? { title: 'Another five', say: `Stay at ${speed} until all five are clean.` }
@@ -432,18 +455,19 @@ export function Loop({ exercise, title, say, goal, once, last, keep, done, then,
         : speed !== music.tempo ? { title: `Now at ${speed}`, say: 'All five were clean, so it goes a little faster.' }
           : { title: `Now ${barsText(next.a, next.b).toLowerCase()}`, say: 'All five were clean, so there are more bars now.' });
   };
+  const timeUp = useTimeUp(`${asking} ${music.playing} ${word?.title}`);
   if (asking) {
     return (
-      <stage.Screen title="How many of the five were clean?" say={cleanMeans(exercise)}>
+      <stage.Screen title="How many of the five were clean?" say={stage.instrument === 'piano' ? 'Clean means: the right keys, in time, and no stop.' : cleanMeans(exercise)}>
         <Choice answers={[{ text: 'All five', go: () => answer('all') }, { text: '3 or 4', go: () => answer('most') }, { text: 'Fewer', go: () => answer('few') }]} />
       </stage.Screen>
     );
   }
-  const onward = !!word && (fastEnough || stage.left <= 0);
+  const onward = !!word && (fastEnough || timeUp);
   return (
     <stage.Screen
       title={word?.title ?? (grown ? `All ${all} bars round` : title)}
-      say={word?.say ?? (grown ? `All ${all} bars together now. Five rounds are a set. When all five are clean, it gets a little faster.` : say)}
+      say={music.silent ? SILENT : word?.say ?? (grown ? `All ${all} bars together now. Five rounds are a set. When all five are clean, it gets a little faster.` : small && grew > 0 && !once ? `Last time you came as far as ${barsText(first.a, first.b).toLowerCase()}, so it goes on with them. When all five rounds are clean, ${first.a > within[0] || first.b < within[1] ? 'there are more bars' : 'it goes a little faster'}.` : say)}
       running={music.playing}
       line={lineOf(music)}
       main={music.playing ? { text: 'Stop', sign: 'stop', go: music.stop } : onward ? { text: then, sign: 'next', go: done } : { text: once ? 'Play it once' : 'Five rounds', sign: 'play', go: play }}
@@ -468,6 +492,10 @@ export function Tool(props: ToolProps) {
     case 'strings': return <StringByString {...props} exercise={exercise} />;
     case 'tries': return <Tries {...props} exercise={exercise} />;
     case 'loop': return <Loop {...props} exercise={exercise} />;
+    case 'copy': return <Copy {...props} exercise={exercise} />;
+    case 'read': return <Read {...props} exercise={exercise} />;
+    case 'find': return <Find {...props} exercise={exercise} />;
+    case 'echo': return <Echo {...props} exercise={exercise} />;
     default: return null;
   }
 }

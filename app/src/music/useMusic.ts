@@ -14,6 +14,8 @@ export interface Start {
   capo?: number;
   /** The shapes of the chords stay on the page while the music plays. */
   fingers?: boolean;
+  /** The hand the app leaves to the player (piano). */
+  mute?: { l?: boolean; r?: boolean };
 }
 
 export interface Music {
@@ -38,6 +40,8 @@ export interface Music {
   playing: boolean;
   /** The music has just come to its end by itself. */
   finished: boolean;
+  /** The sound could not be loaded, so nothing plays (piano). */
+  silent: boolean;
   /** How often the music has gone round since it started, from 0. */
   round: number;
   /** How often it goes round in all. */
@@ -68,6 +72,9 @@ export interface Music {
   tapNotes: (pitches: number[]) => void;
 }
 
+/** What to say then. */
+export const SILENT = 'The sound of the piano could not be loaded. Look at your connection and try once more.';
+
 export function useMusic(piece: AnyPiece, start: Start = {}): Music {
   const band = useRef<Band | null>(null);
   if (!band.current) band.current = new Band();
@@ -82,8 +89,9 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
   const [marking, setMarking] = useState(false);
   const [cursor, setCursor] = useState(given?.a ?? 0);
   const [now, setNow] = useState<Now | null>(null);
-  const [mute, setMuteState] = useState<{ l?: boolean; r?: boolean }>({});
+  const [mute, setMuteState] = useState<{ l?: boolean; r?: boolean }>(start.mute ?? {});
   const [finished, setFinished] = useState(false);
+  const [silent, setSilent] = useState(false);
   const [click, setClickState] = useState<Click | null>(start.click ?? null);
   const [quiet, setQuietState] = useState(false);
   const [capo, setCapoState] = useState(start.capo ?? 0);
@@ -123,7 +131,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
       // A piece that goes round begins at the bar the player chose, and after that at the first one.
       from: loop ? loop.a : 0, start: once.start ?? (loop ? loop.a : cursor), to: loop ? loop.b : piece.bars - 1, rounds: count,
       click: beat ?? undefined, quiet: once.quiet ?? quiet, capo,
-    });
+    }).then((fine) => setSilent(!fine));
   };
   const toggle = () => { if (now) { setFinished(false); stop(); } else play(); };
 
@@ -134,6 +142,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     bar: cursor,
     playing,
     finished,
+    silent,
     setView: (next) => { stop(); setViewState(next); setLevelState(levelOf(next)); },
     setLevel: (next) => { stop(); setLevelState(next); },
     setTempo: (next) => { stop(); setTempoState(Math.max(40, Math.min(220, next))); },

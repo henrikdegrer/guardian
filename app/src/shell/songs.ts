@@ -1,25 +1,31 @@
 // The song list in an order that helps: first what the player can play now, then what is one small thing away.
 import { judge, road } from '../lessons/plan';
 import { inSeason, isWinter } from '../lessons/songs';
+import type { Course } from '../lessons/day';
 import type { Step } from '../lessons/types';
 import type { Played } from '../lib/played';
 import type { Progress } from '../lib/progress';
-import { chordsOf, guitarPiece, type AnyPiece, type GuitarPiece } from '../music/piece';
+import { chordsOf, guitarPiece, pianoPiece, type AnyPiece } from '../music/piece';
 import type { Song } from '../types';
+import { besidePiano, comesWith, levelNow, pianoGroups, pianoSkill, saidPiano, type PianoSkill } from './pianoSongs';
 import { pickedStep } from './road';
 
-const made = new WeakMap<Song, GuitarPiece>();
+const made = new WeakMap<Song, AnyPiece>();
 /** The song as the stand shows it. It is made once. */
-export function pieceOf(song: Song): GuitarPiece {
+export function pieceOf(song: Song): AnyPiece {
   let piece = made.get(song);
-  if (!piece) made.set(song, piece = guitarPiece(song));
+  if (!piece) made.set(song, piece = song.piano ? pianoPiece(song.piano) : guitarPiece(song));
   return piece;
 }
 
 export const isOwn = (piece: AnyPiece): boolean => (piece.instrument === 'guitar' ? !!piece.song.imported : !!piece.song.addedAt);
 
 /** What the player can do already, and where on the road the rest comes. */
-export interface Skill {
+export type Skill = GuitarSkill | PianoSkill;
+
+/** On the guitar it is the chords that decide. At the piano it is what the hands can do, see pianoSongs.ts. */
+interface GuitarSkill {
+  instrument: 'guitar';
   chords: ReadonlySet<string>;
   /** Can read a tune from tab. */
   tab: boolean;
@@ -41,18 +47,20 @@ function metIn(step: Step, cards: number): string[] {
   return step.chords.filter((chord) => cardOf(chord) < cards);
 }
 
-export function skillOf(steps: Step[], progress: Progress, now: number): Skill {
-  const picked = pickedStep(progress);
+export function skillOf({ instrument, steps }: Pick<Course, 'instrument' | 'steps'>, progress: Progress, now: number): Skill {
+  const picked = pickedStep(progress, instrument);
   // A step that is worked on again was finished once, and one that passed its check is known too.
   const finished = (step: Step) => {
     const yes = progress.checks[step.id]?.yes ?? [];
     return !!progress.done[step.id] || (picked?.step === step.id && !!picked.done) || (yes.length > 0 && judge(yes) !== 'lesson');
   };
+  if (instrument === 'piano') return pianoSkill(steps, steps.filter(finished), road(steps, now, progress), progress);
   const opens = new Map<string, number>();
   road(steps, now, progress).forEach((step, i) => {
     for (const thing of step.id === TAB_STEP ? [...step.chords, TAB] : step.chords) if (!opens.has(thing)) opens.set(thing, i + 1);
   });
   return {
+    instrument,
     chords: new Set(steps.flatMap((step) => (finished(step) ? step.chords : metIn(step, progress.cards[step.id] ?? 0)))),
     tab: steps.some((step) => step.id === TAB_STEP && finished(step)),
     opens,
@@ -60,19 +68,30 @@ export function skillOf(steps: Step[], progress: Progress, now: number): Skill {
 }
 
 /** What the player does not know yet of a song: its new chords, or, when it has no chords, the reading of tab. */
-export const missing = (piece: AnyPiece, skill: Skill): string[] => {
+const missing = (piece: AnyPiece, skill: GuitarSkill): string[] => {
   const chords = chordsOf(piece);
   return chords.length ? chords.filter((name) => !skill.chords.has(name)) : skill.tab ? [] : [TAB];
 };
 
 /** The number of the step after which nothing is missing any more, or 0 when the road does not lead there. */
-export function opensAt(piece: AnyPiece, skill: Skill): number {
+function opensAt(piece: AnyPiece, skill: GuitarSkill): number {
   const at = missing(piece, skill).map((name) => skill.opens.get(name) ?? 0);
   return at.includes(0) ? 0 : Math.max(0, ...at);
 }
 
+/** What stands beside a song in the list: what is new in it, or how it begins, and the step that brings it. */
+export function beside(piece: AnyPiece, skill: Skill, group: Group['id']): { text: string; step: number } {
+  if (skill.instrument === 'piano') return besidePiano(piece, skill, group);
+  const names = missing(piece, skill);
+  // Two names are enough to see how far it is.
+  return { text: names.slice(0, 2).join(' ') + (names.length > 2 ? ` +${names.length - 2}` : ''), step: group === 'near' || group === 'later' ? opensAt(piece, skill) : 0 };
+}
+
+/** Where a song opens the first time, when the road has an opinion on it. */
+export const levelFor = (piece: AnyPiece, skill: Skill): number | undefined => (skill.instrument === 'piano' ? levelNow(piece, skill) || undefined : undefined);
+
 export interface Group {
-  id: 'now' | 'tune' | 'near' | 'later';
+  id: 'own' | 'now' | 'tune' | 'low' | 'near' | 'later';
   name: string;
   /** Why these songs are here, in a few words. */
   why: string;
@@ -80,6 +99,7 @@ export interface Group {
 }
 
 export function groupsOf(pieces: AnyPiece[], skill: Skill): Group[] {
+  if (skill.instrument === 'piano') return pianoGroups(pieces, skill);
   const placeOf = (piece: AnyPiece): Group['id'] => {
     const far = missing(piece, skill);
     if (!far.length && chordsOf(piece).length) return 'now';
@@ -104,7 +124,7 @@ const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/[^\p
 /** Songs whose name and artist hold every word of the text. */
 export function search(pieces: AnyPiece[], text: string): AnyPiece[] {
   const words = text.split(/\s+/).map(bare).filter(Boolean);
-  return pieces.filter((p) => { const all = bare(`${p.title} ${p.by}`); return words.every((word) => all.includes(word)); });
+  return pieces.filter((p) => { const all = bare(`${p.title} ${p.by} ${p.instrument === 'piano' ? p.song.swedish ?? '' : ''}`); return words.every((word) => all.includes(word)); });
 }
 
 // ---------- three songs for one tap ----------
@@ -128,10 +148,15 @@ export function threeSongs(songs: Song[], skill: Skill, progress: Progress, play
   // Every day begins at another place of a group.
   const turn = <T,>(list: T[]): T[] => { const at = list.length ? Math.floor(now / DAY) % list.length : 0; return [...list.slice(at), ...list.slice(0, at)]; };
   const group = (id: Group['id']) => turn(groups.find((g) => g.id === id)?.songs ?? []);
-  const nearest = [...group('later')].sort((a, b) => missing(a, skill).length - missing(b, skill).length);
+  /** The songs with something new, the nearest first. At the piano a song that can be played already is new enough. */
+  const smallNews = (): AnyPiece[] => {
+    if (skill.instrument === 'piano') return [...group('now'), ...group('low'), ...[...group('near'), ...group('later')].sort((a, b) => (comesWith(a, skill) || 99) - (comesWith(b, skill) || 99))];
+    const nearest = [...group('later')].sort((a, b) => missing(a, skill).length - missing(b, skill).length);
+    return [...group('near').filter((piece) => opensAt(piece, skill)), ...group('tune'), ...group('now'), ...group('near'), ...nearest];
+  };
   const unheard = (piece: AnyPiece) => !heard.some((x) => x.piece === piece);
   const own = pieces.filter((piece) => isOwn(piece) && unheard(piece));
-  const small = [...group('near').filter((piece) => opensAt(piece, skill)), ...group('tune'), ...group('now'), ...group('near'), ...nearest];
+  const small = smallNews();
   const fresh = small.filter(unheard);
   const isCarol = (piece: AnyPiece | undefined) => piece?.shelf === 'christmas';
   const noCarolFirst = (list: AnyPiece[]) => [...list.filter((piece) => !isCarol(piece)), ...list];
@@ -139,9 +164,10 @@ export function threeSongs(songs: Song[], skill: Skill, progress: Progress, play
   const news = (last && own[0]) ?? (isWinter(now) && !isCarol(last) && !isCarol(favourite) ? inSeason(fresh, songs, now) : noCarolFirst(fresh))[0];
 
   const labelOf = (piece: AnyPiece): string => {
+    if (isOwn(piece)) return 'Your own song';
+    if (skill.instrument === 'piano') return saidPiano(piece, skill);
     const chords = missing(piece, skill);
     const id = groups.find((g) => g.songs.includes(piece))?.id;
-    if (isOwn(piece)) return 'Your own song';
     return id === 'now' ? 'You know its chords' : id === 'tune' ? 'You can play its tune' : id === 'near' ? `One new chord, ${chords[0]}` : 'To listen to';
   };
   const out: Offer[] = [];
@@ -150,7 +176,7 @@ export function threeSongs(songs: Song[], skill: Skill, progress: Progress, play
   if (!last) for (const piece of own.slice(0, 3)) add(piece, labelOf(piece));
   add(last, 'Last played');
   add(favourite, 'A favourite');
-  for (const piece of noCarolFirst([...group('now'), ...group('tune'), ...small])) if (piece !== news && out.length < (news ? 2 : 3)) add(piece, labelOf(piece));
+  for (const piece of noCarolFirst([...group('now'), ...group('tune'), ...group('low'), ...small])) if (piece !== news && out.length < (news ? 2 : 3)) add(piece, labelOf(piece));
   if (news && out.length < 3) add(news, labelOf(news));
   return out;
 }

@@ -7,7 +7,9 @@ import { CheckIcon, CloseIcon } from '../../music/icons';
 import { Figure } from '../../music/Figures';
 import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
+import { PianoPicture, isPianoShow } from '../piano/Pictures';
 import type { Point, Show } from '../types';
+import { useStage } from './stage';
 import { Strings } from './Strings';
 
 const DRAWINGS = import.meta.glob<string>('../../art/*.svg', { eager: true, query: '?raw', import: 'default' });
@@ -26,14 +28,18 @@ const panelsOf = (name: string): Panel[] => {
   return one ? [{ svg: one }] : [];
 };
 
+/** These hands at the piano are drawn as the music stand sees them, because only from there every fingertip shows. */
+const FACING = /^piano-(chord|ghost|thumb|walk)/;
+
 /** Drawings side by side, all of the same height. */
 function Drawings({ names, width, height }: { names: string[]; width: number; height: number }) {
   const panels = names.flatMap(panelsOf);
   const gap = 24;
   const label = panels.some((p) => p.good !== undefined) ? 48 : 0;
+  const facing = names.some((name) => FACING.test(name));
   // Every drawing is made in a field of 400 × 300.
-  const each = Math.min((width - gap * (panels.length - 1)) / panels.length, ((height - label) * 4) / 3);
-  return (
+  const each = Math.min((width - gap * (panels.length - 1)) / panels.length, ((height - label - (facing ? 40 : 0)) * 4) / 3);
+  const drawings = (
     <div className="ls-drawings" style={{ gap }}>
       {panels.map(({ svg, good }, i) => (
         <figure key={i} className={good === undefined ? '' : good ? 'good' : 'bad'} style={{ width: each }}>
@@ -43,6 +49,7 @@ function Drawings({ names, width, height }: { names: string[]; width: number; he
       ))}
     </div>
   );
+  return facing ? <div className="ls-facing">{drawings}<p>Seen from the music stand, so left and right are swapped</p></div> : drawings;
 }
 
 /** Two or more ways to finger a chord. The one the player taps is used everywhere from then on. */
@@ -78,13 +85,14 @@ function OneNote({ note: [string, fret], width, height }: { note: [string: numbe
 export function Picture({ show, onChoose }: { show: Show; onChoose?: () => void }) {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
   return (
-    <div className="ls-picture" ref={ref}>
+    <div className={`ls-picture ${useStage().instrument}`} ref={ref}>
       {width > 0 && height > 0 && (
         'art' in show ? <Drawings names={[show.art].flat()} width={width} height={height} />
           : 'either' in show ? <Either shapes={show.either} width={width} height={height} onChoose={onChoose} />
             : 'note' in show ? <OneNote note={show.note} width={width} height={height} />
               : 'tune' in show ? <Strings />
-                : <Figure show={show} width={Math.min(width, height * 2.6, 'sketch' in show ? 900 : 1200)} height={height} />
+                : isPianoShow(show) ? <PianoPicture show={show} width={width} height={height} />
+                  : <Figure show={show} width={Math.min(width, height * 2.6, 'sketch' in show ? 900 : 1200)} height={height} />
       )}
     </div>
   );

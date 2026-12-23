@@ -1,12 +1,14 @@
 // The session that waits for the player: a new one, or the one they left a short while ago. The start page and the road offer
 // the same one, with the same words on the amber button.
-import { counts, keptDay } from '../lessons/day';
+import { counts, keptDay, type Course } from '../lessons/day';
 import { planSession, type Block } from '../lessons/plan';
-import type { Step } from '../lessons/types';
 import { nameOf } from '../lessons/views/Session';
 import { sessionsThisWeek, type Progress } from '../lib/progress';
 import { PlayIcon } from '../music/icons';
 import type { Song } from '../types';
+
+/** The road of the instrument that is chosen, with all songs the player has for it. */
+export interface Lessons extends Course { songs: Song[] }
 
 export interface Waiting {
   blocks: Block[];
@@ -18,17 +20,18 @@ export interface Waiting {
   minutes: number;
 }
 
-export function waiting(steps: Step[], songs: Song[], progress: Progress, now: number): Waiting {
-  const kept = keptDay(steps, now);
-  const blocks = kept?.blocks ?? planSession(steps, songs, progress, now, 'long');
+export function waiting(lessons: Lessons, progress: Progress, now: number): Waiting {
+  const { instrument, steps, songs } = lessons;
+  const kept = keptDay(lessons, now);
+  const blocks = kept?.blocks ?? planSession(steps, songs, progress, now, 'long', instrument);
   const index = kept?.index ?? 0;
   const left = blocks.slice(index).reduce((sum, block) => sum + block.minutes, 0);
   return { blocks, index, kept: !!kept, text: kept ? `Go on: ${nameOf(blocks[index], steps, songs)}` : 'Start', minutes: Math.max(1, Math.round(left)) };
 }
 
 /** The sessions of this week. One that was left counts already when it would count if it ended now. */
-export function thisWeek(steps: Step[], progress: Progress, now: number): number {
-  const kept = keptDay(steps, now);
+export function thisWeek(lessons: Lessons, progress: Progress, now: number): number {
+  const kept = keptDay(lessons, now);
   const sessions = kept && counts(kept) ? [...progress.sessions, { at: kept.at, step: '', minutes: 0, long: true }] : progress.sessions;
   return sessionsThisWeek({ ...progress, sessions }, now);
 }

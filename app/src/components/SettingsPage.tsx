@@ -6,21 +6,25 @@ import { chooseFingering, chordOf, fingering } from '../lib/fingers';
 import { library } from '../lib/library';
 import { loadLook, saveLook, type Look } from '../lib/look';
 import { toPlayed, type Played } from '../lib/played';
-import { toProgress, type Progress } from '../lib/progress';
-import { toOwnSong, type OwnSong } from '../lib/own';
+import { hasPractised, toProgress, type Progress } from '../lib/progress';
+import { INSTRUMENTS } from '../lib/instrument';
+import { isForPiano, toOwnSong, type OwnSong } from '../lib/own';
 import { storageIsKept, type Settings } from '../lib/store';
+import type { Instrument } from '../music/piece';
+
+/** What is stored for one instrument: the place in the lessons, and how the songs were left on the stand. */
+export interface Side { progress: Progress; played: Played }
 
 interface Props {
+  instrument: Instrument;
   settings: Settings;
   onChange: (settings: Settings) => void;
   imported: OwnSong[];
-  progress: Progress;
-  /** How the songs were left on the stand. */
-  played: Played;
+  sides: Record<Instrument, Side>;
   /** Adds the songs and the progress of a backup to what is on this device. Rejects if the device will not store them. */
-  onRestore: (songs: OwnSong[], progress: Progress | null, played: Played | null) => Promise<void>;
+  onRestore: (songs: OwnSong[], sides: Record<Instrument, Partial<Side>>) => Promise<void>;
   onDeleteAll: () => Promise<void>;
-  /** Forgets the progress in the lessons. */
+  /** Forgets the progress in the lessons of the instrument. */
   onStartOver: () => void;
 }
 
@@ -36,7 +40,13 @@ const together = (parts: (string | false | null)[]) => parts.filter(Boolean).joi
 /** The fingerings the player has chosen instead of the usual ones, such as "A 1-2-3". */
 const chosenShapes = () => [...new Set(Object.keys(library.shapes).map(chordOf))].map(fingering).filter((shape) => shape !== chordOf(shape));
 
-export function SettingsPage({ settings, onChange, imported, progress, played, onRestore, onDeleteAll, onStartOver }: Props) {
+/** Whose place in the lessons it is. While there is only the guitar it need not be named. */
+function placeIn(practised: Instrument[]): string | false {
+  if (!practised.length) return false;
+  return `your place in the ${practised.length > 1 ? 'guitar and piano ' : practised[0] === 'piano' ? 'piano ' : ''}lessons`;
+}
+
+export function SettingsPage({ instrument, settings, onChange, imported, sides, onRestore, onDeleteAll, onStartOver }: Props) {
   const [look, setLook] = useState(loadLook);
   const [songsNote, setSongsNote] = useState('');
   const [againNote, setAgainNote] = useState('');
@@ -49,22 +59,27 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
     return () => { alive = false; };
   }, [imported.length]);
 
-  const practised = !!progress.start || progress.sessions.length > 0 || Object.keys(progress.checks).length > 0 || Object.keys(progress.done).length > 0;
-  const something = imported.length > 0 || practised || Object.keys(played).length > 0;
+  const lessons = INSTRUMENTS.filter((id) => hasPractised(sides[id].progress));
+  const practised = lessons.includes(instrument);
+  const something = imported.length > 0 || lessons.length > 0 || INSTRUMENTS.some((id) => Object.keys(sides[id].played).length > 0);
+  // Where there are lessons for both, or only for the piano, the button says whose are meant.
+  const whose = lessons.includes('piano') ? `${instrument} lessons` : 'lessons';
+  const forBoth = imported.some(isForPiano) && !imported.every(isForPiano) ? ', for the guitar and the piano' : '';
 
   const backup = async () => {
     const now = new Date();
     // The day where the player is, not the one in Greenwich.
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    const { guitar, piano } = sides;
     const name = `musicai-backup-${day}.json`;
-    const way = await giveFile(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: progress, played, fingers: chosenShapes() }, null, 1));
+    const way = await giveFile(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: guitar.progress, played: guitar.played, fingers: chosenShapes(), pianoLessons: piano.progress, pianoPlayed: piano.played }, null, 1));
     if (way === 'closed') return setSongsNote('');
-    setSongsNote(`The file ${name} was made.${way === 'downloaded' ? ' Look for it in Files, under Downloads.' : ''} It holds ${together([songCount(imported.length), practised && 'your place in the lessons'])}. Keep it outside this device too.`);
+    setSongsNote(`The file ${name} was made.${way === 'downloaded' ? ' Look for it in Files, under Downloads.' : ''} It holds ${together([songCount(imported.length), placeIn(lessons)])}. Keep it outside this device too.`);
   };
 
   const restore = async (file: File) => {
     if (file.size > MAX_BACKUP_BYTES) return setSongsNote('That file is too big to be a backup of this app.');
-    let data: { songs?: unknown; lessons?: unknown; played?: unknown; fingers?: unknown } = {};
+    let data: { songs?: unknown; lessons?: unknown; played?: unknown; fingers?: unknown; pianoLessons?: unknown; pianoPlayed?: unknown } = {};
     try {
       const read: unknown = JSON.parse(await file.text());
       if (Array.isArray(read)) data = { songs: read }; // the first backups were only a list of songs
@@ -74,14 +89,17 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
     }
     if (!Array.isArray(data.songs)) return setSongsNote('That file is not a backup of this app.');
     const songs = data.songs.map(toOwnSong).filter((song) => song !== null);
-    const lessons = data.lessons ? toProgress(data.lessons) : null;
+    const side = (progress: unknown, left: unknown): Partial<Side> => ({ ...(progress ? { progress: toProgress(progress) } : {}), ...(left ? { played: toPlayed(left) } : {}) });
+    // A backup from before the piano has only the guitar's.
+    const back = { guitar: side(data.lessons, data.played), piano: side(data.pianoLessons, data.pianoPlayed) };
+    const begun = INSTRUMENTS.filter((id) => back[id].progress && hasPractised(back[id].progress));
     const left = data.songs.length - songs.length;
-    if (!songs.length && !lessons) return setSongsNote('That backup is empty.');
+    if (!songs.length && !back.guitar.progress && !back.piano.progress) return setSongsNote('That backup is empty.');
     try {
-      await onRestore(songs, lessons, data.played ? toPlayed(data.played) : null);
+      await onRestore(songs, back);
       // What was chosen on this device stays.
       if (Array.isArray(data.fingers)) for (const shape of data.fingers) if (typeof shape === 'string' && shape in library.shapes && fingering(chordOf(shape)) === chordOf(shape)) chooseFingering(shape);
-      setSongsNote(`Added from the backup: ${together([(songs.length > 0 || !lessons) && songCount(songs.length), lessons && 'your place in the lessons'])}.${left ? ` ${songCount(left)} could not be read and ${left === 1 ? 'was' : 'were'} left out.` : ''}`);
+      setSongsNote(`Added from the backup: ${together([(songs.length > 0 || !begun.length) && songCount(songs.length), placeIn(begun)])}.${left ? ` ${songCount(left)} could not be read and ${left === 1 ? 'was' : 'were'} left out.` : ''}`);
     } catch {
       setSongsNote('This device would not store the songs. Check that the browser is not in private mode and has free space.');
     }
@@ -138,8 +156,8 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
       <section>
         <h2>Start again</h2>
         <div>
-          {practised && <Ask label="Start the lessons over" question="Forget your place, your counts and your sessions?" yes="Start over" no="Keep them" onYes={() => { onStartOver(); setAgainNote('The lessons begin at the first step again.'); }} />}
-          {imported.length > 0 && <Ask label="Delete my own songs" question={imported.length === 1 ? 'Delete the song you added? Only a backup can bring it back.' : `Delete the ${imported.length} songs you added? Only a backup can bring them back.`} yes="Delete" no={imported.length === 1 ? 'Keep it' : 'Keep them'} onYes={deleteAll} />}
+          {practised && <Ask key={whose} label={`Start the ${whose} over`} question="Forget your place, your counts and your sessions?" yes="Start over" no="Keep them" onYes={() => { onStartOver(); setAgainNote(`The ${whose} begin at the first step again.`); }} />}
+          {imported.length > 0 && <Ask label="Delete my own songs" question={imported.length === 1 ? 'Delete the song you added? Only a backup can bring it back.' : `Delete the ${imported.length} songs you added${forBoth}? Only a backup can bring them back.`} yes="Delete" no={imported.length === 1 ? 'Keep it' : 'Keep them'} onYes={deleteAll} />}
           {!practised && !imported.length && !againNote && <p>There is nothing to start over yet.</p>}
           {againNote && <p className="note" role="status">{againNote}</p>}
         </div>
@@ -148,7 +166,7 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
       <section>
         <h2>This app</h2>
         <div>
-          <p>MusicAI {__APP_VERSION__}, for the guitar. The piano joins when PianoAI is finished. The app cannot hear you play.</p>
+          <p>MusicAI {__APP_VERSION__}, for the guitar and the piano. The app cannot hear you play.</p>
           <div className="row"><button type="button" className="button" onClick={() => setLicences(true)}>Open-source licences</button></div>
         </div>
       </section>

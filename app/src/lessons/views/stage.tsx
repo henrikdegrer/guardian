@@ -1,7 +1,8 @@
 // What the parts of a lesson and the screen around them know of each other. A part says what it is called, what to show and
 // what the player can do next. Where the words, the picture and the buttons stand is up to the layout.
-import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, useRef, type ComponentType, type ReactNode } from 'react';
 import type { Progress } from '../../lib/progress';
+import type { Instrument } from '../../music/piece';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
 import type { Step } from '../types';
@@ -30,6 +31,7 @@ export interface ScreenProps {
 }
 
 export interface Stage {
+  instrument: Instrument;
   steps: Step[];
   /** The songs of the library and the player's own. */
   songs: Song[];
@@ -53,6 +55,20 @@ export function useStage(): Stage {
   const stage = useContext(StageContext);
   if (!stage) throw new Error('A part of a lesson needs a stage around it.');
   return stage;
+}
+
+/** In the first weeks at the piano a key and a finger are said in full. */
+export const isNew = ({ progress }: Pick<Stage, 'progress'>): boolean => progress.sessions.length < 8;
+
+/**
+ * Is the time of this part over? At the piano it is asked once for every page and stays like that while the page stands: a
+ * large button that changed its meaning by itself would do something else than the hand on its way to it expects.
+ */
+export function useTimeUp(page: string): boolean {
+  const { left, instrument } = useStage();
+  const asked = useRef<{ page: string; up: boolean } | null>(null);
+  if (asked.current?.page !== page) asked.current = { page, up: left <= 0 };
+  return instrument === 'piano' ? asked.current!.up : left <= 0;
 }
 
 /** How far the music is, for the thin line below it. */

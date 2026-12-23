@@ -1,5 +1,6 @@
 // How every song was left on the stand, and how often it was played. Kept on this device, and it goes into the backup.
-import type { View } from '../music/piece';
+import type { Instrument, View } from '../music/piece';
+import { keyFor } from './instrument';
 import { read, write } from './store';
 
 export interface Left {
@@ -14,6 +15,8 @@ export interface Left {
   capo?: number;
   /** Whether the shapes of the chords stay on the page. */
   fingers?: boolean;
+  /** Piano: the level that the road offered when the song was left, or 0 when it was too early for it. When it offers more, the song opens on that. */
+  offered?: number;
 }
 export type Played = Record<string, Left>;
 
@@ -33,20 +36,21 @@ export function toPlayed(value: unknown): Played {
     if (entry.loop && isNumber(entry.loop.a) && isNumber(entry.loop.b)) left.loop = { a: entry.loop.a, b: entry.loop.b };
     if (isNumber(entry.capo)) left.capo = entry.capo;
     if (typeof entry.fingers === 'boolean') left.fingers = entry.fingers;
+    if (isNumber(entry.offered)) left.offered = entry.offered;
     out[id] = left;
   }
   return out;
 }
 
-export function loadPlayed(): Played {
+export function loadPlayed(instrument: Instrument): Played {
   try {
-    return toPlayed(JSON.parse(read(KEY) || 'null'));
+    return toPlayed(JSON.parse(read(keyFor(KEY, instrument)) || 'null'));
   } catch {
     return {};
   }
 }
 
-export const savePlayed = (played: Played) => write(KEY, JSON.stringify(played));
+export const savePlayed = (played: Played, instrument: Instrument) => write(keyFor(KEY, instrument), JSON.stringify(played));
 
 /** Two lists as one, for a backup. What was played later counts. */
 export function mergePlayed(a: Played, b: Played): Played {

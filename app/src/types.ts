@@ -1,3 +1,5 @@
+import type { PianoSong } from './piano';
+
 /** One note of a tab: string (1 = high e, 0 = a rest), fret, the word or count under it, and its length in beats. */
 export type Note = [string: number, fret: number, text: string, beats: number];
 
@@ -33,6 +35,8 @@ export interface Song {
   /** What the reader said to check, and the bars it was unsure about (1-based). */
   remarks?: string;
   unsure?: { bar: number; why: string }[];
+  /** A song of the piano. The planner reads the fields above, and the page and the sound come from this one. */
+  piano?: PianoSong;
 }
 
 export interface Library {

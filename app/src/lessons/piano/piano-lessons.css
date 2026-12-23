@@ -1,0 +1,90 @@
+/* The pictures and exercises of the piano. The frame around them is in session.css, and what they share with the guitar is
+   in ../views/lessons.css. Colour means a hand: blue is the right one, violet the left one. */
+
+/* ---- the keyboard ---- */
+.pl-keys { flex: none; }
+.pl-keys .piano-black text { font-size: 35px; }
+.pl-names { position: relative; font: 700 28px/1 var(--display); color: var(--muted); }
+.pl-names b { position: absolute; top: 12px; display: grid; justify-items: center; gap: 4px; transform: translateX(-50%); font-weight: 700; white-space: nowrap; }
+.pl-names small { font: 600 20px/1 Inter, system-ui, sans-serif; }
+.pl-names .r { color: var(--right); } .pl-names .l { color: var(--left); }
+
+/* ---- written notes ---- */
+.pl-notes { flex: none; }
+.pl-notes [data-shade='hidden'] { opacity: 0; }
+.pl-notes [data-shade='known'] { opacity: 0.45; }
+.pl-notes .lit { opacity: 1; }
+.pl-words { position: relative; font-weight: 600; line-height: 1; color: var(--ink); }
+.pl-words span { position: absolute; top: 10px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; }
+.pl-words i { font-family: 'Piano Words', Inter, sans-serif; font-stretch: 75%; font-style: normal; }
+
+/* Words in place of a picture. Amber is only for the start and for now. */
+.ls-picture.piano .say { color: var(--ink); }
+
+/* ---- the hands ---- */
+.pl-hands { display: block; }
+.pl-hands .r { --hand: var(--right); } .pl-hands .l { --hand: var(--left); }
+.pl-hands .edge { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 7; stroke-linejoin: round; }
+.pl-hands .skin { fill: color-mix(in srgb, var(--hand) 88%, var(--bg)); }
+.pl-hands .fold { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 2.6; stroke-linecap: round; }
+.pl-hands .nail { fill: color-mix(in srgb, var(--hand) 50%, #fff); }
+.pl-hands text { fill: var(--ink); font: 700 38px/1 var(--display); text-anchor: middle; }
+.pl-hands .side { fill: var(--muted); font-size: 30px; }
+
+/* ---- the pedal ---- */
+.pl-pedal { display: block; }
+.pl-pedal .chord { fill: var(--left); }
+.pl-pedal .name { fill: var(--on-left); font: 700 40px/1 var(--display); }
+.pl-pedal.both .chord { fill: var(--line2); } .pl-pedal.both .name { fill: var(--ink); }
+.pl-pedal .when { stroke: var(--line2); stroke-width: 2.5; stroke-dasharray: 6 7; }
+.pl-pedal .foot { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+.pl-pedal .under { fill: var(--raised); }
+.pl-pedal .row { fill: var(--muted); font-size: 27px; font-weight: 600; }
+.pl-pedal .say { fill: var(--ink); font-size: 28px; font-weight: 600; text-anchor: middle; }
+
+/* ---- two chords ---- */
+/* Until the minute runs there is only a line of text, and the keyboards get the room. */
+.ls-clock.pl-low { height: 64px; align-items: end; }
+.pl-two { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.pl-shape { display: grid; justify-items: center; align-content: center; }
+.pl-shape h2 { font-size: 64px; line-height: 1; letter-spacing: -0.02em; }
+.pl-way { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 180px; display: grid; justify-items: center; gap: 12px; text-align: center; font-size: 26px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.pl-way path { fill: none; stroke: var(--soft); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The chords of a song, two rows of them, or one with the names above. */
+.pl-chords { flex: 1; min-height: 0; width: 100%; display: grid; align-items: center; }
+.pl-chords > div { display: flex; align-items: center; justify-content: center; gap: 20px; min-width: 0; }
+.pl-chords.above > div { flex-direction: column; gap: 12px; }
+.pl-chords h2 { flex: none; width: 150px; display: grid; gap: 12px; font-size: 56px; line-height: 1; letter-spacing: -0.02em; }
+.pl-chords.above h2 { width: auto; display: flex; align-items: baseline; gap: 16px; font-size: 48px; }
+.pl-chords small { font: 600 22px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0; color: var(--left); }
+
+/* ---- the answers of an exercise, where the large button stands otherwise ---- */
+.bp-foot > .pl-answers { order: 1; flex: 0 1 760px; height: 120px; gap: 16px; }
+.bp-foot > .pl-answers.names { flex: 1 1 auto; }
+.pl-answers button { height: 100%; border-radius: 28px; }
+.pl-answers b { font-size: 40px; }
+.pl-answers.names b { font-size: 60px; }
+
+/* On a low page seven rows of numbers would reach into the buttons. */
+@media (max-height: 900px) { .ls-numbers.pl-numbers { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
+
+/* ---- an exercise: something above, something below ---- */
+.pl-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+.pl-box { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+
+.pl-dots { flex: none; display: flex; justify-content: center; gap: 30px; }
+.pl-dots span { display: flex; gap: 10px; }
+.pl-dots i { display: grid; place-items: center; border-radius: 50%; border: 4px solid var(--line2); font: 700 30px/1 var(--display); }
+.pl-dots .r { background: var(--right); border-color: var(--right); color: var(--on-right); }
+.pl-dots .l { background: var(--left); border-color: var(--left); color: var(--on-left); }
+
+.pl-find { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 48px; }
+
+.pl-blocks { flex: none; width: 100%; height: 150px; }
+.pl-bars { height: 100%; display: flex; gap: 30px; }
+.pl-bars > div { flex: 1 1 0; display: flex; gap: 10px; min-width: 0; }
+.pl-blocks i { display: grid; place-items: center; min-width: 0; border-radius: 22px; background: var(--raised); font: 600 32px/1 var(--display); color: var(--soft); }
+.pl-blocks .on { background: var(--right); color: var(--on-right); }
+.pl-turn { font: 700 76px/1.1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.pl-goal { flex: none; font-size: 26px; line-height: 1.25; text-align: center; text-wrap: balance; color: var(--soft); }

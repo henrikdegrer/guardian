@@ -166,6 +166,9 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
     setStage({ name: 'choose' });
   };
 
+  /** Without a page there is nothing the choice could belong to. */
+  const removePage: typeof remove = (id) => { if (pages.length === 1) { setChosen(null); void keepInstrument(null); } return remove(id); };
+
   const save = async (song: OwnSong) => {
     try {
       await onSave(song);
@@ -215,7 +218,7 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
           <li><b>You check it</b>You see your page beside the song, and you can play it. Then you save it on this device.</li>
         </ol>
       ) : (
-        <PageStrip pages={pages} edit={reading ? undefined : { turn, moveUp, remove }}>
+        <PageStrip pages={pages} edit={reading ? undefined : { turn, moveUp, remove: removePage }}>
           {!full && !reading && <label className="page-next">{camera ? photo : files}<CameraIcon size={40} /><span>{camera ? 'Photograph the next page' : 'Add a page'}</span></label>}
         </PageStrip>
       )}

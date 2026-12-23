@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { lastOf, pairName } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
+import { TwoShapes } from '../piano/Pictures';
 import { counted, judge, longEnough, road, stepAfter, toTry } from '../plan';
 import type { CheckItem, Exercise, Show, Step } from '../types';
 import { Choice, Questions } from './answers';
@@ -22,33 +23,41 @@ function toolName(tool: Exercise): string {
     case 'loop': return 'the bars once';
     case 'song': return tool.minutes === 1 ? 'a minute of the song' : `${tool.minutes} minutes of the song`;
     case 'heart': return 'a song by heart';
+    case 'copy': return 'a few bars by ear';
+    case 'read': return 'a new line';
+    case 'find': return 'find the keys';
+    case 'echo': return 'echo a rhythm';
     default: return 'try it';
   }
 }
 
-/** Something to look at before a check: its own picture, the chords of its first exercise, or what belongs to a question. */
+/** Something to look at before a check that has no picture of its own: the chords or the keys of its first exercise, or what belongs to a question. */
 function pictureOf(step: Step, tools: Exercise[], asks: CheckItem[]): Show | undefined {
   const [tool] = tools;
   if (tool?.kind === 'changes') return { chords: tool.pairs[0], way: true };
   if (tool?.kind === 'strings') return { chords: tool.chords };
+  if (tool?.kind === 'tries' && tool.show) return tool.show;
   if (tool?.kind === 'strum') return { strum: [{ marks: tool.marks, beats: tool.beats }] };
   return asks.map((ask) => (ask.card !== undefined ? step.points[ask.card] : ask.fix !== undefined ? step.mistakes[ask.fix] : undefined)?.show).find((show) => show && !('say' in show));
 }
 
 /** The numbers of the pairs that were counted in this check, with the ones from before it. */
 function countsOf(tools: Exercise[], stage: Stage, since: number): { pair: string; n: number; before?: number }[] {
-  const pairs = tools.flatMap((tool) => (tool.kind === 'changes' ? tool.pairs : []));
-  return pairs.flatMap(([a, b]) => {
-    const list = stage.progress.changes[pairName(a, b)] ?? [];
+  const pairs = tools.flatMap((tool) => (tool.kind === 'changes' ? tool.pairs.map((pair) => ({ pair, name: pairName(...pair, tool) })) : []));
+  return pairs.flatMap(({ pair: [a, b], name }) => {
+    const list = stage.progress.changes[name] ?? [];
     const last = list[list.length - 1];
     return last && last.at >= since ? [{ pair: `${a} and ${b}`, n: last.n, before: list.filter((score) => score.at < since).pop()?.n }] : [];
   });
 }
 
-/** What was counted last for the two chords a question names. */
-function lastFor(ask: string, stage: Stage): number | null {
+/** What was counted last for the two chords a question names, in the way this step plays them. */
+function lastFor(ask: string, step: Step, stage: Stage): number | null {
   const names = /([A-G]\S*) and ([A-G][^\s?,.]*)/.exec(ask);
-  return names && lastOf(stage.progress.changes[pairName(names[1], names[2])]);
+  if (!names) return null;
+  const pair = pairName(names[1], names[2]);
+  const drill = step.drills.find((one) => one.kind === 'changes' && one.pairs.some((other) => pairName(...other) === pair));
+  return lastOf(stage.progress.changes[drill?.kind === 'changes' ? pairName(names[1], names[2], drill) : pair]);
 }
 
 export interface CheckPartProps {
@@ -83,29 +92,38 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   const said = review ? asks.map((item) => ({ ...item, ask: tools.reduce((ask, tool) => (tool.kind === 'changes' && tool.enough ? ask.replaceAll(`${tool.target} or more`, `${tool.enough} or more`) : ask), item.ask) })) : asks;
 
   const tool = tools[at];
+  const piano = stage.instrument === 'piano';
   if (tool) {
+    // What comes second in a check at the piano has words of its own, or the page would ask again for what is done.
+    const words = piano && at > 0 && 'song' in tool && tool.song.how ? tool.song.how : doing;
     const after = () => setAt(at + 1);
     const more = at + 1 < tools.length ? `Next: ${toolName(tools[at + 1])}` : 'Go on';
-    if (tool.kind === 'song') return <SongPlay key={at} entry={tool.song} click={tool.click} then={more} done={after} quiet task={doing} minutes={tool.minutes} />;
+    if (tool.kind === 'song') return <SongPlay key={at} entry={tool.song} click={tool.click} then={more} done={after} quiet task={words} minutes={tool.minutes} />;
     if (tool.kind === 'heart') return <Heart key={at} title={step.title} say="Choose a song. The chart is covered while it plays." entries={step.songs} once then={more} done={after} />;
     // A chord picked string by string gets all five tries, because the question afterwards asks for them.
     const strings = tool.kind === 'strings';
-    return <Tool key={at} exercise={review && tool.kind === 'changes' ? { ...tool, target: tool.enough ?? tool.target } : tool} title={step.title} say={doing} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
+    return <Tool key={at} exercise={review && tool.kind === 'changes' ? { ...tool, target: tool.enough ?? tool.target } : tool} title={step.title} say={words} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
   }
   if (at === -1) {
-    const show = (!items && check.show) || pictureOf(step, tools, asks);
+    const [first] = tools;
+    // null means: nothing to look at, because the picture would be the answer.
+    const own = items ? asks[0]?.alone?.show : check.show;
+    const shapes = stage.instrument === 'piano' && first?.kind === 'changes' && own === undefined ? first : null;
+    const show = own !== undefined ? own : shapes ? undefined : pictureOf(step, tools, asks);
     const title = review ? 'Still there?' : items ? 'Once more, a week later' : step.title;
     const number = road(stage.steps, stage.now(), stage.progress).indexOf(step) + 1;
     const say = items
-      ? <>This belongs to step {number}, “{step.title}”. {task || `Try it once${tools.length ? '' : ' with your guitar'}.`}</>
+      ? <>This belongs to step {number}, “{step.title}”. {task || `Try it once${tools.length ? '' : stage.instrument === 'piano' ? ' at the piano' : ' with your guitar'}.`}</>
       : <>{task}{read && !show && <q className="ls-read">{read}</q>}</>;
     return (
       <stage.Screen
         title={title} say={say}
-        main={tools.length ? { text: `Start: ${toolName(tools[0])}`, sign: 'play', go: () => setAt(0) } : { text: 'I have tried it', sign: 'done', go: () => setAt(tools.length) }}
+        // Five tries at the piano need no page of their own: this one has their words and their picture.
+        main={tools.length && !(piano && first.kind === 'tries') ? { text: `Start: ${toolName(tools[0])}`, sign: 'play', go: () => setAt(0) }
+          : tools.length > 1 ? { text: `Next: ${toolName(tools[1])}`, sign: 'next', go: () => setAt(1) } : { text: 'I have tried it', sign: 'done', go: () => setAt(tools.length) }}
         side={[items ? { text: 'Not today', go: stage.next } : { text: 'Take the lesson instead', go: onLesson }]}
       >
-        {show ? <Picture show={show} /> : items && <p className="ls-ask-alone">{asks.map((ask) => ask.ask).join(' ')}</p>}
+        {shapes ? <TwoShapes pair={shapes.pairs[0]} hand={shapes.hand ?? 'l'} notes={shapes.notes ?? 3} /> : show ? <Picture show={show} /> : items && <p className="ls-ask-alone">{asks.map((ask) => ask.ask).join(' ')}</p>}
       </stage.Screen>
     );
   }
@@ -180,7 +198,7 @@ export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (go
       main={suggest ? goOn : { ...stay, sign: 'next' }}
       side={suggest ? [stay] : [{ ...goOn, sign: undefined, text: 'Go on anyway' }]}
     >
-      <Questions asks={step.enough.map((ask) => { const last = lastFor(ask, stage); return { ask, note: last === null ? undefined : `You counted ${last} last time.` }; })} answers={answers} onAnswer={(i, yes) => setAnswers(answers.map((answer, k) => (k === i ? yes : answer)))} />
+      <Questions asks={step.enough.map((ask) => { const last = lastFor(ask, step, stage); return { ask, note: last === null ? undefined : `You counted ${last} last time.` }; })} answers={answers} onAnswer={(i, yes) => setAnswers(answers.map((answer, k) => (k === i ? yes : answer)))} />
     </stage.Screen>
   );
 }
