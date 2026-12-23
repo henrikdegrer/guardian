@@ -1,9 +1,9 @@
 // Walks through whole sessions of the lessons, page by page, with the clock of the page turned forward by hand. On every
 // page it looks for what sticks out or is cut off, and for a large button that does nothing.
-// To see a page as the player does: SHOTS=<folder> node tools/tests/app.js lessons
-//   ONLY=07-3 takes only the walks with that name, SIZE=1032x1376 another screen, LOOK=light the light colours.
-const fs = require('fs');
-const path = require('path');
+// Pictures of every page: SHOTS=<folder> node tools/tests/app.js lessons
+//   ONLY=heart,new takes only these walks, SIZE=1032x1376 another screen, LOOK=light the light colours.
+// The players in lessons.json are made up: they went the road in the computer, each one is at another step.
+const PLAYERS = require('./lessons.json');
 
 // Sound is not needed here, only its clock. It follows the clock of the page, which the test turns forward.
 function fakeSound() {
@@ -73,10 +73,10 @@ const pass = async (page, ms) => { await page.clock.fastForward(ms); await page.
 const main = (page) => page.locator('[data-do=main]');
 
 /**
- * One session from its first page to its last. `no`: every so many answers are "not yet". `again`: at this page the app is
- * loaded again, or left with X, and the session has to go on where it was.
+ * One session from its first page to its last. `no`: every so many answers are "not yet". `back`: at these pages the player
+ * leaves with X, or the app is loaded again when something runs, and the session has to go on where it was.
  */
-async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, again = {} }) {
+async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, back = [] }) {
   const wrong = [];
   const pages = new Map();
   let asked = 0;
@@ -86,35 +86,33 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, a
   await pass(page, 500);
   for (let i = 0; i < 170; i++) {
     let at = await page.evaluate(readPage);
-    if (!at) return { wrong: [...wrong, `the session is gone after ${i} pages`], pages };
+    if (!at) return { wrong: [...wrong, `the session is gone after ${i} pages`] };
     const key = `${at.index} ${at.title} | ${at.main} ${at.running}`;
     if (!pages.has(key)) {
       const label = `${name}-${String(++count).padStart(2, '0')}-${at.kind}${at.running ? '-running' : ''}`;
       wrong.push(...at.wrong.map((w) => `${label}: ${w}`));
       if (process.env.SHOTS) {
-        if (at.running) { await shot(`${label}-count.png`); await pass(page, 6000); }
         await new Promise((r) => setTimeout(r, 400));
+        if (at.running) { await shot(`${label}-count.png`); await pass(page, 6000); await new Promise((r) => setTimeout(r, 400)); }
         await shot(`${label}.png`);
-        if (process.env.WORDS) console.log(`[${label}] ${at.title}\n    ${at.say}\n    > ${at.main}${at.side.length ? `   (${at.side.join(' / ')})` : ''}`);
       }
     }
     pages.set(key, (pages.get(key) ?? 0) + 1);
-    if (at.kind === 'end') return { wrong, pages, end: at };
-    if (count === again[at.running ? 'running' : 'still'] || count === again.at) {
-      const before = `${at.kind} ${at.index}`;
-      again = {};
-      if (count % 2) await page.locator('[data-do=leave]').click({ timeout: 500 }).catch(() => page.reload());
-      else await page.reload();
+    if (at.kind === 'end') return { wrong: back.length ? [...wrong, `${name}: never came to page ${back[0]}`] : wrong };
+    if (count === back[0]) {
+      back = back.slice(1);
+      if (at.running) await page.reload();
+      else await page.locator('[data-do=leave]').click();
       await pass(page, 5 * minute);
       await page.locator('[data-do=start]').click();
       await pass(page, 500);
-      at = await page.evaluate(readPage);
-      if (`${at.kind} ${at.index}` !== before) wrong.push(`${name}: went on at ${at.kind} ${at.index} instead of ${before}`);
+      const now = await page.evaluate(readPage);
+      if (now?.index !== at.index) wrong.push(`${name}: went on with part ${now?.index} instead of ${at.index}, "${at.title}"`);
       continue;
     }
     const times = pages.get(key);
     if (at.running) {
-      for (let k = 0; k < 90 && await page.locator('.bp-look.running').count(); k++) await pass(page, 3000);
+      for (let k = 0; k < 40 && await page.locator('.bp-look.running').count(); k++) await pass(page, 8000);
       if (await page.locator('.bp-look.running').count()) { wrong.push(`${name}: "${at.title}" does not end by itself`); await page.mouse.click(400, 300); }
       await pass(page, 1100);
       continue;
@@ -137,21 +135,36 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, a
     else { wrong.push(`${name}: no way on from "${at.title}"`); break; }
     await pass(page, 500);
   }
-  return { wrong: [...wrong, `${name}: the session does not end`], pages };
+  return { wrong: [...wrong, `${name}: the session does not end`] };
 }
 
-const SEEDS = process.env.SEEDS || path.join(__dirname, 'seeds');
-const walks = [];
+// First evenings, then players on the road.
+const walks = [
+  { name: 'new', start: '[data-do=new]', back: [2, 9] },
+  { name: 'plays', start: '[data-do=plays]' },
+  { name: 'plays, unsure', start: '[data-do=plays]', no: 2 },
+  { name: 'two', no: 4, back: [3, 8] },
+  { name: 'strum', no: 3 },
+  { name: 'tune' },
+  { name: 'ups', short: true },
+  { name: 'g', no: 5 },
+  { name: 'ready' },
+  { name: 'late', short: true, no: 2 },
+  { name: 'away' },
+  { name: 'read' },
+  { name: 'heart', no: 4 },
+  { name: 'barre', no: 3 },
+];
 
 module.exports = async (part) => {
   const { ok } = part;
-  const list = process.env.ONLY ? process.env.ONLY.split(',').map((name) => ({ name, seed: /^\d/.test(name) ? name : '' })) : walks;
-  for (const { name, seed, ...how } of list) {
-    const given = seed ? JSON.parse(fs.readFileSync(path.join(SEEDS, `${seed}.json`), 'utf8')) : { now: new Date('2027-04-05T18:00:00').getTime() };
-    const tools = await openAt(part, given);
-    const start = seed ? '[data-do=start]' : name === 'nothing' ? '[data-do=new]' : '[data-do=plays]';
-    const { wrong } = await walk(tools, { name, start, no: Number(process.env.NO || 0), ...how });
-    ok(!wrong.length, `${name}: the whole session`, wrong.join('\n     '));
+  const only = process.env.ONLY?.split(',');
+  for (const { short, ...how } of walks.filter(({ name }) => !only || only.includes(name))) {
+    const player = PLAYERS[how.name] ?? { now: new Date('2027-04-05T18:00:00').getTime() };
+    const tools = await openAt(part, player);
+    if (short) how.start = '.bp-begin .two';
+    const { wrong } = await walk(tools, how);
+    ok(!wrong.length, `${how.name}: the whole session${short ? ' of five minutes' : ''}`, wrong.join('\n     '));
     await tools.context.close();
   }
 };

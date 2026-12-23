@@ -163,7 +163,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   }
   const long = (rounds * piece.bars * piece.beats * 60) / music.tempo;
   const lasts = rounds > 1 ? `It goes round ${rounds === 2 ? 'twice' : `${rounds} times`}, about ${about(long)}, and stops by itself.` : `Once through, about ${about(long)}.`;
-  const smaller = !tune && !quiet && start.rung < climb.length - 1 && music.level === start.rung + 1 ? `Begin with ${piece.levels.chords[start.rung].text.toLowerCase()}, and add more when that is easy.` : '';
+  const smaller = !tune && !quiet && start.rung < climb.length - 1 && music.level === start.rung + 1 ? `To begin: ${piece.levels.chords[start.rung].text.toLowerCase()}. Add more when that is easy.` : '';
   const say = word || [task ?? entry.how, piece.lead > 0 ? (tune ? PICKUP : PICKUP_CHORDS) : '', smaller].filter(Boolean).join(' ');
   return (
     <stage.Screen
@@ -216,14 +216,14 @@ export function SpotPart({ step: id, nth, then }: { step: string; nth: number; t
   const [exercise] = useState(() => ({ kind: 'loop' as const, song: { ...entry, strum: start.marks }, bars: b - a + 1, within: [a + 1, b + 1] as [number, number], from: start.tempo, target: start.goal }));
   const slower = start.tempo < start.goal ? ', a little slower than the song' : '';
   // Where the app plays some of the chords, the words of the song say what is left for the player.
-  const words = entry.mine ? ` ${entry.how} The app plays the grey chords.` : stage.progress.sessions.length < 3 ? ' They come first, so that the song runs later.' : '';
+  const words = entry.mine ? ` ${entry.how}` : stage.progress.sessions.length < 3 ? ' They come first, so that the song runs later.' : '';
   return <Loop exercise={exercise} title={song.title} last={null} tempo={start.tempo} then={then} done={stage.next} say={`${barsText(a, b)}${slower}.${words}`} />;
 }
 
 /** Songs to choose from as large cards. */
 export function SongCards({ songs, note, onPick }: { songs: Song[]; note: (song: Song) => string; onPick: (song: Song) => void }) {
   return (
-    <div className="ls-cards">
+    <div className="ls-cards" style={{ gridTemplateColumns: `repeat(${songs.length === 4 ? 2 : Math.min(3, songs.length)}, minmax(0, 1fr))` }}>
       {songs.map((song) => <button type="button" key={song.id} onClick={() => onPick(song)}><b>{song.title}</b><span>{note(song)}</span></button>)}
     </div>
   );

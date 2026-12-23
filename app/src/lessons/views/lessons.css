@@ -15,10 +15,12 @@
 .ls-either span { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; font-size: 22px; font-weight: 600; color: var(--muted); }
 .ls-either button[aria-pressed='true'] span { color: var(--ink); }
 
-/* A mistake: the picture, and beside it what helps. */
-.ls-watch { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 48px; }
-.ls-watch p { flex: 0 1 460px; font-size: 28px; line-height: 1.35; text-wrap: pretty; } .ls-watch p:only-child { flex-basis: 860px; font-size: 38px; }
-.ls-watch p b { display: block; margin-bottom: 8px; font: 700 34px/1.2 var(--display); }
+/* A card without a picture: its words are the page. */
+.ls-words { max-width: 1140px; margin: 0 auto; font-size: 44px; line-height: 1.35; text-wrap: pretty; }
+
+/* A mistake: the picture as large as it fits, and below it what helps. */
+.ls-watch { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.ls-watch p { flex: none; max-width: 1140px; font-size: 30px; line-height: 1.3; text-align: center; text-wrap: balance; } .ls-watch p:only-child { font-size: 44px; }
 
 /* ---- answers ---- */
 .ls-questions { display: grid; align-content: center; height: 100%; width: 100%; }
@@ -50,7 +52,7 @@
 .ls-two { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
 .ls-two .link { width: 116px; font-size: 22px; }
 .ls-clock { flex: none; height: 190px; display: grid; place-items: center; font-size: 26px; color: var(--muted); }
-.ls-clock b { font: 700 156px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ls-clock b { font: 700 146px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ls-clock.soon b { color: var(--accent-text); }
 .ls-number { height: 100%; display: grid; place-content: center; justify-items: center; gap: 20px; }
 .ls-number b { font: 700 280px/0.85 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ls-number span { font-size: 30px; color: var(--muted); }
@@ -59,8 +61,10 @@
 .ls-strum > div { display: grid; justify-items: center; gap: 20px; padding: 12px 0; border-radius: 26px; border: 3px solid transparent; }
 .ls-strum > .here { border-color: var(--accent); }
 /* The place below the music keeps its height, so nothing moves when the count is over. */
-.ls-under { flex: none; height: 124px; display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 26px; color: var(--soft); --count: 110px; }
-.ls-under .count-in b { background: none; color: var(--line2); } .ls-under .count-in b.on { color: var(--ink); } .ls-under .count-in.last b.on { color: var(--accent-text); }
+.ls-under { flex: none; height: 124px; display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 26px; color: var(--soft); --count: 100px; }
+.ls-under .count-in { gap: 48px; }
+.ls-under .count-in b, .ls-under .count-in b.on { width: auto; background: none; font-size: var(--count); color: var(--line2); }
+.ls-under .count-in b.on { color: var(--ink); } .ls-under .count-in.last b.on { background: none; color: var(--accent-text); }
 .bp-peek + .ls-under { height: 64px; }
 
 .ls-beats { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 28px; }
@@ -80,7 +84,7 @@
 .ls-tip { font-size: 26px; line-height: 1.35; text-align: center; text-wrap: balance; }
 .ls-tries { display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 24px; color: var(--muted); }
 
-.ls-cards { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); grid-auto-rows: minmax(150px, 260px); gap: 20px; align-content: center; }
+.ls-cards { height: 100%; display: grid; grid-auto-rows: minmax(150px, 260px); gap: 20px; align-content: center; }
 .ls-cards button { display: grid; align-content: end; justify-items: start; gap: 10px; padding: 28px; border-radius: 28px; background: var(--panel); border: 2px solid var(--line); text-align: left; }
 .ls-cards b { font: 700 36px/1.12 var(--display); letter-spacing: -0.01em; text-wrap: balance; } .ls-cards span { font-size: 24px; color: var(--muted); }
 
@@ -98,7 +102,7 @@
 .bp-say .ls-read { margin-top: 16px; text-align: left; color: var(--ink); }
 .ls-ask-alone { font: 600 44px/1.25 var(--display); text-wrap: balance; }
 .ls-verdict { height: 100%; display: grid; align-content: center; font-size: 28px; line-height: 1.3; }
-.ls-verdict li { display: grid; grid-template-columns: 40px 1fr; gap: 20px; align-items: center; padding: 16px 0; border-top: 2px solid var(--line); } .ls-verdict li:first-child { border-top: 0; }
+.ls-verdict li { display: grid; grid-template-columns: 40px 1fr; gap: 20px; align-items: center; padding: 16px 0; border-top: 2px solid var(--line); } .ls-verdict li:first-child { border-top: 0; } .ls-verdict li:only-child { font-size: 36px; }
 .ls-verdict i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--line2); } .ls-verdict .yes i { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .ls-road { height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 6px 40px; align-content: center; font-size: 24px; }
 .ls-road li { display: flex; align-items: center; gap: 18px; padding: 6px 14px; border-radius: 16px; color: var(--muted); } .ls-road i { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line2); font: 700 20px/1 var(--display); }
@@ -109,7 +113,6 @@
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 1100px) {
-  .ls-watch { flex-direction: column; gap: 24px; } .ls-watch p { flex: none; }
   .ls-choice { flex-direction: column; justify-content: center; } .ls-choice button { width: 100%; max-height: 240px; }
   .ls-strings { grid-template-columns: 1fr; justify-items: center; } .ls-six { width: 100%; }
   .ls-questions button { min-width: 128px; }

@@ -67,7 +67,7 @@ function HeartSong({ entry, song, once, then, done, onOther }: { entry: StepSong
       tools={over ? undefined : <div className="bp-tools"><Speed music={music} /></div>}
     >
       <CoveredChart music={music} covered={covered} opened={opened} onOpen={(bar) => setOpened([...opened, bar])} />
-      <div className="ls-under">{now?.counting && <CountIn music={music} />}</div>
+      {playing && <div className="ls-under">{now?.counting && <CountIn music={music} />}</div>}
     </stage.Screen>
   );
 }

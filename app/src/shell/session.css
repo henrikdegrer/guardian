@@ -12,7 +12,7 @@
 .bp-close { display: grid; place-items: center; width: 56px; height: 56px; margin-right: -13px; color: var(--soft); }
 
 /* ---- the words ---- */
-.bp-head { flex: none; margin-top: 16px; }
+.bp-head { flex: none; margin-top: 16px; padding-bottom: 8px; }
 .bp-head .bp-small { font-size: 24px; }
 .bp-head h1 { margin-top: 4px; font-size: 76px; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
 .bp-head h1.long { font-size: 60px; }

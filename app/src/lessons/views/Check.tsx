@@ -4,7 +4,7 @@ import { lastOf, pairName } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
 import { counted, judge, longEnough, stepAfter, toTry } from '../plan';
 import type { CheckItem, Exercise, Show, Step } from '../types';
-import { Questions } from './answers';
+import { Choice, Questions } from './answers';
 import { afterwards } from './Ends';
 import { Picture } from './Picture';
 import { SongPlay } from './Song';
@@ -68,6 +68,8 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   const { check } = step;
   const asks = (items ?? check.items.map((_, i) => i)).map((i) => check.items[i]);
   const { task, read, tools } = useMemo(() => toTry(step, items), [step, items]);
+  // A question that comes back without a task of its own says itself what to watch for.
+  const doing = task || asks.map(({ ask }) => ask).join(' ');
   const [since] = useState(stage.now);
   /** -1 the task, then one tool after the other, then the questions, then what follows from them. */
   const [at, setAt] = useState(-1);
@@ -82,11 +84,11 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   if (tool) {
     const after = () => setAt(at + 1);
     const more = at + 1 < tools.length ? `Next: ${toolName(tools[at + 1])}` : 'Go on';
-    if (tool.kind === 'song') return <SongPlay key={at} entry={tool.song} click={tool.click} then={more} done={after} quiet task={task} minutes={tool.minutes} />;
+    if (tool.kind === 'song') return <SongPlay key={at} entry={tool.song} click={tool.click} then={more} done={after} quiet task={doing} minutes={tool.minutes} />;
     if (tool.kind === 'heart') return <Heart key={at} title={step.title} say="Choose a song. The chart is covered while it plays." entries={step.songs} once then={more} done={after} />;
     // A chord picked string by string gets all five tries, because the question afterwards asks for them.
     const strings = tool.kind === 'strings';
-    return <Tool key={at} exercise={tool} title={step.title} say={task} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
+    return <Tool key={at} exercise={tool} title={step.title} say={doing} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
   }
   if (at === -1) {
     const show = (!items && check.show) || pictureOf(step, tools, asks);
@@ -110,6 +112,13 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   const result = verdict ?? (known.every((answer) => answer !== null) ? known.map((answer) => answer === true) : null);
   if (!result) {
     const open = answers.some((answer) => answer === null);
+    if (asks.length === 1) {
+      return (
+        <stage.Screen title={asks[0].ask}>
+          <Choice answers={[{ text: 'Yes', go: () => setVerdict([true]) }, { text: 'Not yet', go: () => setVerdict([false]) }]} />
+        </stage.Screen>
+      );
+    }
     return (
       <stage.Screen
         title="How did it go?"

@@ -1,6 +1,6 @@
 // The exercises. Each one runs by itself on the screen and ends with something the player counted or felt: the app never
 // says that it heard anything.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAway } from '../../lib/awake';
 import { addScore, pairName, type Score } from '../../lib/progress';
 import { useCountdown } from '../../lib/useCountdown';
@@ -24,7 +24,7 @@ import { lineOf, roundsFor, useStage, type Act } from './stage';
 export interface ToolProps<E extends Exercise = Exercise> {
   exercise: E;
   title: string;
-  say?: ReactNode;
+  say?: string;
   /** What to reach, in words. */
   goal?: string;
   /** One go only: in a check, as the first try of a session, and once more at its end. */
@@ -111,7 +111,7 @@ function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: T
     return (
       <stage.Screen
         title={`${a} and ${b}`}
-        say={`${compared(n, before, stage.now())} ${n >= target ? `You have reached the goal of this step: ${target}.` : `The goal of this step is ${target}.`}`}
+        say={`${compared(n, before, stage.now())} ${n >= target ? `You have reached the goal: ${target}.` : `The goal is ${target}.`}`}
         main={more ? { text: c === a && d === b ? 'A second minute' : `Next: ${c} and ${d}`, sign: 'next', go: () => setPhase('ready') } : { text: then, sign: 'next', go: done }}
         side={more ? [other, { text: then, go: done }] : [other, { text: 'One more minute', go: () => { setCounts(counts.slice(0, -1)); setPhase('ready'); } }]}
       >
@@ -160,8 +160,8 @@ function BigStrum({ marks, beats, chords, music, dark }: { marks: string; beats:
   // The frame around a bar takes a few pixels of its width.
   const inner = each - 6;
   const widest = (inner / marks.length) * 0.92;
-  const boxes = chords ? Math.min(300, (height - Math.min(130, widest) * 1.9 - 50) / 1.25, each * 0.6) : 0;
-  const size = Math.min(chords ? 130 : 170, widest, (height - boxes * 1.25 - 50) / 1.9);
+  const boxes = chords ? Math.min(300, (height - Math.min(100, widest) * 1.9 - 50) / 1.25, each * 0.6) : 0;
+  const size = Math.min(chords ? 100 : 170, widest, (height - boxes * 1.25 - 50) / 1.9);
   return (
     <div className="ls-strum" ref={ref}>
       {width > 0 && bars.map((chord, bar) => {
@@ -193,7 +193,11 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
   const [phase, setPhase] = useState<'rest' | 'hearing' | 'running' | 'ask'>('rest');
   /** How the last whole minute went. It stays when the player listens or stops in between, and so does the way on. */
   const [result, setResult] = useState<{ clean: boolean; tempo: number } | null>(null);
-  useEffect(() => { if (music.finished) setPhase((p) => (p === 'running' ? 'ask' : 'rest')); }, [music.finished]);
+  useEffect(() => {
+    if (!music.finished) return;
+    // In a check the questions of the check come next.
+    if (phase === 'running' && once && !keep) done(); else setPhase(phase === 'running' ? 'ask' : 'rest');
+  }, [music.finished]);
 
   const start = () => { setPhase('running'); music.play({ quiet: true, start: 0, rounds: roundsFor(music, bars, MINUTE) }); };
   const hear = () => { setPhase('hearing'); music.play({ quiet: false, start: 0, rounds: roundsFor(music, bars, 8), click: exercise.click === 'drop' ? 'beats' : music.click }); };
@@ -323,7 +327,7 @@ function StringByString({ exercise: { chords }, title, say, goal, once, keep, do
   return (
     <stage.Screen
       title={once ? title : `${title}, ${tries.length + 1} of 5`}
-      say={tries.length ? 'Take your hand off and set the chord again. Pick every string, and tap the ones that do not ring.' : <>{say} Tap the strings that do not ring.</>}
+      say={tries.length ? 'Take your hand off and set the chord again. Pick every string, and tap the ones that do not ring.' : <>{say}{!/tap the strings/i.test(say ?? '') && ' Tap the strings that do not ring.'}</>}
       main={{ text: once ? then : tries.length === all - 1 ? 'That was the last one' : 'Next try', sign: once ? 'next' : 'done', go: next }}
       side={[{ text: `Hear ${chord}`, go: hear }, ...(once ? [] : [{ text: 'Skip', go: done }])]}
     >

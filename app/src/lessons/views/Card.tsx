@@ -13,11 +13,11 @@ export function CardPart({ step: id, points, then }: { step: string; points: num
   return (
     <stage.Screen
       title={point.title}
-      say={wordsOf(point)}
+      say={point.show && wordsOf(point)}
       main={at < points.length - 1 ? { text: `Next: ${step.points[points[at + 1]].title}`, sign: 'next', go: () => setAt(at + 1) } : { text: then, sign: 'next', go: stage.next }}
       side={side}
     >
-      {point.show && <Picture key={points[at]} show={point.show} onChoose={() => again((n) => n + 1)} />}
+      {point.show ? <Picture key={points[at]} show={point.show} onChoose={() => again((n) => n + 1)} /> : <p className="ls-words">{wordsOf(point)}</p>}
     </stage.Screen>
   );
 }
@@ -28,13 +28,13 @@ export function WatchPart({ step: id, mistake, then }: { step: string; mistake: 
   const { mistake: name, notice, fix, show } = step.mistakes[mistake] ?? step.mistakes[0];
   return (
     <stage.Screen
-      title={name}
+      title={name.replace(/[.]$/, '')}
       say={<>This happens to many players. {notice}</>}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <div className="ls-watch">
         {show && <Picture show={show} />}
-        <p><b>What helps</b>{fix}</p>
+        <p><b>What helps:</b> {fix}</p>
       </div>
     </stage.Screen>
   );
