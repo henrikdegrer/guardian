@@ -1,6 +1,8 @@
 // The piano beside the guitar: the switch and what is stored for each of them, the first evening, whole sessions, the road,
 // the list of songs and the backup. The clock of the page is turned forward, so nothing here waits for music.
 // Pictures of every page: SHOTS=<folder> node tools/tests/app.js piano-shell   (LOOK=light for the light colours)
+// Whole sessions from many places of the road: node tools/tests/lessons.mjs --keep <folder> writes starting points, then
+//   SEEDS=<folder>-piano node tools/tests/app.js piano-shell, with ONLY=01,02 for the first two steps and SIZE=1376x940.
 const fs = require('fs');
 const path = require('path');
 const { KEY } = require('./kit');
@@ -411,5 +413,20 @@ module.exports = async ({ ok, newPage, site }) => {
     }
   }
 
+  const { SEEDS } = process.env;
+  if (SEEDS) {
+    const only = process.env.ONLY?.split(',');
+    const size = process.env.SIZE?.split('x').map(Number);
+    for (const file of fs.readdirSync(SEEDS).filter((one) => !only || only.some((step) => one.startsWith(step)))) {
+      const { now, progress } = JSON.parse(fs.readFileSync(path.join(SEEDS, file), 'utf8'));
+      const name = path.basename(file, '.json');
+      const tools = await openAt(now, { size, stored: { 'guitair.lessons.piano': progress } });
+      const begin = await tools.page.locator('[data-do=start]:visible').count() ? 'start' : progress.start === 'nothing' ? 'new' : 'plays';
+      const { wrong } = await walk(tools, name, `[data-do=${begin}]`, 4).catch((error) => ({ wrong: [error.message] }));
+      ok(!wrong.length, `${name}: the whole session`, wrong.join('\n     '));
+      await tools.close();
+    }
+    return;
+  }
   await Promise.all([bothSides().then(reading), evenings(), sessions(), songList().then(backup), fits()]);
 };
