@@ -30,7 +30,7 @@ export function ChordBox({ name, size = 120, title = true, shape = shapeOf(name)
             if (v === 'x' || v === undefined) return <text key={s} className="mark off" x={i * G} y={top - 7}>×</text>;
             if (v[0] === 0) return <circle key={s} className="open" cx={i * G} cy={top - 12} r="4.6" />;
             if (only && !only.includes(v[1])) return null;
-            return <g key={s} className={`f${v[1]}${hot.includes(v[1]) ? ' hot' : ''}`}><circle cx={i * G} cy={top + (v[0] - 0.5) * F} r="10" /><text className="finger" x={i * G} y={top + (v[0] - 0.5) * F + 4.8}>{v[1]}</text></g>;
+            return <g key={s} className={`f${v[1]}${hot.includes(v[1]) ? ' hot' : ''}`}><circle cx={i * G} cy={top + (v[0] - 0.5) * F} r="9.8" /><text className="finger" x={i * G} y={top + (v[0] - 0.5) * F + 5.6}>{v[1]}</text></g>;
           })}
         </>
       ) : <text className="mark off" x={G * 2.5} y={top + F * 2}>no picture yet</text>}
@@ -44,19 +44,19 @@ export interface Dot { string: number; fret: number; finger?: number; kind: 'now
 export function Neck({ dots, frets = 5, width, height }: { dots: Dot[]; frets?: number; width: number; height: number }) {
   const left = 46;
   const each = (width - left - 8) / frets;
-  const gap = (height - 34) / 5;
+  const gap = (height - 42) / 5;
   const y = (s: number) => 12 + (s - 1) * gap;
   return (
     <svg className="neck" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Where the fingers go on the neck">
-      <rect className="wood" x={left} y={2} width={each * frets} height={height - 24} rx="6" />
-      {Array.from({ length: frets }, (_, i) => <line key={i} className="wire" x1={left + (i + 1) * each} x2={left + (i + 1) * each} y1={4} y2={height - 24} />)}
-      <rect className="nutbar" x={left - 6} y={2} width="7" height={height - 24} rx="2" />
-      {[3, 5, 7, 9].filter((f) => f <= frets).map((f) => <circle key={f} className="inlay" cx={left + (f - 0.5) * each} cy={(height - 22) / 2} r={Math.min(9, gap * 0.4)} />)}
+      <rect className="wood" x={left} y={2} width={each * frets} height={height - 32} rx="6" />
+      {Array.from({ length: frets }, (_, i) => <line key={i} className="wire" x1={left + (i + 1) * each} x2={left + (i + 1) * each} y1={4} y2={height - 32} />)}
+      <rect className="nutbar" x={left - 6} y={2} width="7" height={height - 32} rx="2" />
+      {[3, 5, 7, 9].filter((f) => f <= frets).map((f) => <circle key={f} className="inlay" cx={left + (f - 0.5) * each} cy={(height - 30) / 2} r={Math.min(9, gap * 0.4)} />)}
       {[1, 2, 3, 4, 5, 6].map((s) => <line key={s} className="wirestring" x1={left - 4} x2={width - 8} y1={y(s)} y2={y(s)} strokeWidth={0.9 + s * 0.42} />)}
-      {Array.from({ length: frets }, (_, i) => <text key={i} className="fretnum" x={left + (i + 0.5) * each} y={height - 4}>{i + 1}</text>)}
+      {Array.from({ length: frets }, (_, i) => <text key={i} className="fretnum" x={left + (i + 0.5) * each} y={height - 5}>{i + 1}</text>)}
       {dots.map((d, i) => {
         const x = d.fret === 0 ? left - 24 : left + (d.fret - 0.32) * each;
-        const r = Math.min(gap * 0.62, 19);
+        const r = Math.min(gap * 0.5, 25);
         return (
           <g key={i} className={`dot ${d.kind}`}>
             <circle cx={x} cy={y(d.string)} r={r} />

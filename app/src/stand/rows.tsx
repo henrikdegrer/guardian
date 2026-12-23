@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChordBox, Keys, type Lit } from '../music/Pictures';
 import { drawStaff, type Drawn } from '../music/Staves';
 import { Arrows, TabRow } from '../music/Tab';
-import { chordKeys, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
+import { chordKeys, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
 import type { Music } from '../music/useMusic';
 import { PAD, partsOfName, type Fit } from './fit';
 
@@ -59,8 +59,8 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
   useLayoutEffect(() => moveApart(host.current!, '.word', fit.size * 0.3, (el) => Number(/translate\(([-\d.]+)/.exec(el.closest('.bar')?.getAttribute('transform') ?? '')?.[1] ?? 0)), [piece, level, from, to, width, fit]);
   return (
     <div className="bp-tab" ref={host}>
-      <TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} lit={now?.lit ?? NONE} here={here} onBar={onBar} />
-      <span className="bp-number" style={{ left: 0, top: fit.size * 1.13 - 17 }}>{from + 1}</span>
+      <TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} words={fit.word} chordSize={fit.name} numbers={false} lit={now?.lit ?? NONE} here={here} onBar={onBar} />
+      <span className="bp-number" style={{ top: fit.size * 1.13 }}>{from + 1}</span>
     </div>
   );
 }
@@ -143,6 +143,9 @@ function Name({ name, size }: { name: string; size: number }) {
   return <b className="chordbig" style={{ fontSize: size }}>{main}{more && <sup>{more}</sup>}</b>;
 }
 
+/** Whether the app plays the chords of a bar for the player. Their names are pale then, and the hand only swings on. */
+const forApp = (piece: AnyPiece, chords: string[]) => piece.instrument === 'guitar' && !!piece.mine && !chords.some((name) => piece.mine!.includes(name));
+
 function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
   const { piece, level } = music;
   const each = width / fit.perRow;
@@ -154,14 +157,14 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
         const chords = piece.harmony[bar];
         const before = bar > from ? piece.harmony[bar - 1].at(-1) : null;
         return (
-          <div key={bar} className={`bar${here === bar ? ' here' : ''}${bar === piece.bars - 1 ? ' last' : ''}`} style={{ width: each }} role={onBar ? 'button' : undefined} aria-label={`Bar ${bar + 1}, ${chords.join(' and ')}`} onClick={onBar ? () => onBar(bar) : undefined}>
-            {bar === from && <span className="barnum">{bar + 1}</span>}
+          <div key={bar} className={`bar${here === bar ? ' here' : ''}${bar === piece.bars - 1 ? ' last' : ''}${forApp(piece, chords) ? ' forapp' : ''}`} style={{ width: each }} role={onBar ? 'button' : undefined} aria-label={`Bar ${bar + 1}, ${chords.join(' and ')}`} onClick={onBar ? () => onBar(bar) : undefined}>
+            {(bar === from || piece.parts[bar]) && <span className="barnum">{bar + 1}{piece.parts[bar] && <b>{piece.parts[bar]}</b>}</span>}
             {chords.map((name, i) => (
               // A chord that only goes on is pale, so that the eye finds the changes.
               <div key={i} className={`bp-chord${name === (i ? chords[i - 1] : before) ? ' same' : ''}`}>
                 <Name name={name} size={chords.length > 1 ? fit.pair : fit.size} />
                 {fit.picture > 0 && (guitar
-                  ? <ChordBox name={name} size={fit.picture} title={false} />
+                  ? <ChordBox name={name} size={chords.length > 1 ? fit.small : fit.picture} title={false} />
                   : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, level)} names="none" />)}
               </div>
             ))}
@@ -196,17 +199,18 @@ export const BeatLine = (props: BeatProps) => (props.music.piece.instrument === 
 /** The strum, as arrows. */
 function Strum({ music, size, width }: BeatProps) {
   const { level, bar, now } = music;
-  const pattern = (music.piece as GuitarPiece).strum(level, bar);
+  const piece = music.piece as GuitarPiece;
+  const pattern = piece.strum(level, bar);
+  // Without any chord of their own the player strums quiet strings all the time.
+  const marks = piece.mine?.length && forApp(piece, piece.harmony[bar]) ? pattern.marks.replace(/[^-]/g, '-') : pattern.marks;
   // It is as wide as two bars of the page below it, or as one when the bars are wide.
   const each = width / 2 / pattern.marks.length;
-  // Strums ring on, so more than one may sound: the last one is now.
-  let lit = -1;
-  for (const id of now?.lit ?? NONE) if (id.startsWith(`s${bar}-`)) lit = Math.max(lit, Number(id.slice(id.indexOf('-') + 1)));
+  const lit = [...now?.lit ?? NONE].find((id) => id.startsWith(`s${bar}-`))?.split('-')[1];
   const wide = each * pattern.marks.length;
   const height = size * 1.7;
   return (
     <svg className="chart bp-strum" width={wide} height={height} viewBox={`0 0 ${wide} ${height}`} role="img" aria-label="The strum of every bar">
-      <Arrows marks={pattern.marks} beats={pattern.beats} width={wide} y={size * 0.52} size={size} lit={lit < 0 ? '' : String(lit)} />
+      <Arrows marks={marks} beats={pattern.beats} width={wide} y={size * 0.52} size={size} lit={lit} />
     </svg>
   );
 }

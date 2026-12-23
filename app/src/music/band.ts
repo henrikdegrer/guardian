@@ -47,6 +47,8 @@ export interface Now {
 /** The longest time the music goes round, in seconds. */
 const LONGEST = 900;
 
+const lost = () => void window.dispatchEvent(new Event('soundlost'));
+
 let ctx: AudioContext | null = null;
 /** Wakes the sound. An iPad allows that only in a tap, so the tap that opens a screen with music calls it. */
 export function wake(): AudioContext | null {
@@ -56,6 +58,9 @@ export function wake(): AudioContext | null {
     ctx = new Ctor();
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
     if (session) session.type = 'playback'; // an iPad in silent mode mutes a page that does not say it plays music
+    // A call or another app takes the sound away. Whoever shows music has to know.
+    const c = ctx;
+    c.onstatechange = () => { if (c === ctx && c.state !== 'running') lost(); };
   }
   if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   return ctx;
@@ -107,11 +112,15 @@ function loadPiano(c: AudioContext): Promise<void> {
 
 const LEAD_IN = 0.12;
 const AHEAD = 1.2;
+/** Headphones without a cable play up to 0.3 seconds late. The eye follows the ear. */
+const heardAt = (c: AudioContext) => c.currentTime - ((c as AudioContext & { outputLatency?: number }).outputLatency ?? 0);
 
 export class Band {
   onNow: (now: Now | null) => void = () => {};
   private out: GainNode | null = null;
-  private live = new Set<AudioScheduledSourceNode>();
+  /** What was set to sound: when it starts, and the round whose pickup it is. */
+  private live = new Map<AudioScheduledSourceNode, { at: number; lead: number }>();
+  private lead = 0;
   private timer = 0;
   private run = 0;
   /** The last round, when the music was told to end. */
@@ -124,21 +133,21 @@ export class Band {
   position(): number | null {
     if (!this.clock || !ctx) return null;
     const { zero, beat, first, length, rounds, bar, skipped } = this.clock;
-    const delay = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0;
-    const passed = (ctx.currentTime - delay - zero) / beat;
+    const passed = (heardAt(ctx) - zero) / beat;
     if (passed <= 0) return first + skipped + Math.max(-bar, passed);
-    const round = Math.min(rounds - 1, Math.floor((passed + skipped) / length));
+    const round = Math.min(rounds - 1, this.last, Math.floor((passed + skipped) / length));
     return first + Math.min(length, passed + skipped - round * length);
   }
 
-  stop() {
+  /** `fade` is short for a pause. At the end of a piece the last sound may die away. */
+  stop(fade = 0.015) {
     this.run++;
     window.clearInterval(this.timer);
     this.clock = null;
     if (!ctx) return;
-    this.out?.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
-    for (const source of this.live) {
-      try { source.stop(ctx.currentTime + 0.1); } catch { /* it had already ended */ }
+    this.out?.gain.setTargetAtTime(0, ctx.currentTime, fade);
+    for (const source of this.live.keys()) {
+      try { source.stop(ctx.currentTime + fade * 6.5); } catch { /* it had already ended */ }
     }
     this.live.clear();
     this.out = null;
@@ -147,7 +156,7 @@ export class Band {
   private start(source: AudioScheduledSourceNode, at: number, end?: number) {
     source.start(at);
     if (end) source.stop(end);
-    this.live.add(source);
+    this.live.set(source, { at, lead: this.lead });
     source.onended = () => this.live.delete(source);
   }
 
@@ -231,10 +240,12 @@ export class Band {
 
   /** Lets the round that sounds come to its end and stops there. */
   finish() {
-    if (!this.clock) return;
+    if (!this.clock || !ctx) return;
     const { zero, beat, length, skipped } = this.clock;
-    const passed = ((wake()?.currentTime ?? zero) - zero) / beat + skipped;
-    this.last = Math.max(0, Math.floor(passed / length));
+    this.last = Math.max(0, Math.floor(((heardAt(ctx) - zero) / beat + skipped) / length));
+    // The sound is set 1.2 seconds ahead. What belongs to the round that will not come is taken back.
+    const end = zero + ((this.last + 1) * length - skipped) * beat;
+    for (const [source, { at, lead }] of this.live) if (at > end - 0.02 || lead > this.last) { source.stop(); this.live.delete(source); }
   }
 
   /** The strings of a chord one after the other, from the thickest on. */
@@ -278,16 +289,16 @@ export class Band {
     const pickup = from === 0 && lead > 0 ? sounds.filter((s) => s.bar === -1) : [];
     const room = !sounds.some((s) => s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
 
-    interface Mark { at: number; count?: number; left?: number; bar?: number; round?: number; sound?: Sound; off?: string; click?: 'strong' | 'soft' | 'and' }
+    interface Mark { at: number; count?: number; left?: number; bar?: number; round?: number; sound?: Sound; off?: string; click?: 'strong' | 'soft' | 'and'; /** The round whose pickup it is. */ lead?: number }
     const marks: Mark[] = [];
     for (let i = 0; i < counted; i++) marks.push({ at: (i - counted) * beat, count: (i % beats) + 1, left: counted - i, click: countIn ? (i % beats === 0 ? 'strong' : 'soft') : undefined });
-    const put = (sound: Sound, offset: number) => {
-      marks.push({ at: offset, sound }, { at: offset + Math.max(0.12, sound.beats * beat * 0.98), off: sound.id });
+    const put = (sound: Sound, offset: number, lead = 0) => {
+      marks.push({ at: offset, sound, lead }, { at: offset + Math.max(0.12, sound.beats * beat * 0.98), off: sound.id, lead });
     };
     if (withLead) for (const s of pickup) put(s, s.at * beat);
     for (let round = 0; round < times; round++) {
       const shift = (round * length - skipped) * beat;
-      if (round > 0 && room) for (const s of pickup) put(s, shift + s.at * beat);
+      if (round > 0 && room) for (const s of pickup) put(s, shift + s.at * beat, round);
       for (let bar = round ? from : start; bar <= to; bar++) {
         // Bars are counted from the start of the music, so the click is away in the third and fourth bar of every four.
         const heard = click && !(click === 'drop' && (round * (to - from + 1) + bar - from) % 4 >= 2);
@@ -307,13 +318,15 @@ export class Band {
     let now: Now = { counting: counted > 0, count: 1, left: counted, bar: start, round: 0, lit: new Set() };
     let sent = 0;
     let shown = 0;
+    let moved = { to: -1, at: 0 };
     const tick = () => {
       if (mine !== this.run) return;
       const end = total();
       while (sent < marks.length && marks[sent].at < end - 0.001 && zero + marks[sent].at < c.currentTime + AHEAD) {
         const m = marks[sent++];
         const at = zero + m.at;
-        if (at < c.currentTime - 0.05) continue;
+        if (at < c.currentTime - 0.05 || (m.lead ?? 0) > this.last) continue;
+        this.lead = m.lead ?? 0;
         if (m.click) this.click(c, at, m.click);
         if (m.sound && !quiet && !m.sound.silent && !(m.sound.hand && mute[m.sound.hand])) {
           if (request.instrument === 'piano') this.piano(c, m.sound, at, beat);
@@ -321,14 +334,19 @@ export class Band {
         }
       }
       let changed = false;
-      while (shown < marks.length && marks[shown].at < end - 0.001 && zero + marks[shown].at <= c.currentTime + 0.005) {
+      const heard = heardAt(c);
+      while (shown < marks.length && marks[shown].at < end - 0.001 && zero + marks[shown].at <= heard + 0.005) {
         const m = marks[shown++];
+        if ((m.lead ?? 0) > this.last) continue;
         if (m.off) changed = lit.delete(m.off) || changed;
         if (m.sound) { lit.add(m.sound.id); changed = true; }
         if (m.count !== undefined) { now = { ...now, count: m.count, left: m.left ?? 0, counting: m.bar === undefined, bar: m.bar ?? now.bar, round: m.round ?? now.round }; changed = true; }
       }
       if (changed) { now = { ...now, lit: new Set(lit) }; this.onNow(now); }
-      if (c.currentTime > zero + end + 0.35) { this.stop(); this.onNow(null); }
+      if (heard > zero + end + 0.35) { this.stop(0.12); this.onNow(null); return; }
+      // After a long time in the background the sound of an iPad can stand still although it says that it runs. Only a new one helps.
+      if (c.currentTime !== moved.to) moved = { to: c.currentTime, at: performance.now() };
+      else if (performance.now() - moved.at > 2500) { if (c === ctx) ctx = null; void c.close?.().catch(() => {}); lost(); }
     };
     this.onNow(now);
     tick();

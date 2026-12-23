@@ -14,9 +14,14 @@ export interface Fit {
   /** The height of a row and the space between two rows. */
   row: number;
   gap: number;
+  /** Tab: the size of the words and of the chord names. They grow with the strings, but never get too small to read. */
+  word: number;
+  name: number;
   /** Chords: the size of the names when two share a bar, and the picture of the chord, if there is room for one. */
   pair: number;
   picture: number;
+  /** The same picture where two chords share a bar. */
+  small: number;
   /** The picture stands beside the name instead of below it. */
   beside: boolean;
   /** Chords: how the bar is played stands once above the bars. The size of its signs, and the height of that line. */
@@ -27,7 +32,7 @@ export interface Fit {
 export interface Box { width: number; height: number }
 export interface Range { first: number; count: number }
 
-const plain = { pair: 0, picture: 0, beside: false, beat: 0, head: 0 };
+const plain = { word: 0, name: 0, pair: 0, picture: 0, small: 0, beside: false, beat: 0, head: 0 };
 const between = (least: number, value: number, most: number) => Math.max(least, Math.min(most, value));
 
 /** Rows that need less than the page has move apart a little, so that the page is filled evenly. */
@@ -51,33 +56,49 @@ function waysFor(count: number, inView: number, { width, height }: Box): Way[] {
 
 // ---------- tab ----------
 
-const TAB = tabHeight(1);
-/** The largest distance between two strings at which no two words of these bars touch. */
-function tabByWords(piece: GuitarPiece, level: number, width: number, perRow: number, { first, count }: Range): number {
+/** How high a row is, as a multiple of the distance between two strings. A piece without words needs no line for them. */
+const hasWords = (piece: GuitarPiece) => [piece.song.pick, ...piece.song.tab].some((bar) => bar.some((note) => note[2]));
+const tallOf = (piece: GuitarPiece) => tabHeight(1, hasWords(piece));
+/** What can be read from the stand: words of 24 pixels, names of 32. */
+const WORD = 24;
+const NAME = 32;
+const wordOf = (size: number, least: number) => Math.max(least, size * 0.64);
+
+/** The largest distance between two strings at which no two words of these bars touch, or 0 if words of at least this size never fit. */
+function tabByWords(piece: GuitarPiece, level: number, width: number, perRow: number, { first, count }: Range, least: number): number {
   const { bars, pick } = piece.tab(level);
-  const widest = Math.max(...bars.slice(first, first + count).map((bar) => barNeeds(bar, 1, true)));
+  const inside = bars.slice(first, first + count);
   const lead = piece.lead && first === 0 ? piece.lead : 0;
-  // Everything in a row grows with the distance between the strings, so the largest distance is a simple division.
-  const all = width / (perRow * widest + 1 + (lead ? barNeeds(pick, 1, true) : 0));
   const share = (perRow * piece.beats) / (perRow * piece.beats + lead);
-  return Math.min(all, width / ((perRow * widest) / share + 1));
+  const fits = (gap: number) => {
+    const words = wordOf(gap, least);
+    const row = perRow * Math.max(...inside.map((bar) => barNeeds(bar, gap, words)));
+    return Math.max(row + (lead ? barNeeds(pick, gap, words) : 0), row / share) + gap <= width;
+  };
+  let [low, high] = [least ? 20 : 4, 56];
+  if (!fits(low)) return least ? 0 : low;
+  for (let i = 0; i < 9; i++) { const middle = (low + high) / 2; if (fits(middle)) low = middle; else high = middle; }
+  return low;
 }
 
-function fitTab(piece: GuitarPiece, level: number, box: Box, range: Range, inView: number): Fit {
+function fitTab(piece: GuitarPiece, level: number, box: Box, range: Range, inView: number, least = WORD): Fit {
   const gap = 6;
   const { count } = range;
   const { width, height } = box;
+  const tall = tallOf(piece);
   let best: Fit | null = null;
   for (const [perRow, wanted, gain] of waysFor(count, inView, box)) {
     const all = Math.ceil(count / perRow);
     const rows = Math.min(wanted, all);
-    const size = Math.min(56, (height - gap * (rows - 1)) / rows / TAB, tabByWords(piece, level, width, perRow, range));
-    if (best && size <= best.size * gain) continue;
+    const size = Math.min(56, (height - gap * (rows - 1)) / rows / tall, tabByWords(piece, level, width, perRow, range, least));
+    // Fret numbers below 26 pixels are hard to read, so there every bit of size counts.
+    if (!size || (best && size <= best.size * (best.size < 28 ? 1 : gain))) continue;
     // Where the words keep the music small, one more row may find room.
-    const room = Math.floor((height + gap) / (size * TAB + gap));
-    best = { ...plain, kind: 'tab', perRow, rows: between(rows, room, inView <= 4 ? rows : all), size, row: size * TAB, gap };
+    const room = Math.floor((height + gap) / (size * tall + gap));
+    best = { ...plain, kind: 'tab', perRow, rows: between(rows, room, inView <= 4 ? rows : all), size, row: size * tall, gap, word: hasWords(piece) ? wordOf(size, least) : 0, name: Math.max(size * 0.84, least && NAME) };
   }
-  return spread(best!, height);
+  // Very full bars from a sheet of one's own: then the words may be smaller.
+  return best ? spread(best, height) : fitTab(piece, level, box, range, inView, 0);
 }
 
 // ---------- staves ----------
@@ -150,33 +171,38 @@ function fitChords(piece: AnyPiece, { width, height }: Box, { first, count }: Ra
   const inner = width / perRow - 2 * PAD;
   const single = Math.max(0.7, ...bars.filter((b) => b.length < 2).map((b) => wide(b[0] ?? '')));
   const twos = bars.filter((b) => b.length > 1);
-  const half = inner / 2 - 14;
+  const half = inner / 2 - 22;
   const double = Math.max(0, ...twos.flat().map(wide));
   const base = { ...plain, kind: 'chords' as const, perRow, rows, gap, beat, head };
   // Two names in one bar are smaller. The single ones must not shout beside them.
   const sizes = (size: number) => { const pair = double ? Math.min(size, half / double) : size; return { size: double ? Math.min(size, Math.max(pair * 1.8, 84)) : size, pair }; };
   /** With pictures only when the whole page is eight bars or fewer: sixteen pictures are no help, they are a wallpaper. */
   if (shown <= 8) {
-    const room = twos.length ? half : inner;
+    // A few bars with two chords get smaller pictures. When there are many of them, they decide.
+    const few = twos.length * 3 <= bars.length;
+    const room = twos.length && !few ? half : inner;
     if (perRow === 2 && !twos.length && tallest > 260) {
       // Name and picture side by side. The picture gives way when the names are long.
       const guitar = piece.instrument === 'guitar';
       const picture = guitar ? Math.min(320, tallest - 44, Math.max(210, inner - 36 - single * 112)) : Math.min(inner, 640);
-      if (guitar) return spread({ ...base, row: Math.min(440, tallest), size: Math.min(190, (inner - 36 - picture) / single), picture, beside: true }, height);
+      if (guitar) return spread({ ...base, row: Math.min(440, tallest), size: Math.min(190, (inner - 36 - picture) / single), picture, small: picture, beside: true }, height);
     }
-    const { size, pair } = sizes(Math.min(perRow === 2 ? 150 : 112, inner / single, tallest * 0.62));
-    const left = tallest - size * 0.74 - 52;
+    const { size, pair } = sizes(Math.min(perRow === 2 ? 130 : 112, inner / single, tallest * 0.62));
+    const left = tallest - size * 0.74 - 62;
     if (piece.instrument === 'guitar') {
       // A shape that cannot be read from the stand is left out.
       const picture = Math.min(236, room - 8, left);
-      if (picture >= (twos.length ? 120 : 170)) return spread({ ...base, row: Math.min(tallest, size * 0.74 + picture + 84), size, pair, picture }, height);
+      if (picture >= (twos.length && !few ? 120 : 170)) return spread({ ...base, row: Math.min(tallest, size * 0.74 + picture + 84), size, pair, picture, small: Math.min(picture, half + 14) }, height);
     } else {
       const picture = Math.min(room * 0.62, left, 230);
-      if (picture >= 70) return spread({ ...base, row: Math.min(tallest, size * 0.74 + picture + 84), size, pair, picture }, height);
+      if (picture >= 70) return spread({ ...base, row: Math.min(tallest, size * 0.74 + picture + 84), size, pair, picture, small: picture }, height);
     }
   }
   return spread({ ...base, row: Math.min(300, tallest), ...sizes(Math.min(perRow === 2 ? 170 : 132, inner / single, tallest * 0.66)) }, height);
 }
+
+/** The shapes of the chords below their names: eight bars at a time, or four when two chords share a bar. */
+export const fitShapes = (music: Music, box: Box, range: Range): Fit | undefined => [8, 4].map((bars) => fitChords(music.piece, box, range, bars)).find((fit) => fit.picture > 0);
 
 /** The largest music for a box. `inView` is how many bars should be in view at once. */
 export function fitMusic(music: Music, box: Box, range: Range, inView: number): Fit {
@@ -212,12 +238,13 @@ export function fitWhole(music: Music, box: Box, range: Range): Fit {
   }
 
   const gap = kind === 'tab' ? 6 : 10;
-  const tallOf = (rows: number) => (height - gap * (rows - 1)) / rows;
+  const high = kind === 'tab' ? tallOf(piece as GuitarPiece) : 0;
+  const roomOf = (rows: number) => (height - gap * (rows - 1)) / rows;
   const sizeOf = (perRow: number, rows: number): number => {
-    if (kind === 'tab') return Math.min(56, tallOf(rows) / TAB, tabByWords(piece as GuitarPiece, level, width, perRow, range));
+    if (kind === 'tab') return Math.min(56, roomOf(rows) / high, tabByWords(piece as GuitarPiece, level, width, perRow, range, 0));
     const list: [number, number][] = [];
     for (let b = first; b < first + count; b += perRow) list.push([b, Math.min(first + count, b + perRow) - 1]);
-    return fitStaves(piece as PianoPiece, level, music.sounds, list, width, tallOf(rows), { most: MOST / STAFF, least: SMALLEST });
+    return fitStaves(piece as PianoPiece, level, music.sounds, list, width, roomOf(rows), { most: MOST / STAFF, least: SMALLEST });
   };
   interface Way { perRow: number; rows: number; size: number; pages: number; good: boolean }
   /** The fewest pages with so many bars in a row that are large enough. Where the width keeps the music small, more pages are no help. */
@@ -237,7 +264,7 @@ export function fitWhole(music: Music, box: Box, range: Range): Fit {
   };
   const better = (a: Way, b: Way) => Number(b.good) - Number(a.good) || a.pages - b.pages || b.size - a.size;
   const { perRow, rows, size } = (count > 2 ? [4, 2] : [2]).map(wayOf).sort(better)[0];
-  return spread({ ...plain, kind, perRow, rows, size, row: kind === 'tab' ? size * TAB : tallOf(rows), gap }, height);
+  return spread({ ...plain, kind, perRow, rows, size, row: kind === 'tab' ? size * high : roomOf(rows), gap, word: kind === 'tab' && hasWords(piece as GuitarPiece) ? size * 0.64 : 0, name: size * 0.84 }, height);
 }
 
 /** Whether two ways to lay out the same music look different. */
