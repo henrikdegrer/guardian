@@ -79,6 +79,8 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   const [rang, setRang] = useState<number | null>(null);
   const known = asks.map(({ ask }) => (rang !== null && /in at least four of the five tries/.test(ask) ? rang >= 4 : counted(ask, tools, stage.progress, since, review)));
   const answers = given.map((answer, i) => answer ?? known[i]);
+  // In a review less is enough than in the check, and then the question says so.
+  const said = review ? asks.map((item) => ({ ...item, ask: tools.reduce((ask, tool) => (tool.kind === 'changes' && tool.enough ? ask.replaceAll(`${tool.target} or more`, `${tool.enough} or more`) : ask), item.ask) })) : asks;
 
   const tool = tools[at];
   if (tool) {
@@ -114,7 +116,7 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
     const open = answers.some((answer) => answer === null);
     if (asks.length === 1) {
       return (
-        <stage.Screen title={asks[0].ask}>
+        <stage.Screen title={said[0].ask}>
           <Choice answers={[{ text: 'Yes', go: () => setVerdict([true]) }, { text: 'Not yet', go: () => setVerdict([false]) }]} />
         </stage.Screen>
       );
@@ -125,15 +127,15 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
         say={[!items && check.first, counts.length ? `You counted ${counts.map(({ pair, n }) => `${n} with ${pair}`).join(', ')}.` : 'Only you can tell. Nobody else sees this.'].filter(Boolean).join(' ')}
         main={{ text: 'Done', sign: 'done', off: open, go: () => setVerdict(answers.map((answer) => answer === true)) }}
       >
-        <Questions asks={asks} answers={answers} onAnswer={(i, yes) => setGiven(given.map((answer, k) => (k === i ? yes : answer)))} />
+        <Questions asks={said} answers={answers} onAnswer={(i, yes) => setGiven(given.map((answer, k) => (k === i ? yes : answer)))} />
       </stage.Screen>
     );
   }
-  return <Outcome step={step} yes={result} asked={!!verdict} items={items} review={review} counts={counts} then={then} onAnswers={onAnswers} />;
+  return <Outcome step={step} yes={result} asks={!review || verdict ? said : []} items={items} review={review} counts={counts} then={then} onAnswers={onAnswers} />;
 }
 
 /** What the answers mean, and what comes next because of them. */
-function Outcome({ step, yes, asked, items, review, counts, then, onAnswers }: { step: Step; yes: boolean[]; asked: boolean; items?: number[]; review: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: (yes: boolean[]) => void }) {
+function Outcome({ step, yes, asks, items, review, counts, then, onAnswers }: { step: Step; yes: boolean[]; asks: CheckItem[]; items?: number[]; review: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: (yes: boolean[]) => void }) {
   const stage = useStage();
   const all = yes.every(Boolean);
   const later = stepAfter(stage.steps, step, stage.progress, stage.now());
@@ -153,8 +155,8 @@ function Outcome({ step, yes, asked, items, review, counts, then, onAnswers }: {
   }
   return (
     <stage.Screen title={title} say={say} main={{ text: then, sign: 'next', go: () => onAnswers(yes) }}>
-      {/* The question of a review asks for more than is enough. When the numbers have answered it, they say it all. */}
-      {!(review && !asked) && <ul className="ls-verdict">{yes.map((answer, i) => <li key={i} className={answer ? 'yes' : ''}><i aria-hidden="true">{answer && <CheckIcon size={26} strokeWidth={3} />}</i>{step.check.items[items ? items[i] : i].ask}<span className="hidden">{answer ? ' Yes' : ' Not yet'}</span></li>)}</ul>}
+      {/* When the numbers of a review have answered its questions, they say it all. */}
+      {asks.length > 0 && <ul className="ls-verdict">{asks.map(({ ask }, i) => <li key={i} className={yes[i] ? 'yes' : ''}><i aria-hidden="true">{yes[i] && <CheckIcon size={26} strokeWidth={3} />}</i>{ask}<span className="hidden">{yes[i] ? ' Yes' : ' Not yet'}</span></li>)}</ul>}
     </stage.Screen>
   );
 }

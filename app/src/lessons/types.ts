@@ -40,7 +40,7 @@ export interface StepSong {
   view: 'chords' | 'tune';
   /** Level of the tune, 1 to 5. */
   level?: number;
-  /** The fullest strum of this step, a mark for every half beat, or in 6/8 for every beat. Without it: one strum for every chord. */
+  /** The fullest strum of this step, a mark for every half beat, or in 6/8 for every beat. Without it: one strum in a bar. */
   strum?: string;
   /** Its changes are easy or rare, so it begins with the whole strum, slowly, and not with one stroke. */
   full?: boolean;

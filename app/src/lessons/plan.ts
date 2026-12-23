@@ -395,8 +395,9 @@ function foundPlace(steps: Step[], songs: SongFacts[], step: Step, progress: Pro
   // Three checks leave no time for a card. Then the song is one of the last step the player knows.
   const from = (more < 2 && step.chords.length ? lastDone(steps, progress) : undefined) ?? songsFrom(steps, step, progress);
   // What was played this evening does not come a second time.
-  const list = mainSongs(from).filter(({ id }) => !progress.songs[id]);
-  const nth = nthToday(from, list.length ? list : mainSongs(from), songs, progress, now);
+  const unplayed = (list: StepSong[]) => list.filter(({ id }) => !progress.songs[id]);
+  const list = [unplayed(mainSongs(from)), unplayed(from.songs), mainSongs(from)].find((some) => some.length)!;
+  const nth = nthToday(from, list, songs, progress, now);
   const rare = rareChord(steps, [from.songs[nth]], songs, progress);
   return [
     ...(more >= 2 ? [newThing(steps, step, progress, 2)] : []),

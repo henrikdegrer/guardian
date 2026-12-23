@@ -84,6 +84,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
   const wrong = [];
   const pages = new Map();
   const looked = new Set();
+  let peeked = false;
   let asked = 0;
   let count = 0;
   const yes = () => !(no && ++asked % no === 0);
@@ -108,7 +109,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
       }
     }
     pages.set(key, (pages.get(key) ?? 0) + 1);
-    if (at.kind === 'end') return { wrong: back.length ? [...wrong, `${name}: never came to page ${back[0]}`] : wrong };
+    if (at.kind === 'end') return { wrong: back.length ? [...wrong, `${name}: never came to page ${back[0]}`] : wrong, peeked };
     if (count === back[0]) {
       back = back.slice(1);
       if (at.running) await page.reload();
@@ -122,6 +123,16 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     }
     const times = pages.get(key);
     if (at.running) {
+      // By heart: a tap on a covered bar opens it, and the music goes on.
+      const covered = page.locator('.bp-look.running .hidden-bar');
+      const bars = await covered.count();
+      if (bars > 1 && !peeked) {
+        peeked = true;
+        await pass(page, 3000);
+        await covered.nth(1).click();
+        await pass(page, 300);
+        if (await covered.count() !== bars - 1 || !await page.locator('.bp-look.running').count()) wrong.push(`${name}: a tap on a covered bar of "${at.title}" does not open it, or it stops the music`);
+      }
       for (let k = 0; k < 40 && await page.locator('.bp-look.running').count(); k++) await pass(page, 8000);
       if (await page.locator('.bp-look.running').count()) { wrong.push(`${name}: "${at.title}" does not end by itself`); await page.mouse.click(400, 300); }
       await pass(page, 1100);
@@ -145,7 +156,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     else { wrong.push(`${name}: no way on from "${at.title}"`); break; }
     await pass(page, 500);
   }
-  return { wrong: [...wrong, `${name}: the session does not end`] };
+  return { wrong: [...wrong, `${name}: the session does not end`], peeked };
 }
 
 /** The hand on the screen while a song runs: a double tap, a tap in the count, a tap in the first round. */
@@ -224,7 +235,8 @@ module.exports = async (part) => {
     const player = PLAYERS[how.name] ?? { now: new Date('2027-04-05T18:00:00').getTime() };
     const tools = await openAt(part, player);
     if (short) how.start = '.bp-begin .two';
-    const { wrong } = await walk(tools, how);
+    const { wrong, peeked } = await walk(tools, how);
+    if (how.name === 'heart' && !peeked) wrong.push('no covered bar was tapped');
     ok(!wrong.length, `${how.name}: the whole session${short ? ' of five minutes' : ''}`, wrong.join('\n     '));
     await tools.context.close();
   }

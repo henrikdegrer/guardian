@@ -41,12 +41,17 @@ interface Finger { finger: number; string: number; fret: number }
 const fingersOf = (shape: Shape): Finger[] =>
   Object.entries(shape).flatMap(([string, v]) => (v !== 'x' && v[0] > 0 ? [{ finger: v[1], string: Number(string), fret: v[0] }] : []));
 
+interface Way { kind: 'stay' | 'slide' | 'move' | 'apart'; fingers: number[] }
+
 /** Which fingers help from one chord to the next: they stay, slide along their string, or move over together. */
-export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | 'move' | 'apart'; fingers: number[] } | null {
-  const b = fingersOf(to);
-  // A finger that lies down over more strings, or stands up again, does not stay.
+export function wayBetween(from: Shape, to: Shape): Way | null {
+  const [a, b] = [fingersOf(from), fingersOf(to)];
+  // A finger that lies down over more strings, or stands up again, does not stay. What the others do comes first.
   const wide = (all: Finger[], finger: number) => all.filter((f) => f.finger === finger).length;
-  const a = fingersOf(from).filter((f, _, all) => wide(all, f.finger) === wide(b, f.finger));
+  return wayOf(a.filter((f) => wide(a, f.finger) === wide(b, f.finger)), b) ?? wayOf(a, b);
+}
+
+function wayOf(a: Finger[], b: Finger[]): Way | null {
   const same = (f: Finger, test: (g: Finger) => boolean) => b.some((g) => g.finger === f.finger && test(g));
   const pick = (test: (f: Finger, g: Finger) => boolean) => [...new Set(a.filter((f) => same(f, (g) => test(f, g))).map((f) => f.finger))].sort();
   const stay = pick((f, g) => g.string === f.string && g.fret === f.fret);

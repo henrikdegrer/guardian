@@ -339,7 +339,7 @@ export const steps: Step[] = [
       { title: 'The up stroke is already there', text: 'Your hand swings back up after every beat anyway. Now let it touch the strings on the way. Brush only the two or three thinnest. Count one-and-two-and: down on the numbers, up on each “and”.', show: { strum: [{ marks: EVEN, beats: 4 }] } },
       { title: 'Leave a little early', text: 'Let go of the chord on the last up stroke of the bar. The open strings ring for a moment while your fingers travel, and the new chord lands on beat 1. That short open sound is normal.', show: { strum: [{ marks: EVEN, beats: 4, chord: 'A', notes: { 7: 'open strings' } }, { marks: EVEN, beats: 4, chord: 'D' }] } },
       { title: 'Tilt the pick', text: 'Let the pick lean a little, so that it slides over the strings in both directions. Hold it loosely. A pick that is held hard gets stuck on the way up.', show: { sketch: 'angle' } },
-      { title: 'D is down, U is up', text: 'Strums are written in letters. D is down, U is up, and each group here is one beat. D-DU-D-DU means: down, down-up, down, down-up. Say it out loud before you play it.', show: { strum: [{ marks: EASY, beats: 4 }] } },
+      { title: 'D is down, U is up', text: 'Strums are written in letters. D is down, U is up, and each group here is one beat. D‑DU‑D‑DU means: down, down-up, down, down-up. Say it out loud before you play it.', show: { strum: [{ marks: EASY, beats: 4 }] } },
     ],
     mistakes: [
       { mistake: 'The up strokes hit all the strings.', notice: 'They are as loud as the down strokes, or the pick gets stuck.', fix: 'Aim only at strings 1 to 3 on the way up, and let less of the pick show.', show: { art: 'depth' } },
@@ -450,7 +450,7 @@ export const steps: Step[] = [
           'G 1-2-3-4': 'With this G nothing moves as one piece here, so lift all the fingers and land together. Or try the G with 2, 3 and 4 for this change: then fingers 2 and 3 keep their form and only move one string over.',
         },
       },
-      { title: 'Songs that count to three', text: 'Some songs have three beats in a bar, like a waltz. Count 1, 2, 3 and lean on the 1. The strum is D-DU-DU: down, down-up, down-up. Many old Christmas songs go this way.', show: { strum: [{ marks: WALTZ, beats: 3 }] } },
+      { title: 'Songs that count to three', text: 'Some songs have three beats in a bar, like a waltz. Count 1, 2, 3 and lean on the 1. The strum is D‑DU‑DU: down, down-up, down-up. Many old Christmas songs go this way.', show: { strum: [{ marks: WALTZ, beats: 3 }] } },
       { title: 'An easy F', text: 'From C, finger 1 stays. Fingers 2 and 3 move one string towards the thin side: the stair again. Strum the four thin strings. This is Fmaj7, said F major seven. Where a chart says F, play it for now.', show: { chords: ['C', 'Fmaj7'], way: true } },
     ],
     mistakes: [
@@ -466,7 +466,7 @@ export const steps: Step[] = [
     songs: [
       { id: 'rt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 86, 100], how: 'Am, G and C, round and round. C lasts two bars, so you have more time there.' },
       { id: 'ld', view: 'chords', strum: EVERY, tempos: [72, 84], how: 'Now with the real chords, G and C: four strums down in each bar, like a slow march.' },
-      { id: 'ag', view: 'chords', strum: WALTZ, tempos: [48, 60, 72], how: 'It counts to three. The full strum is D-DU-DU.' },
+      { id: 'ag', view: 'chords', strum: WALTZ, tempos: [48, 60, 72], how: 'It counts to three. The full strum is D‑DU‑DU.' },
       { id: 'kh', view: 'chords', wide: true, strum: EVERY, tempos: [70], how: 'A slow song with many changes. In the bars where D goes to Am or C no finger stays: lift them all and land together.' },
       { id: 'lb', view: 'chords', part: 'Verse', wide: true, swap: { F: 'Fmaj7' }, tempos: [60, 70], how: 'The verse, one strum on each first beat. The easy F comes in bars 4 and 7, and again in 12 and 15.' },
       { id: 'sf', view: 'tune', level: 2, tempos: [60, 78], how: 'In bars 5 to 10 your hand sits one fret towards the body: finger 1 plays fret 2, finger 2 fret 3 and finger 4 fret 5. In bar 11 it goes back.' },
@@ -588,11 +588,11 @@ export const steps: Step[] = [
     id: 'strum-with-a-gap',
     stage: 'Beginner',
     title: 'The strum with a gap',
-    goal: 'You can play the strum D-DU-UDU while you think about something else.',
+    goal: 'You can play the strum D‑DU‑UDU while you think about something else.',
     cue: 'Miss on three',
     chords: [],
     check: {
-      task: 'Hold G and play D-DU-UDU for one minute. After half a minute read the text out loud and keep playing. Then play one more minute and change between G and C in every bar. The click falls silent for two bars out of four.',
+      task: 'Hold G and play D‑DU‑UDU for one minute. After half a minute read the text out loud and keep playing. Then play one more minute and change between G and C in every bar. The click falls silent for two bars out of four.',
       read: BREAD,
       tools: [
         { kind: 'strum', marks: GAP, beats: 4, chords: ['G'], from: 80, target: 80 },
@@ -606,7 +606,7 @@ export const steps: Step[] = [
       ],
     },
     points: [
-      { title: 'Miss on beat three', text: 'Start with D-DU-DU-DU. On beat 3 let your hand swing down past the strings without touching them. What you hear is down, down-up, up-down-up: D-DU-UDU, the strum of a great many songs. The last group, UDU, begins after beat 3: and-four-and.', show: { strum: [{ marks: GAP, beats: 4 }] } },
+      { title: 'Miss on beat three', text: 'Start with D‑DU‑DU‑DU. On beat 3 let your hand swing down past the strings without touching them. What you hear is down, down-up, up-down-up. That is D‑DU‑UDU, the strum of a great many songs.', show: { strum: [{ marks: GAP, beats: 4 }] } },
       { title: 'Say it, then play it', text: 'Say it in time: one, two-and, and-four-and. Clap it. Then strum it with the left hand flat on the strings. Only then add a chord. A new strum belongs on chords you already know well.', show: { say: 'one, two-and,\nand-four-and' } },
       { title: 'When the strum breaks', text: 'If you lose the strum at a change, play four strums down in that bar and go back to the pattern in the next one. Four plain strums in time sound better than a pattern with a hole in it.', show: { strum: [{ marks: EVERY, beats: 4, label: 'The bar with the change' }, { marks: GAP, beats: 4, label: 'The next bar' }] } },
     ],
@@ -673,7 +673,7 @@ export const steps: Step[] = [
       { id: 'os', view: 'tune', level: 2, tempos: [72, 88, 100], how: 'You know this tune. Now play it with strokes down and up.' },
       { id: 'dh', view: 'tune', level: 2, last: true, both: true, tempos: [70, 90], how: 'Bars 3, 7, 11 and 15 are the quickest. The app strums the chords softly under your tune.' },
       { id: 'dh', view: 'chords', strum: EVERY, first: true, both: true, tempos: [70, 90], how: 'Swap parts: the app plays the tune and you strum.' },
-      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. The full strum is D-DU-UDU. In bars 4 and 8 two chords share the bar: C, then G.' },
+      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. The full strum is D‑DU‑UDU. In bars 4 and 8 two chords share the bar: C, then G.' },
     ],
     enough: ['Did you play one tune with quick notes at 80, with the right strokes and without a stop?'],
     sessions: 8,
@@ -718,8 +718,8 @@ export const steps: Step[] = [
       { name: 'The two bars that matter', how: 'Bars 5 and 6 of We Wish You a Merry Christmas, from B7 to Em, round and round.', goal: 'Five clean rounds at 80', kind: 'loop', song: { id: 'ww', view: 'chords', swap: { 'C D7': 'D7' }, tempos: [56, 80], how: '' }, bars: 2, within: [5, 6], from: 56, target: 80 },
     ],
     songs: [
-      { id: 'ww', view: 'chords', strum: WALTZ, swap: { 'C D7': 'D7' }, loop: [4, 6], tempos: [60, 80, 100], how: 'It counts to three. Bars 4 to 6 are the hardest: D, B7, Em. The full strum is D-DU-DU.' },
-      { id: 'wk', view: 'chords', strum: WALTZ, first: true, tempos: [60, 84], how: 'It counts to three. B7 comes in bars 3 and 7. The full strum is D-DU-DU.' },
+      { id: 'ww', view: 'chords', strum: WALTZ, swap: { 'C D7': 'D7' }, loop: [4, 6], tempos: [60, 80, 100], how: 'It counts to three. Bars 4 to 6 are the hardest: D, B7, Em. The full strum is D‑DU‑DU.' },
+      { id: 'wk', view: 'chords', strum: WALTZ, first: true, tempos: [60, 84], how: 'It counts to three. B7 comes in bars 3 and 7. The full strum is D‑DU‑DU.' },
       { id: 'gr', view: 'chords', tempos: [48, 60], how: 'Many bars have two chords, so there is more to do here. Such a bar gets two strums, one for each chord.' },
       { id: 'zo', view: 'chords', strum: GAP, full: true, tempos: [66, 84], how: 'Something else between the carols: Em, C, G and D go round and round.' },
       { id: 'gr', view: 'tune', level: 2, tempos: [72, 90], how: 'The tune, steady and not too slow.' },

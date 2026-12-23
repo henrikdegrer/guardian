@@ -381,9 +381,13 @@ where = 'the first evening';
 {
   const known = { at: SPRING, how: 'check' };
   const progress = { ...store.noProgress(), start: 'finding', done: Object.fromEntries(steps.slice(0, 3).map(({ id }) => [id, known])) };
-  const songOf = (played) => { const block = plan.afterAnswers(steps, library.songs, { ...progress, songs: played }, SPRING, 13, 3).find((b) => b.kind === 'song'); return steps.find((s) => s.id === block.step).songs[block.nth].id; };
-  const first = songOf({});
-  need(songOf({ [first]: { at: SPRING, times: 1 } }) !== first, `${first} comes twice`);
+  const gap = { ...progress, done: { ...progress.done, [steps[0].id]: { at: SPRING, how: 'nearly' } }, gaps: { [steps[0].id]: { items: [0], left: 2 } } };
+  const songOf = (state, played) => { const block = plan.afterAnswers(steps, library.songs, { ...state, songs: played }, SPRING, 13, 3).find((b) => b.kind === 'song'); return steps.find((s) => s.id === block.step).songs[block.nth].id; };
+  // Also with a question of step 1 left open, and when the first step is the player's own: that step has only one song with its main thing.
+  for (const state of [progress, gap, { ...progress, done: {} }]) {
+    const first = songOf(state, {});
+    need(songOf(state, { [first]: { at: SPRING, times: 1 } }) !== first, `${first} comes twice`);
+  }
   need(plan.stillFinding(steps[3], progress) && !plan.stillFinding(steps[3], { ...progress, start: 'found' }), 'the checks that look for the place go on, or they do not');
 }
 
