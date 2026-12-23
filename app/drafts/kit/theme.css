@@ -1,0 +1,257 @@
+/* The look that all three drafts share: colours for dark and light, letters, buttons and the music itself.
+   Amber is "start" and "now", nothing else. On the piano, blue is always the right hand and violet the left. */
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2'); }
+
+:root {
+  color-scheme: dark;
+  --bg: #0f1115; --side: #14171c; --panel: #1a1e24; --raised: #262b34; --line: #2a3039; --line2: #3e4653;
+  --ink: #f6f4ef; --soft: #cfd5dd; --muted: #a4adb9; --faint: #7d8693;
+  --accent: #f5a524; --on-accent: #1a1300; --accent-soft: rgba(245, 165, 36, 0.17); --accent-text: #f9b84a;
+  --right: #5cb8ff; --on-right: #06121d; --right-soft: rgba(92, 184, 255, 0.14);
+  --left: #b89cff; --on-left: #150a2c;
+  --good: #4ade80;
+  --string: #6f7884; --staff: #8d95a1;
+  --key: #eceae4; --key-edge: #a9a59b; --key-black: #17191d; --wood: #2b2119;
+  --display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --frame: 40px;
+}
+:root[data-look='light'] {
+  color-scheme: light;
+  --bg: #fbfaf7; --side: #f3f1eb; --panel: #ffffff; --raised: #eae7df; --line: #dfdbd1; --line2: #c3bdaf;
+  --ink: #17181b; --soft: #34373d; --muted: #5c6068; --faint: #85888f;
+  --accent: #f2a01e; --on-accent: #1a1300; --accent-soft: rgba(242, 160, 30, 0.2); --accent-text: #9a5b00;
+  --right: #1c66d1; --on-right: #fff; --right-soft: rgba(28, 102, 209, 0.1);
+  --left: #7a45d6; --on-left: #fff;
+  --good: #15803d;
+  --string: #a6a295; --staff: #77746c;
+  --key: #ffffff; --key-edge: #bdb8ac; --key-black: #1c1d21; --wood: #c9a77c;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 Inter, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+h1, h2, h3, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.12; letter-spacing: -0.01em; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; background: none; border: 0; padding: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--right); outline-offset: 2px; }
+.muted { color: var(--muted); }
+
+/* ---- the strip above every draft: it belongs to the drafts, not to the app ---- */
+.draft { display: grid; grid-template-rows: var(--frame) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.draft-strip { display: flex; align-items: center; gap: 14px; padding: 0 max(16px, env(safe-area-inset-left)); background: #3b3f47; color: #fff; font-size: 14px; }
+.draft-strip a { color: #fff; }
+.draft-strip b { font-weight: 650; }
+.draft-strip .grow { flex: 1; color: #d3d7dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draft-strip .group { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(0, 0, 0, 0.28); }
+.draft-strip .group > * { min-width: 34px; height: 28px; padding: 0 11px; display: grid; place-items: center; border-radius: 7px; color: #e6e9ee; font-weight: 600; text-decoration: none; }
+.draft-strip .group > [aria-current], .draft-strip .group > [aria-pressed='true'] { background: #fff; color: #17181b; }
+.draft-app { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: var(--bg); }
+
+.wordmark { font-family: var(--display); font-weight: 500; letter-spacing: -0.02em; }
+.wordmark b { font-weight: 700; color: var(--accent-text); }
+
+/* ---- buttons ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--line2); background: var(--panel); font-weight: 600; white-space: nowrap; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.plain { background: none; border-color: transparent; }
+.btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.btn:disabled { opacity: 0.4; }
+.btn svg, .round svg { flex: none; }
+.round { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line2); background: var(--panel); }
+.round.main { width: 72px; height: 72px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--raised); }
+.seg button { min-height: 44px; padding: 0 16px; border-radius: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed='true'] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+
+/* ---- the music ---- */
+.page { position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+.page .rows { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.row-slot { display: flex; align-items: center; animation: arrive 0.35s ease-out; }
+.row-slot.coming { opacity: 0.72; }
+@keyframes arrive { from { opacity: 0; } }
+.turner { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 999px; background: var(--raised); font-weight: 600; font-variant-numeric: tabular-nums; }
+.turner button { width: 48px; height: 48px; border-radius: 50%; font-size: 30px; line-height: 1; background: var(--panel); }
+.turner button:disabled { opacity: 0.35; }
+.line { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.line { display: flex; align-items: center; touch-action: pan-y; }
+.line .moving { position: absolute; left: 0; will-change: transform; }
+.line .tab.strip { overflow: visible; }
+.line .front { position: absolute; left: 0; background: var(--line-ground, var(--bg)); color: var(--ink); pointer-events: none; }
+.line .front svg { display: block; overflow: visible; }
+.line .front .abcjs-staff path { fill: var(--staff); }
+.line .mark { position: absolute; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+
+svg text { font-family: Inter, system-ui, sans-serif; }
+.tab, .chart { display: block; flex: none; }
+.tab .string { stroke: var(--string); fill: none; }
+.tab .barline { stroke: var(--string); }
+.tab .paper, .chart .paper { fill: transparent; }
+.tab .fret { fill: var(--ink); font-weight: 700; text-anchor: middle; }
+.tab .extra .fret { fill: var(--right); }
+.tab .word { fill: var(--soft); text-anchor: middle; }
+.tab .word.start { text-anchor: start; }
+.tab .stringname, .barnum { fill: var(--faint); font-weight: 500; text-anchor: middle; }
+.barnum { text-anchor: start; font-variant-numeric: tabular-nums; }
+.tab .chordname { fill: var(--ink); font-family: var(--display); font-weight: 700; }
+.tab .chordname.same { opacity: 0.42; }
+.tab .disc { fill: var(--accent); }
+.tab .tail { fill: var(--raised); }
+.tab .lit .tail { fill: var(--accent); }
+.tab .lit .fret { fill: var(--on-accent); }
+.tab .lit .extra .fret { fill: var(--on-accent); }
+.tab .lit .word { fill: var(--accent-text); font-weight: 700; }
+.bar { cursor: pointer; }
+.bar.here > .paper { fill: var(--accent-soft); }
+.topline { fill: none; }
+.bar.here > .topline { fill: var(--accent); }
+.bar.looped > .paper { fill: var(--right-soft); }
+.bar.looped.here > .paper { fill: var(--accent-soft); }
+.chart .paper.box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.chart .bar.here > .paper.box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+.chart .bar.looped:not(.here) > .paper.box { stroke: var(--right); }
+.chart .chordbig { fill: var(--ink); font-family: var(--display); font-weight: 700; text-anchor: middle; letter-spacing: -0.02em; }
+.chart .chordbig.left { text-anchor: start; }
+.arrow path { fill: none; stroke: var(--soft); stroke-linecap: round; stroke-linejoin: round; }
+.arrow .bass { fill: var(--soft); }
+.arrow .count { fill: var(--faint); text-anchor: middle; font-weight: 600; }
+.arrow.soft path { opacity: 0.55; }
+.arrow.miss path { opacity: 0.2; stroke-dasharray: 3 5; }
+.arrow.lit path { stroke: var(--accent); }
+.arrow.lit .bass { fill: var(--accent); }
+.arrow.lit .count { fill: var(--accent-text); }
+
+.staves { position: relative; flex: none; color: var(--ink); }
+.staves .ink { position: relative; pointer-events: none; }
+.staves svg { display: block; overflow: visible; }
+.staves .abcjs-staff path, .staves path.abcjs-staff, .staves .abcjs-staff { fill: var(--staff); }
+.staves .abcjs-chord { fill: var(--ink); }
+.staves .abcjs-lyric { fill: var(--soft); }
+.staves .lit { color: var(--right); }
+.staves .lit path, .staves .lit ellipse { fill: var(--right); }
+.staves .lit.left path, .staves .lit.left text, .staves .lit.left tspan { fill: var(--left); }
+.staves .lit .abcjs-lyric, .staves .lit .abcjs-lyric tspan { fill: var(--right); font-weight: 700; }
+.staffbar { position: absolute; top: 0; bottom: 0; border-radius: 12px; }
+.staffbar.here { background: var(--accent-soft); box-shadow: inset 0 5px 0 var(--accent); }
+.staffbar.looped:not(.here) { background: var(--right-soft); }
+.rownum { position: absolute; left: 0; top: -4px; font-size: 13px; color: var(--faint); }
+
+.chordbox .name { fill: var(--ink); font: 700 25px var(--display); text-anchor: middle; }
+.chordbox .grid { stroke: var(--string); stroke-width: 1.6; fill: none; }
+.chordbox .nut { stroke: var(--ink); stroke-width: 4.5; }
+.chordbox .mark { fill: var(--muted); font-size: 18px; text-anchor: middle; }
+.chordbox .mark.off { font-size: 15px; }
+.chordbox .open { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.chordbox .finger { fill: var(--bg); font-weight: 750; font-size: 13.5px; text-anchor: middle; }
+.chordbox .f1 circle, .chordbox .f2 circle, .chordbox .f3 circle, .chordbox .f4 circle { fill: var(--ink); }
+.chordbox .hot circle { fill: var(--accent); } .chordbox .hot .finger { fill: var(--on-accent); }
+
+.neck .wood { fill: var(--wood); } .neck .nutbar { fill: #e9e3d6; } .neck .wire { stroke: #b9b3a6; stroke-width: 3; } .neck .wirestring { stroke: #d9d4c8; }
+:root[data-look='light'] .neck .wire { stroke: #8f7a5c; } :root[data-look='light'] .neck .wirestring { stroke: #5e5344; }
+.neck .inlay { fill: #e9e3d6; opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: 14px; text-anchor: middle; }
+.neck .dot circle { fill: var(--accent); } .neck .dot text { fill: var(--on-accent); font-weight: 750; text-anchor: middle; }
+.neck .dot.next circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 4; } .neck .dot.next text { fill: #fff; }
+
+.keys .white rect { fill: var(--key); stroke: var(--key-edge); stroke-width: 1.2; } .keys .black rect { fill: var(--key-black); }
+.keys .letter { fill: #7c7870; text-anchor: middle; font-weight: 600; } .keys .finger { fill: #101216; text-anchor: middle; font-weight: 750; }
+.keys .on.r text { fill: var(--on-right); } .keys .on.l text { fill: var(--on-left); } .keys .on.r rect { fill: var(--right); } .keys .on.l rect { fill: var(--left); } .keys .on.soft rect { opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) { .row-slot { animation: none; } }
+
+/* ---- drawings of hands ---- */
+.art svg { display: block; width: 100%; height: auto; }
+.art.guitar-art { background: #171c22; border-radius: 16px; overflow: hidden; }
+.scene .arm.r.low { fill: #2f7fc0; } .scene .arm.r.top { fill: #5cb8ff; } .scene .arm.r.far.low { fill: #285f8c; } .scene .arm.r.far.top { fill: #3f8fc9; }
+.scene .arm.l.low { fill: #7d5fd0; } .scene .arm.l.top { fill: #b89cff; } .scene .arm.l.far.low { fill: #5b45a0; } .scene .arm.l.far.top { fill: #9276dc; }
+.scene .wkey.face { fill: #f4f2ec; stroke: #bdbab2; } .scene .wkey.side { fill: #dcd8cf; stroke: #bdbab2; } .scene .bkey { fill: #23262c; } .scene .bkey.hi { fill: #45454d; } .scene .bed { fill: #2a2a2f; }
+.scene .guide { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 7; fill: none; }
+
+/* ---- small parts ---- */
+.count-in { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.count-in b { display: grid; place-items: center; width: var(--count, 92px); height: var(--count, 92px); border-radius: 50%; font: 700 calc(var(--count, 92px) * 0.62)/1 var(--display); color: var(--faint); background: var(--raised); }
+.count-in b.on { background: var(--ink); color: var(--bg); }
+.count-in.last b.on { background: var(--accent); color: var(--on-accent); }
+.dots { display: inline-flex; gap: 5px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line2); }
+.dots i.on { background: var(--ink); }
+.barmap { display: flex; gap: 3px; width: 100%; }
+.barmap > * { flex: 1; min-width: 0; padding: 8px 0; }
+.barmap i { display: block; height: 6px; border-radius: 3px; background: var(--line2); }
+.barmap .past i { background: var(--muted); }
+.barmap .looped i { background: var(--right); }
+.barmap .here i { background: var(--accent); }
+.tempo { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: var(--raised); }
+.tempo button { width: 52px; height: 52px; border-radius: 13px; background: var(--panel); font-size: 28px; line-height: 1; }
+.tempo span { min-width: 104px; text-align: center; line-height: 1.05; }
+.tempo b { display: block; font: 700 24px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+.tempo small { color: var(--muted); font-size: 13px; }
+.levels { display: inline-flex; align-items: center; gap: 12px; }
+.levels .seg button { min-width: 46px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--raised); color: var(--soft); font-size: 14px; font-weight: 600; }
+
+/* ---- the instrument beside the music ---- */
+.shapes { display: flex; flex-wrap: wrap; gap: 8px; }
+.shape { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 8px; border-radius: 14px; border: 2px solid transparent; }
+.shape.now { border-color: var(--accent); background: var(--accent-soft); }
+.shape.next { border: 2px dashed var(--accent); }
+.shape small { color: var(--muted); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nownext { display: flex; gap: 18px; justify-content: center; align-items: stretch; }
+.nownext .shape { padding: 8px 20px; }
+.helper-shapes { display: flex; justify-content: center; align-items: center; }
+.chordbox { display: block; }
+
+/* ---- strings to tune by ---- */
+.strings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.strings button { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 10px; padding: 14px 0 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+.strings b { font: 700 40px/1 var(--display); }
+.strings i { border-radius: 4px; background: var(--string); }
+.strings small { font-size: 17px; color: var(--muted); }
+.strings .on { border-color: var(--accent); background: var(--accent-soft); }
+.strings .on i { background: var(--accent); }
+
+/* ---- a sheet over the screen, never while music plays ---- */
+.sheet-back { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); }
+.sheet { width: min(720px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto; padding: 26px 30px 28px; border-radius: 26px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 20px; }
+.sheet header { display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 { font-size: 30px; }
+.sheet-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sheet-choices > div { display: grid; gap: 8px; justify-items: start; padding: 24px; border-radius: 20px; background: var(--raised); }
+.sheet-choices b { font-size: 21px; } .sheet-choices span { color: var(--muted); }
+.sheet-list { display: grid; }
+.sheet-list li { display: grid; grid-template-columns: 210px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+
+/* ---- pictures of the lessons that the app draws itself ---- */
+.linked { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; }
+.linked-part { display: flex; align-items: center; gap: 14px; }
+.link { width: 92px; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--accent-text); font-size: 15px; font-weight: 650; line-height: 1.2; }
+.link path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.say span { display: block; }
+.say { font: 700 40px/1.35 var(--display); text-align: center; color: var(--accent-text); }
+.figlabel { fill: var(--ink); font-size: 18px; font-weight: 600; text-anchor: middle; }
+.figlabel.start { text-anchor: start; } .figlabel.end { text-anchor: end; } .figlabel.dark { fill: var(--bg); }
+.fignote { fill: var(--soft); font-size: 16px; text-anchor: middle; }
+.lane { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.lane.wait { fill: none; stroke: var(--line2); stroke-dasharray: 5 6; }
+.lanename { fill: var(--ink); font: 700 26px var(--display); } .lanename.mid { text-anchor: middle; }
+.sketch { display: block; }
+.sketch .big { fill: var(--ink); font: 700 34px var(--display); text-anchor: middle; }
+.sketch .wire { stroke: var(--soft); fill: none; }
+.sketch .tabline { stroke: var(--string); stroke-width: 2; fill: none; } .sketch .tabline.strong { stroke-width: 3.5; }
+.sketch .fretbig { fill: var(--ink); font-size: 29px; font-weight: 700; text-anchor: middle; }
+.sketch .pointer { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; } .sketch .pointer.strong { stroke-width: 5; } .sketch .pointer.bad { stroke: var(--bad, #f87171); }
+.sketch .cross { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .sketch .ring { fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.sketch .nutline { stroke: var(--ink); stroke-width: 6; } .sketch .fingertip { fill: var(--ink); } .sketch .fingernum { fill: var(--bg); font-size: 18px; font-weight: 750; text-anchor: middle; } .sketch .fingernum.hot { fill: var(--on-accent); } .sketch .fingernum.dark { fill: #17181b; font-size: 22px; }
+.sketch .board { fill: var(--wood); } .sketch .nutfill { fill: #e9e3d6; } .sketch .fretwire { stroke: #b9b3a6; stroke-width: 4; } .sketch .board ~ .wire { stroke: #d9d4c8; }
+:root[data-look='light'] .sketch .board ~ .wire { stroke: #5e5344; } :root[data-look='light'] .sketch .fretwire { stroke: #8f7a5c; }
+.sketch .hotdot { fill: var(--accent); } .sketch .hotnum { fill: var(--on-accent); font: 700 32px var(--display); text-anchor: middle; }
+.sketch .sign { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .sketch .sign.good { stroke: var(--good); } .sketch .sign.bad { stroke: var(--bad, #f87171); }
+.sketch .block.good { fill: var(--good); } .sketch .block.bad { fill: var(--bad, #f87171); } .sketch .block.off { fill: var(--raised); } .sketch .block.now { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; } .sketch .block.hot { fill: var(--accent); }
+.sketch .capo { fill: #4b5563; stroke: #d1d5db; stroke-width: 2; }
+.sketch .dotstring { fill: var(--soft); } .sketch .pick { fill: var(--right); }
+.sketch .fingershape { fill: #e8b48a; } .sketch .cover { fill: var(--soft); }

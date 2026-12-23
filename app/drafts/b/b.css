@@ -1,0 +1,380 @@
+/* Draft B, "Moving Line". Every screen is made of bands from edge to edge: a line that runs from right to left past the
+   mark at a quarter of the width, a second band below it, and the strip. Names and what is done stand to the left of the
+   mark, what is now and what comes stands to the right of it. */
+.b {
+  --gut: 32px;
+  --mark: 25cqw;
+  --at: calc(25cqw + 30px);
+  --strip: clamp(88px, 11cqh, 108px);
+  --hands: clamp(196px, 25.5cqh, 256px);
+  --foot: 22px;
+  --huge: clamp(60px, 8.8cqh, 88px);
+  /* On the keys the hands are strong in both looks: what is played now must be the strongest thing on them. */
+  --chosen: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  --right-deep: #1c66d1; --left-deep: #7a45d6; --on-deep: #ffffff;
+  position: relative; height: 100%; overflow: hidden; container-type: size;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; font-size: 22px; line-height: 1.3;
+}
+.b [hidden] { display: none; }
+.b h1, .b h2, .b p { text-wrap: balance; }
+.screen { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.screen.player, .screen.waits, .screen.over { grid-row: 1 / -1; }
+.mark-line { position: absolute; z-index: 0; left: var(--mark); top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.b ::-webkit-scrollbar { display: none; }
+
+.b button:active { opacity: 0.7; }
+
+/* Everything new comes from the right. */
+@keyframes comes-in { from { transform: translateX(90px); opacity: 0; } }
+.today .day, .shelf-line, .steps, .pictures, .ready-strings, .arrival .title, .over-text > div { animation: comes-in 0.36s cubic-bezier(0.2, 0.8, 0.3, 1); }
+
+/* ---- the strip ---- */
+.dock { position: relative; z-index: 2; display: flex; gap: 14px; height: calc(var(--strip) + 14px + var(--foot)); padding: 14px var(--gut) var(--foot); border-top: 1px solid var(--line); background: var(--side); transition: background-color 0.25s; }
+.dock > *, .pace > * { min-width: 0; height: 100%; }
+.places button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; border-radius: 20px; color: var(--muted); font-size: 28px; font-weight: 600; }
+.places button[aria-current] { background: var(--raised); color: var(--ink); }
+
+.field { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; border-radius: 20px; background: var(--raised); color: var(--ink); font-size: 23px; font-weight: 600; line-height: 1.1; white-space: nowrap; transition: background-color 0.25s, color 0.25s, opacity 0.25s; }
+.field:disabled { opacity: 0.32; }
+.field.main { flex-direction: row; gap: 14px; background: var(--accent); color: var(--on-accent); font-size: 34px; font-weight: 700; }
+.field.wide { flex-direction: row; gap: 14px; font-size: 32px; font-weight: 700; }
+.field.begin { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.field[aria-pressed='true'] { background: var(--right); color: var(--on-right); }
+.field.open[aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 3px var(--ink); }
+.playing > .field:nth-child(1) { flex: 0 0 calc(25cqw - 46px); }
+.playing > .field:nth-child(2) { flex: 176; }
+.playing > .field:nth-child(2) span { max-width: 100%; white-space: normal; text-wrap: balance; }
+.playing > .field:nth-child(4) { flex: 140; }
+.playing > .field:nth-child(5) { flex: 112; }
+.playing > .field:nth-child(6) { flex: 160; }
+.pace { flex: 372; display: grid; grid-template-columns: 1fr 84px 1fr; align-items: center; border-radius: 20px; background: var(--raised); transition: background-color 0.25s; }
+.pace .field { background: none; }
+.pace output { display: grid; place-items: center; font: 700 38px/1 var(--display); font-variant-numeric: tabular-nums; }
+
+/* While the music runs the strip steps back, but it stays where it is and works. */
+.runs .dock { background: var(--bg); border-color: transparent; }
+.runs .field, .runs .pace { background: var(--side); color: var(--muted); }
+.runs .pace .field { background: none; }
+.runs .field[aria-pressed='true'] { background: var(--right-soft); color: var(--right); }
+
+/* ---- the top edge ---- */
+.top { display: grid; grid-template-columns: calc(var(--at) - var(--gut)) minmax(0, 1fr) 56px; align-items: center; height: 68px; padding: 0 24px 0 var(--gut); }
+/* What this is, and what to think of. A long name takes both lines. */
+.b .corner { height: 54px; padding-right: 26px; overflow: hidden; text-wrap: wrap; }
+.corner b, .corner small { display: block; line-height: 27px; }
+.corner b { color: var(--soft); font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.corner small { color: var(--muted); font-size: 20px; }
+.b .top .cross { display: grid; place-items: center; width: 56px; height: 56px; margin-left: 8px; border-radius: 50%; color: var(--muted); }
+.place { display: flex; align-items: center; gap: 6px; height: 56px; }
+.place > span { flex-basis: 0; height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
+.place > span.past { background: var(--muted); }
+.place > span.empty { background: none; box-shadow: inset 0 0 0 2px var(--line2); }
+.place > span.here { display: flex; gap: 4px; background: none; }
+.place > span.here > i { flex: 1; border-radius: 4px; background: var(--line2); overflow: hidden; }
+.place > span.here b { display: block; height: 100%; background: var(--accent); }
+/* A song: every piece is four bars. */
+.song-line { gap: 10px; }
+.song-line button { position: relative; flex: 1 1 0; min-width: 0; height: 56px; }
+.song-line span { display: flex; gap: 3px; }
+.song-line i { flex: 1; height: 8px; border-radius: 4px; background: var(--line2); }
+.song-line .past { background: var(--muted); }
+.song-line .looped { background: var(--right); }
+.song-line .here { background: var(--accent); }
+.song-line small { position: absolute; left: 0; right: 0; top: 35px; color: var(--muted); font-size: 17px; font-weight: 600; line-height: 20px; opacity: 0; transition: opacity 0.2s; font-variant-numeric: tabular-nums; }
+.song-line.still small { opacity: 1; }
+
+/* ---- the moving line ---- */
+.player { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.moving-line { position: relative; min-height: 0; overflow: hidden; touch-action: pan-y; }
+.moving-line .line { position: absolute; inset: 0; }
+.moving-line .barnum { display: none; }
+.moving-line .chart .bar > .paper.box { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: var(--line); }
+.moving-line .bar.here > .paper { fill: var(--chosen); }
+.moving-line .chart .bar.here > .paper.box { fill: var(--chosen); stroke: transparent; }
+.chosen, .round-ground { position: absolute; z-index: -1; top: 0; bottom: 0; }
+.chosen { border-radius: 12px; background: var(--chosen); }
+/* The bars that go round are blue, and a blue line stands where they begin again. */
+.round-ground { background: var(--right-soft); }
+.turn { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -1px; border-radius: 3px; background: var(--right); }
+.moving-line .tab .extra .fret { fill: var(--soft); }
+.moving-line .tab .lit .extra .fret { fill: var(--on-accent); }
+.fresh .moving > svg, .fresh .moving > .staves { clip-path: inset(-60px -200px -60px var(--cut)); }
+.number { position: absolute; color: var(--faint); line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
+.string-names { position: absolute; left: 0; top: 50%; width: 46px; transform: translateY(-50%); pointer-events: none; }
+.string-names i { position: absolute; left: 0; right: 0; background: var(--bg); }
+.string-names span { position: absolute; left: 14px; transform: translateY(-50%); color: var(--muted); font-weight: 600; line-height: 1; }
+/* An arrow is amber only while it passes the mark. Where the strings are missed it is amber too, but fainter. */
+.moving-line .arrow.miss.lit path { opacity: 0.75; }
+.moving-line .arrow path, .moving-line .arrow .count { transition: stroke 0.12s, fill 0.12s, opacity 0.12s; }
+.moving-line .arrow.lit path, .moving-line .arrow.lit .count { transition: none; }
+
+/* Staves. The length of a note is a bar behind its head, in the colour of the hand. */
+.of-staves .number { transform: translateX(-50%); }
+/* Clef and key lie over the notes that have gone by; at their right edge the notes fade. */
+.moving-line .front { overflow: hidden; background: linear-gradient(90deg, var(--bg) calc(100% - 22px), transparent); }
+.moving-line .front svg { overflow: hidden; }
+.lengths { stroke: none; }
+.lengths .r { fill: var(--right); opacity: 0.28; }
+.lengths .l { fill: var(--left); opacity: 0.3; }
+.lengths .lit { opacity: 1; }
+.moving-line .staves .lit .abcjs-notehead { fill: var(--on-right); }
+.moving-line .staves .lit.left .abcjs-notehead { fill: var(--on-left); }
+/* One hand alone: the notes of the other hand step back. The words stay, they show the place. */
+.only-l .abcjs-note.abcjs-v0 path, .only-l .abcjs-beam-elem.abcjs-v0 { fill: var(--faint); opacity: 0.55; }
+.only-l .abcjs-annotation.abcjs-v0 { opacity: 0.45; }
+.only-l .lengths .r { display: none; }
+.moving-line.only-l .staves .lit:not(.left) path { fill: var(--muted); }
+.only-l .staves .lit:not(.left) .abcjs-lyric, .only-l .staves .lit:not(.left) .abcjs-lyric tspan { fill: var(--ink); }
+
+/* Chords. The name of the one that sounds is held at the left edge. */
+.moving-line .held { position: absolute; left: 0; top: 50%; width: 1px; overflow: visible; pointer-events: none; }
+.chordbig.away { opacity: 0; }
+.press rect { opacity: 0.3; }
+.press.r rect { fill: var(--right); }
+.press.l rect { fill: var(--left); }
+.press text { fill: var(--ink); font-weight: 650; word-spacing: 0.12em; }
+.press.on rect { opacity: 1; }
+.press.r.on text { fill: var(--on-right); }
+.press.l.on text { fill: var(--on-left); }
+.beat { fill: var(--faint); text-anchor: middle; font-weight: 600; }
+.beat.strong { fill: var(--soft); font-weight: 700; }
+.group { stroke: var(--line2); stroke-linecap: round; fill: none; }
+
+/* The name of what comes stands at the mark, what has gone by to the left of it, and the music waits behind it. */
+.resting .moving { animation: shows 0.45s; }
+.resting .front, .resting .string-names { opacity: 0; }
+.front, .string-names { transition: opacity 0.3s; }
+@keyframes shows { from { opacity: 0; } }
+.arrival { display: grid; grid-template-columns: var(--mark) minmax(0, 41cqw); align-content: center; pointer-events: none; }
+.moving-line .arrival { position: absolute; inset: 0; }
+.moving-line .arrival > * { animation: comes-in 0.36s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.arrival .gone { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: calc(var(--huge) * 1.08); padding: 0 30px 0 var(--gut); color: var(--muted); font-size: 26px; font-weight: 600; text-align: right; line-height: 1.15; }
+.arrival .gone svg { flex: none; }
+.arrival .title { padding-left: 30px; }
+.arrival h1 { font-size: var(--huge); line-height: 1.02; }
+.arrival p { margin-top: 14px; color: var(--soft); font-size: 30px; line-height: 1.3; }
+.b .arrival .wait { display: block; height: 6px; margin-top: 26px; border-radius: 3px; background: var(--accent); transform-origin: left; animation: runs-out linear forwards; }
+@keyframes runs-out { to { transform: scaleX(0); } }
+
+/* The count, one number on each beat of the bar before the music. */
+.moving .count-line { position: absolute; inset: 0; display: block; font-family: var(--display); font-weight: 700; line-height: 1; pointer-events: none; font-variant-numeric: tabular-nums; }
+.count-line span { position: absolute; transform: translate(-50%, -50%); color: var(--line2); }
+.count-line .on { color: var(--ink); }
+.count-line.last .on { color: var(--accent); }
+
+/* ---- the instrument, or what takes its place ---- */
+/* The note that is due is large and filled with amber; the next one is only an outline in ink. */
+.b .neck { overflow: visible; }
+.b .neck .fretnum { fill: var(--muted); font-size: 18px; }
+.b .neck .dot.now { transform-box: fill-box; transform-origin: center; transform: scale(1.24); }
+.b .neck .dot.now circle { stroke: var(--on-accent); stroke-width: 2; }
+.b .neck .dot.next circle { fill: var(--wood); stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 2.5; stroke-dasharray: none; }
+.b .neck .dot.next text { fill: var(--ink); }
+:root[data-look='light'] .b .neck .nutbar { fill: var(--muted); }
+.hands { height: var(--hands); margin: 10px var(--gut) 16px; min-width: 0; }
+.two { position: relative; display: grid; grid-template-columns: 50cqw minmax(0, 1fr); height: 100%; margin: 0 calc(-1 * var(--gut)); }
+.due { display: grid; grid-template-columns: calc(var(--mark) - 118px) auto; align-items: center; animation: moves-up 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.due .named { display: grid; justify-items: end; padding: 0 24px 16px var(--gut); }
+.due small { color: var(--muted); font-size: 24px; font-weight: 600; }
+.due b { font: 700 84px/1.28 var(--display); }
+.due b.long { font-size: 50px; }
+.due.next { opacity: 0.62; }
+/* What the exercise is about, next to the only chord it has. */
+.aside { justify-self: end; height: 100%; margin-right: var(--gut); }
+.aside .art { height: 100%; }
+.b .aside .art svg { width: auto; height: 100%; }
+@keyframes moves-up { from { transform: translateX(26cqw); opacity: 0.4; } }
+/* A song of chords on the piano: the names stand where the chord shapes of the guitar have theirs. */
+.names { display: grid; grid-template-columns: 50cqw minmax(0, 1fr); height: 46px; margin-top: 6px; }
+.names p { display: flex; align-items: baseline; gap: 14px; padding-left: var(--gut); white-space: nowrap; }
+.names small { color: var(--muted); font-size: 24px; font-weight: 600; }
+.names b { font: 700 42px/1 var(--display); }
+.names .next b { color: var(--muted); }
+
+/* What is played now is filled, what comes next is an outline, as on the neck. */
+.board { --hand: var(--right-deep); --pale: var(--right); display: block; }
+.board .l { --hand: var(--left-deep); --pale: var(--left); }
+.board .white > rect { fill: var(--key); stroke: var(--key-edge); stroke-width: 1.2; }
+.board .black > rect { fill: var(--key-black); }
+.board .now > rect { fill: var(--hand); }
+.board .black.now > rect { stroke: var(--key-black); stroke-width: 2; }
+.board .key > .ring { fill: none; stroke: var(--hand); stroke-width: 4; }
+.board .black > .ring { stroke: var(--pale); }
+.board text { text-anchor: middle; font-weight: 750; fill: var(--hand); }
+.board .black text { fill: var(--pale); }
+.board .now text { fill: var(--on-deep); }
+.board .letter { fill: #7c7870; font-weight: 600; }
+
+.choices { position: relative; display: grid; align-content: space-evenly; height: var(--hands); margin: 10px var(--gut) 16px; }
+.choice { display: grid; grid-template-columns: calc(var(--at) - var(--gut)) auto minmax(0, 1fr); align-items: center; min-width: 0; }
+.choice b { font-size: 26px; }
+.choice > span { padding-left: 24px; color: var(--muted); }
+.choices .seg { gap: 6px; padding: 5px; border-radius: 18px; justify-self: start; max-width: 100%; }
+.choices .seg button { min-width: 72px; min-height: 56px; padding: 0 22px; border-radius: 14px; font-size: 24px; }
+.leave-out { position: absolute; right: 0; top: 50%; height: 60px; margin-top: -30px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--line2); color: var(--soft); font-size: 24px; font-weight: 600; }
+
+/* A song has ended: what belongs to it stands together under its name, and the next one has the rest. */
+.once { flex: 0 0 calc(50cqw - var(--gut) - 14px); display: grid; grid-template: 24px minmax(0, 1fr) / 1fr 1fr; gap: 6px 14px; }
+.once small { grid-column: 1 / -1; color: var(--muted); font-size: 21px; font-weight: 600; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.once .field { flex-direction: row; gap: 14px; height: 100%; }
+.ended > .field { flex: 1; }
+
+/* ---- parts that wait for the player ---- */
+.waits { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.waits .arrival { position: relative; grid-template-columns: var(--mark) minmax(0, 1fr); padding: 14px 0 26px; }
+.waits .mark-line { bottom: 14px; }
+.waits .dock { grid-row: 5; }
+.waiting { align-items: center; }
+.waiting .field { flex: 0 0 150px; }
+.waiting .field.main { flex: 0 0 auto; min-width: 46cqw; padding: 0 40px; margin-left: auto; }
+.hint { height: auto; padding-left: 10px; color: var(--soft); font-size: 25px; max-width: 540px; }
+.waiting .hint:first-child { padding-left: 0; }
+.hint b { display: block; color: var(--ink); font: 700 31px/1.2 var(--display); }
+.ready-strings { grid-row: 3; min-height: 0; margin: 0 var(--gut) 20px; }
+.b .strings { gap: 16px; } .b .strings b { font-size: 84px; } .b .strings small { font-size: 24px; } .b .strings button { padding: 26px 0 20px; border-radius: 24px; }
+/* The arm comes in over the right edge of the screen, like everything else. */
+.ready-hand { grid-row: 3; min-height: 0; display: grid; grid-template-columns: var(--at) minmax(0, 1fr) auto; align-items: center; }
+.ready-hand .art { grid-column: 3; height: 100%; min-height: 0; }
+.b .ready-hand .art svg { height: 100%; width: auto; }
+.ready-hand p { grid-column: 2; padding: 0 40px 0 0; color: var(--soft); font-size: 30px; }
+.waits .hands { grid-row: 4; }
+.pictures { grid-row: 3; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / 1fr 1fr; gap: 14px 24px; margin: 0 var(--gut) 18px; }
+.pictures figure { margin: 0; min-height: 0; grid-row: 1 / span 2; display: grid; grid-template-rows: subgrid; }
+.pictures .art { min-height: 0; border-radius: 20px; overflow: hidden; }
+.pictures .art:not(.guitar-art) { background: var(--panel); }
+.b .pictures .art svg { width: 100%; height: 100%; }
+.pictures figcaption { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 22px; align-items: start; font-size: 25px; line-height: 34px; }
+.pictures figcaption b { display: flex; align-items: center; gap: 10px; font-size: 29px; }
+.pictures .good b svg { color: var(--good); }
+.pictures figcaption span { color: var(--soft); }
+
+/* ---- a line of its own: the head of today and of the songs ---- */
+.lane-head { display: grid; grid-template-columns: calc(var(--at) - var(--gut)) minmax(0, 1fr) auto auto; align-items: center; padding: 0 var(--gut); text-align: left; }
+.who { display: flex; align-items: center; gap: 16px; font: 700 44px/1 var(--display); }
+.step { color: var(--muted); font-size: 25px; }
+.step b { color: var(--ink); font-weight: 600; }
+.weekly { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 23px; }
+.week { display: inline-flex; gap: 8px; }
+.week i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--faint); }
+.week i.on { background: var(--ink); border-color: var(--ink); }
+.gear { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 -12px 0 14px; border-radius: 50%; color: var(--muted); }
+
+/* ---- today ---- */
+.today { grid-template-rows: 100px minmax(0, 1fr) clamp(132px, 17cqh, 170px); }
+.day { display: flex; min-height: 0; padding: 0 0 24px var(--gut); overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.part { flex: none; height: 100%; min-width: 0; transition: width 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.part.front { position: relative; z-index: 1; width: min(744px, 100cqw - 2 * var(--gut)); }
+.coming { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: 100%; padding: 36px 22px 26px 24px; text-align: left; }
+.part:not(.front) + .part:not(.front) { box-shadow: -2px 0 0 var(--line2); }
+.part small { height: 34px; color: var(--muted); font-size: 24px; font-weight: 600; }
+.coming h2 { display: flex; align-items: flex-end; height: calc(var(--huge) * 1.1); padding-bottom: calc(var(--huge) * 0.11); font-size: 33px; white-space: nowrap; }
+.coming p { margin-top: 10px; color: var(--muted); font-size: 23px; line-height: 1.35; }
+.coming > b { margin-top: auto; font: 700 33px/1.15 var(--display); color: var(--soft); }
+.coming .art { width: calc(100% - 12px); margin-top: auto; }
+.part.past .coming { opacity: 0.6; }
+.due-now { display: flex; flex-direction: column; align-items: flex-start; width: min(744px, 100cqw - 2 * var(--gut)); height: 100%; padding: 33px 37px 23px; border: 3px solid var(--accent); border-radius: 30px; background: var(--panel); animation: comes-in 0.34s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.due-now h1 { font-size: var(--huge); line-height: 1.1; }
+.due-now p { margin-top: 10px; color: var(--soft); font-size: 32px; line-height: 1.3; }
+.doing { width: 100%; margin-top: auto; display: grid; gap: 8px; }
+.go { display: flex; align-items: center; justify-content: center; gap: 18px; height: clamp(104px, 13.4cqh, 132px); border-radius: 26px; background: var(--accent); color: var(--on-accent); font-size: 46px; font-weight: 700; }
+.go small { height: auto; color: inherit; font-size: 28px; font-weight: 600; }
+.less { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding-left: 32px; color: var(--soft); font-size: 25px; font-weight: 600; }
+/* The day ends like a piece of music. */
+.day .end { flex: 0 0 calc(100cqw - 780px); border-left: 7px solid var(--line2); box-shadow: -7px 0 0 var(--bg), -9px 0 0 var(--line2); }
+.closed { width: 100%; background: var(--side); border-top: 1px solid var(--line); color: var(--ink); }
+.closed .step { color: var(--muted); }
+.closed .step b { display: block; font-size: 29px; line-height: 1.25; }
+.closed .weekly { display: grid; justify-items: start; gap: 12px; }
+.up { display: flex; align-items: center; gap: 12px; height: 64px; margin-left: 64px; padding: 0 26px 0 20px; border-radius: 32px; border: 2px solid var(--line2); font-size: 24px; font-weight: 600; }
+
+/* ---- the road ---- */
+.road { grid-template-rows: 1fr 1fr; }
+.road-line { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.road-line + .road-line { border-top: 1px solid var(--line); }
+.road-head { display: grid; grid-template-columns: var(--at) minmax(0, 1fr); align-items: start; padding: clamp(20px, 3.2cqh, 34px) var(--gut) 0 0; }
+.road-head .who { padding-left: var(--gut); }
+.about small { display: block; color: var(--muted); font-size: 25px; font-weight: 600; line-height: 44px; }
+.about h1 { margin-top: 4px; font-size: clamp(46px, 6.4cqh, 64px); }
+.about p { margin-top: 12px; color: var(--soft); font-size: 28px; line-height: 1.3; }
+.steps { display: flex; padding: 14px 0 clamp(8px, 2cqh, 26px) var(--mark); overflow: auto hidden; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-left: var(--mark); }
+.steps::after { content: ''; flex: 0 0 calc(75cqw - 250px); }
+.steps section { flex: none; }
+.steps h2 { position: sticky; left: 30px; width: max-content; color: var(--muted); font: 600 24px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0; }
+.steps ol { display: flex; margin: 0; padding: 0; list-style: none; }
+.steps li { flex: 0 0 250px; scroll-snap-align: start; }
+.steps li button { position: relative; display: grid; grid-template-rows: 48px auto; align-content: start; width: 100%; min-height: 116px; text-align: left; }
+.steps li button::before { content: ''; position: absolute; left: 0; right: 0; top: 22px; height: 4px; background: var(--line2); }
+.steps .done button::before { background: var(--muted); }
+.steps i { position: relative; align-self: center; display: grid; place-items: center; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; border: 4px solid var(--line2); background: var(--bg); }
+.steps .done i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
+.steps .now i { background: var(--accent); border-color: var(--accent); }
+.steps span { padding: 6px 24px 0 0; color: var(--muted); font-size: 23px; transition: opacity 0.2s; }
+.steps .at span { opacity: 0; }
+.steps .at i { scale: 1.25; }
+
+/* ---- songs ---- */
+.songs { grid-template-rows: 100px minmax(0, 1fr); }
+.search { position: relative; display: flex; align-items: center; width: min(460px, 100%); height: 60px; padding-left: 18px; gap: 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line2); color: var(--muted); }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--ink); font: inherit; outline: none; -webkit-appearance: none; appearance: none; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { width: 56px; height: 56px; display: grid; place-items: center; }
+.add { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 24px; border-radius: 18px; border: 1px solid var(--line2); font-weight: 600; }
+.shelves { min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+.shelf { display: grid; grid-template-columns: var(--mark) minmax(0, 1fr); padding: 0 0 24px; }
+.shelf-name { align-self: start; padding: 6px 24px 0 var(--gut); }
+.shelf-name h2 { font-size: 30px; }
+.shelf-name p { margin-top: 6px; color: var(--muted); font-size: 21px; }
+.shelf-line { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; justify-content: start; overflow: auto hidden; scrollbar-width: none; }
+.song { display: grid; align-content: center; gap: 5px; min-width: 230px; height: var(--each, 84px); padding: 0 34px 0 26px; border-left: 2px solid var(--line2); text-align: left; }
+.song b { font-size: 27px; font-weight: 600; white-space: nowrap; }
+.song span { display: flex; gap: 14px; color: var(--muted); font-size: 21px; }
+.song i { font-style: normal; }
+.song .fresh { color: var(--ink); font-weight: 700; }
+.shelf-line.found { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; overflow: hidden; }
+.found .song b { white-space: normal; }
+
+/* ---- the end ---- */
+.over { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.over-text { position: relative; min-height: 0; display: grid; grid-template-columns: var(--at) minmax(0, 1fr); align-items: center; }
+.over-text ul { margin: 0; padding: 0 60px 0 var(--gut); list-style: none; display: grid; gap: 16px; justify-items: end; color: var(--faint); font-size: 26px; font-weight: 600; }
+.over-text li { display: flex; align-items: center; gap: 10px; }
+.over-text .did { color: var(--soft); }
+.over-text h1 { font-size: clamp(76px, 11.6cqh, 116px); }
+.over-text p { display: flex; align-items: center; gap: 20px; margin-top: 22px; font-size: 32px; color: var(--soft); }
+.over-text .week { gap: 10px; } .over-text .week i { width: 24px; height: 24px; }
+.one-more { display: grid; grid-template-columns: calc(var(--at) - var(--gut)) minmax(0, 1fr) auto; align-items: center; height: var(--hands); margin: 10px var(--gut) 16px; border-radius: 28px; background: var(--panel); }
+.one-more span { grid-row: 1 / span 2; padding: 0 30px 0 32px; color: var(--muted); font-size: 25px; text-align: right; }
+.one-more h2 { font-size: 52px; align-self: end; }
+.one-more small { grid-column: 2; align-self: start; margin-top: 8px; color: var(--muted); font-size: 26px; }
+.one-more .go { grid-column: 3; grid-row: 1 / span 2; width: 340px; margin-right: 32px; }
+
+/* ---- upright: the same bands, plainer ---- */
+@container (max-width: 1150px) {
+  .field { font-size: 19px; }
+  .field.main { font-size: 28px; }
+  .field.wide { font-size: 26px; }
+  .playing > .field.main { font-size: 28px; }
+  .pace { grid-template-columns: 1fr 62px 1fr; }
+  .pace output { font-size: 31px; }
+  .corner { padding-right: 18px; }
+  .corner b { font-size: 21px; } .corner small { font-size: 18px; }
+  .player { --hands: 300px; }
+  .today { grid-template-rows: 100px minmax(0, 58cqh) minmax(0, 1fr); }
+  .closed .weekly { display: none; }
+  .pictures { grid-template-rows: auto auto; align-content: start; }
+  .pictures .art { aspect-ratio: 4 / 3; }
+  .pictures figcaption { grid-template-columns: 1fr; }
+  .ready-hand { grid-template: minmax(0, 1fr) auto / var(--at) minmax(0, 1fr); align-items: end; padding-bottom: 20px; }
+  .ready-hand .art { grid-column: 2; grid-row: 1; }
+  .ready-hand p { grid-row: 2; padding: 20px var(--gut) 0 0; }
+  .b .ready-hand .art svg { width: 100%; }
+  .due .named { padding-left: 14px; }
+  .due b { font-size: 66px; } .due b.long { font-size: 38px; }
+  .one-more h2 { font-size: 40px; }
+  .one-more .go { width: 280px; }
+  .choices .seg button { min-width: 58px; padding: 0 14px; }
+  .choices .many { display: grid; grid-template-columns: repeat(5, auto); }
+  .names b { font-size: 38px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .b * { animation-duration: 0.01s; } }
