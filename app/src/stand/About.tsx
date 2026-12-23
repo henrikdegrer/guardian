@@ -6,7 +6,7 @@ import type { Music } from '../music/useMusic';
 import { ownPattern } from '../lib/strum';
 
 /** How many unclear bars are named. A long list would push everything else away. */
-const NAMED = 6;
+const NAMED = 5;
 
 export function About({ music, onBar, onDelete }: { music: Music; onBar: (bar: number) => void; onDelete?: () => void }) {
   const { level, levels, view, capo } = music;
@@ -34,6 +34,13 @@ export function About({ music, onBar, onDelete }: { music: Music; onBar: (bar: n
             </div>
           </>
         )}
+        {onDelete && (asking ? (
+          <div className="bp-delete" role="group" aria-label="Delete this song">
+            <p>Delete this song from the iPad? You cannot undo this.</p>
+            <button type="button" className="bp-side" onClick={() => setAsking(false)}><b>Keep it</b></button>
+            <button type="button" className="bp-side bad" data-do="delete-now" onClick={onDelete}><b>Delete it</b></button>
+          </div>
+        ) : <button type="button" className="bp-side bad" data-do="delete" onClick={() => setAsking(true)}><b>Delete this song</b></button>)}
       </div>
       <div>
         <h3>{view === 'chords' ? 'Ways to strum it' : 'The levels'}</h3>
@@ -42,23 +49,17 @@ export function About({ music, onBar, onDelete }: { music: Music; onBar: (bar: n
         </ol>
         {view === 'chords' && (ownPattern(song) ? <p>D is a stroke down, U is a stroke up.</p> : <p>On the record: {song.strum}.</p>)}
       </div>
-      {(unsure.length > 0 || remarks || onDelete) && (
+      {(unsure.length > 0 || remarks) && (
         <div>
-          {(unsure.length > 0 || remarks) && <h3>Compare with your sheet</h3>}
+          <h3>Compare with your sheet</h3>
           {remarks && <p>{remarks}</p>}
+          {unsure.length > 0 && <p>These bars were hard to read. Tap one to go there.</p>}
           {unsure.length > 0 && (
             <ol>
-              {unsure.slice(0, NAMED).map((u) => <li key={u.bar}><button type="button" onClick={() => onBar(u.bar - 1)}><i>{u.bar}</i><span><b>Bar {u.bar}</b>{u.why || 'not clear on the photo'}</span></button></li>)}
+              {unsure.slice(0, NAMED).map((u) => <li key={u.bar}><button type="button" aria-label={`Bar ${u.bar}, ${u.why}`} onClick={() => onBar(u.bar - 1)}><i>{u.bar}</i><span>{u.why}</span></button></li>)}
             </ol>
           )}
           {unsure.length > NAMED && <p>Also bars {unsure.slice(NAMED).map((u) => u.bar).join(', ')}.</p>}
-          {onDelete && (asking ? (
-            <div className="bp-delete" role="group" aria-label="Delete this song">
-              <p>Delete this song from the iPad? You cannot undo this.</p>
-              <button type="button" className="bp-side" onClick={() => setAsking(false)}><b>Keep it</b></button>
-              <button type="button" className="bp-side bad" data-do="delete-now" onClick={onDelete}><b>Delete it</b></button>
-            </div>
-          ) : <button type="button" className="bp-side bad" data-do="delete" onClick={() => setAsking(true)}><b>Delete this song</b></button>)}
         </div>
       )}
     </div>

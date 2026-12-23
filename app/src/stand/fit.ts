@@ -56,7 +56,9 @@ function waysFor(count: number, inView: number, { width, height }: Box): Way[] {
 
 // ---------- tab ----------
 
-const TAB = tabHeight(1);
+/** How high a row is, as a multiple of the distance between two strings. A piece without words needs no line for them. */
+const hasWords = (piece: GuitarPiece) => [piece.song.pick, ...piece.song.tab].some((bar) => bar.some((note) => note[2]));
+const tallOf = (piece: GuitarPiece) => tabHeight(1, hasWords(piece));
 /** What can be read from the stand: words of 24 pixels, names of 32. */
 const WORD = 24;
 const NAME = 32;
@@ -83,16 +85,17 @@ function fitTab(piece: GuitarPiece, level: number, box: Box, range: Range, inVie
   const gap = 6;
   const { count } = range;
   const { width, height } = box;
+  const tall = tallOf(piece);
   let best: Fit | null = null;
   for (const [perRow, wanted, gain] of waysFor(count, inView, box)) {
     const all = Math.ceil(count / perRow);
     const rows = Math.min(wanted, all);
-    const size = Math.min(56, (height - gap * (rows - 1)) / rows / TAB, tabByWords(piece, level, width, perRow, range, least));
+    const size = Math.min(56, (height - gap * (rows - 1)) / rows / tall, tabByWords(piece, level, width, perRow, range, least));
     // Fret numbers below 26 pixels are hard to read, so there every bit of size counts.
     if (!size || (best && size <= best.size * (best.size < 28 ? 1 : gain))) continue;
     // Where the words keep the music small, one more row may find room.
-    const room = Math.floor((height + gap) / (size * TAB + gap));
-    best = { ...plain, kind: 'tab', perRow, rows: between(rows, room, inView <= 4 ? rows : all), size, row: size * TAB, gap, word: wordOf(size, least), name: Math.max(size * 0.84, least && NAME) };
+    const room = Math.floor((height + gap) / (size * tall + gap));
+    best = { ...plain, kind: 'tab', perRow, rows: between(rows, room, inView <= 4 ? rows : all), size, row: size * tall, gap, word: hasWords(piece) ? wordOf(size, least) : 0, name: Math.max(size * 0.84, least && NAME) };
   }
   // Very full bars from a sheet of one's own: then the words may be smaller.
   return best ? spread(best, height) : fitTab(piece, level, box, range, inView, 0);
@@ -235,12 +238,13 @@ export function fitWhole(music: Music, box: Box, range: Range): Fit {
   }
 
   const gap = kind === 'tab' ? 6 : 10;
-  const tallOf = (rows: number) => (height - gap * (rows - 1)) / rows;
+  const high = kind === 'tab' ? tallOf(piece as GuitarPiece) : 0;
+  const roomOf = (rows: number) => (height - gap * (rows - 1)) / rows;
   const sizeOf = (perRow: number, rows: number): number => {
-    if (kind === 'tab') return Math.min(56, tallOf(rows) / TAB, tabByWords(piece as GuitarPiece, level, width, perRow, range, 0));
+    if (kind === 'tab') return Math.min(56, roomOf(rows) / high, tabByWords(piece as GuitarPiece, level, width, perRow, range, 0));
     const list: [number, number][] = [];
     for (let b = first; b < first + count; b += perRow) list.push([b, Math.min(first + count, b + perRow) - 1]);
-    return fitStaves(piece as PianoPiece, level, music.sounds, list, width, tallOf(rows), { most: MOST / STAFF, least: SMALLEST });
+    return fitStaves(piece as PianoPiece, level, music.sounds, list, width, roomOf(rows), { most: MOST / STAFF, least: SMALLEST });
   };
   interface Way { perRow: number; rows: number; size: number; pages: number; good: boolean }
   /** The fewest pages with so many bars in a row that are large enough. Where the width keeps the music small, more pages are no help. */
@@ -260,7 +264,7 @@ export function fitWhole(music: Music, box: Box, range: Range): Fit {
   };
   const better = (a: Way, b: Way) => Number(b.good) - Number(a.good) || a.pages - b.pages || b.size - a.size;
   const { perRow, rows, size } = (count > 2 ? [4, 2] : [2]).map(wayOf).sort(better)[0];
-  return spread({ ...plain, kind, perRow, rows, size, row: kind === 'tab' ? size * TAB : tallOf(rows), gap, word: size * 0.64, name: size * 0.84 }, height);
+  return spread({ ...plain, kind, perRow, rows, size, row: kind === 'tab' ? size * high : roomOf(rows), gap, word: kind === 'tab' && hasWords(piece as GuitarPiece) ? size * 0.64 : 0, name: size * 0.84 }, height);
 }
 
 /** Whether two ways to lay out the same music look different. */

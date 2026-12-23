@@ -29,16 +29,20 @@ const roomAfter = (shown: PlacedNote[], gap: number, words: Words): number[] => 
   return Math.max(1.25 * gap, word, Math.max(...n.pos.map((p) => String(p[1]).length)) * 0.62 * gap + 0.6 * gap);
 });
 
+/** The first note stands so far from the bar line that its word does not reach into the bar before. */
+const padOf = (shown: PlacedNote[], gap: number, words: Words) => Math.max(0.95 * gap, words && shown.length ? wordWidth(shown[0].text, sizeOf(words, gap)) / 2 + 0.1 * gap : 0);
+
 /** The width a bar needs so that its words and numbers stay apart. */
 export function barNeeds(notes: PlacedNote[], gap: number, words: Words): number {
-  return 1.1 * gap + roomAfter(notes.filter((n) => n.shown), gap, words).reduce((sum, need) => sum + need, 0);
+  const shown = notes.filter((n) => n.shown);
+  return padOf(shown, gap, words) + 0.15 * gap + roomAfter(shown, gap, words).reduce((sum, need) => sum + need, 0);
 }
 
 /** Where each note of a bar stands: in proportion to time, but never closer than its word needs. */
 function spread(notes: PlacedNote[], beats: number, width: number, gap: number, words: Words): number[] {
   const shown = notes.filter((n) => n.shown);
   if (!shown.length) return [];
-  const pad = 0.95 * gap;
+  const pad = padOf(shown, gap, words);
   const room = width - pad - 0.15 * gap;
   const lengths = shown.map((n, i) => (shown[i + 1]?.at ?? beats) - n.at);
   const needs = roomAfter(shown, gap, words);

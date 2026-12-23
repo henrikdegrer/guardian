@@ -145,7 +145,7 @@ function Ledge({ music, title, minutes, onFull, about, onAbout }: { music: Music
       {minutes ? (
         <span className="bp-time" role="img" aria-label={`${left} minutes left`}><i style={{ width: `${100 * (1 - minutes.left / minutes.all)}%` }} /></span>
       ) : (
-        <div className="barmap bp-bars" role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
+        <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
           {piece.harmony.map((_, i) => (
             <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
           ))}
