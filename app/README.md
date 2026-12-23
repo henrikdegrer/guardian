@@ -1,56 +1,76 @@
-# GuitAIr app
+# MusicAI
 
-The real app. Open **https://henrikdegrer.github.io/guardian/app/** in Safari on the iPad, then tap **Share → Add to Home Screen** and open it from there.
+A guitar teacher for the iPad on the music stand. Large music, one thing to do at a time, and nothing to tap while you play.
+
+## Put it on the iPad
+
+1. Open **https://henrikdegrer.github.io/guardian/app/** in Safari.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open it from there. It fills the screen, and it works without a connection after the first time.
+
+A new version comes by itself the next time you open the app with a connection. If GuitAIr is already on your Home Screen, it becomes MusicAI and keeps your songs and your place in the lessons. The name under the icon stays the old one until you add the app again; make a backup first, because a new icon can start with an empty storage.
 
 ## What it does
 
-- **Songs.** Three lists (My songs, Christmas, Famous). A song shows its tab at five levels or its chords, with three ways to strum: once a chord, every beat, or the pattern. It plays with a one-bar count-in, follows the music on the screen, changes tempo, and loops the hard part or any bars you tap. The screen stays on while a song is open. Where a chart fits a record, the song names the record and the capo.
-- **Add a song.** Photograph the pages of a sheet with the iPad, or choose pictures or a PDF you have. Claude reads them into chords and tab. You check the result against your pages, play it, correct the title or tempo, and save it to My songs.
-- **Settings.** Your Claude API key, the model that reads sheets, and backup and restore of your songs.
+- **Today.** The next 20 minutes, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
+- **Road.** All steps from sitting and tuning to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
+- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers and a full screen of the notes.
+- **Add a song.** Photograph a sheet and Claude reads it into chords and tab.
+- **Settings.** Dark or light, backup, your Claude key, starting over.
 
-Today, the Road, Jam, the guides, the tuner, the coach and the photo check are not in the app yet. They are still screens in the [mockup](../docs/mockup/README.md).
+The app cannot hear you. It asks how it went.
 
-## Photographing a sheet
+## Photograph a sheet
 
-1. **Add a song → Take a photo.** Hold the iPad upright first, then lower it over the page until the page fills the picture. An iPad that lies flat can't tell which way is up, so a page may come out sideways; the turn button under the page fixes that.
-2. **Photograph the next page** for a longer song, up to 8 pages. The arrow moves a page forward, and a tap shows it large, so you can see whether the small print is sharp.
-3. **Read with Claude.** One page can take a minute or two, several pages some minutes. You can use the other screens meanwhile, but keep the app open.
+You need your own key for Claude: sign in at platform.claude.com, open "API keys", create one and paste it in **Settings**. Every sheet you read is billed to it.
 
-The photos are not saved in Photos. The app keeps the pages, and an answer you haven't checked yet, until you save the song or remove the pages, also if you close the app in between.
+1. **Songs → Add a song → Take a photo.** Hold the iPad upright first, then lower it over the page until the page fills the picture. An iPad that lies flat cannot tell which way is up; the turn button beside the page helps.
+2. **Photograph the next page** if there is one, up to 8. Tap a page to see it large. If you can read the small print, Claude can too. The arrow moves a page one place forward.
+3. **Read with Claude.** One page takes a minute or two. You can use the rest of the app meanwhile, but keep it open and do not lock the iPad.
+4. **Check the song.** Your page stands beside the song. What Claude was not sure about is listed; a tap shows the bar. Play it, correct the title or the speed, and save it.
 
-If the camera stays black, use the app in full screen, or close it completely and open it again. You can always take the photo with the Camera app and pick it with **Choose a PDF or pictures**.
+The pages, and an answer you have not checked yet, stay on the iPad until you save the song or remove the pages. The photos are not added to Photos. If the camera stays black, close the app completely and open it again, or take the photo with the Camera app and use **Choose files**.
 
-## Your key and your songs
+## Your data
 
-- The API key, your pages and your songs are stored in the browser on the device and nowhere else. The key is never part of a backup file.
-- The app on the Home Screen has its own storage, separate from Safari. Enter the key in the app you opened from the Home Screen.
-- Browser storage is shared by every page on `henrikdegrer.github.io`, so any other site published under that address could read the key. Publish only pages you trust there.
-- Pages leave the device only when you press **Read with Claude**. They go to Anthropic with your key, and the read is billed to that key.
-- If the model declines a page, Anthropic may pass the request to another model it recommends. The review screen names the model that answered.
-- The built page may connect only to Anthropic (a content security policy in `index.html`).
+- Songs, progress, settings and the key are stored in the browser of the device and nowhere else. There is no server.
+- **Settings → Make a backup** writes your own songs, your place in the lessons, how you left the songs and your fingerings into one file. The key is never in it. Restoring adds to what is there. Backups of GuitAIr still work.
+- The app on the Home Screen has its own storage, apart from Safari. Enter the key in the app you opened from the Home Screen.
+- Every page published under `henrikdegrer.github.io` shares this storage in Safari and could read the key. Publish only pages you trust there.
+- A sheet leaves the device only when you tap Read. It goes to Anthropic with your key. If the model declines a page, Anthropic may pass it to another model; the check names the one that answered. The built page may talk to no other address (the content policy in `vite.config.ts`).
 
 ## Work on it
 
 ```
 cd app
 npm install
-npm run dev      # the app at http://localhost:5173
-npm run build    # type-checks, then writes ../docs/app, which GitHub Pages serves
-cd .. && node tools/tests/app.js
+npm run dev                      # the app at http://localhost:5173
+OUT=/tmp/musicai npx vite build  # a build to try, in another folder
+npm run build                    # checks the types, then writes ../docs/app, which GitHub Pages serves
 ```
 
-- The songs and chord shapes are written in `tools/melodies/`. `python3 tools/melodies/build.py` writes them to `src/data/library.json` (and into the mockup).
-- `src/lib/engine.ts` turns a song into the tab at a level, the picking pattern and the loop. `src/lib/strum.ts` turns a chord and a pattern into strokes. `src/lib/audio.ts` makes the sound, also in Silent Mode. `src/lib/claude.ts` and `src/lib/sheet.ts` hold the request to Claude and the form of its answer. `src/lib/store.ts` keeps songs and settings on the device.
-- `src/lib/files.ts` gets a photo, picture or PDF ready to send, `src/lib/pages.ts` holds the pages in order, and `src/lib/draft.ts` keeps them on the device until the song is saved. `src/components/PageStrip.tsx` shows them.
-- `public/sw.js` stores the built files on the device so the app opens without a connection. The build writes the list of files into it.
+| Folder | What is in it |
+| --- | --- |
+| `src/shell` | the three places Today, Road and Songs, and the frame of a session |
+| `src/lessons` | the steps (`guitar.ts`), what a session holds (`plan.ts`), how it runs (`day.ts`), its pages (`views/`) |
+| `src/stand` | the page of music, the tools on pause, the full screen |
+| `src/music` | a song as something to show and play, the sound, the drawings, and `theme.css` with the colours |
+| `src/components` | adding a song, checking it, the settings |
+| `src/lib` | storage, progress, the request to Claude (`claude.ts`) and the form of its answer (`sheet.ts`) |
+| `public` | the icons, the manifest, `look.js` (the look before the app has started) and `sw.js` (use without a connection) |
 
-## What is tested
+The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are from the time when the app was called GuitAIr. They have to stay, or players lose their songs.
 
-`tools/tests/app.js` drives the built app in Chromium, in parts that run side by side (`node tools/tests/app.js camera` runs one of them):
+`python3 tools/melodies/build.py` writes the songs and chord shapes from `tools/melodies/` into `src/data/library.json`.
 
-- `songs` and `layout`: the lists, the tab, sound, the loop, and every song at two widths
-- `import`: the key, a song from a picture and from a PDF, what happens when a read fails, backup and restore
-- `camera`: the camera button, several pages, turning and moving them, and what is sent to Claude
-- `offline`: opening the app with the server gone
+## Tests
 
-Claude and the camera are simulated in that test, so it needs no key and sends nothing. Three things are therefore not covered yet: a real read by Claude, a real camera, and Safari on the iPad.
+```
+node tools/tests/lessons.mjs                    # plays the whole road many times, without a browser
+node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
+APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
+```
+
+The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app.
+
+Claude and the camera are simulated, so the test needs no key and sends nothing. A real camera, a real read and Safari on the iPad have to be tried by hand.

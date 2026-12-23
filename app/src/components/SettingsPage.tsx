@@ -1,7 +1,10 @@
-// Settings: the player's own Claude API key, the model that reads sheets, and a backup of their songs and lessons.
-import { useEffect, useState } from 'react';
+// Settings, for someone who opens them twice a year: the look, the backup, the Claude key, starting again, and what this app is.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_MODEL, explain, listModels, type ModelChoice } from '../lib/claude';
 import { download } from '../lib/files';
+import { chooseFingering, chordOf, fingering } from '../lib/fingers';
+import { library } from '../lib/library';
+import { loadLook, saveLook, type Look } from '../lib/look';
 import { toPlayed, type Played } from '../lib/played';
 import { toProgress, type Progress } from '../lib/progress';
 import { toSong } from '../lib/sheet';
@@ -22,19 +25,24 @@ interface Props {
   onStartOver: () => void;
 }
 
-type Check = { state: 'idle' | 'checking' | 'ok' | 'failed'; message: string };
-
+const LOOKS: [Look, string][] = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'As the iPad']];
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
+/** On the Home Screen the app has a storage of its own, which stays. */
+const atHome = window.matchMedia('(display-mode: standalone)').matches;
+
+const songCount = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
+const together = (parts: (string | false | null)[]) => parts.filter(Boolean).join(' and ');
+
+/** The fingerings the player has chosen instead of the usual ones, such as "A 1-2-3". */
+const chosenShapes = () => [...new Set(Object.keys(library.shapes).map(chordOf))].map(fingering).filter((shape) => shape !== chordOf(shape));
+
 export function SettingsPage({ settings, onChange, imported, progress, played, onRestore, onDeleteAll, onStartOver }: Props) {
-  const [key, setKey] = useState(settings.apiKey);
-  const [shown, setShown] = useState(false);
-  const [check, setCheck] = useState<Check>({ state: 'idle', message: '' });
-  const [models, setModels] = useState<ModelChoice[] | null>(null);
+  const [look, setLook] = useState(loadLook);
   const [songsNote, setSongsNote] = useState('');
-  const [confirming, setConfirming] = useState(false);
-  const [startingOver, setStartingOver] = useState(false);
+  const [againNote, setAgainNote] = useState('');
   const [kept, setKept] = useState<boolean | null>(null);
+  const [licences, setLicences] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -42,210 +50,211 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
     return () => { alive = false; };
   }, [imported.length]);
 
-  const steps = Object.keys(progress.done).length;
-  const practised = progress.sessions.length > 0 || Object.keys(progress.checks).length > 0 || steps > 0;
-  const model = settings.model || DEFAULT_MODEL;
-  const choices: ModelChoice[] = models ?? [];
-  const options = choices.some((m) => m.id === model) ? choices : [{ id: model, name: model }, ...choices];
-
-  const saveAndTest = async () => {
-    const apiKey = key.trim();
-    setKey(apiKey);
-    onChange({ ...settings, apiKey });
-    if (!apiKey) {
-      setModels(null);
-      setCheck({ state: 'idle', message: '' });
-      return;
-    }
-    setCheck({ state: 'checking', message: 'Asking Claude…' });
-    try {
-      const list = await listModels(apiKey);
-      setModels(list);
-      const usable = list.some((m) => m.id === model);
-      setCheck({
-        state: 'ok',
-        message: usable
-          ? `The key works. ${list.length} ${list.length === 1 ? 'model' : 'models'} on it can read sheets.`
-          : 'The key works, but it cannot use the model chosen below. Pick another one there.',
-      });
-    } catch (error) {
-      setCheck({ state: 'failed', message: `The key is saved, but the test failed. ${explain(error).message}` });
-    }
-  };
-
-  const removeKey = () => {
-    setKey('');
-    setModels(null);
-    setCheck({ state: 'idle', message: 'The key was removed from this device.' });
-    onChange({ ...settings, apiKey: '' });
-  };
+  const practised = !!progress.start || progress.sessions.length > 0 || Object.keys(progress.checks).length > 0 || Object.keys(progress.done).length > 0;
+  const something = imported.length > 0 || practised || Object.keys(played).length > 0;
 
   const backup = () => {
-    const day = new Date().toISOString().slice(0, 10);
-    download(`guitair-backup-${day}.json`, JSON.stringify({ app: 'GuitAIr', version: 1, songs: imported, lessons: progress, played }, null, 1));
-    const parts = [imported.length > 0 && `${imported.length} ${imported.length === 1 ? 'song' : 'songs'}`, practised && 'your lessons'].filter(Boolean);
-    setSongsNote(`A backup of ${parts.join(' and ')} was downloaded.`);
+    const now = new Date();
+    // The day where the player is, not the one in Greenwich.
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    const name = `musicai-backup-${day}.json`;
+    download(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: progress, played, fingers: chosenShapes() }, null, 1));
+    setSongsNote(`The file ${name} was made. It holds ${together([songCount(imported.length), practised && 'your place in the lessons'])}. Keep it outside this device too.`);
   };
 
   const restore = async (file: File) => {
-    if (file.size > MAX_BACKUP_BYTES) {
-      setSongsNote('That file is too big to be a GuitAIr backup.');
-      return;
-    }
-    let found: unknown;
-    let lessons: Progress | null = null;
-    let stand: Played | null = null;
+    if (file.size > MAX_BACKUP_BYTES) return setSongsNote('That file is too big to be a backup of this app.');
+    let data: { songs?: unknown; lessons?: unknown; played?: unknown; fingers?: unknown } = {};
     try {
-      const data = JSON.parse(await file.text()) as unknown;
-      found = Array.isArray(data) ? data : (data as { songs?: unknown } | null)?.songs;
-      const stored = (data as { lessons?: unknown } | null)?.lessons;
-      if (stored) lessons = toProgress(stored);
-      const left = (data as { played?: unknown } | null)?.played;
-      if (left) stand = toPlayed(left);
+      const read: unknown = JSON.parse(await file.text());
+      if (Array.isArray(read)) data = { songs: read }; // the first backups were only a list of songs
+      else if (read && typeof read === 'object') data = read;
     } catch {
-      found = null;
+      // not a backup
     }
-    if (!Array.isArray(found)) {
-      setSongsNote('That file is not a GuitAIr backup.');
-      return;
-    }
-    const songs = found.map(toSong).filter((song): song is Song => song !== null);
-    if (!songs.length && !lessons) {
-      setSongsNote('No songs were found in that file.');
-      return;
-    }
+    if (!Array.isArray(data.songs)) return setSongsNote('That file is not a backup of this app.');
+    const songs = data.songs.map(toSong).filter((song): song is Song => song !== null);
+    const lessons = data.lessons ? toProgress(data.lessons) : null;
+    const left = data.songs.length - songs.length;
+    if (!songs.length && !lessons) return setSongsNote('That backup is empty.');
     try {
-      await onRestore(songs, lessons, stand);
-      const skipped = found.length - songs.length;
-      const parts = [songs.length > 0 && `${songs.length} ${songs.length === 1 ? 'song' : 'songs'}`, lessons && 'your lessons'].filter(Boolean);
-      setSongsNote(`Restored: ${parts.join(' and ')}${skipped ? `; ${skipped} ${skipped === 1 ? 'song' : 'songs'} could not be read and ${skipped === 1 ? 'was' : 'were'} left out` : ''}.`);
+      await onRestore(songs, lessons, data.played ? toPlayed(data.played) : null);
+      // What was chosen on this device stays.
+      if (Array.isArray(data.fingers)) for (const shape of data.fingers) if (typeof shape === 'string' && shape in library.shapes && fingering(chordOf(shape)) === chordOf(shape)) chooseFingering(shape);
+      setSongsNote(`Added from the backup: ${together([(songs.length > 0 || !lessons) && songCount(songs.length), lessons && 'your place in the lessons'])}.${left ? ` ${songCount(left)} could not be read and ${left === 1 ? 'was' : 'were'} left out.` : ''}`);
     } catch {
       setSongsNote('This device would not store the songs. Check that the browser is not in private mode and has free space.');
     }
   };
 
   const deleteAll = async () => {
-    setConfirming(false);
     try {
       await onDeleteAll();
-      setSongsNote('All your imported songs were deleted from this device.');
+      setAgainNote('Your own songs were deleted from this device.');
     } catch {
-      setSongsNote('The songs could not be deleted.');
+      setAgainNote('The songs could not be deleted.');
     }
   };
 
   return (
-    <div className="form settings">
+    <div className="settings">
       <h1>Settings</h1>
 
-      <section className="card" aria-labelledby="key-title">
-        <h2 id="key-title">Your Claude API key</h2>
-        <p className="soft">
-          The app uses the key when you press Read with Claude on the Add a song screen. It is stored on this device only and is sent to Anthropic and nowhere else.
-        </p>
-        <label className="field">
-          <span className="label">API key</span>
-          <span className="row">
-            <input
-              className="grow"
-              type={shown ? 'text' : 'password'}
-              value={key}
-              autoComplete="off"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="Paste your key here"
-              onChange={(e) => setKey(e.target.value)}
-            />
-            <button type="button" className="button" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button>
-          </span>
-        </label>
-        <div className="row">
-          <button type="button" className="button primary" disabled={check.state === 'checking' || (!key.trim() && !settings.apiKey)} onClick={saveAndTest}>Save and test</button>
-          {settings.apiKey && <button type="button" className="button" onClick={removeKey}>Remove the key</button>}
-          {check.message && <span className={`check ${check.state}`} role="status">{check.message}</span>}
+      <section>
+        <h2>Look</h2>
+        <div className="choice" role="group" aria-label="Look">
+          {LOOKS.map(([id, name]) => <button type="button" key={id} aria-pressed={look === id} onClick={() => { saveLook(id); setLook(id); }}>{name}</button>)}
         </div>
-        <p className="muted small">
-          To get a key, sign in to the Claude Console at platform.claude.com, open API keys and create one. The Console has its own billing, separate from a Claude subscription. Each sheet you read is
-          billed to the key.
-        </p>
       </section>
 
-      <section className="card" aria-labelledby="model-title">
-        <h2 id="model-title">Model that reads your sheets</h2>
-        <label className="field">
-          <span className="label">Model</span>
-          <select value={model} onChange={(e) => onChange({ ...settings, model: e.target.value === DEFAULT_MODEL ? '' : e.target.value })}>
-            {options.map((m) => (
-              <option key={m.id} value={m.id}>{m.id === DEFAULT_MODEL ? `${m.name} (the app’s choice)` : m.name}</option>
-            ))}
-          </select>
-        </label>
-        <p className="muted small">
-          {models
-            ? 'These are the models on your key that can read pictures and answer in the form the app needs.'
-            : 'Press Save and test above to see the other models your key can use.'}{' '}
-          If a model declines a page, Anthropic may pass the request to another model it recommends; the review screen names the model that answered.
-        </p>
-      </section>
-
-      <section className="card" aria-labelledby="songs-title">
-        <h2 id="songs-title">Your songs and lessons</h2>
-        <p className="soft">
-          {imported.length === 0
-            ? 'You have not added any songs yet.'
-            : `${imported.length} ${imported.length === 1 ? 'song' : 'songs'} added by you ${imported.length === 1 ? 'is' : 'are'} stored on this device.`}{' '}
-          {practised && `Your progress in the lessons is stored here too: ${steps} ${steps === 1 ? 'step' : 'steps'} done. `}
-          {(imported.length > 0 || practised) && kept === false && 'The browser may clear this if the app is not used for a while. Adding GuitAIr to the Home Screen and keeping a backup protects it.'}
-          {(imported.length > 0 || practised) && kept === true && 'The browser has agreed to keep it.'}
-        </p>
-        <div className="row">
-          <button type="button" className="button" disabled={imported.length === 0 && !practised} onClick={backup}>Download a backup</button>
-          <label className="button file">
-            Restore from a backup
-            <input
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => {
+      <section>
+        <h2>Backup</h2>
+        <div>
+          <p>
+            Your own songs and your place in the lessons are stored on this device only.{' '}
+            {something && kept === false && !atHome ? 'The browser may clear them when the app is not used for some weeks. Put the app on the Home Screen, and make a backup now and then.' : 'With a backup you can move them to another one.'}
+          </p>
+          <div className="row">
+            <button type="button" className="button" disabled={!something} onClick={backup}>Make a backup</button>
+            <label className="button file">
+              Restore a backup
+              <input type="file" accept="application/json,.json" onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
                 if (file) void restore(file);
-              }}
-            />
-          </label>
-          {imported.length > 0 &&
-            (confirming ? (
-              <>
-                <button type="button" className="button danger" onClick={deleteAll}>Delete all {imported.length}</button>
-                <button type="button" className="button" onClick={() => setConfirming(false)}>Keep them</button>
-              </>
-            ) : (
-              <button type="button" className="button" onClick={() => setConfirming(true)}>Delete all my songs</button>
-            ))}
-          {practised &&
-            (startingOver ? (
-              <>
-                <button type="button" className="button danger" onClick={() => { setStartingOver(false); onStartOver(); setSongsNote('The lessons start from the beginning again.'); }}>Forget my progress</button>
-                <button type="button" className="button" onClick={() => setStartingOver(false)}>Keep it</button>
-              </>
-            ) : (
-              <button type="button" className="button" onClick={() => setStartingOver(true)}>Start the lessons over</button>
-            ))}
+              }} />
+            </label>
+          </div>
+          {songsNote && <p className="note" role="status">{songsNote}</p>}
+          <p className="aside">A restored backup is added to what is here. Nothing is deleted. Your Claude key is never in a backup.</p>
         </div>
-        {songsNote && <p className="check ok" role="status">{songsNote}</p>}
-        <p className="muted small">Restoring adds the songs and the progress in the backup to what is here. A song that is already here is replaced by the backup’s copy.</p>
       </section>
 
-      <section className="card" aria-labelledby="about-title">
-        <h2 id="about-title">About</h2>
-        <p className="soft">
-          The app has the lessons from the basics up, the songs with sound, levels and a loop, and adds your own songs from photos or a PDF. It cannot hear your guitar yet. The other screens are still a{' '}
-          <a href="../mockup/">design preview</a>.
-        </p>
-        <p className="muted small">
-          GuitAIr {__APP_VERSION__} · <a href="./third-party-licenses.txt">Open-source licences</a>
-        </p>
+      <section>
+        <h2>Claude</h2>
+        <ClaudeKey settings={settings} onChange={onChange} />
       </section>
+
+      <section>
+        <h2>Start again</h2>
+        <div>
+          {practised && <Ask label="Start the lessons over" question="Forget your place, your counts and your sessions?" yes="Start over" no="Keep them" onYes={() => { onStartOver(); setAgainNote('The lessons begin at the first step again.'); }} />}
+          {imported.length > 0 && <Ask label="Delete my own songs" question={imported.length === 1 ? 'Delete the song you added? Only a backup can bring it back.' : `Delete the ${imported.length} songs you added? Only a backup can bring them back.`} yes="Delete" no={imported.length === 1 ? 'Keep it' : 'Keep them'} onYes={deleteAll} />}
+          {!practised && !imported.length && !againNote && <p>There is nothing to start over yet.</p>}
+          {againNote && <p className="note" role="status">{againNote}</p>}
+        </div>
+      </section>
+
+      <section>
+        <h2>This app</h2>
+        <div>
+          <p>MusicAI {__APP_VERSION__}, for the guitar. The piano joins when PianoAI is finished. The app cannot hear you play.</p>
+          <div className="row"><button type="button" className="button" onClick={() => setLicences(true)}>Open-source licences</button></div>
+        </div>
+      </section>
+      {licences && <Licences onClose={() => setLicences(false)} />}
     </div>
+  );
+}
+
+/** Something that cannot be taken back: the first tap asks, the second does it. */
+function Ask({ label, question, yes, no, onYes }: { label: string; question: string; yes: string; no: string; onYes: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <div className="row"><button type="button" className="button" onClick={() => setAsking(true)}>{label}</button></div>;
+  return (
+    <div className="row" role="group" aria-label={label}>
+      <p className="grow">{question}</p>
+      <button type="button" className="button danger" onClick={() => { setAsking(false); onYes(); }}>{yes}</button>
+      <button type="button" className="button" onClick={() => setAsking(false)}>{no}</button>
+    </div>
+  );
+}
+
+/** The player's own key, and the model that reads the sheets. The key is typed in once and never shown again. */
+function ClaudeKey({ settings, onChange }: Pick<Props, 'settings' | 'onChange'>) {
+  const { apiKey } = settings;
+  const [typed, setTyped] = useState('');
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [models, setModels] = useState<ModelChoice[] | null>(null);
+  const model = settings.model || DEFAULT_MODEL;
+
+  const test = async (key: string) => {
+    setTesting(true);
+    setNote({ text: 'Asking Claude…' });
+    try {
+      const list = await listModels(key);
+      setModels(list);
+      setNote(list.some((m) => m.id === model) ? { text: 'The key works.' } : { text: 'The key works, but not with the model below. Choose another one.', bad: true });
+    } catch (error) {
+      setNote({ text: `The key is saved, but the test failed. ${explain(error).message}`, bad: true });
+    }
+    setTesting(false);
+  };
+  const save = () => {
+    const key = typed.trim();
+    if (!key) return;
+    onChange({ ...settings, apiKey: key });
+    setTyped('');
+    void test(key);
+  };
+  const remove = () => {
+    setModels(null);
+    setNote({ text: 'The key was removed from this device.' });
+    onChange({ ...settings, apiKey: '' });
+  };
+
+  const name = (m: ModelChoice) => (m.id === DEFAULT_MODEL ? `${m.name} (the app’s choice)` : m.name);
+  const known = models ?? [{ id: DEFAULT_MODEL, name: 'Standard' }];
+  const options = known.some((m) => m.id === model) ? known : [{ id: model, name: model }, ...known];
+
+  return (
+    <div>
+      <p>Claude reads the sheets you add. For this you need your own API key. It stays on this device and goes only to Anthropic, which bills every sheet to it.</p>
+      {apiKey ? (
+        <>
+          <p className="saved">A key is saved. It ends in <b>{apiKey.slice(-4)}</b></p>
+          <div className="row"><button type="button" className="button" disabled={testing} onClick={() => void test(apiKey)}>Test the key</button></div>
+        </>
+      ) : (
+        <>
+          <div className="row">
+            <input className="grow" type="password" value={typed} aria-label="API key" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Paste your key here"
+              onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+            <button type="button" className="button primary" disabled={!typed.trim()} onClick={save}>Save the key</button>
+          </div>
+          <p className="aside">To get a key, sign in at platform.claude.com, open “API keys” and create one. It has its own billing, apart from a Claude subscription.</p>
+        </>
+      )}
+      {note && <p className={`note${note.bad ? ' bad' : ''}`} role="status">{note.text}</p>}
+      {apiKey && (
+        <>
+          <label className="field">
+            Model that reads the sheets
+            <select value={model} onChange={(e) => { onChange({ ...settings, model: e.target.value === DEFAULT_MODEL ? '' : e.target.value }); setNote(null); }}>
+              {options.map((m) => <option key={m.id} value={m.id}>{name(m)}</option>)}
+            </select>
+          </label>
+          <p className="aside">{models ? 'These models can read pictures and work with your key.' : 'Test the key to see the other models.'}</p>
+          <Ask label="Remove the key" question="Remove the key? The app cannot show it to you again." yes="Remove" no="Keep it" onYes={remove} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The licences are shown inside the app, because an app on the Home Screen has no way back from another page. */
+function Licences({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement | null>(null);
+  const [text, setText] = useState<ReactNode>('One moment…');
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    fetch('./third-party-licenses.txt').then((answer) => (answer.ok ? answer.text() : Promise.reject())).then(setText, () => setText('The licences could not be loaded. Try again with a connection.'));
+  }, []);
+  return (
+    <dialog className="licences" ref={dialog} aria-label="Open-source licences" onClose={onClose}>
+      <pre>{text}</pre>
+      <button type="button" className="button" onClick={() => dialog.current?.close()}>Close</button>
+    </dialog>
   );
 }

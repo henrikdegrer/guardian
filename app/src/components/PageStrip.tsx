@@ -1,6 +1,7 @@
-// The pages of a sheet as small pictures in reading order. A tap shows one large, to check that the print is sharp.
+// The pages of a sheet in reading order. A tap shows one large, to check that the print is sharp.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SheetPage } from '../lib/files';
+import { BackIcon, CloseIcon } from '../music/icons';
 
 interface Props {
   pages: SheetPage[];
@@ -9,77 +10,48 @@ interface Props {
     turn: (id: number) => void;
     moveUp: (id: number) => void;
     remove: (id: number) => void;
-    disabled: boolean;
   };
+  /** The place for the next page, after the last one. */
+  children?: ReactNode;
 }
 
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {children}
-  </svg>
+const TurnIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12A8 8 0 1 1 17.6 6.3L20 8.6M20 3.6V8.6H15" /></svg>
 );
-const TurnIcon = () => <Icon><path d="M20 12A8 8 0 1 1 17.6 6.3L20 8.6" /><path d="M20 3.6V8.6H15" /></Icon>;
 
-export function PageStrip({ pages, edit }: Props) {
+export function PageStrip({ pages, edit, children }: Props) {
   const [large, setLarge] = useState<number | null>(null);
   const shown = pages.findIndex((page) => page.id === large);
-  const label = (i: number) => (pages[i].kind === 'pdf' ? 'PDF' : `Page ${i + 1}`);
   // For a button's spoken name: "page 2", or "the PDF".
   const spoken = (i: number) => (pages[i].kind === 'pdf' ? 'the PDF' : `page ${i + 1}`);
 
   return (
     <>
-      <ol className={`page-strip${edit ? '' : ' compact'}`}>
+      <ol className={`page-strip${pages.length + (children ? 1 : 0) > 3 ? ' many' : ''}${edit ? '' : ' still'}`}>
         {pages.map((page, i) => (
           <li key={page.id}>
-            {page.kind === 'pdf' ? (
-              <div className="page-picture pdf">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M14 3H7A2 2 0 0 0 5 5V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V8Z" /><path d="M14 3V8H19" />
-                </svg>
-                <span className="small">{page.name}</span>
+            {page.kind === 'pdf'
+              ? <p className="page-picture pdf"><b>PDF</b>{page.name}</p>
+              : <button type="button" className="page-picture" aria-label={`Show ${spoken(i)} large`} onClick={() => setLarge(page.id)}><img src={page.picture} alt="" /></button>}
+            {edit && (
+              <div className="page-tools">
+                <button type="button" aria-label={`Remove ${spoken(i)}`} onClick={() => edit.remove(page.id)}><CloseIcon size={26} /></button>
+                {page.kind === 'image' && <button type="button" aria-label={`Turn ${spoken(i)}`} onClick={() => edit.turn(page.id)}><TurnIcon /></button>}
+                {i > 0 && <button type="button" aria-label={`Move ${spoken(i)} one place forward`} onClick={() => edit.moveUp(page.id)}><BackIcon size={26} /></button>}
               </div>
-            ) : (
-              <button type="button" className="page-picture" aria-label={`Show ${spoken(i)} large`} onClick={() => setLarge(page.id)}>
-                <img src={page.picture} alt="" />
-              </button>
             )}
-            <div className="page-tools">
-              <span className="small">{label(i)}</span>
-              {edit && (
-                <>
-                  {i > 0 && (
-                    <button type="button" className="icon" aria-label={`Move ${spoken(i)} forward`} title="Move forward" disabled={edit.disabled} onClick={() => edit.moveUp(page.id)}>
-                      <Icon><path d="M19 12H5" /><path d="M11 6L5 12L11 18" /></Icon>
-                    </button>
-                  )}
-                  {page.kind === 'image' && (
-                    <button type="button" className="icon" aria-label={`Turn ${spoken(i)}`} title="Turn" disabled={edit.disabled} onClick={() => edit.turn(page.id)}>
-                      <TurnIcon />
-                    </button>
-                  )}
-                  <button type="button" className="icon" aria-label={`Remove ${spoken(i)}`} title="Remove" disabled={edit.disabled} onClick={() => edit.remove(page.id)}>
-                    <Icon><path d="M6 6L18 18" /><path d="M18 6L6 18" /></Icon>
-                  </button>
-                </>
-              )}
-            </div>
           </li>
         ))}
+        {children && <li className="next">{children}</li>}
       </ol>
       {shown >= 0 && (
-        <PageViewer
-          page={pages[shown]}
-          label={pages.length > 1 ? `${label(shown)} of ${pages.length}` : label(shown)}
-          onTurn={edit && !edit.disabled ? () => edit.turn(pages[shown].id) : undefined}
-          onClose={() => setLarge(null)}
-        />
+        <PageViewer page={pages[shown]} label={`Page ${shown + 1} of ${pages.length}`} onTurn={edit ? () => edit.turn(pages[shown].id) : undefined} onClose={() => setLarge(null)} />
       )}
     </>
   );
 }
 
-function PageViewer({ page, label, onTurn, onClose }: { page: SheetPage; label: string; onTurn?: () => void; onClose: () => void }) {
+export function PageViewer({ page, label, onTurn, onClose }: { page: SheetPage; label: string; onTurn?: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -91,9 +63,9 @@ function PageViewer({ page, label, onTurn, onClose }: { page: SheetPage; label: 
     <dialog className="page-viewer" ref={dialog} aria-label={label} onClose={onClose}>
       <img src={page.picture} alt={label} />
       <div className="row">
-        <span className="grow soft">{label}</span>
+        <span className="grow">{label}</span>
         {onTurn && <button type="button" className="button" onClick={onTurn}><TurnIcon />Turn</button>}
-        <button type="button" className="button primary" onClick={() => dialog.current?.close()}>Close</button>
+        <button type="button" className="button" onClick={() => dialog.current?.close()}>Close</button>
       </div>
     </dialog>
   );

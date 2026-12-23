@@ -1,8 +1,9 @@
-// Checks the built app (docs/app) in Chromium. Claude is simulated: no request leaves this machine
-// and no API key is needed.
+// Checks the built app in Chromium. Claude is simulated: no request leaves this machine and no API key is needed.
 // Build first (cd app && npm run build), then run from the repo root:
 //   node tools/tests/app.js                   every part, side by side
 //   node tools/tests/app.js camera import     only these parts
+// It tests docs/app. APP=/some/folder tests a build in another folder, before it is published.
+// OLD=/some/folder with an earlier build lets the part "offline" try the update from that one.
 // To keep screenshots for a look:  SHOTS=/some/folder node tools/tests/app.js   (add SHOTS_SCALE=2 for sharp ones)
 const { chromium } = require('playwright');
 const fs = require('fs');
