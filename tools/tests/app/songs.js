@@ -99,8 +99,20 @@ async function chordChart({ ok, page, seen, openSong, shot }) {
   ok((await page.locator('.chart-bar').count()) === wonder.chords.length, `A chord chart shows its ${wonder.chords.length} bars`);
   ok((await page.locator('.chord-box').count()) === names.size, `It shows the ${names.size} chord shapes it uses`);
   await shot('songs-chords.png');
+  const strokes = async () => page.locator('.strum-mark:not(.miss)').count();
+  const levels = [];
+  for (const name of ['Once a chord', 'Every beat', 'The pattern']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    levels.push(await strokes());
+  }
+  ok(levels.join() === '2,4,6', 'The strum grows from once a chord to every beat to the pattern', levels.join());
+  ok(await seen(`Fits the record: ${wonder.record.by}. Put a capo on fret ${wonder.record.capo}`), 'It names the record it fits, and the capo');
+  await page.evaluate(() => { navigator.audioSession = { type: 'auto' }; });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   ok(await seen('Playing · bar 1 of'), 'The chords can be played');
+  ok((await page.evaluate(() => navigator.audioSession.type)) === 'playback', 'The app tells the iPad that it plays music, so Silent Mode does not mute it');
+  await page.locator('.strum-mark.lit').first().waitFor({ timeout: 3000 }).catch(() => {});
+  ok((await page.locator('.strum-mark.lit').count()) === 1, 'The stroke that sounds is lit');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await page.locator('.song .segment').getByRole('button', { name: 'Picking', exact: true }).click();
   ok(await seen('A picking pattern made from the chords'), 'A chord chart also gives a picking pattern');

@@ -902,18 +902,90 @@ input:disabled {
 .strum {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  max-width: 260px;
+  align-items: flex-end;
+  gap: 12px;
   margin-left: auto;
   align-self: center;
+  /* As wide as its buttons, so that a long line breaks and the block stays beside the chords. */
+  width: min-content;
   text-align: right;
 }
 
-.strum strong {
-  font-family: var(--display);
+/* One bar of strumming: an arrow for every stroke, over the counts. */
+
+.strum-row {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.strum-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 34px;
+  padding: 7px 4px 5px;
+  border-radius: 10px;
+  color: var(--text);
+}
+
+.strum-mark svg {
+  width: 20px;
+  height: 30px;
+}
+
+.strum-mark.soft svg {
+  opacity: 0.6;
+}
+
+.strum-mark.dull svg {
+  color: var(--orange);
+}
+
+/* The hand passes the strings without touching them. */
+.strum-mark.miss svg {
+  opacity: 0.22;
+  stroke-dasharray: 3 5;
+}
+
+.strum-count {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.strum-mark.lit {
+  background: var(--here-solid);
+  color: var(--amber);
+}
+
+.strum-mark.lit .strum-count {
+  color: var(--amber);
+}
+
+.strum-row.large {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.strum-row.large .strum-mark {
+  flex: 0 1 72px;
+  min-width: 0;
+  padding: 14px 0 10px;
+  border-radius: 14px;
+}
+
+.strum-row.large svg {
+  width: 44px;
+  max-width: 100%;
+  height: 66px;
+}
+
+.strum-row.large .strum-count {
   font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
 }
 
 .chart {

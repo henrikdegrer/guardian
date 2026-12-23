@@ -109,8 +109,9 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     if (active && unseen) setStage((s) => (s.name === 'failed' ? { ...s, seen: true } : s));
   }, [active, unseen]);
 
-  // What went wrong can name a page by its number, so the message goes when the pages change.
-  useEffect(() => setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s)), [pages]);
+  // What went wrong can name a page by its number, so the message goes when the numbers change. Turning a page keeps them.
+  const order = pages.map((page) => page.id).join();
+  useEffect(() => setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s)), [order]);
 
   const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
@@ -275,7 +276,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
               Choose a PDF or pictures
               <input type="file" accept="application/pdf,image/*" multiple disabled={reading || full} onChange={addFiles} />
             </label>
-            {full && !busy && <span className="muted">{MAX_PAGES} pages are the most for one song.</span>}
+            {full && !busy && !troubles.length && <span className="muted">Only {MAX_PAGES} pages fit in one go. Add a longer song in two parts.</span>}
           </div>
           {troubles.length > 0 && (
             <div role="alert">{troubles.map((text) => <p className="check failed" key={text}>{text}</p>)}</div>

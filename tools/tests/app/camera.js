@@ -218,7 +218,7 @@ module.exports = async ({ ok, newPage, site }) => {
   await files.setInputFiles(many);
   ok(await seen('Only 8 pages fit in one go') && await waitForPages(8), 'Eight pages are the most, and the player is told', `${await pageCount()} pages`);
   ok(await fits(), 'Eight pages fit without scrolling sideways');
-  ok(await camera.isDisabled() && await files.isDisabled() && await seen('8 pages are the most for one song'), 'Then no more can be photographed, and the screen says why');
+  ok(await camera.isDisabled() && await files.isDisabled(), 'Then no more can be photographed or chosen');
   await shot('camera-eight.png');
   await page.setViewportSize({ width: 700, height: 900 });
   ok(await fits() && (await nameless()) === 0, 'So they do in a narrow window, and every control has a name');

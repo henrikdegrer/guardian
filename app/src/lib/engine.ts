@@ -24,8 +24,13 @@ export interface PlayEvent {
   at: number;
   note: number;
   pitches: number[];
+  /** Set on a strum: its strings in the order they are struck, the chord, and how it is struck. */
   strum?: boolean;
+  strings?: number[];
+  chord?: string;
   accent?: boolean;
+  soft?: boolean;
+  muted?: boolean;
 }
 
 export interface Arranged {
@@ -150,20 +155,6 @@ export function arrange(song: Song, level: number, shapes: Record<string, Shape>
 
 export const melodyEvents = (bar: PlacedNote[]): PlayEvent[] =>
   bar.map((n) => ({ at: n.at, note: n.index, pitches: n.pos.map((p) => OPEN[p[0]] + p[1]) }));
-
-/** The chords strummed once on every beat; a second chord takes over halfway through the bar. */
-export function strumEvents(song: Song, shapes: Record<string, Shape>): PlayEvent[][] {
-  return barChords(song).map((bar) => {
-    const parts = bar.split(' ').filter(Boolean);
-    const out: PlayEvent[] = [];
-    for (let i = 0; i < song.beats; i++) {
-      const frets = shapeFrets(findShape(shapes, parts.length > 1 && i >= song.beats / 2 ? parts[1] : parts[0]));
-      const pitches = [6, 5, 4, 3, 2, 1].filter((s) => frets[s] !== undefined).map((s) => OPEN[s] + frets[s]);
-      out.push({ at: i, note: -1, pitches, strum: true, accent: i === 0 });
-    }
-    return out;
-  });
-}
 
 /** The bars to loop: the song's hard part, or four bars from the cursor. */
 export function loopFor(hard: boolean[], cursor: number): { a: number; b: number } {

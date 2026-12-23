@@ -17,7 +17,7 @@ Em      022000  023000
 Am      x02210  x02310
 A7      x02020  x02030
 E       022100  023100
-A       x02220  x01230
+A       x02220  x02130
 Dm      xx0231  xx0231
 E7      020100  020100
 B7      x21202  x21304
@@ -26,7 +26,7 @@ C7      x32310  x32410
 Em7     022033  012034
 Dsus4   xx0233  xx0123
 A7sus4  x02033  x01034
-D6/9    2x0200  1x0200
+D6/9    200200  200300
 Gmaj7   320002  320001
 G6      320000  210000
 
@@ -52,3 +52,13 @@ Bm7     x20202  x10203
 F#m     244222  134111
 Bb      x13331  x12341
 B       x24442  x12341
+
+# Two notes only, for the thick strings of the electric guitar.
+E5      022xxx  023xxx
+A5      x022xx  x023xx
+
+# Other ways to finger a chord, and a small version. The lessons offer them; the songs use the plain name.
+A 1-2-3     x02220  x01230
+G 1-2-3     320003  210003
+G 1-2-3-4   320033  210034
+G small     xx0003  xx0003

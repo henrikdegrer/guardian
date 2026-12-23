@@ -1,10 +1,12 @@
 // One song: its tab at five levels or its chords, with playback, a loop and a tempo control.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Player, type Tick } from '../lib/audio';
-import { LOOP_ROUNDS, arrange, barsPerRow, findShape, loopFor, melodyEvents, strumEvents, type PlacedNote } from '../lib/engine';
+import { LOOP_ROUNDS, arrange, barsPerRow, findShape, loopFor, melodyEvents, type PlacedNote } from '../lib/engine';
 import { partOf } from '../lib/library';
+import { ownPattern, patternFor, songStrums, type StrumLevel } from '../lib/strum';
 import type { Shape, Song } from '../types';
 import { ChordDiagram } from './ChordDiagram';
+import { StrumRow } from './StrumRow';
 
 interface Props {
   song: Song;
@@ -16,11 +18,17 @@ interface Props {
 const STRINGS = [1, 2, 3, 4, 5, 6];
 /** How many unclear bars are named above the song; a long list would push the tab off the screen. */
 const UNSURE_NAMED = 8;
+const STRUM_LEVELS: { level: StrumLevel; label: string }[] = [
+  { level: 1, label: 'Once a chord' },
+  { level: 2, label: 'Every beat' },
+  { level: 3, label: 'The pattern' },
+];
 
 export function SongView({ song, shapes, actions }: Props) {
   const part = partOf(song);
   const [view, setView] = useState<'tab' | 'chords'>(part === 'chords' ? 'chords' : 'tab');
   const [level, setLevel] = useState(2);
+  const [strum, setStrum] = useState<StrumLevel>(2);
   const [tempo, setTempo] = useState(song.tempo);
   const [cursor, setCursor] = useState(0);
   const [loop, setLoop] = useState<{ a: number; b: number } | null>(null);
@@ -73,7 +81,7 @@ export function SongView({ song, shapes, actions }: Props) {
   };
 
   const play = () => {
-    const events = view === 'tab' ? arranged.bars.map(melodyEvents) : strumEvents(song, shapes);
+    const events = view === 'tab' ? arranged.bars.map(melodyEvents) : songStrums(song, shapes, strum);
     const started = player.current!.play({
       beats: song.beats,
       tempo,
@@ -116,6 +124,10 @@ export function SongView({ song, shapes, actions }: Props) {
     }
   };
 
+  // A song that is strummed once a chord anyway needs no third choice.
+  const own = ownPattern(song);
+  const strums = STRUM_LEVELS.filter((s) => s.level < 3 || (own && own.marks !== patternFor(song, 1).marks));
+  const chordsHere = (arranged.chords[cursor] ?? '').split(' ').filter(Boolean).length;
   const inLoop = (i: number) => loop !== null && i >= loop.a && i <= loop.b;
   const range = loop ? (loop.a === loop.b ? `bar ${loop.a + 1}` : `bars ${loop.a + 1}–${loop.b + 1}`) : '';
   const status = (() => {
@@ -167,6 +179,7 @@ export function SongView({ song, shapes, actions }: Props) {
     </span>
   );
 
+  const partAt = new Map((song.parts ?? []).map((p) => [p.bar, p.name]));
   const usedChords = [...new Set(arranged.chords.flatMap((bar) => bar.split(' ').filter(Boolean)))];
   // A sheet with notes only, like a simple melody, has no chords to show, strum or add under the melody.
   const noChords = usedChords.length === 0 && part !== 'chords';
@@ -267,9 +280,14 @@ export function SongView({ song, shapes, actions }: Props) {
           <div className="chord-shapes">
             {usedChords.map((name) => <ChordDiagram key={name} name={name} shape={findShape(shapes, name)} />)}
             <div className="strum">
-              <span className="label">Strum pattern</span>
-              <strong>{song.strum}</strong>
-              <span className="muted small">{song.beats} beats in a bar. The player strums once on every beat.</span>
+              <div className="segment" role="group" aria-label="How to strum">
+                {strums.map((s) => (
+                  <button type="button" key={s.level} aria-pressed={strum === s.level} onClick={() => { halt(); setStrum(s.level); }}>{s.label}</button>
+                ))}
+              </div>
+              <StrumRow pattern={patternFor(song, strum, chordsHere)} lit={tick && !tick.counting ? tick.note : -1} />
+              {!own && <span className="muted small">On the record: {song.strum}</span>}
+              {song.record && <span className="muted small">Fits the record: {song.record.by}. {song.record.capo ? `Put a capo on fret ${song.record.capo} to play along.` : 'No capo.'}</span>}
             </div>
           </div>
           <div className="chart">
@@ -277,7 +295,7 @@ export function SongView({ song, shapes, actions }: Props) {
               const cls = `chart-bar${i === cursor ? ' here' : inLoop(i) ? ' looped' : ''}${arranged.hard[i] ? ' hard' : ''}`;
               return (
                 <button type="button" className={cls} key={i} data-bar={i} aria-label={`Bar ${i + 1}, ${chord || 'no chord'}. Start here.`} onClick={() => pickBar(i)}>
-                  <span className="chart-num">{i + 1}</span>
+                  <span className="chart-num">{i + 1}{partAt.has(i + 1) && <strong> {partAt.get(i + 1)}</strong>}</span>
                   <span className={`chart-chord${chord.length > 8 ? ' longer' : chord.length > 5 ? ' long' : ''}`}>{chord || '–'}</span>
                 </button>
               );

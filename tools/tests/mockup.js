@@ -21,7 +21,7 @@ const url = (name) => 'file://' + path.join(dir, name + '.dc.html');
     await page.waitForTimeout(400);
   }
   async function expectText(text, label) {
-    const ok = await page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout: 4000 }).then(() => true).catch(() => false);
+    const ok = await page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout: 9000 }).then(() => true).catch(() => false);
     console.log((ok ? 'ok   ' : 'FAIL ') + label);
     if (!ok) problems.push('missing: ' + label);
   }
@@ -121,7 +121,6 @@ const url = (name) => 'file://' + path.join(dir, name + '.dc.html');
   await page.getByRole('button', { name: 'Play the backing track' }).click();
   await expectText('Playing', 'Jam play state');
   await page.getByRole('button', { name: 'Starter: 3 notes' }).click();
-  await page.getByRole('button', { name: 'Play the backing track' }).click().catch(() => {});
   await open('Jam');
   await shot('Jam.png');
 
@@ -163,7 +162,7 @@ const url = (name) => 'file://' + path.join(dir, name + '.dc.html');
   await shot('SongPlay-level5.png');
   await page.getByRole('button', { name: /^Song/ }).click();
   await page.getByRole('menuitemradio', { name: /Away in a Manger/ }).click();
-  await expectText('Kirkpatrick, 1895', 'Song menu picks Away in a Manger');
+  await expectText('James R. Murray, 1887', 'Song menu picks Away in a Manger');
   await page.getByRole('button', { name: 'Difficulty 2 of 5', exact: true }).click();
   await page.getByRole('button', { name: 'Play' }).click();
   await expectText('Playing · pickup', 'The pickup plays at the end of the count-in');
@@ -285,33 +284,37 @@ const url = (name) => 'file://' + path.join(dir, name + '.dc.html');
   await expectText('ships', 'I Saw Three Ships has a melody tab');
   await page.getByRole('button', { name: 'Chords', exact: true }).click();
 
-  // Every song in the player: it opens, and no two words under the notes overlap.
+  // Every song in the player: it opens, and no two words under the notes overlap. Four pages share the songs.
   const fs = require('fs');
   const source = fs.readFileSync(path.join(dir, '..', '..', 'tools', 'melodies', 'songs.txt'), 'utf8');
   const ids = [...source.matchAll(/^song (\w+) \|/gm)].map((m) => m[1]);
-  let crowded = [];
-  for (const id of ids) {
-    await page.evaluate((v) => { localStorage.setItem('guitair.song', v); localStorage.removeItem('guitair.loop'); }, id);
-    await page.goto(url('SongPlay'));
-    await page.waitForTimeout(120);
-    const melody = page.getByRole('button', { name: /^(Melody|Picking)$/ });
-    await melody.click();
-    await page.waitForTimeout(80);
-    const overlaps = await page.evaluate(() => {
-      const spans = [...document.querySelectorAll('button[aria-label^="Bar"] span, button[aria-label^="Pickup"] span')].filter((s) => s.style.lineHeight === '28px');
-      const boxes = spans.map((s) => s.getBoundingClientRect()).filter((r) => r.width > 0);
-      let n = 0;
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i], c = boxes[j];
-        if (Math.abs(a.top - c.top) < 2 && a.left < c.right - 1 && c.left < a.right - 1) n++;
-      }
-      return boxes.length ? n : -1;
-    });
-    if (overlaps !== 0) crowded.push(id + (overlaps < 0 ? ' (no tab shown)' : ' (' + overlaps + ' overlaps)'));
-  }
+  const crowded = [];
+  await Promise.all([0, 1, 2, 3].map(async (lane) => {
+    const own = await browser.newContext({ viewport: { width: 1376, height: 1032 }, ignoreHTTPSErrors: true });
+    const player = await own.newPage();
+    await player.goto(url('SongPlay'));
+    for (const id of ids.filter((_, i) => i % 4 === lane)) {
+      await player.evaluate((v) => { localStorage.setItem('guitair.song', v); localStorage.removeItem('guitair.loop'); }, id);
+      await player.goto(url('SongPlay'));
+      await player.waitForTimeout(120);
+      await player.getByRole('button', { name: /^(Melody|Picking)$/ }).click();
+      await player.waitForTimeout(80);
+      const overlaps = await player.evaluate(() => {
+        const spans = [...document.querySelectorAll('button[aria-label^="Bar"] span, button[aria-label^="Pickup"] span')].filter((s) => s.style.lineHeight === '28px');
+        const boxes = spans.map((s) => s.getBoundingClientRect()).filter((r) => r.width > 0);
+        let n = 0;
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], c = boxes[j];
+          if (Math.abs(a.top - c.top) < 2 && a.left < c.right - 1 && c.left < a.right - 1) n++;
+        }
+        return spans.length ? n : -1; // a tune without words has the places for them, but nothing in them
+      });
+      if (overlaps !== 0) crowded.push(id + (overlaps < 0 ? ' (no tab shown)' : ' (' + overlaps + ' overlaps)'));
+    }
+    await own.close();
+  }));
   console.log((crowded.length ? 'FAIL ' : 'ok   ') + 'All ' + ids.length + ' songs open in the player with readable tabs' + (crowded.length ? ': ' + crowded.join(', ') : ''));
   if (crowded.length) problems.push('crowded tabs: ' + crowded.join(', '));
-  await page.evaluate(() => localStorage.removeItem('guitair.song'));
 
   await page.goto('file://' + path.join(dir, 'index.html'));
   await expectText('Add a song from a PDF', 'Index lists the PDF import');

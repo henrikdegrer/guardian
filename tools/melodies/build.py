@@ -63,6 +63,22 @@ def note(token, where):
     return [string, fret, syllable, number(parts[2], where)]
 
 
+def notes(tokens, where):
+    """A row of notes. "Si- -" is one syllable on two notes: the line under the second one is hyphen enough."""
+    row = [note(t, where) for t in tokens]
+    for this, after in zip(row, row[1:]):
+        if len(this[2]) > 1 and this[2].endswith('-') and after[2] == '–':
+            this[2] = this[2][:-1]
+    return row
+
+
+def part(text, where):
+    m = re.fullmatch(r'(\d+) (\S.*)', text)
+    if not m:
+        raise SystemExit(f'{where}: "{text}" should look like "9 Chorus", with the first bar of the part')
+    return {'bar': int(m.group(1)), 'name': m.group(2)}
+
+
 def parse_songs(text):
     songs = []
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -92,10 +108,20 @@ def parse_songs(text):
                 song[name] = number(value, where) if name == 'tempo' else value.strip()
         elif key == 'chords':
             song['chords'] = [c.strip() for c in rest.split('|')]
+        elif key == 'parts':
+            song['parts'] = [part(p.strip(), where) for p in rest.split(',')]
+        elif key == 'record':
+            by, *more = [f.strip() for f in rest.split('|')]
+            song['record'] = {'by': by, 'capo': 0}
+            for field in more:
+                name, _, value = field.partition(' ')
+                if name != 'capo' or not value.isdigit():
+                    raise SystemExit(f'{where}: a record needs "artist, year | capo 2"')
+                song['record']['capo'] = int(value)
         elif key == 'pick':
-            song['pick'] = [note(t, where) for t in rest.split()]
+            song['pick'] = notes(rest.split(), where)
         elif key == 'bar':
-            song['bars'].append([note(t, where) for t in rest.split()])
+            song['bars'].append(notes(rest.split(), where))
         else:
             raise SystemExit(f'{where}: unknown line "{key}"')
     return songs
@@ -109,7 +135,7 @@ def parse_shapes(text):
         if not line or line.startswith('#'):
             continue
         where = f'chords.txt line {lineno}'
-        fields = line.split()
+        fields = line.rsplit(None, 2)  # a name may have spaces, like "G 1-2-3"
         if len(fields) != 3 or len(fields[1]) != 6 or len(fields[2]) != 6:
             raise SystemExit(f'{where}: expected "name frets fingers" with six characters each')
         name, frets, fingers = fields
@@ -139,6 +165,9 @@ def check(song, shapes):
         for chord in bar.replace('*', '').split():
             if chord not in shapes:
                 raise SystemExit(f'{where}: chord {chord} has no shape in chords.txt')
+    starts = [p['bar'] for p in song.get('parts', [])]
+    if starts and (starts[0] != 1 or starts != sorted(set(starts)) or starts[-1] > len(song['chords'])):
+        raise SystemExit(f'{where}: the parts must begin at bar 1 and follow each other inside the song')
     if not song['bars']:
         if song['pick']:
             raise SystemExit(f'{where}: a pickup needs bar lines')
@@ -203,7 +232,8 @@ def app_library(songs, shapes):
     return {
         'shapes': shapes,
         'songs': [{'id': s['id'], 'title': s['title'], 'meta': s['meta'], 'shelf': s['shelf'], 'beats': s['beats'], 'tempo': s['tempo'],
-                   'strum': s['strum'], 'chords': s['chords'], 'pick': s['pick'], 'tab': s['bars']} for s in songs],
+                   'strum': s['strum'], 'chords': s['chords'], 'pick': s['pick'], 'tab': s['bars'],
+                   **{key: s[key] for key in ('parts', 'record') if key in s}} for s in songs],
     }
 
 

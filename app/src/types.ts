@@ -23,6 +23,10 @@ export interface Song {
   pick: Note[];
   /** One list of notes per bar. Empty when the song is a chord chart only. */
   tab: Note[][];
+  /** Where the parts of the song begin, as bars from 1. */
+  parts?: { bar: number; name: string }[];
+  /** A record the chart fits, and the capo that makes these shapes sound with it. */
+  record?: { by: string; capo: number };
   /** Set on songs the user imported. */
   imported?: boolean;
   addedAt?: number;

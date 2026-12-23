@@ -13,6 +13,8 @@
 #   time   <beats per bar> | tempo <beats per minute> | strum <pattern>
 #   chords <bar> | <bar> | ...   One entry per bar. Two chords in a bar are split by a
 #                                space ("Am D7"); a * marks a hard bar ("B7*").
+#   parts  1 Verse, 9 Chorus     Optional: the first bar of every part and its name.
+#   record <artist, year> | capo 2   Optional, for charts that fit a record.
 #   pick   <notes>               Optional pickup: notes before bar 1.
 #   bar    <notes>               One line per bar, in order.
 #
@@ -22,13 +24,15 @@
 # A note is PITCH:syllable:beats, for example G3:Christ:.75
 #   PITCH is a pitch like D3, F#3 or Bb3 (C4 is middle C). The builder places it in
 #   open position. To choose the place yourself, write string/fret instead: 4/0:Si:1.5
-#   The syllable is a word or part of a word under the note; - continues the word before.
+#   The syllable is a word or part of a word under the note. A part ends with "-" when its word
+#   goes on (Jin- gle). "-" alone holds the syllable before it, and a note without words has
+#   nothing between the colons (E4::.5).
 #   r:beats is a rest (or a held note: nothing new is played).
 # Guitar music sounds an octave lower than it is written, so these pitches are the
 # sung melody moved down an octave.
 #
 # Sources for the traditional tunes: the scores in the English Wikipedia articles
-# (O Tannenbaum; Away in a Manger, Kirkpatrick's tune; Joy to the World, Mason 1839;
+# (O Tannenbaum; Away in a Manger, Murray's tune; Joy to the World, Mason 1839;
 # O Come, All Ye Faithful; God Rest Ye Merry, Gentlemen; We Three Kings; Amazing Grace;
 # Scarborough Fair, the version commonly sung today), moved to the keys of the app's
 # chord charts. Oh! Susanna follows a melody tab supplied by the app's owner, and
@@ -46,28 +50,28 @@ song sn | Silent Night | Gruber, 1818 · G major · 3/4
 shelf xmas
 time 3 | tempo 84 | strum D-DU-DU
 chords G | G | G | G | D7 | D7 | G | G | C | C | G | G | C | C | G | G | D7* | D7* | G* | Em* | G | D7 | G | G
-bar 4/0:Si:1.5 4/2:lent:.5 4/0:night:1
-bar 5/2:-:3
-bar 4/0:Ho:1.5 4/2:ly:.5 4/0:night:1
-bar 5/2:-:3
+bar 4/0:Si-:1.5 4/2:-:.5 4/0:lent:1
+bar 5/2:night:3
+bar 4/0:Ho-:1.5 4/2:-:.5 4/0:ly:1
+bar 5/2:night:3
 bar 3/2:All:2 3/2:is:1
 bar 4/4:calm:3
 bar 3/0:all:2 3/0:is:1
 bar 4/0:bright:3
 bar 4/2:Round:2 4/2:yon:1
-bar 3/0:vir:1.5 4/4:gin:.5 4/2:mo:1
-bar 4/0:ther:1.5 4/2:and:.5 4/0:child:1
-bar 5/2:-:3
-bar 4/2:Ho:2 4/2:ly:1
-bar 3/0:in:1.5 4/4:fant:.5 4/2:so:1
-bar 4/0:ten:1.5 4/2:der:.5 4/0:and:1
+bar 3/0:vir-:1.5 4/4:gin:.5 4/2:mo-:1
+bar 4/0:ther:1.5 4/2:-:.5 4/0:and:1
+bar 5/2:child:3
+bar 4/2:Ho-:2 4/2:ly:1
+bar 3/0:in-:1.5 4/4:fant:.5 4/2:so:1
+bar 4/0:ten-:1.5 4/2:der:.5 4/0:and:1
 bar 5/2:mild:3
 bar 3/2:Sleep:2 3/2:in:1
-bar 2/1:heav:1.5 3/2:en:.5 4/4:ly:1
+bar 2/1:heav-:1.5 3/2:en-:.5 4/4:ly:1
 bar 3/0:peace:3
 bar 2/0:-:3
-bar 3/0:Sleep:1.5 4/0:in:.5 5/2:heav:1
-bar 4/0:en:1.5 5/3:ly:.5 5/0:-:1
+bar 3/0:Sleep:1.5 4/0:-:.5 5/2:in:1
+bar 4/0:heav-:1.5 5/3:en-:.5 5/0:ly:1
 bar 6/3:peace:3
 bar r:3
 
@@ -75,21 +79,21 @@ song jb | Jingle Bells | Pierpont, 1857 · G major · 4/4 · chorus
 shelf xmas
 time 4 | tempo 96 | strum D-DU-UDU
 chords G | G | G | G | C | G | A7* | D7* | G | G | G | G | C | G | D7 | G
-bar 2/0:Jin:1 2/0:gle:1 2/0:bells:2
-bar 2/0:jin:1 2/0:gle:1 2/0:bells:2
-bar 2/0:jin:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
+bar 2/0:Jin-:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin-:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin-:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
 bar 2/0:way:4
 bar 2/1:Oh:1 2/1:what:1 2/1:fun:1.5 2/1:it:.5
 bar 2/1:is:1 2/0:to:1 2/0:ride:1 2/0:in:.5 2/0:a:.5
-bar 2/0:one:1 3/2:horse:1 3/2:o:1 2/0:pen:1
+bar 2/0:one:1 3/2:horse:1 3/2:o-:1 2/0:pen:1
 bar 3/2:sleigh:2 2/3:hey:2
-bar 2/0:Jin:1 2/0:gle:1 2/0:bells:2
-bar 2/0:jin:1 2/0:gle:1 2/0:bells:2
-bar 2/0:jin:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
+bar 2/0:Jin-:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin-:1 2/0:gle:1 2/0:bells:2
+bar 2/0:jin-:1 2/3:gle:1 3/0:all:1.5 3/2:the:.5
 bar 2/0:way:4
 bar 2/1:Oh:1 2/1:what:1 2/1:fun:1.5 2/1:it:.5
 bar 2/1:is:1 2/0:to:1 2/0:ride:1 2/0:in:.5 2/0:a:.5
-bar 2/3:one:1 2/3:horse:1 2/1:o:1 3/2:pen:1
+bar 2/3:one:1 2/3:horse:1 2/1:o-:1 3/2:pen:1
 bar 3/0:sleigh:4
 
 song oj | Ode to Joy | Beethoven, 1824 · C major · 4/4
@@ -118,14 +122,14 @@ shelf mine
 time 3 | tempo 96 | strum D-DU-DU
 chords Am | Am | G | Am | C | Am | Am D* | Am | Am | C | Am | G | Am | G | G | Am
 bar A3:Are:2 A3:you:1
-bar E4:go:.5 E4:ing:1.5 E4:to:1
-bar B3:Scar:1.5 C4:bor:.5 B3:ough:1
+bar E4:go-:.5 E4:ing:1.5 E4:to:1
+bar B3:Scar-:1.5 C4:bor-:.5 B3:ough:1
 bar A3:Fair:3
-bar r:1 E4:Pars:1 G4:ley:1
-bar 1/5:sage:2 G4:rose:1
-bar E4:ma:1 F#4:ry:1 D4:and:1
-bar E4:thyme:2 1/5:Re:1
-bar 1/5:mem:2 1/5:ber:1
+bar r:1 E4:Pars-:1 G4:ley:1
+bar 1/5:sage:2 G4:rose-:1
+bar E4:ma-:1 F#4:ry:1 D4:and:1
+bar E4:thyme:2 1/5:Re-:1
+bar 1/5:mem-:2 1/5:ber:1
 bar G4:me:2 E4:to:1
 bar E4:one:1 D4:who:1 C4:lives:1
 bar B3:there:3
@@ -150,6 +154,19 @@ bar E2:1:.667 G#2:&:.333 B2:2:.667 C#3:&:.333 D3:3:.667 C#3:&:.333 B2:4:.667 G#2
 bar D3:1:.667 F#3:&:.333 A3:2:.667 B3:&:.333 C4:3:.667 B3:&:.333 A3:4:.667 F#3:&:.333
 bar A2:1:.667 C#3:&:.333 E3:2:.667 F#3:&:.333 G3:3:.667 F#3:&:.333 E3:4:.667 C#3:&:.333
 bar E2:1:.667 G#2:&:.333 B2:2:.667 C#3:&:.333 D3:3:.667 C#3:&:.333 B2:4:.667 G#2:&:.333
+
+song rf | Riff in E | Our own riff · E minor · 4/4 · for the thick strings
+shelf mine
+time 4 | tempo 100 | strum D-D-D-D
+chords E5 | E5 | E5 | E5 | A5 | A5 | E5 | E5
+bar 5/2:1:1 5/0:2:.5 5/2:&:.5 6/3:3:1 6/0:4:1
+bar 6/0:1:.5 6/3:&:.5 5/0:2:1 6/0:3:2
+bar 5/2:1:1 5/0:2:.5 5/2:&:.5 6/3:3:1 6/0:4:1
+bar 6/0:1:.5 6/3:&:.5 5/0:2:1 6/0:3:2
+bar 4/2:1:1 4/0:2:.5 4/2:&:.5 5/3:3:1 5/0:4:1
+bar 5/0:1:.5 5/3:&:.5 4/0:2:1 5/0:3:2
+bar 5/2:1:1 5/0:2:.5 5/2:&:.5 6/3:3:1 6/0:4:1
+bar 6/0:1:.5 6/3:&:.5 5/0:2:1 6/0:3:2
 
 song hr | House of the Rising Sun | Traditional · A minor · 6/8 · picking pattern
 shelf mine
@@ -183,20 +200,20 @@ shelf mine
 time 4 | tempo 112 | strum D-U-D-U
 chords Dm | Dm | C | C | Dm | Dm | Am | Dm
 bar A3:What:1 A3:shall:.5 A3:we:.5 A3:do:1 A3:with:.5 A3:the:.5
-bar A3:drunk:1 D3:en:1 F3:sail:1 A3:or:1
+bar A3:drunk-:1 D3:en:1 F3:sail-:1 A3:or:1
 bar G3:What:1 G3:shall:.5 G3:we:.5 G3:do:1 G3:with:.5 G3:the:.5
-bar G3:drunk:1 C3:en:1 E3:sail:1 G3:or:1
+bar G3:drunk-:1 C3:en:1 E3:sail-:1 G3:or:1
 bar A3:What:1 A3:shall:.5 A3:we:.5 A3:do:1 A3:with:.5 A3:the:.5
-bar A3:drunk:1 B3:en:1 C4:sail:1 D4:or:1
-bar C4:Ear:1 A3:ly:1 G3:in:1 E3:the:1
-bar D3:morn:2 D3:ing:2
+bar A3:drunk-:1 B3:en:1 C4:sail-:1 D4:or:1
+bar C4:Ear-:1 A3:ly:1 G3:in:1 E3:the:1
+bar D3:morn-:2 D3:ing:2
 
 song ag | Amazing Grace | Traditional · G major · 3/4
 shelf mine
 time 3 | tempo 72 | strum D-DU-DU
 chords G | G | C | G | G | G | D | D | G | G | C | G | G | D | G | G
-pick D3:A:1
-bar G3:ma:2 B3:zing:.5 G3:-:.5
+pick D3:A-:1
+bar G3:ma-:2 B3:zing:.5 G3:-:.5
 bar B3:grace:2 A3:how:1
 bar G3:sweet:2 E3:the:1
 bar D3:sound:2 D3:that:1
@@ -217,82 +234,82 @@ song os | Oh! Susanna | Stephen Foster, 1848 · A major · 4/4
 shelf mine
 time 4 | tempo 100 | strum bass-strum
 chords A | A | A | E7 | A | A | A E7 | A | D | D | A | E7 | A | A | A E7 | A
-pick 3/2:I:.5 3/4:come:.5
-bar 2/2:from:1 1/0:Al:1 1/0:a:1.5 1/2:bam:.5
-bar 1/0:a:1 2/2:with:1 3/2:my:1.5 3/4:ban:.5
-bar 2/2:jo:1 2/2:on:1 3/4:my:1 3/2:knee:1
-bar 3/4:-:3 3/2:I'm:.5 3/4:go:.5
-bar 2/2:ing:1 1/0:to:1 1/0:Lou:1.5 1/2:i:.5
-bar 1/0:si:1 2/2:an:1 3/2:a:1.5 3/4:my:.5
+pick 3/2:Oh:.5 3/4:I:.5
+bar 2/2:come:1 1/0:from:1 1/0:Al-:1.5 1/2:a-:.5
+bar 1/0:bam-:1 2/2:a:1 3/2:with:1.5 3/4:my:.5
+bar 2/2:ban-:1 2/2:jo:1 3/4:on:1 3/2:my:1
+bar 3/4:knee:3 3/2:I'm:.5 3/4:go-:.5
+bar 2/2:ing:1 1/0:to:1 1/0:Lou-:1.5 1/2:i-:.5
+bar 1/0:si-:1 2/2:an-:1 3/2:a:1.5 3/4:my:.5
 bar 2/2:true:1 2/2:love:1 3/4:for:1 3/4:to:1
 bar 3/2:see:4
-bar 2/3:Oh:2 2/3:Su:2
-bar 1/2:san:1 1/2:na:2 1/2:oh:1
+bar 2/3:Oh:2 2/3:Su-:2
+bar 1/2:san-:1 1/2:na:2 1/2:oh:1
 bar 1/0:don't:1 1/0:you:1 2/2:cry:1 3/2:for:1
-bar 3/4:me:3 3/2:I:.5 3/4:come:.5
-bar 2/2:from:1 1/0:Al:1 1/0:a:1.5 1/2:bam:.5
-bar 1/0:a:1 2/2:with:1 3/2:my:1.5 3/4:ban:.5
-bar 2/2:jo:1 2/2:on:1 3/4:my:1 3/4:knee:1
-bar 3/2:-:3
+bar 3/4:me:3 3/2:For:.5 3/4:I:.5
+bar 2/2:come:1 1/0:from:1 1/0:Al-:1.5 1/2:a-:.5
+bar 1/0:bam-:1 2/2:a:1 3/2:with:1.5 3/4:my:.5
+bar 2/2:ban-:1 2/2:jo:1 3/4:on:1 3/4:my:1
+bar 3/2:knee:3
 
 song ot | O Christmas Tree | Traditional German · G major · 3/4
 shelf xmas
 time 3 | tempo 90 | strum D-DU-DU
 chords G | G | Am D7* | D7 G* | C | D7 | D7 | G | G | G | Am D7 | D7 G
 pick D3:O:.5
-bar G3:Christ:.75 G3:mas:.25 G3:tree:1 A3:O:1
-bar B3:Christ:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
-bar A3:love:.5 B3:ly:.5 C4:are:1 F#3:thy:1
-bar A3:branch:1 G3:es:1.5 D4:Not:.5
-bar D4:on:.5 B3:ly:.5 E4:green:1.5 D4:when:.5
-bar D4:sum:.5 C4:mer's:.5 C4:here:1.5 C4:but:.5
-bar C4:al:.5 A3:so:.5 D4:when:1.5 C4:'tis:.5
+bar G3:Christ-:.75 G3:mas:.25 G3:tree:1 A3:O:1
+bar B3:Christ-:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
+bar A3:love-:.5 B3:ly:.5 C4:are:1 F#3:thy:1
+bar A3:branch-:1 G3:es:1.5 D4:Not:.5
+bar D4:on-:.5 B3:ly:.5 E4:green:1.5 D4:when:.5
+bar D4:sum-:.5 C4:mer's:.5 C4:here:1.5 C4:but:.5
+bar C4:al-:.5 A3:so:.5 D4:when:1.5 C4:'tis:.5
 bar C4:cold:.5 B3:and:.5 B3:drear:1.5 D3:O:.5
-bar G3:Christ:.75 G3:mas:.25 G3:tree:1 A3:O:1
-bar B3:Christ:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
-bar A3:love:.5 B3:ly:.5 C4:are:1 F#3:thy:1
-bar A3:branch:1 G3:es:2
+bar G3:Christ-:.75 G3:mas:.25 G3:tree:1 A3:O:1
+bar B3:Christ-:.75 B3:mas:.25 B3:tree:1.5 B3:how:.5
+bar A3:love-:.5 B3:ly:.5 C4:are:1 F#3:thy:1
+bar A3:branch-:1 G3:es:1.5
 
 song uh | Up on the Housetop | Hanby, 1864 · A major · 4/4
 shelf xmas
 time 4 | tempo 100 | strum D-DU-UDU
 chords A | A | D A | E7 | A | A | D A | E7 A | D | A | E7 | A | A | D | A | E7 A
-bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house:1 C#4:top:1
-bar A3:rein:1 C#4:deer:1 E4:pause:2
+bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house-:1 C#4:top:1
+bar A3:rein-:1 C#4:deer:1 E4:pause:2
 bar F#4:Out:1 F#4:jumps:1 E4:good:1 C#4:old:1
-bar B3:San:1 E4:ta:1 E4:Claus:2
-bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim:1 C#4:ney:1
+bar B3:San-:1 E4:ta:1 E4:Claus:2
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:1
 bar A3:with:1 C#4:lots:1 E4:of:1 E4:toys:1
-bar F#4:All:1 F#4:for:1 E4:the:1 C#4:lit:1
-bar B3:tle:1 E4:ones':1 A3:Christ:.5 A3:mas:.5 A3:joys:1
+bar F#4:All:1 F#4:for:1 E4:the:1 C#4:lit-:1
+bar B3:tle:1 E4:ones':1 A3:Christ-:.5 A3:mas:.5 A3:joys:1
 bar D4:Ho:1 D4:ho:1 F#4:ho:2
-bar E4:Who:1 E4:would:1 C#4:n't:1 C#4:go:1
+bar E4:Who:1 E4:would-:1 C#4:n't:1 C#4:go:1
 bar B3:Ho:1 B3:ho:1 D4:ho:2
-bar C#4:Who:1 E4:would:1 A3:n't:1 C#4:go:1
-bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house:1 C#4:top:1
+bar C#4:Who:1 E4:would-:1 A3:n't:1 C#4:go:1
+bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house-:1 C#4:top:1
 bar D4:click:1 E4:click:1 F#4:click:1 r:1
-bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim:1 C#4:ney:1
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:1
 bar B3:with:1 E4:good:1 A3:Saint:1 A3:Nick:1
 
-song am | Away in a Manger | Kirkpatrick, 1895 · G major · 3/4
+song am | Away in a Manger | James R. Murray, 1887 · G major · 3/4
 shelf xmas
 time 3 | tempo 90 | strum D-DU-DU
 chords G | G | C | G | G | D7 | C | G | G | G | C | G | D7 | G | D7 | G
-pick D4:A:1
+pick D4:A-:1
 bar D4:way:1.5 C4:in:.5 B3:a:1
-bar B3:man:1.5 A3:ger:.5 G3:no:1
+bar B3:man-:1.5 A3:ger:.5 G3:no:1
 bar G3:crib:1 F#3:for:1 E3:a:1
 bar D3:bed:2 D3:the:1
-bar D3:lit:1.5 E3:tle:.5 D3:Lord:1
-bar D3:Je:1 A3:sus:1 F#3:laid:1
+bar D3:lit-:1.5 E3:tle:.5 D3:Lord:1
+bar D3:Je-:1 A3:sus:1 F#3:laid:1
 bar E3:down:1 D3:his:1 G3:sweet:1
 bar B3:head:2 D4:the:1
 bar D4:stars:1.5 C4:in:.5 B3:the:1
 bar B3:sky:1.5 A3:-:.5 G3:looked:1
 bar G3:down:1 F#3:where:1 E3:he:1
 bar D3:lay:2 D3:the:1
-bar C4:lit:1.5 B3:tle:.5 A3:Lord:1
-bar B3:Je:1 A3:sus:1 G3:a:1
+bar C4:lit-:1.5 B3:tle:.5 A3:Lord:1
+bar B3:Je-:1 A3:sus:1 G3:a-:1
 bar A3:sleep:1 E3:on:1 F#3:the:1
 bar G3:hay:2
 
@@ -301,13 +318,13 @@ shelf xmas
 time 3 | tempo 120 | strum D-DU-DU
 chords G | C | A7 | D | B7* | Em* | C D7 | G
 pick D3:We:1
-bar G3:wish:1 G3:you:.5 A3:a:.5 G3:mer:.5 F#3:ry:.5
-bar E3:Christ:1 E3:mas:1 E3:we:1
-bar A3:wish:1 A3:you:.5 B3:a:.5 A3:mer:.5 G3:ry:.5
-bar F#3:Christ:1 D3:mas:1 D3:we:1
-bar B3:wish:1 B3:you:.5 C4:a:.5 B3:mer:.5 A3:ry:.5
-bar G3:Christ:1 E3:mas:1 D3:and:.5 D3:a:.5
-bar E3:hap:1 A3:py:1 F#3:new:1
+bar G3:wish:1 G3:you:.5 A3:a:.5 G3:mer-:.5 F#3:ry:.5
+bar E3:Christ-:1 E3:mas:1 E3:we:1
+bar A3:wish:1 A3:you:.5 B3:a:.5 A3:mer-:.5 G3:ry:.5
+bar F#3:Christ-:1 D3:mas:1 D3:we:1
+bar B3:wish:1 B3:you:.5 C4:a:.5 B3:mer-:.5 A3:ry:.5
+bar G3:Christ-:1 E3:mas:1 D3:and:.5 D3:a:.5
+bar E3:hap-:1 A3:py:1 F#3:new:1
 bar G3:year:2
 
 song dh | Deck the Halls | Traditional Welsh · G major · 4/4
@@ -315,45 +332,44 @@ shelf xmas
 time 4 | tempo 110 | strum D-DU-UDU
 chords G | G | D7 | G | G | G | D7 | G | D | G | A7* | D* | G | G | C D7 | G
 bar D4:Deck:1.5 C4:the:.5 B3:halls:1 A3:with:1
-bar G3:boughs:1 A3:of:1 B3:hol:1 G3:ly:1
+bar G3:boughs:1 A3:of:1 B3:hol-:1 G3:ly:1
 bar A3:Fa:.5 B3:la:.5 C4:la:.5 A3:la:.5 B3:la:1.5 A3:la:.5
 bar G3:la:1 F#3:la:1 G3:la:2
-bar D4:'Tis:1.5 C4:the:.5 B3:sea:1 A3:son:1
-bar G3:to:1 A3:be:1 B3:jol:1 G3:ly:1
+bar D4:'Tis:1.5 C4:the:.5 B3:sea-:1 A3:son:1
+bar G3:to:1 A3:be:1 B3:jol-:1 G3:ly:1
 bar A3:Fa:.5 B3:la:.5 C4:la:.5 A3:la:.5 B3:la:1.5 A3:la:.5
 bar G3:la:1 F#3:la:1 G3:la:2
 bar A3:Don:1.5 B3:we:.5 C4:now:1 A3:our:1
-bar B3:gay:1.5 C4:ap:.5 D4:par:1 A3:el:1
+bar B3:gay:1.5 C4:ap-:.5 D4:par-:1 A3:el:1
 bar B3:Fa:.5 C#4:la:.5 D4:la:1 E4:la:.5 F#4:la:.5 G4:la:1
 bar F#4:la:1 E4:la:1 D4:la:2
-bar D4:Troll:1.5 C4:the:.5 B3:an:1 A3:cient:1
-bar G3:Yule:1 A3:tide:1 B3:car:1 G3:ol:1
+bar D4:Troll:1.5 C4:the:.5 B3:an-:1 A3:cient:1
+bar G3:Yule-:1 A3:tide:1 B3:car-:1 G3:ol:1
 bar E4:Fa:.5 E4:la:.5 E4:la:.5 E4:la:.5 D4:la:1.5 C4:la:.5
 bar B3:la:1 A3:la:1 G3:la:2
 
 song jw | Joy to the World | Mason, 1839 · G major · 2/4
 shelf xmas
 time 2 | tempo 100 | strum D-DU
-chords G | G C | G D7 | G | C | D | G | G | G | G | G | G | G | G | D | D7 | G C | G | G D7 | G
+chords G | G C | G D7 | G | C | D | G | G | G | G | G | G | G | D | D7 | G C | G | G D7 | G
 bar G4:Joy:1 F#4:to:.75 E4:the:.25
 bar D4:world:1.5 C4:the:.5
 bar B3:Lord:1 A3:is:1
 bar G3:come:1.5 D4:Let:.5
-bar E4:earth:1.5 E4:re:.5
+bar E4:earth:1.5 E4:re-:.5
 bar F#4:ceive:1.5 F#4:her:.5
-bar G4:King:2
-bar r:1.5 G4:Let:.5
-bar G4:ev':.5 F#4:-:.5 E4:ry:.5 D4:-:.5
-bar D4:heart:.75 C4:-:.25 B3:-:.5 G4:pre:.5
+bar G4:King:1.5 G4:Let:.5
+bar G4:ev'-:.5 F#4:-:.5 E4:ry:.5 D4:-:.5
+bar D4:heart:.75 C4:-:.25 B3:-:.5 G4:pre-:.5
 bar G4:pare:.5 F#4:-:.5 E4:Him:.5 D4:-:.5
 bar D4:room:.75 C4:-:.25 B3:-:.5 B3:And:.5
-bar B3:heav'n:.5 B3:and:.5 B3:na:.5 B3:ture:.25 C4:-:.25
+bar B3:heav'n:.5 B3:and:.5 B3:na-:.5 B3:ture:.25 C4:-:.25
 bar D4:sing:1.5 C4:And:.25 B3:-:.25
-bar A3:heav'n:.5 A3:and:.5 A3:na:.5 A3:ture:.25 B3:-:.25
+bar A3:heav'n:.5 A3:and:.5 A3:na-:.5 A3:ture:.25 B3:-:.25
 bar C4:sing:1.5 B3:and:.25 A3:-:.25
-bar B3:heav:.5 G4:en:1 E4:and:.5
-bar D4:heav:.75 C4:-:.25 B3:en:.5 C4:and:.5
-bar B3:na:1 A3:ture:1
+bar G3:heav-:.5 G4:en:1 E4:and:.5
+bar D4:heav-:.75 C4:-:.25 B3:en:.5 C4:and:.5
+bar B3:na-:1 A3:ture:1
 bar G3:sing:2
 
 song oc | O Come, All Ye Faithful | Wade, 1751 · G major · 4/4
@@ -362,49 +378,49 @@ time 4 | tempo 96 | strum D-DU-UDU
 chords G | D | G | G D | Em D | D | D A7* | D | G | Am G | D Em | D | G | G | G | G D | C G | D C | G D | G
 pick G3:O:1
 bar G3:come:2 D3:all:1 G3:ye:1
-bar A3:faith:2 D3:ful:2
-bar B3:joy:1 A3:ful:1 B3:and:1 C4:tri:1
-bar B3:um:2 A3:phant:1 G3:O:1
+bar A3:faith-:2 D3:ful:2
+bar B3:joy-:1 A3:ful:1 B3:and:1 C4:tri-:1
+bar B3:um-:2 A3:phant:1 G3:O:1
 bar G3:come:2 F#3:ye:1 E3:O:1
 bar F#3:come:1 G3:-:1 A3:ye:1 B3:to:1
-bar F#3:Beth:2 E3:-:1.5 D3:le:.5
+bar F#3:Beth-:2 E3:-:1.5 D3:le-:.5
 bar D3:hem:4
-bar D4:Come:2 C4:and:1 B3:be:1
+bar D4:Come:2 C4:and:1 B3:be-:1
 bar C4:hold:2 B3:him:2
 bar A3:born:1 B3:the:1 G3:King:1 A3:of:1
-bar F#3:an:2 D3:gels:1 G3:O:1
-bar G3:come:1 F#3:let:1 G3:us:1 A3:a:1
+bar F#3:an-:2 D3:gels:1 G3:O:1
+bar G3:come:1 F#3:let:1 G3:us:1 A3:a-:1
 bar G3:dore:2 D3:him:1 B3:O:1
-bar B3:come:1 A3:let:1 B3:us:1 C4:a:1
+bar B3:come:1 A3:let:1 B3:us:1 C4:a-:1
 bar B3:dore:2 A3:him:1 B3:O:1
-bar C4:come:1 B3:let:1 A3:us:1 G3:a:1
+bar C4:come:1 B3:let:1 A3:us:1 G3:a-:1
 bar F#3:dore:2 G3:him:1 C4:-:1
 bar B3:Christ:2 A3:-:1.5 G3:the:.5
-bar G3:Lord:4
+bar G3:Lord:3
 
 song gr | God Rest Ye Merry, Gentlemen | Traditional English · E minor · 4/4
 shelf xmas
 time 4 | tempo 120 | strum D-DU-UDU
 chords Em B7 | Em C | Em | B7 | Em B7 | Em C | Em | B7 | Am G | G B7 | Em D | D Em | G C* | G B7* | Em | D | G C | G B7 | Em
 pick E3:God:1
-bar E3:rest:1 B3:ye:1 B3:mer:1 A3:ry:1
-bar G3:gen:1 F#3:tle:1 E3:men:1 D3:let:1
-bar E3:noth:1 F#3:ing:1 G3:you:1 A3:dis:1
+bar E3:rest:1 B3:ye:1 B3:mer-:1 A3:ry:1
+bar G3:gen-:1 F#3:tle-:1 E3:men:1 D3:let:1
+bar E3:noth-:1 F#3:ing:1 G3:you:1 A3:dis-:1
 bar B3:may:3 E3:For:1
-bar E3:Je:1 B3:sus:1 B3:Christ:1 A3:our:1
-bar G3:Sa:1 F#3:vi:1 E3:our:1 D3:was:1
-bar E3:born:1 F#3:up:1 G3:on:1 A3:this:1
+bar E3:Je-:1 B3:sus:1 B3:Christ:1 A3:our:1
+bar G3:Sa-:1 F#3:vi-:1 E3:our:1 D3:was:1
+bar E3:born:1 F#3:up-:1 G3:on:1 A3:this:1
 bar B3:day:3 B3:To:1
 bar C4:save:1 A3:us:1 B3:all:1 C4:from:1
-bar D4:Sa:1 E4:tan's:1 B3:power:1 A3:when:1
-bar G3:we:1 E3:were:1 F#3:gone:1 G3:a:1
+bar D4:Sa-:1 E4:tan's:1 B3:power:1 A3:when:1
+bar G3:we:1 E3:were:1 F#3:gone:1 G3:a-:1
 bar A3:stray:2 G3:O:1 A3:-:1
-bar B3:tid:2 C4:ings:1 B3:of:1
-bar B3:com:1 A3:-:1 G3:fort:1 F#3:and:1
-bar E3:joy:2 G3:com:.5 F#3:fort:.5 E3:and:1
+bar B3:tid-:2 C4:ings:1 B3:of:1
+bar B3:com-:1 A3:-:1 G3:fort:1 F#3:and:1
+bar E3:joy:2 G3:com-:.5 F#3:fort:.5 E3:and:1
 bar A3:joy:2 G3:O:1 A3:-:1
-bar B3:tid:1 C4:-:1 D4:ings:1 E4:of:1
-bar B3:com:1 A3:-:1 G3:fort:1 F#3:and:1
+bar B3:tid-:1 C4:-:1 D4:ings:1 E4:of:1
+bar B3:com-:1 A3:-:1 G3:fort:1 F#3:and:1
 bar E3:joy:3
 
 song wk | We Three Kings | Hopkins, 1857 · E minor · 3/4
@@ -413,78 +429,78 @@ time 3 | tempo 132 | strum D-DU-DU
 chords Em | Em | B7 | Em | Em | Em | B7 | Em | Em | D | G | G | Am | Em B7 | Em | D7 | G | G | C | G | G | G | C | G | Em | D G | C G | D G | G C | G | C | G
 bar B3:We:2 A3:three:1
 bar G3:kings:2 E3:of:1
-bar F#3:O:1 G3:ri:1 F#3:ent:1
+bar F#3:O-:1 G3:ri-:1 F#3:ent:1
 bar E3:are:3
-bar B3:Bear:2 A3:ing:1
+bar B3:Bear-:2 A3:ing:1
 bar G3:gifts:2 E3:we:1
-bar F#3:tra:1 G3:verse:1 F#3:a:1
+bar F#3:tra-:1 G3:verse:1 F#3:a-:1
 bar E3:far:3
 bar G3:Field:2 G3:and:1
-bar A3:foun:2 A3:tain:1
+bar A3:foun-:2 A3:tain:1
 bar B3:moor:2 B3:and:1
-bar D4:moun:1 C4:-:1 B3:tain:1
-bar A3:Fol:1 B3:low:1 A3:ing:1
-bar G3:yon:2 F#3:der:1
+bar D4:moun-:1 C4:-:1 B3:tain:1
+bar A3:Fol-:1 B3:low-:1 A3:ing:1
+bar G3:yon-:2 F#3:der:1
 bar E3:star:3
 bar F#3:O:2 A3:-:1
 bar G3:star:2 G3:of:1
-bar G3:won:2 D3:der:1
+bar G3:won-:2 D3:der:1
 bar G3:star:2 E3:of:1
 bar G3:night:3
 bar G3:Star:2 G3:with:1
-bar G3:roy:2 D3:al:1
-bar G3:beau:2 E3:ty:1
+bar G3:roy-:2 D3:al:1
+bar G3:beau-:2 E3:ty:1
 bar G3:bright:3
-bar G3:West:2 G3:ward:1
-bar A3:lead:2 B3:ing:1
-bar C4:still:2 B3:pro:1
-bar A3:ceed:2 B3:ing:1
+bar G3:West-:2 G3:ward:1
+bar A3:lead-:2 B3:ing:1
+bar C4:still:2 B3:pro-:1
+bar A3:ceed-:2 B3:ing:1
 bar G3:Guide:2 G3:us:1
 bar G3:to:2 D3:thy:1
-bar G3:per:2 E3:fect:1
+bar G3:per-:2 E3:fect:1
 bar G3:light:3
 
 song tw | Twinkle, Twinkle, Little Star | Traditional French · G major · 4/4
 shelf mine
 time 4 | tempo 100 | strum D-D-D-D
 chords G | C G | C G | D7 G | G C | G D7 | G C | G D7 | G | C G | C G | D7 G
-bar G3:Twin:1 G3:kle:1 D4:twin:1 D4:kle:1
-bar E4:lit:1 E4:tle:1 D4:star:2
-bar C4:how:1 C4:I:1 B3:won:1 B3:der:1
+bar G3:Twin-:1 G3:kle:1 D4:twin-:1 D4:kle:1
+bar E4:lit-:1 E4:tle:1 D4:star:2
+bar C4:how:1 C4:I:1 B3:won-:1 B3:der:1
 bar A3:what:1 A3:you:1 G3:are:2
-bar D4:Up:1 D4:a:1 C4:bove:1 C4:the:1
+bar D4:Up:1 D4:a-:1 C4:bove:1 C4:the:1
 bar B3:world:1 B3:so:1 A3:high:2
-bar D4:like:1 D4:a:1 C4:dia:1 C4:mond:1
+bar D4:like:1 D4:a:1 C4:dia-:1 C4:mond:1
 bar B3:in:1 B3:the:1 A3:sky:2
-bar G3:Twin:1 G3:kle:1 D4:twin:1 D4:kle:1
-bar E4:lit:1 E4:tle:1 D4:star:2
-bar C4:how:1 C4:I:1 B3:won:1 B3:der:1
+bar G3:Twin-:1 G3:kle:1 D4:twin-:1 D4:kle:1
+bar E4:lit-:1 E4:tle:1 D4:star:2
+bar C4:how:1 C4:I:1 B3:won-:1 B3:der:1
 bar A3:what:1 A3:you:1 G3:are:2
 
 song hb | Happy Birthday to You | Hill sisters, 1893 · G major · 3/4
 shelf mine
 time 3 | tempo 100 | strum D-DU-DU
 chords G | D7 | D7 | G | G | C | G D7 | G
-pick D3:Hap:0.75 D3:py:0.25
-bar E3:birth:1 D3:day:1 G3:to:1
-bar F#3:you:2 D3:hap:0.75 D3:py:0.25
-bar E3:birth:1 D3:day:1 A3:to:1
-bar G3:you:2 D3:hap:0.75 D3:py:0.25
-bar D4:birth:1 B3:day:1 G3:dear:1
-bar F#3:friend:1 E3:-:1 C4:hap:0.75 C4:py:0.25
-bar B3:birth:1 G3:day:1 A3:to:1
+pick D3:Hap-:0.75 D3:py:0.25
+bar E3:birth-:1 D3:day:1 G3:to:1
+bar F#3:you:2 D3:hap-:0.75 D3:py:0.25
+bar E3:birth-:1 D3:day:1 A3:to:1
+bar G3:you:2 D3:hap-:0.75 D3:py:0.25
+bar D4:birth-:1 B3:day:1 G3:dear:1
+bar F#3:friend:1 E3:-:1 C4:hap-:0.75 C4:py:0.25
+bar B3:birth-:1 G3:day:1 A3:to:1
 bar G3:you:2
 
 song fj | Frère Jacques | Traditional French · G major · 4/4
 shelf mine
 time 4 | tempo 110 | strum D-D-D-D
 chords G | G | G | G | G | G | G | G
-bar G3:Frè:1 A3:re:1 B3:Jac:1 G3:ques:1
-bar G3:Frè:1 A3:re:1 B3:Jac:1 G3:ques:1
-bar B3:Dor:1 C4:mez:1 D4:vous:2
-bar B3:Dor:1 C4:mez:1 D4:vous:2
-bar D4:Son:.5 E4:nez:.5 D4:les:.5 C4:ma:.5 B3:ti:1 G3:nes:1
-bar D4:Son:.5 E4:nez:.5 D4:les:.5 C4:ma:.5 B3:ti:1 G3:nes:1
+bar G3:Frè-:1 A3:re:1 B3:Jac-:1 G3:ques:1
+bar G3:Frè-:1 A3:re:1 B3:Jac-:1 G3:ques:1
+bar B3:Dor-:1 C4:mez:1 D4:vous:2
+bar B3:Dor-:1 C4:mez:1 D4:vous:2
+bar D4:Son-:.5 E4:nez:.5 D4:les:.5 C4:ma-:.5 B3:ti-:1 G3:nes:1
+bar D4:Son-:.5 E4:nez:.5 D4:les:.5 C4:ma-:.5 B3:ti-:1 G3:nes:1
 bar G3:Ding:1 D3:dang:1 G3:dong:2
 bar G3:Ding:1 D3:dang:1 G3:dong:2
 
@@ -492,13 +508,13 @@ song al | Aura Lea | Poulton, 1861 · G major · 2/4 · the tune of “Love Me T
 shelf mine
 time 2 | tempo 70 | strum D-DU
 chords G | A7 | D7 | G | G | A7 | D7 | G
-bar D3:When:0.75 G3:the:0.25 F#3:black:0.5 G3:bird:0.5
+bar D3:When:0.75 G3:the:0.25 F#3:black-:0.5 G3:bird:0.5
 bar A3:in:0.5 E3:the:0.5 A3:spring:1
-bar G3:on:0.5 F#3:the:0.5 E3:wil:0.5 F#3:low:0.5
+bar G3:on:0.5 F#3:the:0.5 E3:wil-:0.5 F#3:low:0.5
 bar G3:tree:1.5 r:0.5
 bar D3:sat:0.75 G3:and:0.25 F#3:rocked:0.5 G3:I:0.5
 bar A3:heard:0.5 E3:him:0.5 A3:sing:1
-bar G3:sing:0.5 F#3:ing:0.5 E3:Au:0.5 F#3:ra:0.5
+bar G3:sing-:0.5 F#3:ing:0.5 E3:Au-:0.5 F#3:ra:0.5
 bar G3:Lea:2
 
 song au | Auld Lang Syne | Traditional Scottish · G major · 4/4
@@ -506,12 +522,12 @@ shelf mine
 time 4 | tempo 100 | strum D-DU-UDU
 chords G | D7 | G | C | G | D7 | C D7 | G | G | D7 | G | C | G | D7 | C D7 | G
 pick D3:Should:1
-bar G3:auld:1.5 G3:ac:0.5 G3:quain:1 B3:tance:1
-bar A3:be:1.5 G3:for:0.5 A3:got:1 B3:and:1
-bar G3:ne:1.5 G3:ver:0.5 B3:brought:1 D4:to:1
+bar G3:auld:1.5 G3:ac-:0.5 G3:quain-:1 B3:tance:1
+bar A3:be:1.5 G3:for-:0.5 A3:got:1 B3:and:1
+bar G3:ne-:1.5 G3:ver:0.5 B3:brought:1 D4:to:1
 bar E4:mind:3 E4:Should:1
-bar D4:auld:1.5 B3:ac:0.5 B3:quain:1 G3:tance:1
-bar A3:be:1.5 G3:for:0.5 A3:got:1 B3:and:1
+bar D4:auld:1.5 B3:ac-:0.5 B3:quain-:1 G3:tance:1
+bar A3:be:1.5 G3:for-:0.5 A3:got:1 B3:and:1
 bar G3:auld:1.5 E3:-:0.5 E3:lang:1 D3:-:1
 bar G3:syne:3 E4:For:1
 bar D4:auld:1.5 B3:-:0.5 B3:lang:1 G3:-:1
@@ -519,7 +535,7 @@ bar A3:syne:1.5 G3:my:0.5 A3:jo:1 E4:for:1
 bar D4:auld:1.5 B3:-:0.5 B3:lang:1 D4:-:1
 bar E4:syne:3 E4:we'll:1
 bar D4:tak':1.5 B3:a:0.5 B3:cup:1 G3:o':1
-bar A3:kind:1.5 G3:ness:0.5 A3:yet:1 B3:for:1
+bar A3:kind-:1.5 G3:ness:0.5 A3:yet:1 B3:for:1
 bar G3:auld:1.5 E3:-:0.5 E3:lang:1 D3:-:1
 bar G3:syne:3
 
@@ -529,38 +545,38 @@ time 6 | tempo 150 | strum down on 1 and 4, light strokes between
 chords G | G D7 | G | D7 | G | G D7 | G | D7 G
 pick D3:I:1
 bar G3:saw:2 G3:three:1 A3:ships:2 B3:come:1
-bar D4:sail:2 B3:ing:1 A3:in:2 C4:on:1
-bar B3:Christ:2 G3:mas:1 G3:day:2 B3:on:1
-bar A3:Christ:2 F#3:mas:1 D3:day:2 D3:I:1
+bar D4:sail-:2 B3:ing:1 A3:in:2 C4:on:1
+bar B3:Christ-:2 G3:mas:1 G3:day:2 B3:on:1
+bar A3:Christ-:2 F#3:mas:1 D3:day:2 D3:I:1
 bar G3:saw:2 G3:three:1 A3:ships:2 B3:come:1
-bar D4:sail:2 B3:ing:1 A3:in:2 C4:on:1
-bar B3:Christ:2 G3:mas:1 G3:day:1 A3:in:1 B3:the:1
-bar A3:morn:3 G3:ing:2
+bar D4:sail-:2 B3:ing:1 A3:in:2 C4:on:1
+bar B3:Christ-:2 G3:mas:1 G3:day:1 A3:in:1 B3:the:1
+bar A3:morn-:3 G3:ing:2
 
 song an | Angels We Have Heard on High | Traditional French · G major · 4/4
 shelf xmas
 time 4 | tempo 112 | strum D-DU-UDU
 chords G | D7 G | G | G | G | D7 G | G | G | G | Am D7 | G C | D7 | G C | G D7 | G | Am D7 | G C | D7 | G C | G D7 | G
-bar B3:An:1 B3:gels:1 B3:we:1 D4:have:1
+bar B3:An-:1 B3:gels:1 B3:we:1 D4:have:1
 bar D4:heard:1.5 C4:on:0.5 B3:high:2
-bar B3:sweet:1 A3:ly:1 B3:sing:1 D4:ing:1
+bar B3:sweet-:1 A3:ly:1 B3:sing-:1 D4:ing:1
 bar B3:o'er:1.5 A3:the:0.5 G3:plains:2
-bar B3:And:1 B3:the:1 B3:moun:1 D4:tains:1
-bar D4:in:1.5 C4:re:0.5 B3:ply:2
-bar B3:e:1 A3:cho:1 B3:ing:1 D4:their:1
-bar B3:joy:1.5 A3:ous:0.5 G3:strains:2
-bar D4:Glo:2 E4:-:0.5 D4:-:0.5 C4:-:0.5 B3:-:0.5
+bar B3:And:1 B3:the:1 B3:moun-:1 D4:tains:1
+bar D4:in:1.5 C4:re-:0.5 B3:ply:2
+bar B3:e-:1 A3:cho-:1 B3:ing:1 D4:their:1
+bar B3:joy-:1.5 A3:ous:0.5 G3:strains:2
+bar D4:Glo-:2 E4:-:0.5 D4:-:0.5 C4:-:0.5 B3:-:0.5
 bar C4:-:2 D4:-:0.5 C4:-:0.5 B3:-:0.5 A3:-:0.5
 bar B3:-:2 C4:-:0.5 B3:-:0.5 A3:-:0.5 G3:-:0.5
-bar A3:-:1.5 D3:ri:0.5 D3:a:2
-bar G3:in:1 A3:ex:1 B3:cel:1 C4:sis:1
-bar B3:De:2 A3:o:2
-bar D4:Glo:2 E4:-:0.5 D4:-:0.5 C4:-:0.5 B3:-:0.5
+bar A3:-:1.5 D3:ri-:0.5 D3:a:2
+bar G3:in:1 A3:ex-:1 B3:cel-:1 C4:sis:1
+bar B3:De-:2 A3:o:2
+bar D4:Glo-:2 E4:-:0.5 D4:-:0.5 C4:-:0.5 B3:-:0.5
 bar C4:-:2 D4:-:0.5 C4:-:0.5 B3:-:0.5 A3:-:0.5
 bar B3:-:2 C4:-:0.5 B3:-:0.5 A3:-:0.5 G3:-:0.5
-bar A3:-:1.5 D3:ri:0.5 D3:a:2
-bar G3:in:1 A3:ex:1 B3:cel:1 C4:sis:1
-bar B3:De:2 A3:-:2
+bar A3:-:1.5 D3:ri-:0.5 D3:a:2
+bar G3:in:1 A3:ex-:1 B3:cel-:1 C4:sis:1
+bar B3:De-:2 A3:-:2
 bar G3:o:4
 
 song ol | O Little Town of Bethlehem | Redner, 1868 · G major · 4/4
@@ -568,57 +584,192 @@ shelf xmas
 time 4 | tempo 84 | strum D-DU-UDU
 chords G | Am | G D7 | G | G E7 | Am | G D7 | G | Em | B7 | Em | B7 | G | Am | G D7 | G
 pick B3:O:1
-bar B3:lit:1 B3:tle:1 A#3:town:1 B3:of:1
-bar D4:Beth:1 C4:le:1 E3:hem:1 A3:how:1
+bar B3:lit-:1 B3:tle:1 A#3:town:1 B3:of:1
+bar D4:Beth-:1 C4:le-:1 E3:hem:1 A3:how:1
 bar G3:still:1 F#3:we:0.5 G3:-:0.5 A3:see:1 D3:thee:1
-bar B3:lie:3 B3:A:1
+bar B3:lie:3 B3:A-:1
 bar B3:bove:1 B3:thy:1 E4:deep:1 D4:and:1
-bar D4:dream:1 C4:less:1 E3:sleep:1 A3:the:1
-bar G3:si:1 F#3:lent:0.5 G3:-:0.5 B3:stars:1 A3:go:1
+bar D4:dream-:1 C4:less:1 E3:sleep:1 A3:the:1
+bar G3:si-:1 F#3:lent:0.5 G3:-:0.5 B3:stars:1 A3:go:1
 bar G3:by:3 B3:Yet:1
 bar B3:in:1 B3:thy:1 A3:dark:1 G3:streets:1
-bar F#3:shin:2 F#3:eth:1 F#3:the:1
-bar E3:ev:1 F#3:er:1 G3:last:1 A3:ing:1
+bar F#3:shin-:2 F#3:eth:1 F#3:the:1
+bar E3:ev-:1 F#3:er-:1 G3:last-:1 A3:ing:1
 bar B3:Light:3 B3:The:1
 bar B3:hopes:1 B3:and:1 A#3:fears:1 B3:of:1
 bar D4:all:1 C4:the:1 E3:years:1 E4:are:1
-bar D4:met:1 G3:in:1 B3:thee:1.5 A3:to:0.5
+bar D4:met:1 G3:in:1 B3:thee:1.5 A3:to-:0.5
 bar G3:night:3
 
 song dd | Ding Dong Merrily on High | Traditional French · G major · 4/4
 shelf xmas
 time 4 | tempo 112 | strum D-DU-UDU
 chords G C | D | C D7 | G | G C | D | C D7 | G | G* | Am* | G* | D* | Em* | D7* | C D7 | G
-bar G3:Ding:1 G3:dong:1 A3:mer:0.5 G3:ri:0.5 F#3:ly:0.5 E3:on:0.5
+bar G3:Ding:1 G3:dong:1 A3:mer-:0.5 G3:ri-:0.5 F#3:ly:0.5 E3:on:0.5
 bar D3:high:3 D3:in:1
 bar E3:heav'n:1 G3:the:1 G3:bells:1 F#3:are:1
-bar G3:ring:2 G3:ing:2
-bar G3:Ding:1 G3:dong:1 A3:ve:0.5 G3:ri:0.5 F#3:ly:0.5 E3:the:0.5
+bar G3:ring-:2 G3:ing:2
+bar G3:Ding:1 G3:dong:1 A3:ve-:0.5 G3:ri-:0.5 F#3:ly:0.5 E3:the:0.5
 bar D3:sky:3 D3:is:1
-bar E3:riv'n:1 G3:with:1 G3:an:1 F#3:gel:1
-bar G3:sing:2 G3:ing:2
-bar D4:Glo:1.5 C4:-:0.5 B3:-:0.5 C4:-:0.5 D4:-:0.5 B3:-:0.5
+bar E3:riv'n:1 G3:with:1 G3:an-:1 F#3:gel:1
+bar G3:sing-:2 G3:ing:2
+bar D4:Glo-:1.5 C4:-:0.5 B3:-:0.5 C4:-:0.5 D4:-:0.5 B3:-:0.5
 bar C4:-:1.5 B3:-:0.5 A3:-:0.5 B3:-:0.5 C4:-:0.5 A3:-:0.5
 bar B3:-:1.5 A3:-:0.5 G3:-:0.5 A3:-:0.5 B3:-:0.5 G3:-:0.5
 bar A3:-:1.5 G3:-:0.5 F#3:-:0.5 G3:-:0.5 A3:-:0.5 F#3:-:0.5
 bar G3:-:1.5 F#3:-:0.5 E3:-:0.5 F#3:-:0.5 G3:-:0.5 E3:-:0.5
-bar F#3:-:1.5 E3:ri:0.5 D3:a:1 D3:Ho:1
-bar E3:san:1 G3:na:1 G3:in:1 F#3:ex:1
-bar G3:cel:2 G3:sis:2
+bar F#3:-:1.5 E3:ri-:0.5 D3:a:1 D3:Ho-:1
+bar E3:san-:1 G3:na:1 G3:in:1 F#3:ex-:1
+bar G3:cel-:2 G3:sis:2
+
+# Six songs that the guitar and the piano share. Where the tunes and words come from (all free to publish):
+# When the Saints: traditional, three transcriptions on abcnotation.com agree. Vem kan segla: traditional, printed in
+# 1909, the Swedish waltz. Räven raskar: traditional, printed in 1897. Nu är det jul igen: traditional. Sankta Lucia:
+# Cottrau 1849, words by Sigrid Elmblad (died 1926). Für Elise: Beethoven, WoO 59, the first part, from the edition of
+# 1888 in the Mutopia Project.
+song sa | When the Saints Go Marching In | Traditional · G major · 4/4
+shelf famous
+time 4 | tempo 120 | strum D-DU-UDU
+chords G | G | G | G | G | G | D7 | D7 | G | G | C | C | G | G D7 | G | G
+pick G3:Oh:1 B3:when:1 C4:the:1
+bar D4:saints:4
+bar r:1 G3:go:1 B3:march-:1 C4:ing:1
+bar D4:in:4
+bar r:1 G3:oh:1 B3:when:1 C4:the:1
+bar D4:saints:2 B3:go:2
+bar G3:march-:2 B3:ing:2
+bar A3:in:4
+bar r:1 B3:I:1 B3:want:1 A3:to:1
+bar G3:be:4
+bar B3:in:2 D4:that:2
+bar D4:num-:1 C4:ber:3
+bar r:2 B3:when:1 C4:the:1
+bar D4:saints:2 B3:go:2
+bar G3:march-:2 A3:ing:2
+bar G3:in:4
+bar r:1
+
+song vk | Vem kan segla förutan vind | Traditional · E minor · 3/4
+shelf famous
+time 3 | tempo 96 | strum D-DU-DU
+chords Em | Em | Em | Em | Am | Am | Em | Em | Am | Am | Em | Em | B7 | B7 | Em | Em
+bar E3:Vem:2 F#3:kan:1
+bar G3:seg-:1 F#3:la:1 E3:för-:1
+bar B3:u-:2 B3:tan:1
+bar B3:vind?:3
+bar A3:Vem:2 B3:kan:1
+bar C4:ro:1 B3:u-:1 A3:tan:1
+bar E4:å-:3
+bar B3:ror?:3
+bar A3:Vem:2 B3:kan:1
+bar C4:skil-:1 B3:jas:1 A3:från:1
+bar G3:vän-:2 G3:nen:1
+bar E3:sin:3
+bar F#3:u-:2 F#3:tan:1
+bar B2:att:1 C#3:fäl-:1 D#3:la:1
+bar E3:tå-:3
+bar E3:rar?:3
+
+song rr | Räven raskar över isen | Traditional · D major · 3/4
+shelf xmas
+time 3 | tempo 120 | strum D-DU-DU
+chords D | G D | D | G D | D | D | D A7 | A7 D | D | A7 | A7 | D | D | D | D A7 | A7 D
+bar A3:Rä-:.75 G3:ven:.25 F#3:ras-:.5 E3:kar:.5 F#3:ö-:.5 G3:ver:.5
+bar B3:i-:1 A3:sen:1 r:1
+bar A3:rä-:.75 G3:ven:.25 F#3:ras-:.5 E3:kar:.5 F#3:ö-:.5 G3:ver:.5
+bar B3:i-:1 A3:sen:1 r:1
+bar A3:Får:.5 A3:jag:.5 D4:lov:1.5 A3:och:.5
+bar A3:får:.5 A3:jag:.5 D4:lov:1.5 A3:att:.5
+bar A3:sjun-:.5 G3:ga:.5 F#3:flic-:1 G3:kor-:.5 E3:nas:.5
+bar E3:vi-:1 D3:sa?:1 r:.5 A3:Så:.5
+bar A3:här:.5 G3:gör:.5 F#3:flic-:1 F#3:kor-:.5 F#3:na:.5
+bar E3:var:.5 F#3:de:.5 G3:går:1.5 G3:och:.5
+bar G3:var:.5 F#3:de:.5 E3:sit-:1 E3:ter:.5 E3:och:.5
+bar D3:var:.5 E3:de:.5 F#3:står:1 r:1
+bar A3:Får:.5 A3:jag:.5 D4:lov:1.5 A3:och:.5
+bar A3:får:.5 A3:jag:.5 D4:lov:1.5 A3:att:.5
+bar A3:sjun-:.5 G3:ga:.5 F#3:flic-:1 G3:kor-:.5 E3:nas:.5
+bar E3:vi-:1 D3:sa?:1 r:1
+
+song nj | Nu är det jul igen | Traditional · G major · 3/4
+shelf xmas
+time 3 | tempo 126 | strum D-DU-DU
+chords G | G | G | D7 | G | G | G | C D7 | C | G | D7 | G
+bar G3:Nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:ju-:.5 F#3:len:.5 G3:va-:.5 A3:rar:.5 B3:än:.5 C4:till:.5
+bar D4:pås-:1 D4:ka:1 r:1
+bar G3:Nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:ju-:.5 F#3:len:.5 G3:va-:.5 A3:rar:.5 B3:än:.5 C4:till:.5
+bar E4:pås-:1 D4:ka:1 r:1
+bar C4:Men:.5 C4:det:.25 C4:var:.25 E4:in-:.5 C4:te:.5 C4:sant:.5 C4:och:.5
+bar B3:det:.5 B3:var:.5 D4:in-:.5 B3:te:.5 B3:sant:.5 B3:för:.5
+bar A3:där-:.5 B3:e-:.5 C4:mel-:.5 A3:lan:.5 E3:kom-:.5 F#3:mer:.5
+bar A3:fas-:1 G3:ta:1 r:1
+
+song lu | Sankta Lucia | Teodoro Cottrau, 1849 · C major · 3/4
+shelf xmas
+time 3 | tempo 92 | strum D-DU-DU
+chords C | G7 | F | C | C | G7 | G7 | C | C | G7 | F | C | C | G7 | G7 | C
+bar G3:Sank-:1 G3:ta:1.5 C4:Lu-:.5
+bar C4:ci-:.5 B3:-:.5 B3:a:2
+bar F3:ljus-:1 F3:kla-:1.5 A3:ra:.5
+bar A3:häg-:.5 G3:-:.5 G3:ring:2
+bar E3:sprid:1 A3:i:1 G3:vår:1
+bar G3:vin-:.5 F#3:ter-:.5 F3:natt:2
+bar F3:glans:1 E3:av:1 D3:din:1
+bar A3:fäg-:1 G3:ring:2
+bar E4:Dröm-:1 D4:mar:1 C4:med:1
+bar B3:ving-:.5 A3:e-:.5 D4:sus:2
+bar D4:und-:1 C4:ret:1 A3:oss:1
+bar F#3:si-:.5 G3:-:.5 C4:a:2
+bar E4:tänd:.5 C4:-:.5 C4:di-:.5 G3:-:.5 G3:na:.5 E3:-:.5
+bar F3:vi-:.5 D4:ta:.5 D4:ljus:2
+bar D4:Sank-:1 E4:ta:1.5 D4:Lu-:.5
+bar D4:ci-:1 C4:a:2
+
+song fe | Für Elise | Beethoven, 1810 · A minor · 3/8
+shelf famous
+time 3 | tempo 126 | strum D--
+chords Am | Am | E7 | Am | Am | Am | E7 | Am | C | G | Am | E7 | Am | Am | E7 | Am | Am | Am | E7 | Am
+pick E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 G#3::.5 B3::.5
+bar C4::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
+bar A3::1 r:.5 B3::.5 C4::.5 D4::.5
+bar E4::1.5 G3::.5 F4::.5 E4::.5
+bar D4::1.5 F3::.5 E4::.5 D4::.5
+bar C4::1.5 E3::.5 D4::.5 C4::.5
+bar B3::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 G#3::.5 B3::.5
+bar C4::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
+bar A3::2
 
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).
 #
 # These songs are still under copyright, so there is no melody and no lyrics
-# here: only the chords of the main part, bar by bar, simplified and written
-# from memory. Check them against a recording. The player strums them and
-# builds a picking pattern from the chord shapes.
+# here: only the chords, bar by bar and simplified. A song with a "record" line
+# was compared with what several chord and tempo pages say about that record:
+# order and length of the chords, speed, and the capo that makes these shapes
+# sound with it. Nobody has played along with the record yet. The songs without
+# that line are written from memory, or the pages did not agree.
 # ---------------------------------------------------------------------------
-
 song ru | Rudolph the Red-Nosed Reindeer | Johnny Marks · G major · 4/4
 shelf xmas
-time 4 | tempo 120 | strum D-DU-UDU
-chords G | G | G | D7 | D7 | D7 | D7 | G
+time 4 | tempo 142 | strum D-DU-UDU
+chords G | G | G | D7 | D7 | D7 | D7 | G | G | G | G | D7 | D7 | D7 | D7 | G | C | G | C | G | D | D | A7 | D7 | G | G | G | D7 | D7 | D7 | D7 | G
+parts 1 Verse, 17 Middle, 25 Verse
 
 song ld | Little Drummer Boy | Katherine K. Davis · G major · 4/4
 shelf xmas
@@ -632,28 +783,33 @@ chords G | G | C | G | C | G | D7 | G
 
 song lc | Last Christmas | Wham! · D major · 4/4
 shelf xmas
-time 4 | tempo 106 | strum D-DU-UDU
-chords D | Bm | Em | A
+time 4 | tempo 108 | strum D-DU-UDU
+chords D | D | Bm | Bm | Em | Em | A | A
+record Wham!, 1984
 
 song fn | Feliz Navidad | José Feliciano · D major · 4/4
 shelf xmas
-time 4 | tempo 132 | strum D-DU-UDU
+time 4 | tempo 148 | strum D-DU-UDU
 chords G | A | D | D | G | A | D | D | G | A | D | Bm | G | A | D | D
+parts 1 Spanish part, 9 English part
+record José Feliciano, 1970
 
 song hx | Happy Xmas (War Is Over) | John Lennon · A major · 6/8
 shelf xmas
-time 6 | tempo 132 | strum down on 1 and 4, light strokes between
+time 6 | tempo 148 | strum down on 1 and 4, light strokes between
 chords A | A | Bm | Bm | E | E | A | A | D | D | Em | Em | A | A | D | D | G | G | A | A | Em | G | D | E
 
-song fy | Fairytale of New York | The Pogues · G major · 6/8
+song fy | Fairytale of New York | The Pogues · the slow opening · G major · 6/8
 shelf xmas
 time 6 | tempo 150 | strum down on 1 and 4, light strokes between
 chords G | G | C | C | G | G | D | D
 
 song rc | Rockin’ Around the Christmas Tree | Brenda Lee · G major · 4/4
 shelf xmas
-time 4 | tempo 126 | strum D-DU-UDU
-chords G | G | D7 | D7 | D7 | D7 | D7 | G | C | C | Bm | Bm | Em | Em | A7 | D7
+time 4 | tempo 141 | strum D-DU-UDU
+chords G | G | D7 | D7 | D7 | D7 | D7 | G | G | G | D7 | D7 | D7 | D7 | D7 | G | C | C | Bm | Bm | Em | Em | A7 | D7 | G | G | D7 | D7 | D7 | D7 | D7 | G
+parts 1 Verse, 17 Middle, 25 Verse
+record Brenda Lee, 1958 | capo 1
 
 song jr | Jingle Bell Rock | Bobby Helms · G major · 4/4
 shelf xmas
@@ -678,109 +834,139 @@ chords G | G | G | G | C | C | Cm | Cm | G | B7 | Em | Cm | G | E7 | Am | D7 | G
 song kh | Knockin’ on Heaven’s Door | Bob Dylan · G major · 4/4
 shelf famous
 time 4 | tempo 70 | strum D-DU-UDU
-chords G | D | Am | Am | G | D | C | C
+chords G D | Am | G D | C
+record Bob Dylan, 1973
 
 song hn | A Horse with No Name | America · E minor · 4/4
 shelf famous
 time 4 | tempo 122 | strum light 16ths
 chords Em | D6/9 | Em | D6/9
+record America, 1971
 
 song sb | Stand By Me | Ben E. King · G major · 4/4
 shelf famous
-time 4 | tempo 116 | strum D-DU-UDU
+time 4 | tempo 119 | strum D-DU-UDU
 chords G | G | Em | Em | C | D | G | G
+record Ben E. King, 1961 | capo 2
 
 song ts | Twist and Shout | The Beatles · D major · 4/4
 shelf famous
-time 4 | tempo 124 | strum D-DU-UDU
-chords D | G | A | A
+time 4 | tempo 125 | strum D-DU-UDU
+chords D G | A
 
 song wt | Wild Thing | The Troggs · A major · 4/4
 shelf famous
-time 4 | tempo 104 | strum D-DU-UDU
-chords A | D | E | D
+time 4 | tempo 103 | strum D-DU-UDU
+chords A D | E D
 
 song bm | Bad Moon Rising | Creedence Clearwater Revival · D major · 4/4
 shelf famous
-time 4 | tempo 132 | strum D-DU-UDU
-chords D | A | G | D
+time 4 | tempo 179 | strum D-DU-UDU
+chords D | A G | D | D | D | A G | D | D | D | A G | D | D | D | A G | D | D | G | G | D | D | A | G | D | D
+parts 1 Verse, 17 Chorus
+record Creedence Clearwater Revival, 1969
 
 song jp | Leaving on a Jet Plane | John Denver · G major · 4/4
 shelf famous
-time 4 | tempo 120 | strum D-DU-UDU
+time 4 | tempo 133 | strum D-DU-UDU
 chords G | C | G | C | G | C | D | D
+record John Denver, 1969
 
-song ff | Free Fallin’ | Tom Petty · 4/4 · capo 3
+song ff | Free Fallin’ | Tom Petty · D shapes · 4/4
 shelf famous
 time 4 | tempo 84 | strum D-DU-UDU
-chords D | Dsus4 | D | A
+chords D Dsus4 | D Asus4
+record Tom Petty, 1989 | capo 3
 
 song tb | Three Little Birds | Bob Marley · A major · 4/4
 shelf famous
-time 4 | tempo 76 | strum reggae offbeat
-chords A | A | A | A | D | D | A | A | A | A | E | E | A | A | D | D | A | A | E | E | D | D | A | A
+time 4 | tempo 74 | strum reggae offbeat
+chords A | A | D | A | A | A | D | A | A | E | A | D | A | E | D | A
+parts 1 Chorus, 9 Verse
+record Bob Marley & The Wailers, 1977
 
 song cr | Take Me Home, Country Roads | John Denver · G major · 4/4
 shelf famous
 time 4 | tempo 82 | strum D-DU-UDU
-chords G | D | Em | C | G | D | C | G
+chords G | Em | D | C G | G | Em | D | C G | G | D | Em | C | G | D | C | G
+parts 1 Verse, 9 Chorus
+record John Denver, 1971 | capo 2
 
 song zo | Zombie | The Cranberries · E minor · 4/4
 shelf famous
 time 4 | tempo 84 | strum D-DU-UDU
 chords Em | C | G | D
+record The Cranberries, 1994
 
 song rt | Riptide | Vance Joy · C major · 4/4
 shelf famous
-time 4 | tempo 100 | strum D-DU-UDU
-chords Am | G | C | C
+time 4 | tempo 102 | strum D-DU-UDU
+chords Am G | C
+record Vance Joy, 2013 | capo 1
 
 song be | Brown Eyed Girl | Van Morrison · G major · 4/4
 shelf famous
-time 4 | tempo 126 | strum D-DU-UDU
-chords G | C | G | D
+time 4 | tempo 149 | strum D-DU-UDU
+chords G | C | G | D | G | C | G | D | G | C | G | D | G | C | G | D | C | D | G | Em | C | D | G | D | G | C | G | D | G | C | G | D
+parts 1 Verse, 25 Sing along
+record Van Morrison, 1967
 
-song pf | Perfect | Ed Sheeran · 6/8 · capo 1
+song pf | Perfect | Ed Sheeran · G shapes · 6/8
 shelf famous
-time 6 | tempo 150 | strum down on 1 and 4, light strokes between
-chords G | Em | C | D
+time 6 | tempo 190 | strum down on 1 and 4, light strokes between
+chords G | G | Em | Em | C | C | D | D | G | G | Em | Em | C | C | G | D | Em | C | G | D | Em | C | G | D | Em | C | G | D | Em | C | G | D
+parts 1 Verse, 17 Chorus
+record Ed Sheeran, 2017 | capo 1
 
-song iy | I’m Yours | Jason Mraz · 4/4 · capo 4
+song iy | I’m Yours | Jason Mraz · G shapes · 4/4
 shelf famous
 time 4 | tempo 76 | strum with a muted chuck
 chords G | D | Em | C
+record Jason Mraz, 2008 | capo 4
 
-song wo | Wonderwall | Oasis · 4/4 · capo 2
+song wo | Wonderwall | Oasis · E minor shapes · 4/4
 shelf famous
 time 4 | tempo 87 | strum D-DU-UDU
-chords Em7 | G | Dsus4 | A7sus4
+chords Em7 G | Dsus4 A7sus4 | Em7 G | Dsus4 A7sus4 | Cadd9 Em7 | G Em7 | Cadd9 Em7 | G Em7
+parts 1 Verse, 5 Chorus
+record Oasis, 1995 | capo 2
 
 song rs | Redemption Song | Bob Marley · G major · 4/4
 shelf famous
-time 4 | tempo 100 | strum D-DU-UDU
-chords G | Em | C | Am
+time 4 | tempo 115 | strum D-DU-UDU
+chords G | Em | C | Am | G | Em | C | Am | G | Em | C | Am | G | Em | C | D | G | C D | G | C D | Em | C D | G | C D
+parts 1 Verse, 17 Chorus
+record Bob Marley & The Wailers, 1980
 
 song lb | Let It Be | The Beatles · C major · 4/4
 shelf famous
-time 4 | tempo 72 | strum D-DU-UDU
-chords C | G | Am | F | C | G | F | C
+time 4 | tempo 70 | strum D-DU-UDU
+chords C G | Am F | C G | F C | C G | Am F | C G | F C | Am G | F C | C G | F C
+parts 1 Verse, 9 Chorus
+record The Beatles, 1970
 
 song hl | Hallelujah | Leonard Cohen · C major · 6/8
 shelf famous
-time 6 | tempo 120 | strum down on 1 and 4, light strokes between
-chords C | Am | C | Am | F | G | C | G
+time 6 | tempo 171 | strum down on 1 and 4, light strokes between
+chords C | Am | C | Am | F | G | C | G | C | F G | Am | F | G | E7 | Am | Am | F | F | Am | Am | F | F | C | G | C | G
+parts 1 Verse, 17 Chorus
+record Leonard Cohen, 1984
 
 song rn | Have You Ever Seen the Rain | Creedence Clearwater Revival · C major · 4/4
 shelf famous
 time 4 | tempo 116 | strum D-DU-UDU
-chords F | G | C | Am | F | G | C | C
+chords C | C | C | C | G | G | C | C | C | C | C | C | G | G | C | C | F | G | C | Am | F | G | C | Am | F | G | C | C
+parts 1 Verse, 17 Chorus
+record Creedence Clearwater Revival, 1970
 
 song sh | Sweet Home Alabama | Lynyrd Skynyrd · D major · 4/4
 shelf famous
 time 4 | tempo 98 | strum D-DU-UDU
-chords D | C | G | G
+chords D C | G
+record Lynyrd Skynyrd, 1974
 
 song wy | Wish You Were Here | Pink Floyd · G major · 4/4
 shelf famous
-time 4 | tempo 62 | strum D-DU-UDU
-chords C | D | Am | G
+time 4 | tempo 60 | strum D-DU-UDU
+chords C | D | Am | G | D | C | Am | G
+record Pink Floyd, 1975

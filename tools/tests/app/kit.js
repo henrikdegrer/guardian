@@ -246,7 +246,7 @@ async function openPart(browser) {
         for (const bar of document.querySelectorAll('.chart-bar')) {
           if (bar.querySelector('.chart-chord').getBoundingClientRect().width > bar.getBoundingClientRect().width - 4) faults.push('chord name wider than its box');
         }
-        for (const area of [document.documentElement, ...document.querySelectorAll('.page')]) if (area.scrollWidth > area.clientWidth) faults.push('page scrolls sideways');
+        for (const area of [document.documentElement, ...document.querySelectorAll('.page, .songs')]) if (area.scrollWidth > area.clientWidth) faults.push('page scrolls sideways');
         return [...new Set(faults)];
       }),
     };
