@@ -687,6 +687,13 @@ input:disabled {
   color: var(--faint);
 }
 
+.tab-num {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
 .tab-staff {
   position: relative;
   display: flex;
@@ -1031,10 +1038,142 @@ input:disabled {
   gap: 7px;
 }
 
-.file-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
+/* The pages of the sheet: small pictures in reading order, and one of them large. */
+.import .card {
+  max-width: none;
+}
+
+.page-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-strip li {
+  width: 220px;
+}
+
+.page-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 286px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: #0b0d10;
+  overflow: hidden;
+}
+
+.page-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.page-picture.pdf {
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
   color: var(--soft);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.page-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.page-tools span {
+  flex: 1;
+}
+
+button.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+button.icon:disabled {
+  opacity: 0.45;
+}
+
+.page-strip.compact {
+  gap: 10px;
+  margin: 0;
+}
+
+.page-strip.compact li {
+  width: 96px;
+}
+
+.page-strip.compact .page-picture {
+  height: 124px;
+}
+
+.page-strip.compact .page-picture.pdf {
+  padding: 6px;
+}
+
+.page-strip.compact .page-tools {
+  min-height: 0;
+  margin-top: 4px;
+}
+
+/* In the review: what to check beside the pages to check it against. */
+.page .compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 24px;
+  max-width: none;
+}
+
+.compare .notice {
+  flex: 1 1 440px;
+}
+
+.page-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.page-viewer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.page-viewer img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
 }
 
 .fields {
@@ -1088,6 +1227,24 @@ input:disabled {
   flex: none;
   overflow: visible;
   padding-bottom: 8px;
+}
+
+/* A long song fills many screens, so play and stop stay at the top and Save at the bottom. */
+.preview .controls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 0;
+  background: var(--bg);
+}
+
+.page .save-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  max-width: none;
+  padding: 12px 0;
+  background: var(--bg);
 }
 
 /* ---------- a narrow window: the menu moves to the bottom and the song goes under the list ---------- */

@@ -2,7 +2,7 @@
 
 # GuitAIr — guitar learning app: plan
 
-*Draft 5, for review. The app is called **GuitAIr**; in the logo "AI" is bold and amber. The repository keeps its old name, `guardian`, so the web address stays the same. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md); the real app has started in [app/](../app/README.md).*
+*Draft 6, for review. The app is called **GuitAIr**; in the logo "AI" is bold and amber. The repository keeps its old name, `guardian`, so the web address stays the same. Open questions are at the end. The clickable mockup is in [mockup/](mockup/README.md); the real app has started in [app/](../app/README.md).*
 
 **Player:** right-handed, between beginner and intermediate, may have some beginner habits. Plays both acoustic and electric, about 3 × 20 minutes a week. Wants to play melodies from tab as well as chords.
 **Goal:** become a solid intermediate player. Advanced stays optional.
@@ -47,6 +47,10 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
   - Settings: the API key, the model, and backup and restore of your songs.
 - **Not in the app yet:** Today, the Road, Jam, the guides, the tuner, the coach and the photo check. They are still mockup screens.
 - **15 more chord shapes** (Am7, Cadd9, F#m, Bb and others), so that songs you add show a chord box more often.
+
+### Added in draft 6
+
+- **Add a song with the camera.** Photograph the pages of a sheet in the app, up to 8 for one song. Turn a page that came out sideways, look at it large, and compare it with what Claude found. The pages stay on the iPad until the song is saved.
 
 ---
 
@@ -248,7 +252,7 @@ The tables in draft 1 still apply: 16 common mistakes with symptom, fix and dril
 **Chosen first: photo check and PDF import.**
 
 - **Photo check:** hold a chord, take a photo with the iPad camera, and Claude marks the photo with numbered pins: thumb, finger arch, wrist and neck angle. You get one thing to fix first and a link to check it with sound in the tuner. It's a second opinion, not a teacher. The photo is sent only when you press the button, and it isn't kept.
-- **Add a song from a PDF:** pick a songbook PDF (or a photo of a page) and the page you want. Claude reads it and returns the title, key, time, tempo, capo, the chords bar by bar and the melody as tab. The app checks that against its own format and asks you about bars it isn't sure of, such as a D7 that might be a D. The song is saved to My songs on the iPad.
+- **Add a song from photos or a PDF:** photograph the pages with the iPad, or pick a PDF. Claude reads it and returns the title, key, time, tempo, capo, the chords bar by bar and the melody as tab. The app checks that against its own format and asks you about bars it isn't sure of, such as a D7 that might be a D. The song is saved to My songs on the iPad.
 
 **More the Claude API could do (to decide later):**
 
@@ -296,7 +300,7 @@ Cost: a typical question, photo check or PDF page costs a few cents, so normal u
 ## 14. Build phases
 
 - **1a: usable every day.** App shell (landscape, sidebar, PWA, offline, backup); Today with the session player; Songs (the Christmas and Famous shelves, your own chord charts, melody tabs with difficulty 1–5, readiness), adding a song from a PDF, and the full-screen song player; the Road (8 levels, bars, finish line); tuner, string check, metronome and one-minute changes; guides for holding, pick grip, strumming and the fretting hand, with the mirror view; the first-week checks.
-  - *Done so far:* the app shell with offline use and backup, Songs with the player, and adding a song from a PDF or photo.
+  - *Done so far:* the app shell with offline use and backup, Songs with the player, and adding a song from photos or a PDF.
   - *Next:* Today with the session player, the Road, the tuner and string check, and the guides.
 - **1b: more fun.** Jam with backing tracks, the strum trainer with timing feedback, the coach chat, the photo check, playing along with the original, recordings and the monthly then-and-now, and the content for Levels 3–4.
 - **2: Improver.** Levels 5–6 (barre, power chords, palm muting, pentatonic, bends, fingerpicking), the troubleshooter, coach feedback on exercise data, the weekly plan, and chord-chart drafting.

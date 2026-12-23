@@ -40,7 +40,7 @@ export function SongsPage({ imported, place, onPlace, onDelete, onImport }: Prop
           <div className="song-items">
             {shelf === 'mine' && (
               <button type="button" className="song-item add" onClick={onImport}>
-                <span className="song-item-title">+ Add a song from a PDF or photo</span>
+                <span className="song-item-title">+ Add a song from a photo or PDF</span>
                 <span className="muted small">Claude reads your sheet into chords and tab. It stays on this device.</span>
               </button>
             )}

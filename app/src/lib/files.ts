@@ -1,58 +1,108 @@
-// Gets a PDF or a picture ready to send: PDFs as they are, pictures scaled down so a phone photo stays small.
-import type { SheetFile } from './claude';
+// Gets the pages of a sheet ready to look at and to send: a PDF as it is, a picture scaled down,
+// so that a photo from the camera stays small.
+import type { StoredPage } from './draft';
 
-const MAX_PDF_BYTES = 22 * 1024 * 1024; // the API takes 32 MB for the whole request, and base64 adds a third
-const MAX_SIDE = 2200; // pixels; enough to read fret numbers on a full page
+const MB = 1024 * 1024;
+const MAX_REQUEST = 30 * MB; // characters of base64 for all pages together. The API takes more, but this already is a long wait on a home connection.
+const MAX_SIDE = 2200; // pixels; about the most Claude looks at for a page, and enough to read fret numbers and small notes
+export const MAX_PAGES = 8;
 
-function base64(bytes: Uint8Array): string {
-  let text = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return window.btoa(text);
+/** One thing the player added, ready to send: a photo or picture of a page, or a PDF. */
+export interface SheetPage extends StoredPage {
+  id: number;
+  /** The picture as an address for an <img>; empty for a PDF. */
+  picture: string;
+  /** The picture as it was added, and how many quarter turns clockwise it has had since. */
+  original: string;
+  turns: number;
 }
 
-function loadImage(file: File): Promise<HTMLImageElement> {
+let lastId = 0;
+
+const addressOf = ({ kind, mediaType, data }: StoredPage) => (kind === 'image' ? `data:${mediaType};base64,${data}` : '');
+
+/** A page that was stored on the device, as the app needs it on the screen. */
+export function toPage(stored: StoredPage): SheetPage {
+  const picture = addressOf(stored);
+  return { ...stored, id: ++lastId, picture, original: picture, turns: 0 };
+}
+
+function loadImage(address: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
     const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(image);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('This picture could not be opened.'));
-    };
-    image.src = url;
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('This picture could not be opened.'));
+    image.src = address;
   });
 }
 
-export const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-export const isPicture = (file: File) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|heic)$/i.test(file.name);
+function readAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const address = reader.result as string;
+      resolve(address.slice(address.indexOf(',') + 1));
+    };
+    reader.onerror = () => reject(new Error('This file could not be read.'));
+    reader.readAsDataURL(file);
+  });
+}
 
-/** Reads the chosen file into the form the API takes. Throws an Error with a message for the player. */
-export async function prepareFile(file: File): Promise<SheetFile> {
-  if (isPdf(file)) {
-    if (file.size > MAX_PDF_BYTES) throw new Error('This PDF is over 22 MB, too big to send. Use a photo or a screenshot of the one page.');
-    return { kind: 'pdf', mediaType: 'application/pdf', data: base64(new Uint8Array(await file.arrayBuffer())) };
-  }
-  if (!isPicture(file)) throw new Error('Choose a PDF or a picture (a photo or a screenshot).');
-  const image = await loadImage(file);
+/** Draws a picture at a size Claude can use, turned clockwise by a number of quarter turns, and returns it as a JPEG. */
+function draw(image: HTMLImageElement, turns = 0): string {
   const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-  if (scale === 1 && file.type === 'image/png' && file.size < 3 * 1024 * 1024) {
-    return { kind: 'image', mediaType: 'image/png', data: base64(new Uint8Array(await file.arrayBuffer())) };
-  }
+  const width = Math.round(image.naturalWidth * scale);
+  const height = Math.round(image.naturalHeight * scale);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
+  canvas.width = turns % 2 ? height : width;
+  canvas.height = turns % 2 ? width : height;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser could not prepare the picture.');
   context.fillStyle = '#FFFFFF';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-  if (!blob) throw new Error('This browser could not prepare the picture.');
-  return { kind: 'image', mediaType: 'image/jpeg', data: base64(new Uint8Array(await blob.arrayBuffer())) };
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate((turns * Math.PI) / 2);
+  context.drawImage(image, -width / 2, -height / 2, width, height);
+  const address = canvas.toDataURL('image/jpeg', 0.92);
+  canvas.width = 0; // Safari keeps the memory of a canvas until it is made small
+  canvas.height = 0;
+  const start = 'data:image/jpeg;base64,';
+  if (!address.startsWith(start)) throw new Error('This browser could not prepare the picture.');
+  return address.slice(start.length);
 }
+
+const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+const isPicture = (file: File) => file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(file.name);
+
+/**
+ * Gets a file the player took or chose ready, at once: Safari may delete a photo from the camera after a minute.
+ * Throws an Error with a message for the player.
+ */
+export async function openPage(file: File): Promise<SheetPage> {
+  if (isPdf(file)) return toPage({ name: file.name, kind: 'pdf', mediaType: 'application/pdf', data: await readAsBase64(file) });
+  if (!isPicture(file)) throw new Error('Choose a PDF or a picture (a photo or a screenshot).');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    // A screenshot that is small enough already goes as it is, without a loss of sharpness.
+    const asIs = file.type === 'image/png' && file.size < 3 * MB && Math.max(image.naturalWidth, image.naturalHeight) <= MAX_SIDE;
+    return toPage({ name: file.name, kind: 'image', mediaType: asIs ? 'image/png' : 'image/jpeg', data: asIs ? await readAsBase64(file) : draw(image) });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** The page turned a quarter clockwise. Every turn starts from the picture as it was added, so turning often does not blur it. */
+export async function turnPage(page: SheetPage): Promise<SheetPage> {
+  const turned = { ...page, mediaType: 'image/jpeg' as const, data: draw(await loadImage(page.original), page.turns + 1), turns: page.turns + 1 };
+  return { ...turned, picture: addressOf(turned) };
+}
+
+/** True when the pages together are small enough to send in one request. */
+export const fitsInOneRequest = (pages: SheetPage[]) => pages.reduce((sum, page) => sum + page.data.length, 0) <= MAX_REQUEST;
+
+/** True where a file button can open the camera: the browsers of iPads, iPhones and Android devices know this, those of computers do not. */
+export const canTakePhotos = () => 'capture' in HTMLInputElement.prototype;
 
 /** Offers a file for download, for the backup of the player's songs. */
 export function download(name: string, text: string) {

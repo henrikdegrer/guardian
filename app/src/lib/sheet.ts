@@ -14,26 +14,27 @@ const SheetNote = z.object({
 });
 
 const SheetBar = z.object({
-  chords: z.string().describe('The chord over this bar, like "G" or "Am". Two chords in one bar are separated by a space.'),
-  notes: z.array(SheetNote).describe('The melody of this bar, in order. Empty when the page gives no melody.'),
+  chords: z.string().describe('The chord over this bar, like "G" or "Am". Two chords in one bar are separated by a space. Empty if the sheet has no chord names.'),
+  notes: z.array(SheetNote).describe('The melody of this bar, in order. Empty when the sheet gives no melody.'),
+  why: z.string().describe('A few words on what was unclear in this bar, or an empty string.'),
+  // Kept last: a bar that ended in free text could make Claude stop after the first one.
   unsure: z.boolean().describe('True if this bar could not be read with confidence.'),
-  why: z.string().describe('A few words on what was unclear, or an empty string.'),
 });
 
 export const Sheet = z.object({
-  found: z.boolean().describe('False if the page is not sheet music, tab or a chord sheet.'),
+  found: z.boolean().describe('False if there is no sheet music, tab or chord sheet to see, or if a whole page is too unclear to read.'),
   title: z.string(),
   artist: z.string().describe('Composer or performer as printed, or an empty string.'),
   key: z.string().describe('Like "G major" or "A minor"; an empty string if it cannot be told.'),
-  beats_per_bar: z.number().describe('A whole number: the top number of the time signature.'),
-  beat_unit: z.enum(['quarter', 'eighth']).describe('The bottom number of the time signature: 4 is quarter, 8 is eighth.'),
+  beats_per_bar: z.number().describe('A whole number: the top number of the time signature; 4 for cut time (2/2).'),
+  beat_unit: z.enum(['quarter', 'eighth']).describe('The bottom number of the time signature: 4 is quarter, 8 is eighth. Quarter for cut time (2/2).'),
   tempo: z.number().describe('A whole number: beats per minute in the beat unit. A calm practice tempo if none is printed.'),
   capo: z.number().describe('A whole number: the capo fret, or 0.'),
   strum: z.string().describe('A strumming or picking pattern, printed or suggested, like "D-DU-UDU".'),
   has_tab: z.boolean().describe('True if the melody notes are given in the bars.'),
   pickup: z.array(SheetNote).describe('Notes before the first full bar; empty if there are none.'),
   bars: z.array(SheetBar).describe('Every bar in playing order.'),
-  remarks: z.string().describe('One or two sentences for the player about what to check, or an empty string.'),
+  remarks: z.string().describe('One to three sentences for the player about what to check, or an empty string.'),
 });
 
 export type SheetData = z.infer<typeof Sheet>;
@@ -48,6 +49,32 @@ function toNote(note: SheetData['pickup'][number]): Note {
   const fret = string === 0 ? 0 : Math.min(24, Math.max(0, Math.round(note.fret)));
   const beats = note.beats > 0 && note.beats <= 16 ? Math.round(note.beats * 1000) / 1000 : 1;
   return [string, fret, string === 0 ? '' : clean(note.text), beats];
+}
+
+/** Bar numbers in a sentence: 3, 7 and 12–14. */
+export function barList(bars: number[]): string {
+  const runs: string[] = [];
+  for (let i = 0; i < bars.length; i++) {
+    const first = bars[i];
+    while (bars[i + 1] === bars[i] + 1) i++;
+    runs.push(first === bars[i] ? `${first}` : `${first}–${bars[i]}`);
+  }
+  return runs.length > 1 ? `${runs.slice(0, -1).join(', ')} and ${runs[runs.length - 1]}` : runs.join('');
+}
+
+/** The bars whose notes do not fill the bar or do not fit in it, one line for each wrong length. */
+function wrongLengths(totals: number[], beats: number): string[] {
+  const wrong = new Map<number, number[]>();
+  totals.forEach((total, i) => {
+    // The last bar may be short: the notes before bar 1 often complete it.
+    if (Math.abs(total - beats) < 0.02 || (total < beats && total > 0 && i === totals.length - 1)) return;
+    wrong.set(total, [...(wrong.get(total) ?? []), i + 1]);
+  });
+  return [...wrong].map(([total, bars]) => {
+    const many = bars.length > 1;
+    const which = `Bar${many ? 's' : ''} ${barList(bars)} ${many ? 'have' : 'has'}`;
+    return total === 0 ? `${which} no notes.` : `${which} ${total} beat${total === 1 ? '' : 's'}${many ? ' each' : ''}, but the time signature gives ${beats}.`;
+  });
 }
 
 /**
@@ -65,16 +92,12 @@ export function sheetToSong(sheet: SheetData, id: string): { song: Song; problem
     const chord = clean(bar.chords) || lastChord;
     lastChord = chord;
     chords.push(chord);
-    const notes = bar.notes.map(toNote);
-    const total = notes.reduce((sum, n) => sum + n[3], 0);
-    if (sheet.has_tab && total > beats + 0.01) {
-      problems.push(`Bar ${i + 1} has ${Math.round(total * 100) / 100} beats, more than the ${beats} the time signature allows.`);
-    }
     if (bar.unsure) unsure.push({ bar: i + 1, why: clean(bar.why) || 'hard to read' });
-    tab.push(notes);
+    tab.push(bar.notes.map(toNote));
   });
-  if (!sheet.bars.length) problems.push('No bars were found on the page.');
+  if (!sheet.bars.length) problems.push('No bars were found on the sheet.');
   const hasTab = sheet.has_tab && tab.some((bar) => bar.some((n) => n[0] > 0));
+  if (hasTab) problems.push(...wrongLengths(tab.map((bar) => Math.round(bar.reduce((sum, n) => sum + n[3], 0) * 100) / 100), beats));
   const time = `${beats}/${sheet.beat_unit === 'eighth' ? 8 : 4}`;
   const meta = [clean(sheet.artist), clean(sheet.key), time, sheet.capo >= 1 ? `capo ${Math.round(sheet.capo)}` : ''].filter(Boolean).join(' · ');
   const song: Song = {

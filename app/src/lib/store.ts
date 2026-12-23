@@ -1,36 +1,9 @@
 // Everything the user owns stays on this device: imported songs in IndexedDB, settings in localStorage.
 import type { Shelf, Song } from '../types';
+import { table } from './db';
 import { toSong } from './sheet';
 
-const DB_NAME = 'guitair';
-const STORE = 'songs';
-
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'id' });
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('The song store could not be opened.'));
-  });
-}
-
-function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T> | null): Promise<T | undefined> {
-  return open().then(
-    (db) =>
-      new Promise<T | undefined>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const request = work(tx.objectStore(STORE));
-        tx.oncomplete = () => {
-          db.close();
-          resolve(request ? request.result : undefined);
-        };
-        tx.onerror = () => {
-          db.close();
-          reject(tx.error ?? new Error('The song store could not be written.'));
-        };
-      }),
-  );
-}
+const run = table('guitair', 'songs', { keyPath: 'id' });
 
 /** The stored songs, newest first. Anything in the store that is not a song is left out. */
 export async function loadSongs(): Promise<Song[]> {

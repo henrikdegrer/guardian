@@ -211,7 +211,7 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
       <section className="card" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
         <p className="soft">
-          This is the first version of the real app: the songs with sound, levels and a loop, and adding your own songs from a PDF or photo. The other screens are still a{' '}
+          The app has the songs with sound, levels and a loop, and adds your own songs from photos or a PDF. The other screens are still a{' '}
           <a href="../mockup/">design preview</a>.
         </p>
         <p className="muted small">

@@ -14,6 +14,8 @@ interface Props {
 }
 
 const STRINGS = [1, 2, 3, 4, 5, 6];
+/** How many unclear bars are named above the song; a long list would push the tab off the screen. */
+const UNSURE_NAMED = 8;
 
 export function SongView({ song, shapes, actions }: Props) {
   const part = partOf(song);
@@ -147,7 +149,8 @@ export function SongView({ song, shapes, actions }: Props) {
     rows[rows.length - 1].push(i);
   });
   const pickShown = arranged.pick.filter((n) => n.shown);
-  const unsureBars = new Map((song.unsure ?? []).map((u) => [u.bar - 1, u.why]));
+  const unsure = song.unsure ?? [];
+  const unsureBars = new Map(unsure.map((u) => [u.bar - 1, u.why]));
 
   const noteColumn = (n: PlacedNote, sounding: boolean, key: string) => (
     <span className="tab-note" key={key}>
@@ -165,6 +168,8 @@ export function SongView({ song, shapes, actions }: Props) {
   );
 
   const usedChords = [...new Set(arranged.chords.flatMap((bar) => bar.split(' ').filter(Boolean)))];
+  // A sheet with notes only, like a simple melody, has no chords to show, strum or add under the melody.
+  const noChords = usedChords.length === 0 && part !== 'chords';
 
   return (
     <section className="song" aria-label={song.title} ref={root}>
@@ -177,10 +182,12 @@ export function SongView({ song, shapes, actions }: Props) {
       </header>
 
       <div className="controls">
-        <div className="segment" role="group" aria-label="Show chords or tab">
-          <button type="button" aria-pressed={view === 'chords'} onClick={() => { halt(); setView('chords'); }}>Chords</button>
-          <button type="button" aria-pressed={view === 'tab'} onClick={() => { halt(); setView('tab'); }}>{partLabel}</button>
-        </div>
+        {!noChords && (
+          <div className="segment" role="group" aria-label="Show chords or tab">
+            <button type="button" aria-pressed={view === 'chords'} onClick={() => { halt(); setView('chords'); }}>Chords</button>
+            <button type="button" aria-pressed={view === 'tab'} onClick={() => { halt(); setView('tab'); }}>{partLabel}</button>
+          </div>
+        )}
         {view === 'tab' && (
           <div className="levels" role="group" aria-label="Difficulty">
             <span className="muted small">Level</span>
@@ -214,19 +221,20 @@ export function SongView({ song, shapes, actions }: Props) {
 
       <p className={`status${playing ? ' playing' : loop ? ' looping' : ''}`} role="status">{status}</p>
 
-      {song.unsure && song.unsure.length > 0 && (
+      {unsure.length > 0 && (
         <p className="check-note">
-          Check against your sheet: {song.unsure.map((u) => `bar ${u.bar} (${u.why})`).join(', ')}.
+          Check against your sheet: {unsure.slice(0, UNSURE_NAMED).map((u) => `bar ${u.bar} (${u.why})`).join(', ')}
+          {unsure.length > UNSURE_NAMED && ` and ${unsure.length - UNSURE_NAMED} more, marked in the tab`}.
         </p>
       )}
 
       {view === 'tab' ? (
         <>
-          <p className="level-text"><strong>Level {level} of 5.</strong> {levelText[level]} Tap a bar to start there.</p>
+          <p className="level-text"><strong>Level {level} of 5.</strong> {noChords && (level === 3 || level === 5) ? 'This song has no chords to add, so it is the same as level 2.' : levelText[level]} Tap a bar to start there.</p>
           <div className="tab-rows" ref={area}>
             {rows.map((row, r) => (
               <div className="tab-row" key={r}>
-                <div className="tab-strings" aria-hidden="true"><span /><span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span></div>
+                <div className="tab-strings" aria-hidden="true"><span className="tab-num">{row[0] + 1}</span><span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span></div>
                 <div className="tab-staff" style={{ width: `calc((100% - 22px) * ${Math.min(1, row.length / perRow)})` }}>
                   {r === 0 && pickShown.length > 0 && (
                     <button type="button" className="tab-bar pickup" aria-label="Pickup before bar 1. Start from the beginning." onClick={() => pickBar(0)}>

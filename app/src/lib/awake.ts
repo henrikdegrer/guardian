@@ -1,9 +1,10 @@
-// Keeps the screen on while a song is open, the way a music stand does not go dark.
+// Keeps the screen on while a song is open, the way a music stand does not go dark, and while Claude reads a sheet.
 import { useEffect } from 'react';
 
-/** Asks the device not to dim while this screen is shown. Where that is not possible the screen dims as usual. */
-export function useScreenOn() {
+/** Asks the device not to dim while this is wanted. Where that is not possible the screen dims as usual. */
+export function useScreenOn(wanted = true) {
   useEffect(() => {
+    if (!wanted) return;
     let lock: WakeLockSentinel | null = null;
     let closed = false;
     const ask = async () => {
@@ -13,17 +14,19 @@ export function useScreenOn() {
         if (closed) void next.release().catch(() => {});
         else lock = next;
       } catch {
-        // low battery, or the browser said no
+        // Safari says no until the player has touched the screen, so the next tap asks again. It also says no when the battery is low.
+        if (!closed) document.addEventListener('click', again, { once: true });
       }
     };
-    // The device lets go of the lock when the app is put away, so it is asked for again on return.
-    const onReturn = () => void ask();
+    const again = () => void ask();
     void ask();
-    document.addEventListener('visibilitychange', onReturn);
+    // The device lets go of the lock when the app is put away, so it is asked for again on return.
+    document.addEventListener('visibilitychange', again);
     return () => {
       closed = true;
-      document.removeEventListener('visibilitychange', onReturn);
+      document.removeEventListener('visibilitychange', again);
+      document.removeEventListener('click', again);
       void lock?.release().catch(() => {});
     };
-  }, []);
+  }, [wanted]);
 }

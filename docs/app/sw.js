@@ -1,8 +1,8 @@
 // Keeps the app usable without a connection. When the service worker is installed it stores every file
 // of the build it belongs to, so the stored copy is always one whole build. With a connection the page
 // comes fresh from the network; without one, or on a very slow one, it comes from the stored copy.
-const CACHE = 'guitair-50ff72efb5'; // the build puts a name made from the built files here
-const FILES = ["assets/index-BztPPwwc.css","assets/index-DvdJbp5Z.js","assets/inter-latin-wght-normal-Dx4kXJAl.woff2","assets/node.browser-12MYMbw6.js","assets/node.browser-DKx90xn7.js","assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","index.html","logo.svg","manifest.webmanifest"]; // the build puts the app's files here
+const CACHE = 'guitair-80283e95b4'; // the build puts a name made from the built files here
+const FILES = ["assets/index-DlkLDWov.js","assets/index-R2K4llHu.css","assets/inter-latin-wght-normal-Dx4kXJAl.woff2","assets/node.browser-1g5-W-ES.js","assets/node.browser-oKMAyOyE.js","assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","index.html","logo.svg","manifest.webmanifest"]; // the build puts the app's files here
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

@@ -1,0 +1,252 @@
+// What every part of the app test needs: a small web server for the built app, a simulated Claude,
+// and a page with a few helpers. Every part has its own, so the parts can run at the same time.
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
+const root = path.resolve(__dirname, '../../..');
+const docs = path.join(root, 'docs');
+const library = JSON.parse(fs.readFileSync(path.join(root, 'app/src/data/library.json'), 'utf8'));
+const DEFAULT_MODEL = /DEFAULT_MODEL = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'app/src/lib/claude.ts'), 'utf8'))[1];
+const KEY = 'test-key-123'; // not a real key
+const shots = process.env.SHOTS || '';
+const shotScale = Number(process.env.SHOTS_SCALE) || 1;
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+
+function serve() {
+  const sockets = new Set();
+  const server = http.createServer((request, response) => {
+    let file = path.join(docs, decodeURIComponent(new URL(request.url, 'http://x').pathname));
+    if (!file.startsWith(docs)) return response.writeHead(403).end();
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (!fs.existsSync(file)) return response.writeHead(404).end('not found');
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    fs.createReadStream(file).pipe(response);
+  });
+  server.on('connection', (socket) => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)); });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
+    url: `http://127.0.0.1:${server.address().port}/app/`,
+    stop: () => new Promise((done) => { for (const socket of sockets) socket.destroy(); server.close(done); }),
+  })));
+}
+
+// ---------- the simulated Claude ----------
+
+const note = (string, fret, beats, text = '') => ({ string, fret, beats, text });
+// A made-up tune in 3/4. Bar 3 has two chords, bar 5 is marked unsure, bar 6 has half a beat too much,
+// bar 7 uses a slash chord and bar 8 a chord the app has no box for.
+const SHEET = {
+  found: true, title: 'Test Waltz', artist: 'Nobody', key: 'G major', beats_per_bar: 3, beat_unit: 'quarter', tempo: 96, capo: 2, strum: 'D-DU-DU', has_tab: true,
+  pickup: [note(3, 0, 1, 'Oh')],
+  bars: [
+    { chords: 'G', notes: [note(2, 0, 1, 'one'), note(2, 1, 1, 'two'), note(1, 0, 1, 'three')], why: '', unsure: false },
+    { chords: '', notes: [note(1, 3, 2, 'long'), note(0, 0, 1)], why: '', unsure: false },
+    { chords: 'C  D7', notes: [note(2, 1, 1, 'la'), note(2, 3, 1, 'la'), note(1, 2, 1, 'la')], why: '', unsure: false },
+    { chords: 'G', notes: [note(1, 3, 3, 'home')], why: '', unsure: false },
+    { chords: 'Em', notes: [note(2, 0, 1.5, 'slow'), note(3, 2, 0.5, 'and'), note(3, 0, 1, 'low')], why: 'smudged fret numbers', unsure: true },
+    { chords: 'Am', notes: [note(3, 2, 1, 'a'), note(2, 1, 1, 'b'), note(2, 0, 1.5, 'c')], why: '', unsure: false },
+    { chords: 'D/F#', notes: [note(2, 3, 1, 'x'), note(1, 2, 1, 'y'), note(2, 3, 1, 'z')], why: '', unsure: false },
+    { chords: 'Gsus2', notes: [note(1, 3, 3, 'end')], why: '', unsure: false },
+  ],
+  remarks: 'The last line of the page was cut off.',
+};
+const ANSWERS = {
+  ok: SHEET,
+  chords: { ...SHEET, title: 'Chord Sheet Song', has_tab: false, pickup: [], beats_per_bar: 4, bars: ['G', 'C', 'D', 'G', 'Em', 'C', 'D7', 'G'].map((chords) => ({ chords, notes: [], why: '', unsure: false })), remarks: '' },
+  // Printed notes without chord names, as in a book of melodies.
+  melody: { ...SHEET, title: 'Melody Only', capo: 0, bars: SHEET.bars.map((bar) => ({ ...bar, chords: '' })), remarks: '' },
+  // Many bars, as from several pages: a bar cut off at the edge (9), an empty one (15), a change of time (31 to 40) and a dozen unclear ones.
+  long: {
+    ...SHEET, title: 'Long Song', beats_per_bar: 4, pickup: [], remarks: '',
+    bars: Array.from({ length: 64 }, (_, i) => ({
+      chords: i % 2 ? 'C' : 'G',
+      notes: i === 14 ? [] : Array.from({ length: i === 8 || i === 63 ? 3 : i >= 30 && i < 40 ? 6 : 4 }, () => note(2, 1, 1, 'la')),
+      why: i >= 44 && i < 56 ? 'in shadow' : '',
+      unsure: i >= 44 && i < 56,
+    })),
+  },
+  'not-music': { ...SHEET, found: false, title: '', artist: '', key: '', pickup: [], bars: [], remarks: '', has_tab: false },
+  blurred: { ...SHEET, found: false, title: '', artist: '', key: '', pickup: [], bars: [], remarks: 'Page 2 is too blurred to read.', has_tab: false },
+};
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-expose-headers': '*' };
+const errorBody = (type, message) => JSON.stringify({ type: 'error', error: { type, message }, request_id: 'req_test' });
+
+function stream(text, stopReason, model) {
+  const cut = Math.ceil(text.length / 3);
+  const events = [
+    { type: 'message_start', message: { id: 'msg_test', type: 'message', role: 'assistant', model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1834, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+    ...[text.slice(0, cut), text.slice(cut, 2 * cut), text.slice(2 * cut)].filter(Boolean).map((part) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } })),
+    { type: 'content_block_stop', index: 0 },
+    { type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: 912 } },
+    { type: 'message_stop' },
+  ];
+  return events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('');
+}
+
+const capable = (adaptive) => ({
+  image_input: { supported: true }, pdf_input: { supported: true }, structured_outputs: { supported: true }, batch: { supported: true }, citations: { supported: true },
+  code_execution: { supported: true }, thinking: { supported: true, types: { adaptive: { supported: adaptive }, enabled: { supported: !adaptive } } },
+});
+const MODELS = {
+  data: [
+    { type: 'model', id: DEFAULT_MODEL, display_name: 'The Default Model', created_at: '2026-01-01T00:00:00Z', max_input_tokens: 1000000, max_tokens: 128000, capabilities: capable(true) },
+    { type: 'model', id: 'example-small-model', display_name: 'Example Small', created_at: '2026-01-01T00:00:00Z', max_input_tokens: 1000000, max_tokens: 64000, capabilities: capable(true) },
+    { type: 'model', id: 'example-old-model', display_name: 'Example Old', created_at: '2024-01-01T00:00:00Z', max_input_tokens: 200000, max_tokens: 8000, capabilities: capable(false) },
+  ],
+  has_more: false, first_id: DEFAULT_MODEL, last_id: 'example-old-model',
+};
+
+/** A Claude that answers as it is told: set `messages` to what it should do next. `calls` holds what it was asked. */
+function simulateClaude() {
+  const claude = { models: 'ok', messages: 'ok', calls: [] };
+  let release = () => {};
+  let held = null;
+  let after = 'ok';
+  /** Makes Claude wait. `release(mode)` lets it answer. */
+  claude.hold = () => {
+    held = new Promise((resolve) => { release = resolve; });
+    claude.messages = 'hold';
+  };
+  claude.release = (mode = 'ok') => { after = mode; release(); };
+  /** The body of the last request to read a sheet, and the parts of its message. */
+  claude.lastRead = () => {
+    const call = claude.calls.filter((c) => c.path.startsWith('/v1/messages')).pop();
+    const body = (call && call.body) || {};
+    return { call, body, blocks: (body.messages && body.messages[0] && body.messages[0].content) || [] };
+  };
+  claude.answer = async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    let body = null;
+    try { body = request.postDataJSON(); } catch { body = null; }
+    claude.calls.push({ method: request.method(), path: url.pathname + url.search, headers: request.headers(), body });
+    const json = (status, text) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: text });
+    if (url.pathname === '/v1/models') {
+      if (claude.models === '401') return json(401, errorBody('authentication_error', 'invalid x-api-key'));
+      return json(200, JSON.stringify(MODELS));
+    }
+    if (url.pathname === '/v1/messages') {
+      let mode = claude.messages;
+      if (mode === 'hold') {
+        await held;
+        mode = after;
+      }
+      if (mode === '401') return json(401, errorBody('authentication_error', 'invalid x-api-key'));
+      if (mode === '529') return route.fulfill({ status: 529, headers: { ...CORS, 'content-type': 'application/json', 'retry-after-ms': '50' }, body: errorBody('overloaded_error', 'Overloaded') });
+      if (mode === 'offline') return route.abort('internetdisconnected');
+      const text = JSON.stringify(ANSWERS[mode] || SHEET);
+      const sse =
+        mode === 'refusal' ? stream('', 'refusal', DEFAULT_MODEL)
+        : mode === 'max_tokens' ? stream(text.slice(0, 300), 'max_tokens', DEFAULT_MODEL)
+        : mode === 'garbled' ? stream('{"found": "maybe"}', 'end_turn', DEFAULT_MODEL)
+        : mode === 'odd-end' ? stream(text, 'stop_sequence', DEFAULT_MODEL)
+        : mode === 'broken-off' ? `${stream(text, 'end_turn', DEFAULT_MODEL).split('event: content_block_stop')[0]}event: error\ndata: ${errorBody('overloaded_error', 'Overloaded')}\n\n`
+        : stream(text, 'end_turn', body && body.model);
+      return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'text/event-stream' }, body: sse }).catch(() => {});
+    }
+    return json(404, errorBody('not_found_error', 'no such route in the test'));
+  };
+  return claude;
+}
+
+// ---------- pages ----------
+
+/** Opens what one part of the test needs. */
+async function openPart(browser) {
+  const site = await serve();
+  const lines = [];
+  const problems = [];
+  let count = 0;
+  let stopped = false;
+  const ok = (condition, label, detail = '') => {
+    count += 1;
+    lines.push((condition ? 'ok   ' : 'FAIL ') + label + (condition || !detail ? '' : ' — ' + detail));
+    if (!condition) problems.push(label + (detail ? ' — ' + detail : ''));
+  };
+
+  /** A fresh page with its own storage and its own Claude. `tablet` makes it a touch device whose file buttons can open a camera. */
+  async function newPage({ tablet = false, ...options } = {}) {
+    const claude = simulateClaude();
+    const context = await browser.newContext({ viewport: { width: 1376, height: 1032 }, hasTouch: tablet, deviceScaleFactor: shotScale, acceptDownloads: true, serviceWorkers: 'block', ...options });
+    await context.route('https://api.anthropic.com/**', claude.answer);
+    // The browser of a tablet has this property, that of a computer does not.
+    if (tablet) await context.addInitScript(() => Object.defineProperty(HTMLInputElement.prototype, 'capture', { value: '', writable: true, configurable: true }));
+    await context.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (event) => window.__violations.push(`${event.violatedDirective}: ${event.blockedURI}`));
+      // Counts the requests to keep the screen on that are in force. Like Safari, it says no until the player has tapped something.
+      window.__screenOn = 0;
+      let allowed = false;
+      if (!navigator.wakeLock) Object.defineProperty(navigator, 'wakeLock', { value: {} });
+      navigator.wakeLock.request = async () => {
+        allowed = allowed || navigator.userActivation.isActive;
+        if (!allowed) throw new DOMException('Not without a tap.', 'NotAllowedError');
+        window.__screenOn += 1;
+        return { release: async () => { window.__screenOn -= 1; } };
+      };
+    });
+    const page = await context.newPage();
+    // A failed request that the test caused on purpose shows up as a console error; anything else is a problem.
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push('console: ' + m.text()); });
+    page.on('pageerror', (e) => problems.push('page error: ' + e.message));
+    page.on('response', (r) => { if (r.url().startsWith(site.url) && r.status() >= 400) problems.push(`${r.status()} for ${r.url()}`); });
+
+    return {
+      context,
+      page,
+      claude,
+      shot: async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name), scale: 'device' }); },
+      seen: (text, timeout = 5000) => page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout }).then(() => true, () => false),
+      status: () => page.locator('.song .status').innerText(),
+      rail: (name) => page.locator('.rail').getByRole('button', { name }),
+      openSong: async (shelf, title) => {
+        await page.locator('.shelves').getByRole('button', { name: shelf, exact: true }).click();
+        await page.locator('.song-item', { hasText: title }).first().click();
+      },
+      /** Puts a key in the app, as if it was typed in Settings before. */
+      useKey: async () => {
+        await page.evaluate((key) => localStorage.setItem('guitair.apiKey', key), KEY);
+        await page.reload();
+        await page.locator('.rail').waitFor();
+      },
+      /** What the page's content policy blocked. */
+      violations: () => page.evaluate(() => window.__violations),
+      /** Controls a screen reader could not name. */
+      nameless: () => page.evaluate(() => [...document.querySelectorAll('button, input, select')].filter((el) => !(el.getAttribute('aria-label') || el.textContent.trim() || (el.labels && el.labels.length) || el.getAttribute('placeholder'))).length),
+      // Words under the notes must not run into each other, and nothing may stick out of its bar or the screen.
+      layoutFaults: () => page.evaluate(() => {
+        const faults = [];
+        const area = document.querySelector('.tab-rows');
+        if (area) {
+          const edge = area.getBoundingClientRect().right;
+          for (const row of area.querySelectorAll('.tab-row')) {
+            const words = [...row.querySelectorAll('.tab-word')].filter((w) => w.textContent).map((w) => w.getBoundingClientRect());
+            for (let i = 1; i < words.length; i++) if (words[i].left < words[i - 1].right - 0.5) faults.push('words overlap');
+            if (row.querySelector('.tab-staff').getBoundingClientRect().right > edge + 1) faults.push('row wider than the screen');
+            for (const bar of row.querySelectorAll('.tab-bar')) {
+              const box = bar.getBoundingClientRect();
+              for (const column of bar.querySelectorAll('.tab-note')) {
+                const r = column.getBoundingClientRect();
+                if (r.left < box.left - 1 || r.right > box.right + 1) faults.push('note outside its bar');
+              }
+            }
+          }
+        }
+        for (const bar of document.querySelectorAll('.chart-bar')) {
+          if (bar.querySelector('.chart-chord').getBoundingClientRect().width > bar.getBoundingClientRect().width - 4) faults.push('chord name wider than its box');
+        }
+        if (document.documentElement.scrollWidth > window.innerWidth) faults.push('page scrolls sideways');
+        return [...new Set(faults)];
+      }),
+    };
+  }
+
+  const stop = async () => { if (!stopped) { stopped = true; await site.stop(); } };
+  return { ok, newPage, site: { url: site.url, stop }, lines, problems, count: () => count, close: stop };
+}
+
+module.exports = { openPart, library, DEFAULT_MODEL, KEY };
