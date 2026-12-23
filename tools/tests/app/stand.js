@@ -171,6 +171,14 @@ module.exports = async (part) => {
     ok(after.coming === 0, 'Nothing sounds after the end');
     await go(800);
     ok(/^Next song\s+\S/.test(await page.locator('[data-do=next]').innerText()), 'The amber button names the next song');
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await go(100);
+      const wide = await page.locator('.bp-strip button').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.innerText));
+      ok(!wide.length && !(await s.layoutFaults()).length, `The end fits at ${width}x${height}`, [...wide, ...await s.layoutFaults()].join(', '));
+    }
+    await page.setViewportSize({ width: 1376, height: 1032 });
+    await go(100);
     await page.click('[data-do=again]');
     await go(60);
     ok(await s.playing() && await s.bar() === 1, 'Again starts at bar 1');

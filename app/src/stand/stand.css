@@ -163,7 +163,7 @@
   .bp-tools, .bp-tools.full { flex: 1 0 100%; min-height: 104px; }
   .bp-tool { padding: 0 14px; } .bp-tool.leave { width: 76px; min-width: 76px; } .bp-tool.back { padding: 0 12px 0 10px; }
   .bp-tempo { grid-template-columns: 64px 136px 64px; } .bp-two { padding: 0 6px; }
-  .bp-side, .bp-go { min-height: 104px; } .bp-go { flex: 1; }
+  .bp-side, .bp-go { min-height: 104px; } .bp-go { flex: 1; } .ended .bp-go { flex: 1 0 100%; } .ended .bp-side { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) { .bp-row { animation: none; } .bp-paper, .bp-strip, .bp-ledge { transition: none; } }
