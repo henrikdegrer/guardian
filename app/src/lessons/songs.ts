@@ -1,8 +1,8 @@
 // A song the way one step of the road plays it: with an easier chord here and there, a strum that grows and a few speeds
 // to climb. The song in the library is never changed.
 import { barChords, isChartOnly, loopFor } from '../lib/engine';
-import { lastOf, pairName, type Progress } from '../lib/progress';
-import { downOn, freeBeats, rungsTo, secondChordAt, type Pattern } from '../lib/strum';
+import { bestOf, lastOf, pairName, type Progress } from '../lib/progress';
+import { freeBeats, rungsTo, secondChordAt } from '../lib/strum';
 import type { Song } from '../types';
 import type { StepSong } from './types';
 
@@ -59,11 +59,16 @@ const twoInABar = (song: Song) => {
   return bars.filter((bar) => namesIn(bar).length > 1).length >= bars.length / 4;
 };
 
-/** What the right hand does in a bar at one of the rungs. The first rung is one strum for every chord, not for every bar. */
-export function strumAt(song: Song, marks: string, chords = 1): Pattern {
-  const single = marks.lastIndexOf('D') === 0;
-  return single && chords > 1 ? downOn(song.beats, [0, secondChordAt(song.beats)]) : { beats: song.beats, marks };
+/** Do most chords last two bars or more? Then there is time for a change at any speed. */
+function longChords(song: Song): boolean {
+  const lasts: number[] = [];
+  const names = barChords(song);
+  names.forEach((bar, i) => { if (i && bar === names[i - 1]) lasts[lasts.length - 1]++; else lasts.push(1); });
+  return lasts.filter((bars) => bars > 1).length > lasts.length / 2;
 }
+
+/** Do two moments belong to the same session? */
+export const sameEvening = (a: number, b: number) => Math.abs(a - b) < 3 * 3_600_000;
 
 /**
  * Under this name the speed is kept at which an entry went through without a stop. A few bars, or only one of the chords,
@@ -79,9 +84,9 @@ export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' |
 export const goalKey = (song: Pick<Song, 'beats'>, entry: StepSong): string =>
   songKey(entry, entry.view === 'tune' ? undefined : rungsTo(song.beats, entry.strum).at(-1));
 
-/** The slowest number of changes a minute the player has counted for the pairs of a song, or null. */
+/** The slowest number of changes a minute the player has counted for the pairs of a song, or null. The last minute of an evening is a tired one, so the best one counts. */
 function slowestCount(song: Song, progress: Progress): number | null {
-  const counts = pairsOf(song).flatMap((pair) => lastOf(progress.changes[pair]) ?? []);
+  const counts = pairsOf(song).flatMap((pair) => { const list = progress.changes[pair]; return bestOf(list?.filter(({ at }) => sameEvening(at, list[list.length - 1].at))) ?? []; });
   return counts.length ? Math.min(...counts) : null;
 }
 
@@ -126,8 +131,9 @@ export function tempoToday(song: Song, entry: StepSong, marks: string | undefine
   const reached = lastOf(progress.tempos[songKey(entry, entry.view === 'tune' ? undefined : marks)]);
   const wanted = nextTempo(entry, reached);
   if (reached !== null || entry.view === 'tune' || entry.mine || entry.full || !marks) return wanted;
-  const limit = limitOf(simplified(song, entry), marks, progress);
-  if (limit === null) return wanted;
+  const easy = simplified(song, entry);
+  const limit = limitOf(easy, marks, progress);
+  if (limit === null || longChords(easy)) return wanted;
   // A fuller strum comes when the song is known, so it need not begin slower than two thirds of the first speed.
   const least = marks === rungsTo(song.beats, entry.strum)[0] ? 0 : Math.round(entry.tempos[0] / 6) * 4;
   return Math.max(song.beats === 6 ? 80 : 40, least, Math.min(wanted, Math.round(limit / 4) * 4));
@@ -136,10 +142,16 @@ export function tempoToday(song: Song, entry: StepSong, marks: string | undefine
 /** How many bars the hard place of a song has when nobody has named one. */
 const PLACE = 4;
 
-/** The bars to work on before the whole song, from 0: the ones the step names, the ones marked as hard, or the ones where most happens. */
+/** The bars to work on before the whole song, from 0: the ones the step names, the ones marked as hard, or the ones where most happens. Where the app plays some of the chords, they are the first ones of the player and the way into them. */
 export function hardBars(song: Song, entry: StepSong): { a: number; b: number } {
   if (entry.loop) return { a: entry.loop[0] - 1, b: entry.loop[1] - 1 };
   const played = simplified(song, entry);
+  if (entry.mine?.length) {
+    const own = played.chords.map((bar) => namesIn(bar).some((name) => entry.mine!.includes(plain(name))));
+    const first = Math.max(0, own.indexOf(true));
+    const next = own.indexOf(false, first);
+    return { a: Math.max(0, first - 1), b: Math.max((next < 0 ? own.length : next) - 1, Math.min(PLACE, own.length) - 1) };
+  }
   const hard = played.chords.map((bar) => bar.trim().endsWith('*'));
   if (hard.includes(true)) return loopFor(hard, 0);
   const bars = barChords(played).map(namesIn);

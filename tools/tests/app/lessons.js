@@ -83,6 +83,7 @@ const main = (page) => page.locator('[data-do=main]');
 async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, back = [] }) {
   const wrong = [];
   const pages = new Map();
+  const looked = new Set();
   let asked = 0;
   let count = 0;
   const yes = () => !(no && ++asked % no === 0);
@@ -92,7 +93,12 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     let at = await page.evaluate(readPage);
     if (!at) return { wrong: [...wrong, `the session is gone after ${i} pages`] };
     const key = `${at.index} ${at.title} | ${at.main} ${at.running}`;
-    if (!pages.has(key)) {
+    // The same page comes back with other buttons, and each row of them has to fit.
+    const row = `${key} ${at.side}`;
+    if (!looked.has(row)) {
+      looked.add(row);
+      // The music fits itself to its room with the next real drawing, which the clock of the test does not turn.
+      if (at.wrong.length) { await new Promise((r) => setTimeout(r, 200)); at = await page.evaluate(readPage); }
       const label = `${name}-${String(++count).padStart(2, '0')}-${at.kind}${at.running ? '-running' : ''}`;
       wrong.push(...at.wrong.map((w) => `${label}: ${w}`));
       if (process.env.SHOTS) {
@@ -174,6 +180,9 @@ async function taps({ page }) {
   await pass(page, 1100);
   at = await read();
   if (at.main !== 'Play' || !at.say.startsWith('Now play it from the start')) wrong.push(`after five rounds comes "${at.title}", "${at.say}"`);
+  await page.clock.runFor(6 * minute);
+  at = await read();
+  if (!at.main.startsWith('Next') || !at.side.includes('Play')) wrong.push(`when the time is up the large button says "${at.main}", beside it ${at.side}`);
   return wrong;
 }
 
