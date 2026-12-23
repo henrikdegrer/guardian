@@ -5,7 +5,8 @@ const http = require('http');
 const path = require('path');
 
 const root = path.resolve(__dirname, '../../..');
-const docs = path.join(root, 'docs');
+// APP names the folder of another build, to test it before it is published.
+const built = path.resolve(process.env.APP || path.join(root, 'docs/app'));
 const library = JSON.parse(fs.readFileSync(path.join(root, 'app/src/data/library.json'), 'utf8'));
 const DEFAULT_MODEL = /DEFAULT_MODEL = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'app/src/lib/claude.ts'), 'utf8'))[1];
 const KEY = 'test-key-123'; // not a real key
@@ -14,21 +15,31 @@ const shotScale = Number(process.env.SHOTS_SCALE) || 1;
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 
+/** Serves the built app. `use(folder)` puts another build in its place, as an update does. */
 function serve() {
   const sockets = new Set();
+  let folder = built;
+  let gone = false;
   const server = http.createServer((request, response) => {
-    let file = path.join(docs, decodeURIComponent(new URL(request.url, 'http://x').pathname));
-    if (!file.startsWith(docs)) return response.writeHead(403).end();
+    if (gone) return request.socket.destroy();
+    let file = path.join(folder, decodeURIComponent(new URL(request.url, 'http://x').pathname).replace(/^\/app(?=\/)/, ''));
+    if (!file.startsWith(folder)) return response.writeHead(403).end();
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
     if (!fs.existsSync(file)) return response.writeHead(404).end('not found');
     response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
     fs.createReadStream(file).pipe(response);
   });
   server.on('connection', (socket) => { sockets.add(socket); socket.on('close', () => sockets.delete(socket)); });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({
-    url: `http://127.0.0.1:${server.address().port}/app/`,
-    stop: () => new Promise((done) => { for (const socket of sockets) socket.destroy(); server.close(done); }),
-  })));
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => {
+    resolve({
+      url: `http://127.0.0.1:${server.address().port}/app/`,
+      use: (other) => { folder = other; },
+      stop: () => new Promise((done) => { for (const socket of sockets) socket.destroy(); server.close(done); }),
+      /** The connection is gone, and comes back. */
+      pause: () => { gone = true; for (const socket of sockets) socket.destroy(); },
+      resume: () => { gone = false; },
+    });
+  }));
 }
 
 // ---------- the simulated Claude ----------
@@ -190,70 +201,64 @@ async function openPart(browser) {
       };
     });
     const page = await context.newPage();
+    page.setDefaultTimeout(10000);
     // A failed request that the test caused on purpose shows up as a console error; anything else is a problem.
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push('console: ' + m.text()); });
     page.on('pageerror', (e) => problems.push('page error: ' + e.message));
     page.on('response', (r) => { if (r.url().startsWith(site.url) && r.status() >= 400) problems.push(`${r.status()} for ${r.url()}`); });
 
-    const rail = (name) => page.locator('.rail').getByRole('button', { name: new RegExp(`^${name}`) }); // a mark on the button adds to its name
+    /** Goes to a place by its button in the bar on top: home, road, songs or settings. `add` is reached through the songs. */
+    const goTo = async (place) => {
+      await page.locator(`.bp-top:visible [data-do=${place === 'add' ? 'songs' : place}]`).click();
+      if (place === 'add') await page.locator('.bp-add').click();
+    };
     return {
       context,
       page,
       claude,
-      /** Opens the app and goes to the songs. */
-      openSongs: async () => {
+      goTo,
+      /** Opens the app, at the start or at another place. */
+      open: async (place) => {
         await page.goto(site.url);
-        await rail('Songs').click();
-        await page.locator('.song h2').waitFor();
+        await page.locator('.bp-top:visible').waitFor();
+        if (place) await goTo(place);
       },
       shot: async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name), scale: 'device' }); },
       seen: (text, timeout = 5000) => page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout }).then(() => true, () => false),
-      status: () => page.locator('.song .status').innerText(),
-      rail,
-      openSong: async (shelf, title) => {
-        await page.locator('.shelves').getByRole('button', { name: shelf, exact: true }).click();
-        await page.locator('.song-item', { hasText: title }).first().click();
-      },
+      /** What the mark at Songs says, or an empty text when there is none. */
+      mark: async () => ((await page.locator('.bp-top:visible .bp-mark').count()) ? page.locator('.bp-top:visible .bp-mark').getAttribute('aria-label') : ''),
+      waitForMark: (text) => page.locator(`.bp-top .bp-mark[aria-label="${text}"]`).first().waitFor({ timeout: 8000 }).then(() => true, () => false),
       /** Puts a key in the app, as if it was typed in Settings before. */
       useKey: async () => {
         await page.evaluate((key) => localStorage.setItem('guitair.apiKey', key), KEY);
         await page.reload();
-        await page.locator('.rail').waitFor();
+        await page.locator('.bp-top:visible').waitFor();
       },
       /** What the page's content policy blocked. */
       violations: () => page.evaluate(() => window.__violations),
       /** Controls a screen reader could not name. */
       nameless: () => page.evaluate(() => [...document.querySelectorAll('button, input, select')].filter((el) => !(el.getAttribute('aria-label') || el.textContent.trim() || (el.labels && el.labels.length) || el.getAttribute('placeholder'))).length),
-      // Words under the notes must not run into each other, and nothing may stick out of its bar or the screen.
+      /** What sticks out of the screen, cannot be tapped with a finger, or is too small to read from a stand. */
       layoutFaults: () => page.evaluate(() => {
-        const faults = [];
-        const area = document.querySelector('.tab-rows');
-        if (area) {
-          const edge = area.getBoundingClientRect().right;
-          for (const row of area.querySelectorAll('.tab-row')) {
-            const words = [...row.querySelectorAll('.tab-word')].filter((w) => w.textContent).map((w) => w.getBoundingClientRect());
-            for (let i = 1; i < words.length; i++) if (words[i].left < words[i - 1].right - 0.5) faults.push('words overlap');
-            if (row.querySelector('.tab-staff').getBoundingClientRect().right > edge + 1) faults.push('row wider than the screen');
-            for (const bar of row.querySelectorAll('.tab-bar')) {
-              const box = bar.getBoundingClientRect();
-              for (const column of bar.querySelectorAll('.tab-note')) {
-                const r = column.getBoundingClientRect();
-                if (r.left < box.left - 1 || r.right > box.right + 1) faults.push('note outside its bar');
-              }
-            }
-          }
+        const faults = new Set();
+        const name = (el) => `"${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)}"`;
+        const inScroller = (el) => { for (let at = el.parentElement; at; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return true; return false; };
+        for (const el of document.querySelectorAll('button, label, input, select, h1, h2, p, li')) {
+          const box = el.getBoundingClientRect();
+          if (!box.width || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
+          if (box.left < -1 || box.right > innerWidth + 1) faults.add(`${name(el)} sticks out at the side`);
+          if (!inScroller(el) && (box.top < -1 || box.bottom > innerHeight + 1)) faults.add(`${name(el)} sticks out above or below`);
+          if (el.matches('button, select, .file') && !el.closest('svg') && box.height < 55.5) faults.add(`${name(el)} is ${Math.round(box.height)} px high`);
+          if (el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(el).fontSize) < 20) faults.add(`${name(el)} is set in ${getComputedStyle(el).fontSize}`);
         }
-        for (const bar of document.querySelectorAll('.chart-bar')) {
-          if (bar.querySelector('.chart-chord').getBoundingClientRect().width > bar.getBoundingClientRect().width - 4) faults.push('chord name wider than its box');
-        }
-        for (const area of [document.documentElement, ...document.querySelectorAll('.page, .songs')]) if (area.scrollWidth > area.clientWidth) faults.push('page scrolls sideways');
-        return [...new Set(faults)];
+        if (document.documentElement.scrollWidth > innerWidth) faults.add('the page scrolls sideways');
+        return [...faults];
       }),
     };
   }
 
   const stop = async () => { if (!stopped) { stopped = true; await site.stop(); } };
-  return { ok, newPage, site: { url: site.url, stop }, lines, problems, count: () => count, close: stop };
+  return { ok, newPage, site: { ...site, stop }, lines, problems, count: () => count, close: stop };
 }
 
-module.exports = { openPart, library, DEFAULT_MODEL, KEY };
+module.exports = { openPart, library, built, DEFAULT_MODEL, KEY };
