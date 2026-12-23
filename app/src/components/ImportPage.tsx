@@ -7,11 +7,12 @@ import { barChords, findShape } from '../lib/engine';
 import { MAX_PAGES, canTakePhotos } from '../lib/files';
 import { library } from '../lib/library';
 import { useSheetPages } from '../lib/pages';
-import { clampTempo, sheetToSong } from '../lib/sheet';
+import { sheetToSong } from '../lib/sheet';
 import type { Settings } from '../lib/store';
+import { CameraIcon } from '../music/icons';
 import type { Song } from '../types';
 import { PageStrip } from './PageStrip';
-import { Preview } from './Preview';
+import { Review } from './Review';
 
 /** What the Add a song screen is doing, for the mark on its menu button. */
 export type ImportStatus = 'idle' | 'reading' | 'ready' | 'failed';
@@ -29,21 +30,8 @@ interface Props {
 type Stage =
   | { name: 'choose' }
   | { name: 'reading'; since: number; characters: number }
-  | { name: 'review'; song: Song; problems: string[]; result: ReadResult; tempoText: string; saveError: string }
+  | { name: 'review'; song: Song; problems: string[]; result: ReadResult; saveError: string }
   | { name: 'failed'; message: string; needsKey: boolean; seen: boolean };
-
-const CameraIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 8H7.5L9 5.5H15L16.5 8H20A1 1 0 0 1 21 9V18A1 1 0 0 1 20 19H4A1 1 0 0 1 3 18V9A1 1 0 0 1 4 8Z" /><circle cx="12" cy="13" r="3.5" />
-  </svg>
-);
-
-/** What Claude found on the sheet, for the line above the review. */
-function foundText(song: Song): string {
-  const chords = song.chords.some(Boolean);
-  if (!song.tab.length) return 'Chords only, so the app shows a picking pattern made from them.';
-  return chords ? 'Chords and a melody tab.' : 'A melody tab. The sheet has no chord names, so there is no chord chart.';
-}
 
 /** Builds the song from Claude's answer and lists what the player should check. What the player has corrected already is kept. */
 function reviewOf({ song: kept, ...result }: Waiting): Stage {
@@ -52,9 +40,9 @@ function reviewOf({ song: kept, ...result }: Waiting): Stage {
   const missing = [...new Set(barChords(song).flatMap((bar) => bar.split(' ').filter(Boolean)))].filter((name) => !findShape(library.shapes, name));
   if (missing.length) {
     const many = missing.length > 1;
-    problems.push(`No chord box yet for ${missing.join(', ')}. The chart still shows ${many ? 'them' : 'it'}, but the app cannot play ${many ? 'those chords' : 'that chord'}.`);
+    problems.push(`The app has no picture and no sound for ${missing.join(', ')}. The name${many ? 's' : ''} still stand${many ? '' : 's'} in the song.`);
   }
-  return { name: 'review', song, problems, result, tempoText: String(song.tempo), saveError: '' };
+  return { name: 'review', song, problems, result, saveError: '' };
 }
 
 export function ImportPage({ active, settings, onSave, onSettings, onStatus }: Props) {
@@ -62,7 +50,6 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   const [hint, setHint] = useState('');
   const [stage, setStage] = useState<Stage>({ name: 'choose' });
   const [seconds, setSeconds] = useState(0);
-  const [discarding, setDiscarding] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const putAway = useRef(false);
   const [camera] = useState(canTakePhotos);
@@ -110,8 +97,9 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   }, [active, unseen]);
 
   // What went wrong can name a page by its number, so the message goes when the numbers change. Turning a page keeps them.
+  // It goes as well when the key or the model was changed in the settings.
   const order = pages.map((page) => page.id).join();
-  useEffect(() => setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s)), [order]);
+  useEffect(() => setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s)), [order, settings]);
 
   const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
@@ -153,7 +141,6 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   /** Leaves the review. The pages stay, so they can be read again. */
   const backToPages = () => {
     void keepAnswer(null);
-    setDiscarding(false);
     setStage({ name: 'choose' });
   };
 
@@ -172,159 +159,69 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   if (!active) return null;
 
   if (stage.name === 'review') {
-    const { song, problems, result, tempoText, saveError } = stage;
-    const pictures = pages.some((page) => page.kind === 'image');
-    const commitTempo = () => {
-      const tempo = clampTempo(Number(tempoText));
-      setStage((s) => (s.name === 'review' ? { ...s, tempoText: String(tempo), song: { ...s.song, tempo } } : s));
-    };
-    return (
-      // The key makes it a new element, so it starts at the top and not where the pages were scrolled to.
-      <div className="form import" key="review">
-        <h1>Here’s what Claude found</h1>
-        <p className="lead">{foundText(song)} Play it and compare it with your sheet before you save it.</p>
-        <div className="fields">
-          <label>Title<input value={song.title} onChange={(e) => edit({ title: e.target.value })} /></label>
-          <label>Details<input value={song.meta} onChange={(e) => edit({ meta: e.target.value })} /></label>
-          <label className="narrow">
-            Tempo (bpm)
-            <input
-              inputMode="numeric"
-              value={tempoText}
-              onChange={(e) => setStage((s) => (s.name === 'review' ? { ...s, tempoText: e.target.value } : s))}
-              onBlur={commitTempo}
-              onKeyDown={(e) => { if (e.key === 'Enter') commitTempo(); }}
-            />
-          </label>
-        </div>
-        <div className="compare">
-          {(problems.length > 0 || song.remarks) && (
-            <div className="notice warn" role="status">
-              <strong>To check</strong>
-              <ul>
-                {song.remarks && <li>{song.remarks}</li>}
-                {problems.map((p) => <li key={p}>{p}</li>)}
-              </ul>
-            </div>
-          )}
-          {pictures && (
-            <div className="field">
-              <span className="label">Your pages · tap one to compare</span>
-              <PageStrip pages={pages} />
-            </div>
-          )}
-        </div>
-        <Preview key={`${song.id}-${song.tempo}`} song={song} />
-        {saveError && (
-          <div className="notice bad" role="alert">
-            <strong>The song was not saved</strong>
-            <span>{saveError}</span>
-          </div>
-        )}
-        <div className="row save-row">
-          {discarding ? (
-            <>
-              <button type="button" className="button danger" onClick={backToPages}>Throw it away</button>
-              <button type="button" className="button" onClick={() => setDiscarding(false)}>Keep it</button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="button primary" onClick={() => save({ ...song, title: song.title.trim() || 'Untitled song' })}>Save to My songs</button>
-              <button type="button" className="button" onClick={() => setDiscarding(true)}>Discard</button>
-            </>
-          )}
-          <span className="muted small">
-            Read with {result.model}: {result.usage.input.toLocaleString('en')} tokens in, {result.usage.output.toLocaleString('en')} out, billed to your key.
-          </span>
-        </div>
-      </div>
-    );
+    return <Review key={stage.song.id} song={stage.song} problems={stage.problems} result={stage.result} pages={pages} saveError={stage.saveError} onEdit={edit} onSave={save} onDiscard={backToPages} />;
   }
 
   const reading = stage.name === 'reading';
   const full = pages.length >= MAX_PAGES;
+  const none = pages.length === 0;
+  const noKey = !settings.apiKey || (stage.name === 'failed' && stage.needsKey);
+
+  // The camera where there is one, otherwise the files.
+  const photo = <input type="file" accept="image/*" capture="environment" aria-label={none ? 'Take a photo' : 'Photograph the next page'} onChange={addFiles} />;
+  const files = <input type="file" accept="application/pdf,image/*" multiple aria-label="Choose files" onChange={addFiles} />;
+
+  const [title, say] =
+    reading ? ['Claude is reading', `${pages.length > 1 ? 'Several pages can take some minutes.' : 'A page can take a minute or two.'} You can use the rest of the app meanwhile. Keep it open, and do not lock the iPad.`]
+    : stage.name === 'failed' ? ['That did not work', stage.message]
+    : !none ? ['Your pages', camera ? 'Tap a page to see it large. Is the small print sharp?' : 'Tap a page to see it large.']
+    : !settings.apiKey ? ['Add a song', 'Claude reads your sheet into chords and tab. For this you need your own Claude API key.']
+    : ['Add a song', 'Claude reads your sheet into chords and tab. It can be sheet music, tab, or words with chord names.'];
+
   return (
-    <div className="form import">
-      <h1>Add a song from a photo or PDF</h1>
-      <p className="lead">
-        {camera ? 'Photograph your sheet, or choose a file you have.' : 'Choose a photo, a screenshot or a PDF of your sheet.'} It can be sheet music, tab or a chord sheet. Claude reads it into chords and tab, you check it, and the
-        song is saved on this device only.
-      </p>
+    <section className="bp-card im-card import" aria-label="Add a song">
+      <h1>{title}</h1>
+      <p className="bp-say" role={reading ? 'status' : stage.name === 'failed' ? 'alert' : undefined}>{say}</p>
 
-      {!settings.apiKey && (
-        <div className="notice" role="status">
-          <strong>One step first</strong>
-          <span>Reading a sheet uses your own Claude API key. Add it in Settings; it stays on this device.</span>
-          <button type="button" className="button primary" onClick={onSettings}>Open Settings</button>
-        </div>
+      {none ? (
+        <ol className="im-steps">
+          <li><b>{camera ? 'You photograph it' : 'You choose the pages'}</b>{camera ? 'One photo for each page, in order. Hold the iPad upright, then lower it until the page fills the picture. The photo is not added to Photos.' : 'Pictures, screenshots or a PDF. One picture for each page, in order.'}</li>
+          <li><b>Claude reads it</b>The pages go to Anthropic when you tap Read, and only then. A page takes a minute or two and is billed to your key.</li>
+          <li><b>You check it</b>You see your page beside the song, and you can play it. Then you save it on this device.</li>
+        </ol>
+      ) : (
+        <PageStrip pages={pages} edit={reading ? undefined : { turn, moveUp, remove }}>
+          {!full && !reading && <label className="page-next">{camera ? photo : files}<CameraIcon size={40} /><span>{camera ? 'Photograph the next page' : 'Add a page'}</span></label>}
+        </PageStrip>
       )}
 
-      <div className="card">
-        <div className="field">
-          <span className="label">1. The pages</span>
-          <div className="row">
-            {camera && (
-              <label className={`button file${pages.length ? '' : ' primary'}${reading || full ? ' off' : ''}`}>
-                <CameraIcon />
-                {pages.length ? 'Photograph the next page' : 'Take a photo'}
-                <input type="file" accept="image/*" capture="environment" disabled={reading || full} onChange={addFiles} />
-              </label>
-            )}
-            <label className={`button file${reading || full ? ' off' : ''}`}>
-              Choose a PDF or pictures
-              <input type="file" accept="application/pdf,image/*" multiple disabled={reading || full} onChange={addFiles} />
-            </label>
-            {full && !busy && !troubles.length && <span className="muted">Only {MAX_PAGES} pages fit in one go. Add a longer song in two parts.</span>}
-          </div>
-          {troubles.length > 0 && (
-            <div role="alert">{troubles.map((text) => <p className="check failed" key={text}>{text}</p>)}</div>
-          )}
-          {pages.length > 0 && <PageStrip pages={pages} edit={{ turn, moveUp, remove, disabled: reading }} />}
-          <span className="muted small">
-            {pages.some((page) => page.kind === 'pdf')
-              ? 'The whole PDF is sent, so a one-page PDF costs least.'
-              : camera
-                ? 'One photo per page, in order. Hold the iPad upright, then lower it over the page until the page fills the picture. Turn one that comes out sideways.'
-                : 'One picture per page, in order. Turn one that is on its side.'}
-            {pages.length > 1 && ' A page you add later goes last; its arrow moves it one place earlier.'}
-          </span>
-        </div>
-        <label className="field">
-          <span className="label">2. Anything Claude should know (optional)</span>
-          <input value={hint} disabled={reading} placeholder="For example: the second song on the page, or only the melody" onChange={(e) => changeHint(e.target.value)} />
+      {troubles.length > 0 && <div className="im-trouble" role="alert">{troubles.map((text) => <p key={text}>{text}</p>)}</div>}
+      {!none && !reading && (
+        <label className="im-hint">
+          Anything Claude should know?
+          <input value={hint} placeholder="For example: only the second song" onChange={(e) => changeHint(e.target.value)} />
         </label>
-        <div className="row">
-          {reading ? (
-            <>
-              <span className="status" role="status">
-                Claude is reading… {seconds} s{stage.characters > 0 ? ` · writing the song (${stage.characters.toLocaleString('en')} characters)` : ''}
-              </span>
-              <button type="button" className="button" onClick={() => abort.current?.abort()}>Stop</button>
-            </>
-          ) : (
-            <button type="button" className="button primary" disabled={!pages.length || busy || !settings.apiKey} onClick={read}>Read with Claude</button>
-          )}
-          {busy && <span className="muted" role="status">Getting the page ready…</span>}
-        </div>
-        {reading && (
-          <p className="muted small">
-            {pages.length > 1 ? 'Several pages can take some minutes.' : 'A full page can take a minute or two.'} You can look at other screens of the app meanwhile, but do not lock the iPad or open another app.
-          </p>
-        )}
-      </div>
-
-      {stage.name === 'failed' && (
-        <div className="notice bad" role="alert">
-          <strong>That didn’t work</strong>
-          <span>{stage.message}</span>
-          {stage.needsKey && <button type="button" className="button" onClick={onSettings}>Open Settings</button>}
-        </div>
       )}
 
-      <p className="muted small">
-        The pages go to Anthropic only when you press Read. Your API key, your pages and your songs are stored on this device and nowhere else{camera && '; a photo you take here is not added to Photos'}. Each read is
-        billed to your key.
-      </p>
-    </div>
+      <footer className="im-foot">
+        {reading ? (
+          <>
+            <b className="im-clock">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</b>
+            <span className="grow">{stage.characters > 0 ? `Claude is writing the song down: ${stage.characters.toLocaleString('en')} characters so far.` : 'Claude is looking at your sheet.'}</span>
+            <button type="button" className="bp-quiet outline" onClick={() => abort.current?.abort()}>Stop</button>
+          </>
+        ) : (
+          <>
+            {none && noKey && <label className="bp-quiet outline file">{camera ? <><CameraIcon size={28} />Take a photo{photo}</> : <>Choose files{files}</>}</label>}
+            {camera && !full && <label className="bp-quiet outline file">Choose files{files}</label>}
+            <span className="grow" role="status">{busy ? 'Getting the page ready…' : full && !troubles.length ? `Only ${MAX_PAGES} pages fit in one go. Add a longer song in two parts.` : pages.some((page) => page.kind === 'pdf') ? 'The whole PDF is sent. A PDF with one page costs least.' : ''}</span>
+            {stage.name === 'failed' && noKey && <button type="button" className="bp-quiet outline" onClick={read}>Read again</button>}
+            {noKey ? <button type="button" className="bp-main" onClick={onSettings}>{settings.apiKey ? 'Open the settings' : 'Add your key'}</button>
+              : none ? <label className="bp-main file">{camera ? <><CameraIcon size={42} />Take a photo{photo}</> : <>Choose files{files}</>}</label>
+              : <button type="button" className="bp-main" disabled={busy} onClick={read}>{stage.name === 'failed' ? 'Read again' : 'Read with Claude'}</button>}
+          </>
+        )}
+      </footer>
+    </section>
   );
 }
