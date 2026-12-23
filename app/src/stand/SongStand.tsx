@@ -43,7 +43,12 @@ export function SongStand({ piece, atOnce, start, next, onLeave, onNext, onPlaye
   music.current = player.music;
   useEffect(() => {
     if (!sounding || !goesRound) return;
-    const timer = window.setInterval(() => { if (++seconds.current >= LONG_ENOUGH && music.current.rounds === Infinity) music.current.finish(); }, 1000);
+    const timer = window.setInterval(() => {
+      seconds.current++;
+      const { rounds, bar, finish } = music.current;
+      // Not in the last bar, where the pickup of the next round may be sounding already.
+      if (seconds.current >= LONG_ENOUGH && rounds === Infinity && bar < piece.bars - 1) finish();
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [sounding, goesRound]);
   useEffect(() => { if (finished) seconds.current = 0; }, [finished]);

@@ -10,7 +10,7 @@
   --accent: #f5a524; --on-accent: #1a1300; --accent-soft: rgba(245, 165, 36, 0.17); --accent-text: #f9b84a;
   --right: #5cb8ff; --on-right: #06121d; --right-soft: rgba(92, 184, 255, 0.14);
   --left: #b89cff; --on-left: #150a2c;
-  --good: #4ade80; --bad: #ff8a78; --lit: #f5a524;
+  --good: #4ade80; --bad: #ff8a78;
   --string: #6f7884; --staff: #8d95a1;
   --key: #eceae4; --key-edge: #a9a59b; --key-black: #17191d; --wood: #2b2119;
   --display: 'Space Grotesk', Inter, system-ui, sans-serif;
@@ -22,7 +22,7 @@
   --accent: #f2a01e; --on-accent: #1a1300; --accent-soft: rgba(242, 160, 30, 0.2); --accent-text: #9a5b00;
   --right: #1c66d1; --on-right: #fff; --right-soft: rgba(28, 102, 209, 0.1);
   --left: #7a45d6; --on-left: #fff;
-  --good: #15803d; --bad: #c2321f; --lit: #9a5b00;
+  --good: #15803d; --bad: #c2321f;
   --string: #a6a295; --staff: #77746c;
   --key: #ffffff; --key-edge: #bdb8ac; --key-black: #1c1d21; --wood: #c9a77c;
 }
@@ -85,8 +85,8 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .arrow .count { fill: var(--faint); text-anchor: middle; font-weight: 600; }
 .arrow.soft path { opacity: 0.55; }
 .arrow.miss path { opacity: 0.2; stroke-dasharray: 3 5; }
-.arrow.lit path { stroke: var(--lit); opacity: 1; }
-.arrow.lit .bass { fill: var(--lit); }
+.arrow.lit path { stroke: var(--accent-text); opacity: 1; }
+.arrow.lit .bass { fill: var(--accent-text); }
 .arrow.lit .count { fill: var(--accent-text); }
 
 .staves { position: relative; flex: none; color: var(--ink); }
