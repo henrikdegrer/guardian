@@ -25,6 +25,8 @@ export interface ScreenProps {
   tools?: ReactNode;
   /** Music or a clock is running. The words step back, and the large button is only there to stop. */
   running?: boolean;
+  /** How far it is while something runs: `at` of `of` rounds, or a part of one. */
+  line?: { at: number; of: number };
 }
 
 export interface Stage {
@@ -40,8 +42,8 @@ export interface Stage {
   next: () => void;
   /** The frame of the layout. */
   Screen: ComponentType<ScreenProps>;
-  /** The music, as large as the layout has room for. */
-  Sheet: ComponentType<{ music: Music }>;
+  /** The music, as large as the layout has room for. With `taps` a tap on a bar chooses it while nothing plays. */
+  Sheet: ComponentType<{ music: Music; taps?: boolean }>;
 }
 
 const StageContext = createContext<Stage | null>(null);
@@ -51,6 +53,23 @@ export function useStage(): Stage {
   const stage = useContext(StageContext);
   if (!stage) throw new Error('A part of a lesson needs a stage around it.');
   return stage;
+}
+
+/** How far the music is, for the thin line below it. */
+export function lineOf(music: Music): { at: number; of: number } {
+  const { now, loop, piece, rounds } = music;
+  const [first, last] = loop ? [loop.a, loop.b] : [0, piece.bars - 1];
+  const at = !now || now.counting ? 0 : now.round + (now.bar - first + (now.count - 1) / piece.beats) / (last - first + 1);
+  return { at: Math.max(0, at), of: rounds };
+}
+
+/** How often some bars go round in about so many seconds. */
+export const roundsFor = (music: Music, bars: number, seconds: number) => Math.max(1, Math.round((seconds * music.tempo) / 60 / music.piece.beats / bars));
+
+/** A time as the player would say it. */
+export function about(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return seconds < 100 ? `${Math.round(seconds / 10) * 10} seconds` : `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 }
 
 export const stepOf = (stage: Stage, id: string): Step => stage.steps.find((step) => step.id === id) ?? stage.steps[0];

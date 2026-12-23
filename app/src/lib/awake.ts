@@ -1,5 +1,6 @@
-// Keeps the screen on while a song is open, the way a music stand does not go dark, and while Claude reads a sheet.
-import { useEffect } from 'react';
+// Keeps the screen on while a song is open, the way a music stand does not go dark, and while Claude reads a sheet. And
+// what happens when the player puts the app away while something runs.
+import { useEffect, useRef } from 'react';
 
 /** Asks the device not to dim while this is wanted. Where that is not possible the screen dims as usual. */
 export function useScreenOn(wanted = true) {
@@ -29,4 +30,21 @@ export function useScreenOn(wanted = true) {
       void lock?.release().catch(() => {});
     };
   }, [wanted]);
+}
+
+/** Stops what runs when the app is put away or the device takes the sound, for a call or a timer. Otherwise a minute would go on unheard. */
+export function useAway(running: boolean, stop: () => void) {
+  const latest = useRef(stop);
+  latest.current = stop;
+  useEffect(() => {
+    if (!running) return;
+    const hidden = () => { if (document.visibilityState === 'hidden') latest.current(); };
+    const lost = () => latest.current();
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('soundlost', lost);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('soundlost', lost);
+    };
+  }, [running]);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Counts whole seconds down. It goes by the clock, so it is still right after the device was busy or asleep. */
+/** Counts whole seconds down. It goes by the clock, so it is still right after the device was busy. */
 export function useCountdown(onEnd: () => void) {
   const [left, setLeft] = useState(0);
   const [running, setRunning] = useState(false);
@@ -32,6 +32,3 @@ export function useCountdown(onEnd: () => void) {
     stop: () => setRunning(false),
   };
 }
-
-/** Seconds as a clock shows them, like 1:05. */
-export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;

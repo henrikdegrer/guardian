@@ -1,5 +1,4 @@
 // The ways to answer in a lesson. All of them are one tap, with targets that can be hit with a guitar on the lap.
-import { useEffect, useRef } from 'react';
 import { CheckIcon } from '../../music/icons';
 
 /** Questions with yes or no. The answers are true, false, or null while a question is open. */
@@ -28,23 +27,13 @@ export function Choice({ answers }: { answers: { text: string; note?: string; go
   );
 }
 
-const HIGHEST = 120;
-
-/** A row of numbers to tap, from 0 on. It opens at the number of last time, or where a beginner usually is. */
+/** The numbers from 0 to 69 on one page, ten in a row. The number of last time has a frame. */
 export function NumberRow({ last, onPick }: { last: number | null; onPick: (n: number) => void }) {
-  const row = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = row.current;
-    const cell = el?.children[last ?? 14] as HTMLElement | undefined;
-    if (el && cell) el.scrollLeft = cell.offsetLeft + cell.offsetWidth / 2 - el.clientWidth / 2;
-  }, [last]);
+  // Who gets close to the end sees the numbers after it.
+  const from = last !== null && last > 55 ? 40 : 0;
   return (
-    <div className="ls-numbers">
-      <div ref={row} role="group" aria-label="How many">
-        {Array.from({ length: HIGHEST + 1 }, (_, n) => (
-          <button type="button" key={n} className={n === last ? 'last' : ''} onClick={() => onPick(n)}>{n}{n === last && <small>last time</small>}</button>
-        ))}
-      </div>
+    <div className="ls-numbers" role="group" aria-label="How many">
+      {Array.from({ length: 70 }, (_, i) => from + i).map((n) => <button type="button" key={n} className={n === last ? 'last' : ''} onClick={() => onPick(n)}>{n}</button>)}
     </div>
   );
 }

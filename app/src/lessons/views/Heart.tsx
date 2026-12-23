@@ -1,27 +1,38 @@
 // A song by heart: once with the chart, once without, once with. A covered bar opens when it is tapped, and the bars that
 // had to be opened are what is worked on next.
 import { useEffect, useMemo, useState } from 'react';
-import { useScreenOn } from '../../lib/awake';
-import { CountIn, Tempo } from '../../music/Bits';
+import { useAway } from '../../lib/awake';
+import { lastOf } from '../../lib/progress';
+import { rungsTo } from '../../lib/strum';
+import { CountIn } from '../../music/Bits';
 import { useMusic, type Music } from '../../music/useMusic';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
+import { songKey, tempoToday } from '../songs';
 import type { StepSong } from '../types';
+import { Speed } from './controls';
 import { SongCards } from './Song';
-import { useStage } from './stage';
+import { lineOf, useStage, type Stage } from './stage';
 
-const ROUNDS = ['With the chart', 'Without it', 'With it again'];
+const ROUNDS = ['With the chart', 'Without the chart', 'With the chart again'];
+
+/** The fullest strum of a song that went through already, with its speed: from there it goes on without the chart. */
+function reachedWith(stage: Stage, song: Song, entry: StepSong): { rung: number; tempo: number } | null {
+  const speeds = rungsTo(song.beats, entry.strum).map((marks) => lastOf(stage.progress.tempos[songKey(entry, marks)]));
+  const rung = speeds.reduce<number>((found, tempo, i) => (tempo === null ? found : i), -1);
+  return rung < 0 ? null : { rung, tempo: speeds[rung]! };
+}
 
 /** All bars of a song as boxes. Covered ones show only their number. */
 function CoveredChart({ music, covered, opened, onOpen }: { music: Music; covered: boolean; opened: number[]; onOpen: (bar: number) => void }) {
   const { harmony } = music.piece;
   const perRow = harmony.length > 16 ? 8 : 4;
   return (
-    <div className="ls-cover" style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
+    <div className={`ls-cover${perRow > 4 ? ' many' : ''}`} style={{ gridTemplateColumns: `repeat(${perRow}, 1fr)` }}>
       {harmony.map((chords, bar) => {
         const hidden = covered && !opened.includes(bar);
         return (
-          <button type="button" key={bar} className={`${hidden ? 'hidden-bar' : ''}${music.playing && music.bar === bar ? ' here' : ''}${covered && opened.includes(bar) ? ' opened' : ''}`} aria-label={hidden ? `Bar ${bar + 1}, covered` : `Bar ${bar + 1}, ${chords.join(' ')}`} disabled={!hidden} onClick={() => onOpen(bar)}>
+          <button type="button" key={bar} className={`${hidden ? 'hidden-bar' : ''}${music.playing && music.bar === bar ? ' here' : ''}${covered && opened.includes(bar) ? ' opened' : ''}`} aria-label={hidden ? `Bar ${bar + 1}, covered` : `Bar ${bar + 1}, ${chords.join(' ')}`} disabled={!hidden} onClick={(e) => { e.stopPropagation(); onOpen(bar); }}>
             <small>{bar + 1}{music.piece.parts[bar] && ` ${music.piece.parts[bar]}`}</small>{hidden ? '' : chords.join('  ')}
           </button>
         );
@@ -30,27 +41,30 @@ function CoveredChart({ music, covered, opened, onOpen }: { music: Music; covere
   );
 }
 
-function HeartSong({ entry, song, then, done, onOther }: { entry: StepSong; song: Song; then: string; done: () => void; onOther: () => void }) {
+function HeartSong({ entry, song, once, then, done, onOther }: { entry: StepSong; song: Song; once: boolean; then: string; done: () => void; onOther: () => void }) {
   const stage = useStage();
   const piece = useMemo(() => entryPiece(song, { ...entry, view: 'chords' }), [song, entry]);
-  const music = useMusic(piece, { view: 'chords', level: piece.levels.chords.length, tempo: Math.round((entry.tempos[entry.tempos.length - 1] * 0.9) / 2) * 2 });
-  const [round, setRound] = useState(0);
+  const [start] = useState(() => reachedWith(stage, song, entry) ?? { rung: 0, tempo: tempoToday(song, entry, rungsTo(song.beats, entry.strum)[0], stage.progress) });
+  const music = useMusic(piece, { view: 'chords', level: start.rung + 1, tempo: start.tempo });
+  const [round, setRound] = useState(once ? 1 : 0);
   const [opened, setOpened] = useState<number[]>([]);
-  useScreenOn(music.playing);
-  useEffect(() => { if (music.finished) setRound((r) => r + 1); }, [music.finished]);
+  useEffect(() => { if (music.finished) setRound((r) => (once ? 3 : r + 1)); }, [music.finished]);
   const { playing, now } = music;
+  useAway(playing, music.stop);
   const over = round > 2;
   const covered = round === 1;
-  const stop = () => { music.stop(); music.tapBar(0); };
   const missed = [...opened].sort((a, b) => a - b).map((bar) => bar + 1);
+  const strum = piece.levels.chords[start.rung];
   return (
     <stage.Screen
-      title={over ? (missed.length ? `You looked ${missed.length === 1 ? 'once' : `${missed.length} times`}` : 'By heart, without looking') : `${song.title}: ${ROUNDS[round].toLowerCase()}`}
-      say={playing ? undefined : over ? (missed.length ? `Bar ${missed.join(', ')}: play these a few times from memory now, away from the screen. Next time they come easier.` : 'Do it again on another day. Then it is yours.') : covered ? 'Tap a bar only when you are lost. It opens.' : round === 0 ? 'Look for what comes back: most songs are made of two or three lines.' : 'Now look at the places where you were not sure.'}
+      title={over ? (missed.length ? `You opened ${missed.length === 1 ? 'one bar' : `${missed.length} bars`}` : 'By heart, without looking') : song.title}
+      say={over ? (missed.length ? `Bar ${missed.join(', ')}. Play the changes there a few times from memory now, away from the screen.` : 'Do it again on another day. Then it is yours.')
+        : `${ROUNDS[round]}. ${covered ? 'Tap a bar only when you are lost. It opens.' : round === 0 ? `${strum.text}. Look for what comes back: most songs are made of two or three lines.` : 'Now look at the places where you were not sure.'}`}
       running={playing}
-      main={playing ? { text: 'Stop', sign: 'stop', go: stop } : over ? { text: then, sign: 'next', go: done } : { text: `Play ${ROUNDS[round].toLowerCase()}`, sign: 'play', go: () => { if (covered) setOpened([]); music.play(); } }}
-      side={playing ? [] : over ? [{ text: 'Once more', go: () => setRound(1) }, { text: 'Another song', go: onOther }] : [{ text: round === 0 ? 'Another song' : 'Skip this round', go: () => (round === 0 ? onOther() : setRound(round + 1)) }, { text: then, go: done }]}
-      tools={playing ? undefined : <Tempo music={music} />}
+      line={lineOf(music)}
+      main={playing ? { text: 'Stop', sign: 'stop', go: music.stop } : over ? { text: then, sign: 'next', go: done } : { text: 'Play', sign: 'play', go: () => { if (covered) setOpened([]); music.play({ start: 0, rounds: 1 }); } }}
+      side={over ? [{ text: 'Once more', go: () => setRound(1) }, { text: 'Another song', go: onOther }] : [{ text: round === 0 || once ? 'Another song' : 'Skip this round', go: () => (round === 0 || once ? onOther() : setRound(round + 1)) }, { text: then, go: done }]}
+      tools={over ? undefined : <div className="bp-tools"><Speed music={music} /></div>}
     >
       <CoveredChart music={music} covered={covered} opened={opened} onOpen={(bar) => setOpened([...opened, bar])} />
       <div className="ls-under">{now?.counting && <CountIn music={music} />}</div>
@@ -58,24 +72,23 @@ function HeartSong({ entry, song, then, done, onOther }: { entry: StepSong; song
   );
 }
 
-export function Heart({ title, say, entries, then, done }: { title: string; say?: string; entries: StepSong[]; then: string; done: () => void }) {
+export function Heart({ title, say, entries, once = false, then, done }: { title: string; say?: string; entries: StepSong[]; once?: boolean; then: string; done: () => void }) {
   const stage = useStage();
   const [chosen, setChosen] = useState<StepSong | null>(null);
-  // The songs that went through most often are the nearest to being known by heart.
+  // Only the way a finished step or this one plays a song. The ones that went through with chords come first.
   const list = useMemo(() => {
-    const all = [...stage.steps.flatMap((step) => step.songs), ...entries].filter((entry) => entry.view === 'chords');
-    const best = Object.entries(stage.progress.songs).sort(([, a], [, b]) => b.times - a.times).map(([id]) => id);
-    return [...new Set([...best, ...entries.map((entry) => entry.id)])].flatMap((id) => {
+    const all = [...stage.steps.filter((step) => stage.progress.done[step.id]).flatMap((step) => step.songs), ...entries].filter((entry) => entry.view === 'chords' && !entry.mine);
+    return [...new Set(all.map((entry) => entry.id))].flatMap((id) => {
       const entry = [...all].reverse().find((e) => e.id === id);
       const song = stage.songs.find((s) => s.id === id);
-      return entry && song ? [{ entry, song }] : [];
-    }).slice(0, 6);
+      return entry && song ? [{ entry, song, last: reachedWith(stage, song, entry)?.tempo ?? 0, times: stage.progress.songs[id]?.times ?? 0 }] : [];
+    }).sort((a, b) => Number(b.last > 0) - Number(a.last > 0) || b.times - a.times).slice(0, 6);
   }, []);
   const found = chosen && stage.songs.find((song) => song.id === chosen.id);
-  if (chosen && found) return <HeartSong key={chosen.id} entry={chosen} song={found} then={then} done={done} onOther={() => setChosen(null)} />;
+  if (chosen && found) return <HeartSong key={chosen.id} entry={chosen} song={found} once={once} then={then} done={done} onOther={() => setChosen(null)} />;
   return (
     <stage.Screen title={title} say={say} side={[{ text: then, go: done }]}>
-      <SongCards songs={list.map((x) => x.song)} note={(song) => { const times = stage.progress.songs[song.id]?.times ?? 0; return times ? `${times} ${times === 1 ? 'time' : 'times'} to the end` : 'a good one to begin with'; }} onPick={(song) => setChosen(list.find((x) => x.song === song)!.entry)} />
+      <SongCards songs={list.map((x) => x.song)} note={(song) => { const { last } = list.find((x) => x.song === song)!; return last ? `Last at ${last}` : 'A good one to begin with'; }} onPick={(song) => setChosen(list.find((x) => x.song === song)!.entry)} />
     </stage.Screen>
   );
 }
