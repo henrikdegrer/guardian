@@ -166,4 +166,4 @@
   .bp-side, .bp-go { min-height: 104px; } .bp-go { flex: 1; } .ended .bp-go { flex: 1 0 100%; } .ended .bp-side { flex: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) { .bp-row { animation: none; } .bp-paper, .bp-strip, .bp-ledge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bp-row { animation: none; } .bp-paper, .bp-slot, .bp-desk, .on .bp-desk { transition: none; } }

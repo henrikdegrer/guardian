@@ -76,8 +76,9 @@ module.exports = async (part) => {
   const { ok, newPage } = part;
 
   /** A page with the clock in our hand, and what one does at the stand. */
-  async function stand(options = {}) {
-    const opened = await newPage({ tablet: true, ...options });
+  async function stand() {
+    // Without the slides and fades, which would run by the real clock.
+    const opened = await newPage({ tablet: true, reducedMotion: 'reduce' });
     const { page } = opened;
     await page.clock.install({ time: new Date('2027-04-05T18:00:00') });
     await page.addInitScript(writtenSound);
