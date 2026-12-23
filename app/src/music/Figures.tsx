@@ -43,8 +43,10 @@ const fingersOf = (shape: Shape): Finger[] =>
 
 /** Which fingers help from one chord to the next: they stay, slide along their string, or move over together. */
 export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | 'move' | 'apart'; fingers: number[] } | null {
-  const a = fingersOf(from);
   const b = fingersOf(to);
+  // A finger that lies down over more strings, or stands up again, does not stay.
+  const wide = (all: Finger[], finger: number) => all.filter((f) => f.finger === finger).length;
+  const a = fingersOf(from).filter((f, _, all) => wide(all, f.finger) === wide(b, f.finger));
   const same = (f: Finger, test: (g: Finger) => boolean) => b.some((g) => g.finger === f.finger && test(g));
   const pick = (test: (f: Finger, g: Finger) => boolean) => [...new Set(a.filter((f) => same(f, (g) => test(f, g))).map((f) => f.finger))].sort();
   const stay = pick((f, g) => g.string === f.string && g.fret === f.fret);

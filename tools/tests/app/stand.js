@@ -334,13 +334,14 @@ module.exports = async (part) => {
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
     await go(100);
     ok(!(await s.playing()) && (await s.sounds()).coming === 0 && await page.locator('.bp-desk [data-do=play]').isVisible(), 'When the app is put away the music pauses');
-    await page.evaluate(() => { delete document.hidden; });
+    await page.evaluate(() => { delete document.hidden; window.__before = window.__context; });
     await go(800);
     await s.play();
     await s.begun();
+    ok(await page.evaluate(() => window.__context !== window.__before), 'And after that it plays with a new sound, because the old one may be stuck');
     await page.evaluate(() => { window.__context.state = 'interrupted'; window.__context.onstatechange(); });
     await go(100);
-    ok(!(await s.playing()), 'And when a call takes the sound');
+    ok(!(await s.playing()), 'It also pauses when a call takes the sound');
     await page.evaluate(() => { window.__context.state = 'running'; });
     await go(800);
 

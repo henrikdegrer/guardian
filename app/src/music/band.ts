@@ -65,6 +65,13 @@ export function wake(): AudioContext | null {
   if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   return ctx;
 }
+// After a time in the background the sound of an iPad can stand still although it says that it runs. The next tap makes a new one.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !ctx) return;
+  const old = ctx;
+  ctx = null;
+  void old.close?.().catch(() => {});
+});
 
 // ---------- the guitar string ----------
 
@@ -120,6 +127,9 @@ export class Band {
   private out: GainNode | null = null;
   /** What was set to sound: when it starts, and the round whose pickup it is. */
   private live = new Map<AudioScheduledSourceNode, { at: number; lead: number }>();
+  /** The tones that still ring: a strum by its strings, a tune as 0 and what lies under it below 0. */
+  private ringing = new Map<number, AudioParam>();
+  private chord?: string;
   private lead = 0;
   private timer = 0;
   private run = 0;
@@ -144,12 +154,14 @@ export class Band {
     this.run++;
     window.clearInterval(this.timer);
     this.clock = null;
-    if (!ctx) return;
-    this.out?.gain.setTargetAtTime(0, ctx.currentTime, fade);
+    // Without a context the sound was dropped, and what was still to come ends at once.
+    const now = ctx?.currentTime ?? 0;
+    this.out?.gain.setTargetAtTime(0, now, fade);
     for (const source of this.live.keys()) {
-      try { source.stop(ctx.currentTime + fade * 6.5); } catch { /* it had already ended */ }
+      try { source.stop(now + fade * 6.5); } catch { /* it had already ended */ }
     }
     this.live.clear();
+    this.ringing.clear();
     this.out = null;
   }
 
@@ -193,6 +205,10 @@ export class Band {
   }
 
   private guitar(c: AudioContext, sound: Sound, at: number, beat: number, capo = 0) {
+    // As on a guitar, a string that is struck again ends its old tone, and so does a new chord. A tune is one voice.
+    const end = (string: number, when: number) => { this.ringing.get(string)?.setTargetAtTime(0, when, 0.017); this.ringing.delete(string); };
+    if (sound.strum ? sound.chord !== this.chord : sound.pitches.length > 1) for (const string of [...this.ringing.keys()]) if (sound.strum ? string > 0 : string < 0) end(string, at);
+    if (sound.strum) this.chord = sound.chord;
     sound.pitches.forEach((midi, i) => {
       const tone = stringTone(c, midi + capo);
       const source = c.createBufferSource();
@@ -203,6 +219,9 @@ export class Band {
       gain.gain.value = sound.strum ? (sound.soft ? 0.16 : sound.accent ? 0.3 : 0.24) : sound.hidden ? 0.22 : i === 0 ? 0.6 : 0.3;
       if (sound.muted) gain.gain.setTargetAtTime(0, when + 0.012, 0.014);
       else if (sound.strum) gain.gain.setTargetAtTime(0, when + Math.max(0.5, beat * 1.9), 0.08);
+      const string = sound.strings?.[i] ?? -i;
+      end(string, when);
+      this.ringing.set(string, gain.gain);
       source.connect(gain).connect(this.out!);
       this.start(source, when);
     });
@@ -232,7 +251,7 @@ export class Band {
     const c = wake();
     if (!c) return;
     if (instrument === 'piano') await loadPiano(c).catch(() => {});
-    if (!this.out) { this.out = c.createGain(); this.out.connect(c.destination); }
+    if (this.out?.context !== c) { this.out = c.createGain(); this.out.connect(c.destination); }
     const sound: Sound = { id: 'tap', at: 0, beats: 2, bar: 0, pitches, strum: instrument === 'guitar' && pitches.length > 1 };
     if (instrument === 'piano') this.piano(c, sound, c.currentTime + 0.01, 0.5);
     else this.guitar(c, sound, c.currentTime + 0.01, 0.5);
@@ -255,7 +274,7 @@ export class Band {
     this.stop();
     this.out = c.createGain();
     this.out.connect(c.destination);
-    notes.forEach(({ string, fret }, i) => this.guitar(c, { id: 'pick', at: 0, beats: 2, bar: 0, pitches: [OPEN[string] + fret] }, c.currentTime + 0.05 + i * each, 0.5));
+    notes.forEach(({ string, fret }, i) => this.guitar(c, { id: 'pick', at: 0, beats: 2, bar: 0, pitches: [OPEN[string] + fret], strings: [string] }, c.currentTime + 0.05 + i * each, 0.5));
   }
 
   /** Starts the music. False when the browser has no sound or the piano could not be loaded. Call it from a tap. */
@@ -344,7 +363,7 @@ export class Band {
       }
       if (changed) { now = { ...now, lit: new Set(lit) }; this.onNow(now); }
       if (heard > zero + end + 0.35) { this.stop(0.12); this.onNow(null); return; }
-      // After a long time in the background the sound of an iPad can stand still although it says that it runs. Only a new one helps.
+      // The sound of an iPad can stand still although it says that it runs. Only a new one helps.
       if (c.currentTime !== moved.to) moved = { to: c.currentTime, at: performance.now() };
       else if (performance.now() - moved.at > 2500) { if (c === ctx) ctx = null; void c.close?.().catch(() => {}); lost(); }
     };
