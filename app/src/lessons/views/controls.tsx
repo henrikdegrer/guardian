@@ -14,7 +14,7 @@ function Steps({ name, value, unit, less, more, wide = false }: { name: string; 
 
 /** Beats a minute in steps of four, which is also how the exercises get faster. */
 export const Speed = ({ music }: { music: Music }) => (
-  <Steps name="Speed" value={music.tempo} unit="beats a minute" less={['Slower', () => music.setTempo(music.tempo - 4), music.tempo <= 40]} more={['Faster', () => music.setTempo(music.tempo + 4), music.tempo >= 200]} />
+  <Steps name="Speed" value={music.tempo} unit="beats a minute" less={['Slower', () => music.setTempo(music.tempo - 4), music.tempo <= 40]} more={['Faster', () => music.setTempo(music.tempo + 4), music.tempo >= 220]} />
 );
 
 /** Fewer strums or more of them. */

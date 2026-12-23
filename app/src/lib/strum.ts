@@ -6,7 +6,7 @@ import { OPEN, barChords, findShape, shapeFrets, type PlayEvent } from './engine
 export interface Pattern {
   beats: number;
   /**
-   * One mark for every eighth note (in 6/8, one for every beat):
+   * One mark for every eighth note (in 6/8, 9/8 and 12/8, one for every beat):
    *   D  a down-strum       d  a soft one
    *   U  an up-strum        u  a soft one
    *   B  the bass string    X  a muted strum
@@ -17,7 +17,7 @@ export interface Pattern {
   swing?: boolean;
 }
 
-/** How a song is strummed: 1 once for every chord, 2 on every beat, 3 with its own pattern. */
+/** How the drafts strum a song: 1 once for every chord, 2 on every beat, 3 with its own pattern. */
 export type StrumLevel = 1 | 2 | 3;
 
 /** The songs name their pattern the way players say it. These are the names the app can play. */
@@ -39,9 +39,12 @@ const NAMED: Record<string, Pattern> = {
 /** The song's own pattern, or null when the app only knows its description. */
 export const ownPattern = (song: Song): Pattern | null => NAMED[`${song.beats} ${song.strum}`] ?? null;
 
+/** 6/8, 9/8 and 12/8, where the beat is the eighth note and three of them make a group. */
+const inThrees = (beats: number) => beats > 3 && beats % 3 === 0;
+
 /** Down-strums on the given beats of a bar, and nothing in between. */
 export function downOn(beats: number, strokes: number[]): Pattern {
-  const perBeat = beats === 6 ? 1 : 2;
+  const perBeat = inThrees(beats) ? 1 : 2;
   return { beats, marks: Array.from({ length: beats * perBeat }, (_, i) => (strokes.some((beat) => beat * perBeat === i) ? 'D' : '-')).join('') };
 }
 
@@ -64,31 +67,38 @@ const RUNGS: Record<number, string[]> = {
   4: ['D-------', 'D-D-D---', 'D-D-D-D-', 'DUDUDUDU', 'D-DU-UDU'],
   6: ['D-----', 'D--D--', 'DddDdd'],
 };
+/** A time without strums of its own has two: one in a bar, and one on every beat or on the first of every three. */
+const rungsOf = (beats: number): string[] => RUNGS[beats]
+  ?? [[0], Array.from({ length: beats }, (_, i) => i).filter((i) => !inThrees(beats) || i % 3 === 0)].map((on) => downOn(beats, on).marks);
 const strokes = (marks: string) => marks.replaceAll('-', '').length;
 
-/** All the strums up to a goal, the easiest first. Without a goal there is only one strum for every chord. */
+/** All the strums up to a goal, the easiest first. Without a goal there is only one strum in a bar. */
 export function rungsTo(beats: number, goal?: string): string[] {
-  const all = RUNGS[beats] ?? RUNGS[4];
+  const all = rungsOf(beats);
   if (!goal) return all.slice(0, 1);
   const at = all.indexOf(goal);
   return at >= 0 ? all.slice(0, at + 1) : [...all.filter((marks) => strokes(marks) < strokes(goal)), goal];
 }
 
 const NAMES: Record<string, [name: string, text: string]> = {
-  'D---': ['Once a chord', 'One strum for every chord'],
-  'D-----': ['Once a chord', 'One strum for every chord'],
-  'D-------': ['Once a chord', 'One strum for every chord'],
   'D-D---': ['On 1 and 2', 'Strum on 1 and 2, move on 3'],
   'D-D-D---': ['On 1, 2 and 3', 'Strum on 1, 2 and 3, move on 4'],
-  'D-D-': ['Every beat', 'Down on every beat'],
-  'D-D-D-': ['Every beat', 'Down on every beat'],
-  'D-D-D-D-': ['Every beat', 'Down on every beat'],
   'D--D--': ['On 1 and 4', 'Down on 1 and 4'],
+  'D--D--D--': ['On 1, 4 and 7', 'Down on 1, 4 and 7'],
+  'D--D--D--D--': ['On 1, 4, 7 and 10', 'Down on 1, 4, 7 and 10'],
   DUDUDUDU: ['Down and up', 'Down on the beats, up in between'],
   DddDdd: ['With light strokes', 'Full on 1 and 4, light in between'],
+  'D-DU-UDU': ['With a gap', 'D-DU-UDU'],
+  '-D-D-D-D': ['Between the beats', 'Down on every “and”, between the beats'],
+  'D-XU-UXU': ['With a muted stroke', 'D-XU-UXU, X is a muted stroke'],
+  'B-D-B-D-': ['Bass and strum', 'The bass string on 1 and 3, a strum on 2 and 4'],
+};
+const nameOf = (marks: string): [name: string, text: string] | undefined => {
+  if (/^D-+$/.test(marks)) return ['Once a bar', 'One strum on each 1. When a bar has two chords, each gets one strum.'];
+  return /^(D-)+$/.test(marks) ? ['Every beat', 'Down on every beat'] : NAMES[marks];
 };
 
-/** A way to strum a song, from one strum for every chord to the full pattern. */
+/** A way to strum a song, from one strum in a bar to the full pattern. */
 export interface Strum {
   name: string;
   text: string;
@@ -98,15 +108,15 @@ export interface Strum {
 /** The strums to choose from for a song, the easiest first and its own pattern last. `goal` ends the list at another one. */
 export function strumsOf(song: Song, goal?: string): Strum[] {
   const own = goal ? null : ownPattern(song);
-  const climb = goal ? rungsTo(song.beats, goal) : own ? rungsTo(song.beats, own.marks) : (RUNGS[song.beats] ?? RUNGS[4]).slice(0, song.beats === 6 ? 2 : 3);
+  const climb = goal ? rungsTo(song.beats, goal) : own ? rungsTo(song.beats, own.marks) : rungsOf(song.beats).slice(0, song.beats === 6 ? 2 : 3);
   return climb.map((marks, i) => {
     const mine = own && i === climb.length - 1 ? own : null;
-    const [name, text] = ((!mine || climb.length === 1) && NAMES[marks]) || ['The strum of the song', readable(marks)];
-    return { name, text, pattern: mine ?? { beats: song.beats, marks } };
+    const [name, text] = nameOf(marks) ?? ['The strum of the song', readable(marks)];
+    return { name: mine && climb.length > 1 ? 'The strum of the song' : name, text, pattern: mine ?? { beats: song.beats, marks } };
   });
 }
 
-/** A strum as players write it: one group for every beat, D-DU-UDU. */
+/** A strum as players write it: one group for every beat, D-DU-DU. */
 export function readable(marks: string): string {
   const pairs = marks.toUpperCase().match(/../g) ?? [];
   return marks.length % 2 ? marks : pairs.map((pair) => pair.replaceAll('-', '')).filter(Boolean).join('-');
