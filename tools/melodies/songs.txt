@@ -755,12 +755,14 @@ bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
 bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
 bar A3::2
 
-# Two Swedish Christmas songs, the tunes from sheets supplied by the app's owner, with simple chords of our own. Both are free
-# to publish. Nu tändas: words and tune by Emmy Köhler (died 1925), first printed in 1898. The tune and verse 1 are the same
-# note for note in Svensk söndagsskolsångbok, 1929. Hej tomtegubbar: traditional, its tune was printed in 1815.
+# Three Swedish Christmas songs, the tunes from sheets supplied by the app's owner, with simple chords of our own.
+# Nu tändas: words and tune by Emmy Köhler (died 1925). The first print, in the calendar Korsblomman for 1899, has the same
+# notes and words; only "rund" and "grund" are held one beat longer there. Hej tomtegubbar: traditional, the first half of the
+# tune was printed in 1815, the words in Ringlekar på Skansen, 1908. Staffan: traditional, no. 24 in Julens visor, the old songs
+# that Knut Brodin collected (1936). Its refrain "Håll dig väl, fålan min" was in print in 1748 (Nordisk familjebok, "Staffan").
 song nt | Nu tändas tusen juleljus | Emmy Köhler, 1898 · G major · 4/4
 shelf xmas
-time 4 | tempo 88 | strum D-DU-UDU
+time 4 | tempo 76 | strum D-DU-UDU
 chords G D7 | G | C D7 | D7 | G D7 | G C | D7 | G
 pick D3:Nu:1
 bar B3:tän-:1 B3:das:1 A3:tu-:1 A3:sen:1
@@ -792,6 +794,25 @@ bar G3:Hej:1 D3:tom-:.75 E3:te-:.25 D3:gub-:.75 C3:bar:.25
 bar B2:slå:.75 C3:i:.25 D3:gla-:1 G3:sen:.75 G3:och:.25
 bar F#3:låt:.75 G3:oss:.25 A3:lus-:1 G3:ti-:.75 F#3:ga:.25
 bar G3:va-:1 G3:ra!:1 r:1
+
+song st | Staffan var en stalledräng | Traditional · E minor · 2/4
+shelf xmas
+time 2 | tempo 80 | strum D-DU
+chords Em | B7 Em | G | D7 G | Em | B7 Em | G | B7 Em | G | G | D7 G | Em | G | B7 Em
+bar E3:Staf-:.5 E3:fan:.5 G3:var:.5 G3:en:.5
+bar F#3:stal-:.5 D#3:le-:.5 E3:dräng:1
+bar G3:håll:.5 A3:dig:.5 B3:väl:1
+bar A3:få-:.5 A3:lan:.5 B3:min!:.75 B3:Han:.25
+bar E3:vatt-:.5 E3:na-:.5 G3:de:.5 G3:de:.5
+bar F#3:få-:.5 D#3:lar:.5 E3:fem:.75 F#3:allt:.25
+bar G3:vid:.5 A3:den:.5 B3:lju-:.5 G3:sa:.5
+bar F#3:stjär-:1 E3:nan:1
+bar G3:So-:.5 D3:len:.5 B2:ly-:.5 D3:ser:.5
+bar D3:in-:.5 D3:te:.5 G3:än:1
+bar A3:in-:.5 A3:te:.5 B3:än:.75 C4:men:.25
+bar B3:stjär-:.5 A3:nor-:.5 G3:na:.5 F#3:på:.5
+bar G3:him-:.5 A3:me-:.5 B3:len:.5 G3:de:.5
+bar F#3:blän-:1 E3:ka:1
 
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).
