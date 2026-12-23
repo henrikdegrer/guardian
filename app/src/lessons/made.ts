@@ -20,4 +20,4 @@ export function strumPiece({ marks, beats, chords, string, from }: Extract<Exerc
 export const clickPiece = ({ beats, tempo }: { beats: number; tempo: number }): GuitarPiece => guitarPiece(bare(beats, tempo, ['E']));
 
 /** A song the way a step plays it. */
-export const entryPiece = (song: Song, entry: StepSong): GuitarPiece => guitarPiece(simplified(song, entry), { strum: entry.strum, mine: entry.mine });
+export const entryPiece = (song: Song, entry: StepSong): GuitarPiece => guitarPiece(simplified(song, entry), { strum: entry.strum, mine: entry.mine, both: entry.both });

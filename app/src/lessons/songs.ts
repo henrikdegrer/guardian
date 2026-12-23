@@ -9,7 +9,7 @@ import type { StepSong } from './types';
 const namesIn = (bar: string) => bar.replace('*', '').split(' ').filter(Boolean);
 
 /** The ways in which a step can change a song. */
-type Changed = Pick<StepSong, 'part' | 'swap' | 'first' | 'wide'>;
+type Changed = Pick<StepSong, 'part' | 'bars' | 'swap' | 'first' | 'wide'>;
 
 /** The bars of a part, from 0; `end` is the first bar after it. Without a name it is the whole song. */
 function barsOf(song: Song, part?: string): { from: number; end: number } {
@@ -19,9 +19,10 @@ function barsOf(song: Song, part?: string): { from: number; end: number } {
 }
 
 /** The song the way a step plays it: one part of it, with easier chords, or with more time for each of them. */
-export function simplified(song: Song, { part, swap = {}, first = false, wide = false }: Changed): Song {
-  if (!part && !first && !wide && !Object.keys(swap).length) return song;
-  const { from, end } = barsOf(song, part);
+export function simplified(song: Song, { part, bars, swap = {}, first = false, wide = false }: Changed): Song {
+  if (!part && !bars && !first && !wide && !Object.keys(swap).length) return song;
+  const all = barsOf(song, part);
+  const [from, end] = bars ? [all.from + bars[0] - 1, all.from + bars[1]] : [all.from, all.end];
   const chords = song.chords.slice(from, end).flatMap((bar) => {
     const names = namesIn(bar).map((name) => swap[name] ?? name);
     const kept = first ? names.slice(0, 1) : names.filter((name, i) => i === 0 || name !== names[i - 1]);
@@ -35,7 +36,7 @@ export function simplified(song: Song, { part, swap = {}, first = false, wide = 
 /** The bars in which the chart was made easier, from 0, with what is written there. */
 export function easierBars(song: Song, entry: Changed): { bar: number; written: string }[] {
   const easy = simplified(song, entry);
-  return simplified(song, { part: entry.part, wide: entry.wide }).chords.flatMap((bar, i) => {
+  return simplified(song, { part: entry.part, bars: entry.bars, wide: entry.wide }).chords.flatMap((bar, i) => {
     const written = namesIn(bar).join(' ');
     return written !== namesIn(easy.chords[i]).join(' ') ? [{ bar: i, written }] : [];
   });

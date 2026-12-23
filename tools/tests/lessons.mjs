@@ -112,10 +112,10 @@ steps.forEach((step, n) => {
   checkShow(show, taught);
   tools.forEach((tool, i) => checkExercise(tool, taught, `tool ${i + 1} of the check`));
   need(items.length >= 3 && items.length <= 4, `the check has ${items.length} questions`);
-  for (const { ask, card, fix } of items) {
+  for (const [i, { ask, card, fix }] of items.entries()) {
     need(ask.includes('?'), `not a question: ${ask}`);
     // A question about a number has to find the two chords it asks about, so that the app can answer it from the count.
-    if (/or more changes/.test(ask)) for (const list of [tools, plan.toolFor(ask, tools)]) { const [pair] = plan.toolFor(ask, list).flatMap((tool) => tool.pairs ?? []); need(pair && plan.counted(ask, list, { changes: { [store.pairName(...pair)]: [{ n: 99, at: 5 }] } }, 1) === true, `no count belongs to "${ask}"`); }
+    if (/or more changes/.test(ask)) { const alone = plan.toTry(step, [i]).tools; const pairs = alone.flatMap((tool) => tool.pairs ?? []); for (const list of [tools, alone]) need(pairs.length > 0 && plan.counted(ask, list, { changes: Object.fromEntries(pairs.map((pair) => [store.pairName(...pair), [{ n: 99, at: 5 }]])) }, 1) === true, `no count belongs to "${ask}"`); }
     need((card === undefined) !== (fix === undefined), `"${ask}" has to lead to one card or one mistake`);
     need(card === undefined || step.points[card], `"${ask}" leads to a card that is not there`);
     need(fix === undefined || step.mistakes[fix], `"${ask}" leads to a mistake that is not there`);

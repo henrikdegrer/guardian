@@ -30,7 +30,7 @@ export type Block = { part: Part; minutes: number } & (
   | { kind: 'other'; step: string; nth: number }
   | { kind: 'again'; step: string; form: number }
   /** Finished songs, for the first evening after a long break and for the time after the last step. */
-  | { kind: 'old' }
+  | { kind: 'old'; away?: true }
   | { kind: 'liked' }
   /** Where the player begins on the road, and why. */
   | { kind: 'start' }
@@ -51,6 +51,10 @@ export function currentStep(steps: Step[], progress: Progress, now: number): Ste
   const onRoad = road(open, now);
   return open.find((step) => step.id === progress.chosen) ?? onRoad.find((step) => sessionsOn(progress, step.id) > 0) ?? onRoad[0];
 }
+
+/** The step that comes after this one, for the words on the button. */
+export const stepAfter = (steps: Step[], step: Step, progress: Progress, now: number): Step | undefined =>
+  currentStep(steps, { ...progress, done: { ...progress.done, [step.id]: { at: now, how: 'lesson' } } }, now);
 
 export type Verdict = 'known' | 'nearly' | 'lesson';
 
@@ -368,7 +372,7 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
     ];
   }
   if (last && now - last.at >= AWAY) {
-    const old: Block = { part: 'song', kind: 'old', minutes: 10 };
+    const old: Block = { part: 'song', kind: 'old', minutes: 10, away: true };
     const seen = step && progress.cards[step.id];
     return step && seen
       ? [READY, old, { part: 'new', kind: 'card', step: step.id, points: [seen - 1], minutes: 5 }, liked(3), END]
@@ -404,7 +408,7 @@ const pairIn = (ask: string, tools: Exercise[]): [string, string] | undefined =>
   tools.flatMap((tool) => (tool.kind === 'changes' ? tool.pairs : [])).find(([a, b]) => ask.includes(`${a} and ${b}`));
 
 /** The exercise that belongs to one question alone: only its own two chords, and a song for no more than a minute. */
-export function toolFor(ask: string, tools: Exercise[]): Exercise[] {
+function toolFor(ask: string, tools: Exercise[]): Exercise[] {
   const pair = pairIn(ask, tools);
   const tool = tools.find((t) => t.kind === 'changes' && pair) ?? tools[0];
   if (!tool) return [];
@@ -412,12 +416,23 @@ export function toolFor(ask: string, tools: Exercise[]): Exercise[] {
   return [tool.kind === 'song' ? { ...tool, minutes: 1 } : tool];
 }
 
-/** A question about a number of changes answers itself, once the player has counted. All others only the player can answer. */
-export function counted(ask: string, tools: Exercise[], progress: Progress, since: number): boolean | null {
+/** What to do in a check: the task and its exercises, for all of it or for the questions that come back alone. */
+export function toTry(step: Step, items?: number[]): { task: string; read?: string; tools: Exercise[] } {
+  const { check } = step;
+  const asks = items?.flatMap((i) => check.items[i] ?? []);
+  if (!asks?.length) return { task: check.task, read: check.read, tools: check.tools };
+  return asks[0].alone ?? { task: '', tools: toolFor(asks[0].ask, check.tools) };
+}
+
+/**
+ * A question about a number of changes answers itself, once the player has counted. All others only the player can answer.
+ * With `review` the number is the one that was enough to finish the step, not the one that lets it be skipped.
+ */
+export function counted(ask: string, tools: Exercise[], progress: Progress, since: number, review = false): boolean | null {
   const goal = /(\d+) or more changes/.exec(ask);
   const pair = pairIn(ask, tools);
   const last = goal && pair ? progress.changes[pairName(...pair)]?.at(-1) : undefined;
-  return goal && last && last.at >= since ? last.n >= Number(goal[1]) : null;
+  return goal && last && last.at >= since ? last.n >= (review ? 20 : Number(goal[1])) : null;
 }
 
 /** What counts as clean in an exercise. It stands under every counter, because "clean" means something else each time. */

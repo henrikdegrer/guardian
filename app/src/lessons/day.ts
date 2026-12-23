@@ -1,6 +1,6 @@
 // One session, from the first tap to the last word: what is planned, where the player is, and what an answer changes.
 import { read, write } from '../lib/store';
-import { toProgress, type Progress } from '../lib/progress';
+import { saveProgress, toProgress, type Progress } from '../lib/progress';
 import { afterAnswers, answered, closed, currentStep, enoughAnswered, gapAnswered, planSession, reviewed, shown, taught, turned, type Block, type SongFacts } from './plan';
 import type { Step } from './types';
 
@@ -82,7 +82,7 @@ export function onward(day: Day, { steps }: Course, progress: Progress, now: num
   return { day: next, progress: closed(seen, day.blocks, currentStep(steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
 }
 
-export const backward = (day: Day): Day => ({ ...day, index: Math.max(0, day.index - 1) });
+export const backward = (day: Day): Day => (isOver(day) ? day : { ...day, index: Math.max(0, day.index - 1) });
 
 /** Is the last word reached? */
 export const isOver = (day: Day) => blockOf(day).kind === 'end';
@@ -90,11 +90,16 @@ export const isOver = (day: Day) => blockOf(day).kind === 'end';
 /** Less than this is not a session. */
 const TOO_SHORT = 4 * 60;
 
-/** The player leaves early. What was done counts, when it was more than a moment. */
-export function left(day: Day, { steps }: Course, progress: Progress, now: number): Progress {
-  const done = day.blocks.slice(0, day.index + 1);
-  if (isOver(day) || day.seconds < TOO_SHORT || !done.some((block) => ['drill', 'song', 'other', 'old'].includes(block.kind))) return progress;
-  return closed(progress, done, currentStep(steps, progress, now), now, Math.round(day.seconds / 60), day.length);
+/** Would the session count if it ended now? It does when it was more than a moment and something was played. */
+export const counts = (day: Day): boolean =>
+  !isOver(day) && day.seconds >= TOO_SHORT && day.blocks.slice(0, day.index + 1).some((block) => ['drill', 'song', 'other', 'old'].includes(block.kind));
+
+/** The player ends the session early. What was done counts, and a song in which they stopped had its turn. */
+function left(day: Day, { steps }: Course, progress: Progress, now: number): Progress {
+  if (!counts(day)) return progress;
+  const block = blockOf(day);
+  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(block, steps, progress) : progress;
+  return closed(seen, day.blocks.slice(0, day.index + 1), currentStep(steps, seen, now), now, Math.round(day.seconds / 60), day.length);
 }
 
 // ---------- a session that was interrupted ----------
@@ -105,15 +110,53 @@ const FRESH = 3 * 60 * 60 * 1000;
 
 export const keepDay = (day: Day | null) => write(KEY, day && !isOver(day) ? JSON.stringify(day) : '');
 
-/** The session that was interrupted a short while ago, or null. */
-export function keptDay(steps: Step[], now: number): Day | null {
+/** A new version of the app may have other steps, cards, exercises or songs. */
+function exists(block: Block, steps: Step[]): boolean {
+  if (!('step' in block)) return true;
+  const step = steps.find((s) => s.id === block.step);
+  if (!step) return false;
+  switch (block.kind) {
+    case 'card': return block.points.every((i) => step.points[i]);
+    case 'watch': return !!step.mistakes[block.mistake];
+    case 'check': return (block.items ?? []).every((i) => step.check.items[i]);
+    case 'spot': case 'song': case 'other': return !!step.songs[block.nth];
+    case 'cold': case 'drill': case 'again': return !!step.drills[block.form];
+    default: return true;
+  }
+}
+
+/** The session that was not brought to its end, whenever that was, or null. */
+function stored(steps: Step[]): Day | null {
   try {
     const kept = JSON.parse(read(KEY) || 'null') as Day | null;
-    if (!kept || now - kept.at > FRESH || !Array.isArray(kept.blocks) || !kept.blocks[kept.index] || kept.index < 1) return null;
-    // A new version of the app may have other steps.
-    if (kept.blocks.some((block) => 'step' in block && !steps.some((step) => step.id === block.step))) return null;
-    return { ...kept, before: toProgress(kept.before) };
+    if (!kept || !Number.isFinite(kept.at) || !Number.isFinite(kept.seconds) || !Array.isArray(kept.blocks) || !kept.blocks[kept.index] || kept.index < 1) return null;
+    return kept.blocks.every((block) => exists(block, steps)) ? { ...kept, before: toProgress(kept.before) } : null;
   } catch {
     return null;
   }
+}
+
+/** The session that was left a short while ago and can go on where it was, or null. */
+export function keptDay(steps: Step[], now: number): Day | null {
+  const kept = stored(steps);
+  return kept && Math.abs(now - kept.at) <= FRESH ? kept : null;
+}
+
+/**
+ * Closes the session that was left and is not picked up any more: what was done in it counts. For the start of the app and,
+ * with `all`, before a new session begins, also when the old one could still go on.
+ */
+export function settle(course: Course, progress: Progress, now: number, all = false): Progress {
+  const kept = stored(course.steps);
+  if (!kept || (!all && keptDay(course.steps, now))) return progress;
+  keepDay(null);
+  const after = left(kept, course, progress, kept.at);
+  if (after !== progress) saveProgress(after);
+  return after;
+}
+
+/** For the start of the app and for a backup: a new version may no longer have the question of an open gap. */
+export function cleaned(steps: Step[], progress: Progress): Progress {
+  const gaps = Object.fromEntries(Object.entries(progress.gaps).filter(([id, gap]) => gap.items.every((i) => steps.find((step) => step.id === id)?.check.items[i])));
+  return { ...progress, gaps };
 }

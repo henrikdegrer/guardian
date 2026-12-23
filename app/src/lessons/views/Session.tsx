@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { lastOf, type Progress } from '../../lib/progress';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
-import { backward, begin, blockOf, checked, decided, isOver, keepDay, left as leftEarly, lessonInstead, onward, type Day } from '../day';
+import { backward, begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, onward, type Day } from '../day';
 import { drillKey, drilled, slowestPair, type Block, type Part } from '../plan';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
@@ -73,7 +73,8 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
   const go = (next: { day: Day; progress: Progress }) => { latest.current.day = next.day; setDay(next.day); save(next.progress); };
   const next = () => { const { day: d, progress: p } = latest.current; go(onward(d, course, p, now())); };
   const answer = (how: typeof lessonInstead) => { const { day: d, progress: p } = latest.current; const after = how(d, course, p, now()); go(onward(after.day, course, after.progress, now())); };
-  const leave = () => { const { day: d, progress: p } = latest.current; save(leftEarly(d, course, p, now())); keepDay(null); onLeave(); };
+  // The place is kept: the start page offers to go on from here. What was done counts when the session is not picked up again.
+  const leave = () => { keepDay({ ...latest.current.day, at: now() }); onLeave(); };
   const state: SessionState = { day, block, index: day.index, left, next, back: () => setDay(backward(day)), leave };
 
   // The frame has to stay the same component from one drawing to the next, or everything in it would begin anew.
@@ -96,7 +97,7 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
       case 'again': return <DrillPart step={block.step} form={block.form} once="again" then={then} />;
       case 'spot': return <SpotPart step={block.step} nth={block.nth} then={then} />;
       case 'song': case 'other': return <SongPart step={block.step} nth={block.nth} then={then} />;
-      case 'old': return <OldPart then={then} away={day.index === 1 && day.blocks[0].kind === 'ready' && day.length === 'long' && !!progress.sessions.length} />;
+      case 'old': return <OldPart then={then} away={!!block.away} />;
       case 'liked': return <LikedPart then={then} step={lastStep(day.blocks)} first={day.index === 1 && !progress.sessions.length} />;
       case 'start': return <StartPart then={then} />;
       case 'end': return <EndPart before={day.before} minutes={Math.max(1, Math.round(day.seconds / 60))} onDone={() => { keepDay(null); onLeave(); }} />;

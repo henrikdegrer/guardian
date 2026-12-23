@@ -1,7 +1,7 @@
 // The quick checks: something to do, then questions to answer with yes or not yet.
 import { useMemo, useState, type ReactNode } from 'react';
 import { lastOf, pairName } from '../../lib/progress';
-import { counted, judge, longEnough, toolFor } from '../plan';
+import { counted, judge, longEnough, stepAfter, toTry } from '../plan';
 import type { CheckItem, Exercise, Show, Step } from '../types';
 import { Questions } from './answers';
 import { Picture } from './Picture';
@@ -58,13 +58,13 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   const step = stepOf(stage, id);
   const { check } = step;
   const asks = (items ?? check.items.map((_, i) => i)).map((i) => check.items[i]);
-  const tools = useMemo(() => (items ? toolFor(asks[0].ask, check.tools) : check.tools), [check, items]);
+  const { task, read, tools } = useMemo(() => toTry(step, items), [step, items]);
   const [since] = useState(stage.now);
   /** -1 the task, then one tool after the other, then the questions, then what follows from them. */
   const [at, setAt] = useState(-1);
   const [given, setGiven] = useState<(boolean | null)[]>(asks.map(() => null));
   const [verdict, setVerdict] = useState<boolean[] | null>(null);
-  const known = asks.map((ask) => counted(ask.ask, tools, stage.progress, since));
+  const known = asks.map((ask) => counted(ask.ask, tools, stage.progress, since, review));
   const answers = given.map((answer, i) => answer ?? known[i]);
 
   const tool = tools[at];
@@ -79,8 +79,8 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
     const show = (!items && check.show) || pictureOf(step, tools, asks);
     const title = review ? 'Still there?' : items ? 'Once more, a week later' : 'Can you do this already?';
     const say = items
-      ? <>This belongs to step {stage.steps.indexOf(step) + 1}, “{step.title}”. Try it once{tools.length ? '' : ' with your guitar'}, then answer: {asks.map((ask) => ask.ask).join(' ')}</>
-      : <>{check.task}{check.read && <q className="ls-read">{check.read}</q>}</>;
+      ? <>This belongs to step {stage.steps.indexOf(step) + 1}, “{step.title}”. {task || `Try it once${tools.length ? '' : ' with your guitar'}.`} Then answer: {asks.map((ask) => ask.ask).join(' ')}</>
+      : <>{task}{read && <q className="ls-read">{read}</q>}</>;
     return (
       <stage.Screen
         title={title} say={say}
@@ -113,7 +113,7 @@ function Outcome({ step, yes, items, review, then, onAnswers }: { step: Step; ye
   const stage = useStage();
   const all = yes.every(Boolean);
   const missing = yes.flatMap((answer, i) => (answer ? [] : [step.check.items[items ? items[i] : i]]));
-  const later = stage.steps[stage.steps.indexOf(step) + 1];
+  const later = stepAfter(stage.steps, step, stage.progress, stage.now());
   let title: string;
   let say: ReactNode;
   if (review) [title, say] = all ? ['It is still there', 'Then it comes back only in some weeks.'] : ['It has faded a little', 'That happens. It comes back in a week, and you lose nothing.'];
@@ -143,7 +143,7 @@ export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (go
   const open = answers.some((answer) => answer === null);
   const all = answers.every((answer) => answer === true);
   const long = longEnough(step, stage.progress);
-  const later = stage.steps[stage.steps.indexOf(step) + 1];
+  const later = stepAfter(stage.steps, step, stage.progress, stage.now());
   const goOn = { text: later ? `Go on to “${later.title}”` : 'The step is finished', sign: 'next' as const, off: open, go: () => onDecide(true) };
   const stay = { text: open ? 'Stay with this step' : all ? 'Stay a little longer' : 'Stay with this step', go: () => onDecide(false) };
   const suggest = open || all || long;

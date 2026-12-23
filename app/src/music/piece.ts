@@ -127,10 +127,12 @@ export interface PieceOptions {
   strum?: string;
   /** The chords the player strums. The app plays the others and leaves these out. */
   mine?: string[];
+  /** Both parts are heard: soft strums under the tune, or the tune over the chords. */
+  both?: boolean;
 }
 
 /** A song from the library or from the player, ready to be shown and played. */
-export function guitarPiece(song: Song, { strum: goal, mine }: PieceOptions = {}): GuitarPiece {
+export function guitarPiece(song: Song, { strum: goal, mine, both = false }: PieceOptions = {}): GuitarPiece {
   const arranged = new Map<number, Arranged>();
   const tab = (level: number) => {
     if (!arranged.has(level)) arranged.set(level, arrange(song, level, shapesNow()));
@@ -144,6 +146,23 @@ export function guitarPiece(song: Song, { strum: goal, mine }: PieceOptions = {}
   const strum = (level: number, bar = 0) => (level <= 1 && (harmony[bar]?.length ?? 1) > 1
     ? downOn(song.beats, [0, secondChordAt(song.beats)])
     : strums[Math.min(level, strums.length) - 1].pattern);
+  const strummed = (level: number): Sound[] => {
+    const shapes = shapesNow();
+    return harmony.flatMap((chords, b) => (chords.length ? strumBar(strum(level, b), chords, shapes) : [])
+      .map((e): Sound => ({ id: `s${b}-${e.note}`, at: b * song.beats + e.at, beats: 1, bar: b, pitches: e.pitches, strings: e.strings, chord: e.chord, strum: true, soft: e.soft, accent: e.accent, muted: e.muted, silent: mine?.includes(e.chord ?? '') })));
+  };
+  const tune = (level: number): Sound[] => {
+    const { bars, pick } = tab(level);
+    const lengths = (notes: Song['pick']) => notes.map((n) => n[3]);
+    const row = (placed: typeof pick, notes: Song['pick'], b: number, from: number): Sound[] => {
+      const long = lengths(notes);
+      const shown = new Set(placed.filter((n) => n.shown).map((n) => n.index));
+      // Where only the first notes are for the player, the app plays the rest of the tune softly.
+      return melodyEvents(placed).map((e) => ({ id: `n${b}-${e.note}`, at: from + e.at, beats: long[e.note] ?? 1, bar: b, pitches: e.pitches, hidden: !shown.has(e.note) }));
+    };
+    return [...row(pick, song.pick, -1, -lead), ...bars.flatMap((bar, b) => row(bar, song.tab[b] ?? [], b, b * song.beats))];
+  };
+  const soft = (sounds: Sound[]) => sounds.map((sound) => ({ ...sound, soft: true }));
   return {
     id: song.id,
     instrument: 'guitar',
@@ -165,20 +184,8 @@ export function guitarPiece(song: Song, { strum: goal, mine }: PieceOptions = {}
     strum,
     mine,
     sounds: (view, level) => {
-      if (view === 'chords') {
-        const shapes = shapesNow();
-        return harmony.flatMap((chords, b) => (chords.length ? strumBar(strum(level, b), chords, shapes) : [])
-          .map((e): Sound => ({ id: `s${b}-${e.note}`, at: b * song.beats + e.at, beats: 1, bar: b, pitches: e.pitches, strings: e.strings, chord: e.chord, strum: true, soft: e.soft, accent: e.accent, muted: e.muted, silent: mine?.includes(e.chord ?? '') })));
-      }
-      const { bars, pick } = tab(level);
-      const lengths = (notes: Song['pick']) => notes.map((n) => n[3]);
-      const row = (placed: typeof pick, notes: Song['pick'], b: number, from: number): Sound[] => {
-        const long = lengths(notes);
-        const shown = new Set(placed.filter((n) => n.shown).map((n) => n.index));
-        // Where only the first notes are for the player, the app plays the rest of the tune softly.
-        return melodyEvents(placed).map((e) => ({ id: `n${b}-${e.note}`, at: from + e.at, beats: long[e.note] ?? 1, bar: b, pitches: e.pitches, hidden: !shown.has(e.note) }));
-      };
-      return [...row(pick, song.pick, -1, -lead), ...bars.flatMap((bar, b) => row(bar, song.tab[b] ?? [], b, b * song.beats))];
+      if (view === 'chords') return both ? [...soft(strummed(level)), ...tune(2)] : strummed(level);
+      return both ? [...tune(level), ...soft(strummed(1))] : tune(level);
     },
   };
 }

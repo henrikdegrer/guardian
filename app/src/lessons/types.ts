@@ -40,10 +40,16 @@ export interface StepSong {
   level?: number;
   /** The fullest strum of this step, a mark for every half beat, or in 6/8 for every beat. Without it: one strum for every chord. */
   strum?: string;
+  /** Its changes are easy or rare, so it begins with the whole strum, slowly, and not with one stroke. */
+  full?: boolean;
+  /** Both parts are heard: the app strums softly under the tune, or plays the tune over the chords. */
+  both?: boolean;
   /** Speeds in beats a minute, from the first try to the goal of this step. */
   tempos: number[];
   /** Only this part of the song. Its bars are counted from 1. */
   part?: string;
+  /** Only these bars, round and round, from 1. */
+  bars?: [number, number];
   /** Easier chords instead of the ones in the chart, like D for Bm. */
   swap?: Record<string, string>;
   /** In bars with two chords only the first one is played. */
@@ -56,6 +62,8 @@ export interface StepSong {
   loop?: [number, number];
   /** Best on the electric guitar. */
   electric?: boolean;
+  /** Stays at the end of the list, also in winter. */
+  last?: boolean;
 }
 
 export type Exercise =
@@ -70,8 +78,8 @@ export type Exercise =
   | { kind: 'strings'; chords: string[] }
   /** Something to do in sets of five tries. */
   | { kind: 'tries'; show?: Show }
-  /** A few bars of a song, round and round, five rounds to a set. */
-  | { kind: 'loop'; song: StepSong; bars: number; within: [number, number]; from: number; target: number }
+  /** A few bars of a song, round and round, five rounds to a set. While it is new it begins at the bar `start`, or at the first one of `within`. */
+  | { kind: 'loop'; song: StepSong; bars: number; within: [number, number]; start?: number; from: number; target: number }
   /** A song for some minutes. It goes round until the time is up. */
   | { kind: 'song'; song: StepSong; minutes: number; click?: Click }
   /** Only the click, for a minute. */
@@ -95,6 +103,11 @@ export interface CheckItem {
   /** What to open after a no: the place in the step's list of cards, or in its list of mistakes. */
   card?: number;
   fix?: number;
+  /**
+   * When this question comes back alone: what to do for it, and with which exercises. An empty list: the player only tries it
+   * with the guitar. Without all this it is the exercise of the check that has the chords of the question.
+   */
+  alone?: { task: string; tools: Exercise[] };
 }
 
 export interface Step {
@@ -110,8 +123,19 @@ export interface Step {
   /** Offered only from November to early January. For the rest of the year the road goes past it. */
   winter?: boolean;
   /** Passing all of it means the step can be skipped. The same questions come back later, to see whether it stayed. */
-  check: { task: string; read?: string; show?: Show; tools: Exercise[]; items: CheckItem[] };
+  check: {
+    task: string;
+    /** A text to read out loud while the first exercise goes on. */
+    read?: string;
+    show?: Show;
+    tools: Exercise[];
+    /** Something to try with the questions in view, before the first answer. */
+    first?: string;
+    items: CheckItem[];
+  };
   points: Point[];
+  /** So many cards come in the first session, because its exercise and its song need more than one. */
+  begin?: number;
   mistakes: Mistake[];
   /** One exercise in several forms. Every third session brings the next one, so that a long step does not get dull. */
   drills: Drill[];

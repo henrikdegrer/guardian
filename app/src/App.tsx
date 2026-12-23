@@ -3,7 +3,7 @@ import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } 
 import { flushSync } from 'react-dom';
 import { ImportPage, type ImportStatus } from './components/ImportPage';
 import { SettingsPage } from './components/SettingsPage';
-import { keptDay } from './lessons/day';
+import { cleaned, keptDay, settle } from './lessons/day';
 import { steps } from './lessons/guitar';
 import { Session } from './lessons/views/Session';
 import { library } from './lib/library';
@@ -55,7 +55,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [own, setOwn] = useState<Song[]>([]);
-  const [progress, setProgress] = useState<Progress>(loadProgress);
+  // A session that was left and is not picked up any more counts from here on.
+  const [progress, setProgress] = useState<Progress>(() => settle({ steps, songs: library.songs }, cleaned(steps, loadProgress()), Date.now()));
   const [played, setPlayed] = useState<Played>(loadPlayed);
   const [importStatus, setImportStatus] = useState<ImportStatus>('idle');
   const [trouble, setTrouble] = useState('');
@@ -86,7 +87,12 @@ export function App() {
     // A song that starts at once has to start within the tap, or the iPad gives no sound.
     if (atOnce) flushSync(() => setScreen(next)); else setScreen(next);
   };
-  const begin = (length: 'long' | 'short', goOn: boolean) => { wake(); void keepStorage(); setScreen({ name: 'session', length, goOn }); };
+  const begin = (length: 'long' | 'short', goOn: boolean) => {
+    wake();
+    void keepStorage();
+    if (!goOn) setProgress((before) => settle({ steps, songs }, before, Date.now(), true));
+    setScreen({ name: 'session', length, goOn });
+  };
 
   const save = async (song: Song) => {
     try {
@@ -101,7 +107,7 @@ export function App() {
   };
   const restore = async (some: Song[], lessons: Progress | null, stand: Played | null) => {
     await saveSongs(some);
-    if (lessons) changeProgress(mergeProgress(progress, lessons));
+    if (lessons) changeProgress(mergeProgress(progress, cleaned(steps, lessons)));
     if (stand) changePlayed((before) => mergePlayed(before, stand));
     void keepStorage();
     await refresh();
