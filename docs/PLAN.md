@@ -35,7 +35,7 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 ### Added in draft 4
 
 - **New name and logo:** GuitAIr. The logo is an amber guitar pick with a spark for the AI, on a dark tile with six tab lines. The same picture is the Home Screen icon.
-- **A bigger song library:** 27 Christmas songs and 24 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
+- **A bigger song library:** 32 Christmas songs and 25 famous songs, easiest first, each with the chords it needs, chord shapes, strum, capo and the hard part (section 2).
 - **Photo check and PDF import** are the first Claude features (section 11), with two new screens.
 
 ### Added in draft 5
@@ -88,12 +88,12 @@ The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 
 **Built-in shelves, easiest first:**
 
-- **Christmas (27 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
-- **Famous (24 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
+- **Christmas (32 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, five Swedish ones, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
+- **Famous (25 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
 
 Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad.
 
-**Tabs in the mockup (27 songs):** 15 carols (Silent Night, Jingle Bells, O Christmas Tree, Up on the Housetop, Away in a Manger, I Saw Three Ships, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, O Come All Ye Faithful, Angels We Have Heard on High, O Little Town of Bethlehem, God Rest Ye Merry Gentlemen, We Three Kings, Ding Dong Merrily on High) and 12 of My songs (Ode to Joy, Scarborough Fair, Amazing Grace, Oh! Susanna, Drunken Sailor, Twinkle Twinkle, Happy Birthday, Frère Jacques, Aura Lea, Auld Lang Syne, a 12-bar blues riff, and the fingerpicking pattern for House of the Rising Sun). Each has the words under the notes, a chord chart that matches it bar by bar, and a pickup where the song starts before bar 1. Most follow published public-domain scores; Oh! Susanna, Up on the Housetop and the House of the Rising Sun pattern follow tabs you supplied. House of the Rising Sun's sung melody isn't included: the version with it is a copyrighted arrangement, so it belongs in the PDF import.
+**Tabs (36 songs):** 20 carols (Silent Night, Jingle Bells, O Christmas Tree, Up on the Housetop, Away in a Manger, I Saw Three Ships, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, O Come All Ye Faithful, Angels We Have Heard on High, O Little Town of Bethlehem, God Rest Ye Merry Gentlemen, We Three Kings, Ding Dong Merrily on High, Räven raskar över isen, Nu är det jul igen, Sankta Lucia, Nu tändas tusen juleljus, Hej tomtegubbar), 3 famous tunes (When the Saints Go Marching In, Vem kan segla förutan vind, Für Elise) and 13 of My songs (Ode to Joy, Scarborough Fair, Amazing Grace, Oh! Susanna, Drunken Sailor, Twinkle Twinkle, Happy Birthday, Frère Jacques, Aura Lea, Auld Lang Syne, a 12-bar blues riff, a riff in E, and the fingerpicking pattern for House of the Rising Sun). Each has the words under the notes, a chord chart that matches it bar by bar, and a pickup where the song starts before bar 1. Most follow published public-domain scores; Oh! Susanna, Up on the Housetop, Nu tändas tusen juleljus, Hej tomtegubbar and the House of the Rising Sun pattern follow sheets you supplied. House of the Rising Sun's sung melody isn't included: the version with it is a copyrighted arrangement, so it belongs in the PDF import.
 
 **Chord charts (34 songs):** every song still under copyright that has chords gets the main part as a bar-by-bar chart, simplified and written from memory, so check it against a recording. The player strums it and builds a picking pattern from the chord shapes (thumb on the bass note, fingers on strings 3, 2 and 1). Two riff songs have neither.
 
