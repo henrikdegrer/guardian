@@ -16,7 +16,7 @@ A new version comes by itself when you open the app with a connection. If you st
 
 - **Today.** The next 20 minutes, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
 - **Road.** All steps from sitting and tuning to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
-- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers and a full screen of the notes.
+- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
 - **Add a song.** Photograph a sheet and Claude reads it into chords and tab.
 - **Settings.** Dark or light, backup, your Claude key, starting over.
 
