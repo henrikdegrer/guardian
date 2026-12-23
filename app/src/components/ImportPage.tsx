@@ -1,7 +1,7 @@
 // Add a song from photos, pictures or a PDF: take or choose the pages, let Claude read them, check the result, save it.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useScreenOn } from '../lib/awake';
-import { DEFAULT_MODEL, explain, readSheet, type ReadResult } from '../lib/claude';
+import { DEFAULT_MODEL, ReadFailure, explain, readSheet, type ReadResult } from '../lib/claude';
 import { keepAnswer, keepHint, loadAnswer, loadHint, type Waiting } from '../lib/draft';
 import { barChords, findShape } from '../lib/engine';
 import { MAX_PAGES, canTakePhotos } from '../lib/files';
@@ -127,6 +127,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
         signal: controller.signal,
         onProgress: (characters) => setStage((s) => (s.name === 'reading' ? { ...s, characters } : s)),
       });
+      if (!result.sheet.bars.length) throw new ReadFailure('Claude found no bars on the sheet, so there is no song to show. Photograph the page again, or write below what to read.', 'not-music');
       setStage(reviewOf(result));
     } catch (error) {
       const failure = explain(error);

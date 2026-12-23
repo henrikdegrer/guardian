@@ -88,7 +88,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 @media (max-width: 1100px) {
   .page-next { font-size: 20px; } .page-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .page-strip.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .im-steps { gap: 28px; } .im-steps b { font-size: 27px; }
-  .im-foot { flex-wrap: wrap; justify-content: flex-end; } .im-foot .bp-main { min-width: 360px; }
+  .im-foot { gap: 12px; flex-wrap: wrap; justify-content: flex-end; } .im-foot .bp-main { min-width: 340px; padding: 0 40px; } .im-foot .bp-quiet { padding: 0 26px; }
   .review { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   .rv-sheet { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 340px; } .rv-sheet header { grid-column: 1 / -1; }
   .rv-sheet > :last-child:nth-child(2) { grid-column: 1 / -1; } .rv-check { max-height: 340px; }

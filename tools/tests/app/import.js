@@ -144,6 +144,7 @@ module.exports = async ({ ok, newPage }) => {
   await tryRead('refusal', 'Claude declined to read this sheet', 'A declined read is reported as declined');
   await tryRead('max_tokens', 'too long to read in one go', 'An answer that was cut off is reported as too long');
   await tryRead('not-music', 'did not find sheet music', 'A page without music is reported');
+  await tryRead('no-bars', 'Claude found no bars on the sheet', 'So is a sheet without a single bar');
   await tryRead('garbled', 'not in a form the app can use', 'An answer in the wrong form is reported');
   await tryRead('529', 'Claude is busy or had a problem', 'A busy Claude is reported');
   await tryRead('broken-off', 'Claude is busy or had a problem', 'An error in the middle of the answer is reported in plain words');
@@ -176,7 +177,7 @@ module.exports = async ({ ok, newPage }) => {
   ok(lines.join(' | ') === 'Bars 45–56: in shadow. | Bar 9 has 3 beats, but the time signature gives 4. | Bar 15 has no notes. | Bars 31–40 have 6 beats each, but the time signature gives 4.', 'Bars that are unclear, cut off, empty or in another time are reported, in few lines, and a short last bar is not', lines.join(' | '));
   await faultsOf('A long song fits too: play, stop and save are in view');
   await page.getByRole('button', { name: 'Later bars' }).click();
-  ok(await seen('Bars 13–24 of 64') || await seen('Bars 9–16 of 64'), 'Its pages can be turned', await page.locator('.rv-turn').innerText());
+  ok(/^Bars (?!1–)\d+–\d+ of 64$/.test((await page.locator('.rv-turn').innerText()).trim()), 'Its pages can be turned', await page.locator('.rv-turn').innerText());
   await page.locator('.rv-check button', { hasText: 'Bars 45' }).click();
   ok((await page.locator('.rv-music .bar.here').count()) === 1 && !(await seen('Bars 1–', 300)), 'And an unclear bar further on can be shown');
   await shot('import-long.png');

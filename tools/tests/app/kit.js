@@ -77,6 +77,7 @@ const ANSWERS = {
       unsure: i >= 44 && i < 56,
     })),
   },
+  'no-bars': { ...SHEET, bars: [] },
   'not-music': { ...SHEET, found: false, title: '', artist: '', key: '', pickup: [], bars: [], remarks: '', has_tab: false },
   blurred: { ...SHEET, found: false, title: '', artist: '', key: '', pickup: [], bars: [], remarks: 'Page 2 is too blurred to read.', has_tab: false },
 };
