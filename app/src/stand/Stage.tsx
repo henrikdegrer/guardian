@@ -102,7 +102,7 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
   return (
     <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onClick={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
-      <div className="bp-paper"><BigPage music={music} numbers hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} /></div>
+      <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} /></div>
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
       {about && <div className="bp-help"><About music={music} onBar={(at) => { music.tapBar(at); setPanel(null); }} onDelete={onDelete} /></div>}
 

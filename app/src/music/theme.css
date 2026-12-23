@@ -99,6 +99,7 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .staves .lit path, .staves .lit ellipse { fill: var(--right); }
 .staves .lit.left path, .staves .lit.left text, .staves .lit.left tspan { fill: var(--left); }
 .staves .lit .abcjs-lyric, .staves .lit .abcjs-lyric tspan { fill: var(--right); font-weight: 700; }
+.staffbar:disabled { pointer-events: none; }
 .staffbar { position: absolute; top: 0; bottom: 0; border-radius: 12px; }
 .staffbar.here { background: var(--accent-soft); box-shadow: inset 0 5px 0 var(--accent); }
 .staffbar.looped:not(.here) { background: var(--right-soft); }
