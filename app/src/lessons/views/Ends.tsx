@@ -1,6 +1,7 @@
 // How a session begins and how it ends.
-import { bestOf, lastOf, sessionsThisWeek, type Progress } from '../../lib/progress';
+import { bestOf, lastOf, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
+import { Week, word } from '../../shell/Week';
 import { currentStep, cueToday, road } from '../plan';
 import { Strings } from './Strings';
 import { useStage } from './stage';
@@ -8,14 +9,18 @@ import { useStage } from './stage';
 /** How many sessions make a good week. */
 export const GOAL = 3;
 
+/** The goal of a step for someone who is only about to learn it. */
+export const afterwards = (goal: string): string => goal.replace(/^You can/, 'After this step you can');
+
 export function ReadyPart({ then }: { then: string }) {
   const stage = useStage();
   const step = currentStep(stage.steps, stage.progress, stage.now());
   return (
     <stage.Screen
-      title="Tune and sit down"
-      say={<>Tap a string to hear it, or use your tuner. Then take your left hand off the neck, let your shoulders drop and breathe out once.{step && <> Today you think of one thing: <b className="ls-cue">{cueToday(stage.steps, step, stage.progress)}</b></>}</>}
+      title="Tune the six strings"
+      say="Tap a string and turn its peg until yours sounds the same, or use your tuner. Then let your shoulders drop and breathe out once."
       main={{ text: then, sign: 'next', go: stage.next }}
+      tools={step && <p className="bp-hint">Think of one thing only:<b>{cueToday(stage.steps, step, stage.progress)}</b></p>}
     >
       <Strings />
     </stage.Screen>
@@ -27,16 +32,15 @@ export function StartPart({ then }: { then: string }) {
   const stage = useStage();
   const steps = road(stage.steps, stage.now());
   const step = currentStep(stage.steps, stage.progress, stage.now());
-  const at = step ? stage.steps.indexOf(step) : stage.steps.length;
   const known = Object.keys(stage.progress.done).length;
   return (
     <stage.Screen
-      title={step ? `You begin at step ${at + 1}` : 'You know all of it'}
-      say={step ? <>{step.goal} {known > 0 && (known === 1 ? 'The step before it you know already.' : `The ${known} steps before it you know already.`)}</> : 'The road has nothing new for you. The sessions go on with songs.'}
+      title={step ? `You begin at step ${stage.steps.indexOf(step) + 1}` : 'You know all of it'}
+      say={step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <ol className="ls-road">
-        {steps.map((s) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={20} strokeWidth={3} /> : stage.steps.indexOf(s) + 1}</i><span>{s.title}</span></li>)}
+        {steps.map((s) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={24} strokeWidth={3} /> : stage.steps.indexOf(s) + 1}</i><span>{s.title}</span></li>)}
       </ol>
     </stage.Screen>
   );
@@ -44,21 +48,34 @@ export function StartPart({ then }: { then: string }) {
 
 const DAY = 86_400_000;
 
+/** One line of the last page: what it is about, what happened, and the number of the time before. */
+interface Grown { what: string; now: string; before?: string }
+
 /** What has grown since the start of the session, the best news first. Only what the player counted or said. */
-export function grown(before: Progress, after: Progress, titles: { step: (id: string) => string; song: (id: string) => string }): string[] {
-  const news: string[] = [];
-  for (const id of Object.keys(after.done)) if (!before.done[id]) news.push(`Finished: ${titles.step(id)}`);
-  for (const id of Object.keys(after.songs)) if (!before.songs[id]) news.push(`${titles.song(id)}, to the end without a stop`);
+function grown(before: Progress, after: Progress, titles: { step: (id: string) => string; song: (id: string) => string }): Grown[] {
+  const news: Grown[] = [];
+  for (const id of Object.keys(after.done)) if (!before.done[id]) news.push({ what: titles.step(id), now: after.done[id].how === 'check' ? 'You know this step already' : 'This step is finished' });
+  // The speed of a song says more than how often it was played. It grows with the same strum only.
+  const songs: Grown[] = [];
+  for (const [id, song] of Object.entries(after.songs)) {
+    const old = before.songs[id];
+    if (old && song.times === old.times) continue;
+    const speeds = Object.entries(after.tempos).filter(([key, list]) => key.startsWith(`song ${id} `) && list.at(-1)?.at !== before.tempos[key]?.at(-1)?.at);
+    const [key, list] = speeds.sort(([, a], [, b]) => b[b.length - 1].at - a[a.length - 1].at)[0] ?? [];
+    const last = key ? lastOf(before.tempos[key]) : null;
+    const tempo = lastOf(list);
+    const line = { what: titles.song(id), now: `${old ? 'To the end' : 'To the end for the first time'}${tempo ? `, at ${tempo}` : ''}`, before: last === null ? undefined : `${last} last time` };
+    if (old) songs.push(line); else news.push(line);
+  }
   for (const [pair, list] of Object.entries(after.changes)) {
     const old = before.changes[pair] ?? [];
-    if (list.length === old.length) continue;
-    const today = Math.max(...list.slice(old.length - list.length).map((s) => s.n));
+    const fresh = list.filter((s) => !old.some((o) => o.at === s.at));
+    if (!fresh.length) continue;
+    const today = Math.max(...fresh.map((s) => s.n));
     const last = lastOf(old);
-    // Compared with a number from another day, not from a minute ago.
-    news.push(last === null ? `${pair}: ${today} changes in a minute, your first number` : today > (bestOf(old) ?? 0) ? `${pair}: ${today} changes in a minute, your best so far` : `${pair}: ${today} changes in a minute, ${last} last time`);
+    news.push({ what: pair.replace('–', ' and '), now: `${today} changes in a minute`, before: last === null ? 'your first number' : today > (bestOf(old) ?? 0) ? 'your best so far' : `${last} last time` });
   }
-  for (const id of Object.keys(after.songs)) if (before.songs[id] && after.songs[id].times > before.songs[id].times) news.push(`${titles.song(id)}, once more to the end`);
-  return news.slice(0, 5);
+  return [...news, ...songs].slice(0, 5);
 }
 
 export function EndPart({ before, minutes, onDone }: { before: Progress; minutes: number; onDone: () => void }) {
@@ -71,23 +88,21 @@ export function EndPart({ before, minutes, onDone }: { before: Progress; minutes
     song: (id) => stage.songs.find((s) => s.id === id)?.title ?? id,
   });
   const ready = step ? progress.ready[step.id] !== undefined : false;
-  const songs = Object.keys(progress.songs).length;
-  const longAgo = before.sessions.length > 0 && stage.now() - before.sessions[before.sessions.length - 1].at > 10 * DAY;
+  const last = before.sessions[before.sessions.length - 1];
+  const longAgo = last && stage.now() - last.at > 10 * DAY;
   return (
     <stage.Screen
       title="That was today"
-      say={`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}, and session ${week}${week <= GOAL ? ` of ${GOAL}` : ''} this week.${longAgo ? ' Good that you are back.' : ''}`}
-      main={{ text: 'Done', sign: 'done', go: onDone }}
-      side={step && progress.sessions.some((s) => s.step === step.id) ? [{
-        text: ready ? 'Good. Next time starts with a few questions' : 'I feel ready for the next step',
+      say={<>{minutes} {minutes === 1 ? 'minute' : 'minutes'}{week > 0 && <>, and session {word(week)}{week <= GOAL ? ` of ${word(GOAL)}` : ''} this week <Week done={week} goal={GOAL} /></>}{longAgo && ' Good that you are back.'}</>}
+      main={{ text: 'Done', go: onDone }}
+      // The questions after it come only when the step was practised once in a long session.
+      side={step && sessionsOn(progress, step.id) > 0 ? [{
+        text: ready ? 'Next time begins with a few questions' : 'I feel ready for the next step',
         go: () => stage.change((p) => { const { [step.id]: _, ...rest } = p.ready; return { ...p, ready: ready ? rest : { ...p.ready, [step.id]: stage.now() } }; }),
       }] : undefined}
+      tools={<p className="bp-hint">Next time:<b>{step?.title ?? 'songs you can play'}</b></p>}
     >
-      <div className="ls-end">
-        <div className="ls-week" role="img" aria-label={`${week} of ${GOAL} sessions this week`}>{Array.from({ length: Math.max(GOAL, week) }, (_, i) => <i key={i} className={i < week ? 'on' : ''}>{i < week && <CheckIcon size={34} strokeWidth={3} />}</i>)}</div>
-        {news.length > 0 && <ul className="ls-news">{news.map((line) => <li key={line}>{line}</li>)}</ul>}
-        <p className="muted">{songs > 0 ? `Songs you can play: ${songs}. ` : ''}{step ? `Next time: ${step.title}.` : 'Next time: songs.'}</p>
-      </div>
+      {news.length > 0 && <ul className="ls-grown">{news.map(({ what, now, before: old }) => <li key={what}><b>{what}</b><span>{now}</span><em>{old}</em></li>)}</ul>}
     </stage.Screen>
   );
 }

@@ -64,7 +64,7 @@ function Either({ shapes, width, height, onChoose }: { shapes: string[]; width: 
 
 /** One note in tab, large enough to read at a glance. */
 function OneNote({ note: [string, fret], width, height }: { note: [string: number, fret: number]; width: number; height: number }) {
-  const w = Math.min(560, width, height * 2);
+  const w = Math.min(1000, width, height * 2.4);
   const y = (s: number) => 24 + (s - 1) * 32;
   return (
     <svg className="sketch" width={w} height={w / 2.6} viewBox="0 0 520 200" role="img" aria-label="A note in tab">

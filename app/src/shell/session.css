@@ -1,60 +1,58 @@
 /* A session: one page after the other, each with its amber button at the lower right. */
-/* ---- pages to look at ---- */
-.bp-look, .bp-over { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px var(--edge) var(--foot); }
+.bp-look { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px var(--edge) var(--foot); }
+.bp-look b { font-weight: 650; }
+
+/* ---- the way at the top, one stroke for every part ---- */
 .bp-way { display: flex; align-items: center; gap: 24px; height: 56px; flex: none; }
-.bp-way ol { display: flex; flex: 1; gap: 8px; }
+.bp-way ol { display: flex; align-items: center; flex: 1; gap: 8px; }
 .bp-way li { flex: 1 1 60px; }
-.bp-way li button { display: block; width: 100%; height: 56px; }
 .bp-way i { display: block; height: 6px; border-radius: 3px; background: var(--line2); }
 .bp-way .past i { background: var(--muted); }
 .bp-way .now i { height: 10px; border-radius: 5px; background: var(--ink); }
-.bp-way li span { display: flex; align-items: center; height: 56px; } .bp-way li i { flex: 1; }
 .bp-close { display: grid; place-items: center; width: 56px; height: 56px; margin-right: -13px; color: var(--soft); }
-.bp-head { flex: none; margin-top: 16px; }
-.bp-head h1 { margin-top: 4px; font-size: 76px; line-height: 1.08; letter-spacing: -0.025em; }
-.bp-head .bp-small { font-size: 24px; }
-.bp-head .bp-say { margin-top: 10px; }
-.bp-bit { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 28px 0; }
-.bp-piece { display: flex; gap: 14px; flex: none; padding-top: 14px; border-top: 2px solid var(--line); font-size: 20px; color: var(--muted); }
-.bp-piece b { color: var(--ink); font-weight: 600; }
-.bp-piece .right { margin-left: auto; }
-.bp-peek { flex: 1; min-height: 0; margin-top: 18px; }
-.bp-foot { flex: none; display: flex; align-items: stretch; gap: 16px; }
-.bp-foot .bp-main { flex: none; }
-.bp-foot .bp-main:first-child, .bp-foot .bp-hint + .bp-main, .bp-foot .outline { margin-left: auto; }
-.bp-foot .outline { min-width: 224px; }
-.bp-foot .bp-quiet:first-child:not(.outline) { padding: 0 32px; margin-left: -32px; color: var(--muted); }
-.bp-hint { align-self: center; max-width: 520px; font-size: 24px; line-height: 1.35; color: var(--muted); text-wrap: balance; }
-.bp-hint b { display: block; font: 700 38px/1.15 var(--display); letter-spacing: -0.01em; color: var(--ink); }
 
-.bp-tune { flex: 1; min-height: 0; margin: 32px 0; }
+/* ---- the words ---- */
+.bp-head { flex: none; margin-top: 16px; padding-bottom: 8px; }
+.bp-head .bp-small { font-size: 24px; }
+.bp-head h1 { margin-top: 4px; font-size: 76px; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+.bp-head h1.long { font-size: 60px; }
+.bp-head .bp-say { margin-top: 10px; max-width: 1240px; }
+
+/* ---- the thing itself, and what is left of the page while the music runs ---- */
+.bp-part { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; margin: 28px 0; } .bp-part > * { min-width: 0; }
+.bp-peek { flex: 1; min-height: 0; }
+.bp-tune { width: 100%; height: 100%; display: grid; align-items: center; }
 .bp-tune .strings { gap: 16px; }
 .bp-tune .strings button { padding: 24px 0 20px; border: 0; border-radius: 24px; }
 .bp-tune .strings b { font-size: 60px; } .bp-tune .strings small { font-size: 22px; }
-.bp-sit { flex: 1; min-height: 0; margin: 32px 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; }
-.bp-sit figure { margin: 0; height: 100%; max-height: 420px; min-width: 0; }
-.bp-sit .art, .bp-pair .art { height: 100%; width: 100%; min-height: 0; }
-.bp-sit .art svg, .bp-pair .art svg { width: 100%; height: 100%; }
 .bp-look .art:not(.guitar-art) { border-radius: 16px; overflow: hidden; background: var(--panel); }
-.bp-pair { flex: 1; min-height: 0; margin: 28px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
-.bp-pair figure { margin: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; }
-.bp-pair figcaption { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; font-size: 24px; line-height: 1.3; min-height: 2.6em; }
-.bp-pair .good svg { color: var(--good); } .bp-pair .wrong figcaption { color: var(--muted); }
-
-/* ---- the page of a part, and what is left of it while the music runs ---- */
-.bp-part { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; margin: 28px 0; } .bp-part > * { min-width: 0; }
-.bp-room { flex: 1; }
 .bp-look.running { padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
+.bp-look .bp-thread { gap: 6px; } .bp-look .bp-time i { transition: none; }
 
-/* ---- the end of the practice ---- */
+/* ---- the buttons: small tools on the left, then the quiet ones, and the amber one at the lower right ---- */
+.bp-foot { flex: none; display: flex; align-items: stretch; gap: 16px; }
+.bp-foot > * { flex: none; }
+.bp-foot .bp-room { flex: 1 1 0; }
+.bp-foot .outline { min-width: 150px; max-width: 290px; padding: 0 28px; white-space: normal; text-wrap: balance; line-height: 1.2; }
+.bp-foot .bp-main { flex: 0 1 720px; min-width: 280px; padding: 0 32px; white-space: normal; text-wrap: balance; }
+.bp-main svg { flex: none; }
+.bp-foot .bp-main .long { font-size: 36px; line-height: 1.1; }
+.bp-foot .bp-main:disabled { background: var(--raised); color: var(--muted); }
 .app .bp-main.done { background: var(--raised); color: var(--ink); }
-.bp-over header { padding-top: 64px; }
-.bp-over h1 { font-size: 92px; letter-spacing: -0.03em; }
-.bp-over .bp-say { margin-top: 20px; display: flex; align-items: center; gap: 18px; }
-.bp-over ul { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.bp-over li { display: grid; grid-template-columns: 312px minmax(0, 1fr) auto; align-items: center; height: 84px; border-top: 2px solid var(--line); font-size: 26px; }
-.bp-over li:last-child { border-bottom: 2px solid var(--line); }
-.bp-over li b { font: 600 30px/1 var(--display); }
-.bp-over li span { color: var(--soft); }
-.bp-over li em { display: flex; align-items: center; gap: 10px; font-style: normal; color: var(--soft); }
-.bp-over li.out > * { color: var(--faint); }
+.bp-foot .bp-hint { align-self: center; flex: 0 1 520px; font-size: 24px; line-height: 1.35; color: var(--muted); }
+.bp-hint b { display: block; font: 700 34px/1.15 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+.bp-foot .bp-tools { margin: 0; }
+.bp-foot .bp-tempo { grid-template-columns: 76px 148px 76px; } .bp-foot .bp-tempo.wide { grid-template-columns: 76px 176px 76px; }
+.bp-foot .bp-tempo + .bp-tempo { border-left: 2px solid var(--line); }
+.bp-foot .bp-tempo small { font-size: 20px; }
+.bp-foot .bp-tempo.wide span { text-align: center; } .bp-foot .bp-tempo.wide b { font-size: 24px; line-height: 1.1; }
+.bp-foot .bp-tempo button:disabled { opacity: 0.35; }
+
+/* ---- upright: the tools have a row of their own ---- */
+@media (max-width: 1100px) {
+  .bp-head h1 { font-size: 64px; } .bp-head h1.long { font-size: 52px; }
+  .bp-foot { flex-wrap: wrap; }
+  .bp-foot .bp-tools, .bp-foot .bp-hint { flex: 1 0 100%; }
+  .bp-foot .bp-tools { justify-content: space-between; min-height: 96px; }
+  .bp-foot .bp-main { flex-basis: 480px; flex-grow: 1; }
+}

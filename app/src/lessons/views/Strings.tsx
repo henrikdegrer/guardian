@@ -19,8 +19,8 @@ export function Strings() {
   }, [on]);
   const tap = (string: number) => { band.current ??= new Band(); setOn(on === string ? null : string); };
   return (
-    <div className="ls-tune" ref={ref}>
-      <div className="strings" style={{ height: Math.min(420, height) }} role="group" aria-label="The six strings">
+    <div className="bp-tune" ref={ref}>
+      <div className="strings" style={{ height: Math.min(470, height) }} role="group" aria-label="The six strings">
         {[6, 5, 4, 3, 2, 1].map((string) => (
           <button type="button" key={string} aria-label={`String ${string}, ${stringNames[string]}`} aria-pressed={on === string} className={on === string ? 'on' : ''} onClick={() => tap(string)}>
             <b>{stringNames[string]}</b><i style={{ width: 1.5 + string * 0.9 }} /><small>{string === 6 ? '6 thick' : string === 1 ? '1 thin' : string}</small>
