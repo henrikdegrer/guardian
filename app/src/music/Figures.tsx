@@ -42,7 +42,7 @@ const fingersOf = (shape: Shape): Finger[] =>
   Object.entries(shape).flatMap(([string, v]) => (v !== 'x' && v[0] > 0 ? [{ finger: v[1], string: Number(string), fret: v[0] }] : []));
 
 /** Which fingers help from one chord to the next: they stay, slide along their string, or move over together. */
-export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | 'move'; fingers: number[] } | null {
+export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | 'move' | 'apart'; fingers: number[] } | null {
   const a = fingersOf(from);
   const b = fingersOf(to);
   const same = (f: Finger, test: (g: Finger) => boolean) => b.some((g) => g.finger === f.finger && test(g));
@@ -51,14 +51,20 @@ export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | '
   if (stay.length) return { kind: 'stay', fingers: stay };
   const slide = pick((f, g) => g.string === f.string);
   if (slide.length) return { kind: 'slide', fingers: slide };
-  const move = pick((f, g) => g.fret === f.fret);
-  return move.length > 1 ? { kind: 'move', fingers: move } : null;
+  // Together they move only when they go the same way by the same number of strings.
+  const moved = a.flatMap((f) => b.filter((g) => g.finger === f.finger && g.fret === f.fret).map((g) => ({ finger: f.finger, from: f.string, by: g.string - f.string })));
+  if (moved.length < 2) return null;
+  const fingers = moved.map((m) => m.finger).sort();
+  const [one, two] = moved;
+  if (moved.every((m) => m.by === one.by)) return { kind: 'move', fingers };
+  return moved.length === 2 && one.by * two.by === -1 && (one.from - two.from) * one.by > 0 ? { kind: 'apart', fingers } : null;
 }
 
 const WAY = {
   stay: (n: string, many: boolean) => `Finger${many ? 's' : ''} ${n} stay${many ? '' : 's'}`,
   slide: (n: string, many: boolean) => `Finger${many ? 's' : ''} ${n} slide${many ? '' : 's'}`,
   move: (n: string) => `${n} move together`,
+  apart: (n: string) => `${n} step apart`,
 };
 
 function LinkedBoxes({ chords, size }: { chords: string[]; size: number }) {
@@ -216,12 +222,12 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
       return (
         <>
           {box(170, 'Em', ['o', '', '', 'o', 'o', 'o'], [[1, 2, 2], [2, 2, 3]])}
-          {box(560, 'D6/9', ['', 'x', 'o', '', 'o', 'o'], [[0, 2, 1], [3, 2, 2]])}
+          {box(560, 'D6/9', ['', 'o', 'o', '', 'o', 'o'], [[0, 2, 2], [3, 2, 3]])}
           <text className="figlabel end" x="140" y="78">Open string</text>
           <text className="figlabel end" x="140" y="118">Fret 1</text><text className="figlabel end" x="140" y="160">Fret 2</text>
           <text className="figlabel" x="170" y="290">String 6</text><text className="figlabel" x="320" y="290">String 1</text>
           <text className="figlabel start" x="352" y="160">Finger 3</text><path className="pointer" d="M346 155H248" />
-          <text className="figlabel end" x="530" y="78">Do not play</text><path className="pointer" d="M536 72H578" />
+          <text className="figlabel end" x="752" y="290">An x would mean: do not play</text>
           <text className="figlabel" x="380" y="340">Your fingers: 1 index, 2 middle, 3 ring, 4 little</text>
         </>
       );
@@ -253,7 +259,7 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
   loops: {
     box: [720, 250],
     label: 'First play only the two hard bars round and round, then four bars, then all eight',
-    draw: () => [['First', 4, 5], ['Then', 2, 5], ['At the end', 0, 7]].map(([name, a, b], row) => (
+    draw: () => [['First', 4, 5], ['Then', 3, 6], ['At the end', 0, 7]].map(([name, a, b], row) => (
       <g key={row} transform={`translate(0 ${row * 82})`}>
         <text className="figlabel start" x="0" y="44">{name}</text>
         {Array.from({ length: 8 }, (_, i) => <rect key={i} className={i >= (a as number) && i <= (b as number) ? (i === 4 || i === 5 ? 'block hot' : 'block now') : 'block off'} x={130 + i * 74} y="12" width="66" height="52" rx="10" />)}
