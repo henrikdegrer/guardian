@@ -1,7 +1,7 @@
 {
-  "name": "GuitAIr",
-  "short_name": "GuitAIr",
-  "description": "Guitar practice with tabs, sound and an AI that reads your sheets.",
+  "name": "MusicAI",
+  "short_name": "MusicAI",
+  "description": "Learn the guitar step by step, with songs to play along and an AI that reads your sheets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

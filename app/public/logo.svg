@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>GuitAIr</title>
+  <title>MusicAI</title>
   <!-- Logo C: a guitar pick for the guitar, a spark for the AI, six tab lines behind them. -->
   <defs><linearGradient id="amber" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFCB6B"/><stop offset="0.55" stop-color="#F5A524"/><stop offset="1" stop-color="#E5850B"/></linearGradient><radialGradient id="bg" cx="0.5" cy="0.36" r="0.8"><stop offset="0" stop-color="#2C323D"/><stop offset="1" stop-color="#0E1014"/></radialGradient><radialGradient id="glow" cx="0.5" cy="0.47" r="0.45"><stop offset="0" stop-color="#F5A524" stop-opacity="0.22"/><stop offset="1" stop-color="#F5A524" stop-opacity="0"/></radialGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.6" stdDeviation="3.4" flood-color="#000000" flood-opacity="0.5"/></filter></defs>
   <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>

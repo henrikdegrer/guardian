@@ -27,7 +27,7 @@ const POLICY = [
 
 function contentPolicy(): Plugin {
   return {
-    name: 'guitair-content-policy',
+    name: 'musicai-content-policy',
     apply: 'build',
     transformIndexHtml: (html) => html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${POLICY}">`),
   };
@@ -36,7 +36,7 @@ function contentPolicy(): Plugin {
 // The licences of the libraries and fonts that are built into the app go out with it, as their terms ask.
 function notices(): Plugin {
   return {
-    name: 'guitair-notices',
+    name: 'musicai-notices',
     apply: 'build',
     generateBundle(_options, bundle) {
       // The fonts come in through the stylesheet, so they are named here; the rest is read from the built code.
@@ -55,23 +55,24 @@ function notices(): Plugin {
         const folder = resolve(root, 'node_modules', name);
         const info = JSON.parse(readFileSync(resolve(folder, 'package.json'), 'utf8')) as { version: string; license?: string };
         const texts = readdirSync(folder).filter((file) => /^licen[cs]e/i.test(file)).sort().map((file) => readFileSync(resolve(folder, file), 'utf8').trim());
-        return `${'='.repeat(78)}\n${name} ${info.version} (${info.license ?? 'see below'})\n${'='.repeat(78)}\n\n${texts.join('\n\n')}\n`;
+        return `${'='.repeat(40)}\n${name} ${info.version} (${info.license ?? 'see below'})\n${'='.repeat(40)}\n\n${texts.join('\n\n')}\n`;
       });
-      const source = `GuitAIr is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}`;
+      const source = `MusicAI is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}`;
       this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source });
     },
   };
 }
 
-// Tells the service worker which files make up this build, and names its cache after their contents.
+// Tells the service worker which files make up this build, and names its cache after their contents. The name keeps its
+// beginning from the time when the app was called GuitAIr, because that is how the old caches are found and cleared.
 // A new build gets a new cache; the same build always gives the same sw.js.
 function stampServiceWorker(): Plugin {
   return {
-    name: 'guitair-stamp-service-worker',
+    name: 'musicai-stamp-service-worker',
     apply: 'build',
     writeBundle(_options, bundle) {
       const extras = readdirSync(resolve(root, 'public')).filter((name) => name !== 'sw.js' && !name.endsWith('.png'));
-      const files = [...Object.keys(bundle), ...extras].filter((name) => !name.endsWith('.txt')).sort();
+      const files = [...Object.keys(bundle), ...extras].sort();
       const hash = createHash('sha256');
       for (const name of files) hash.update(name).update(readFileSync(resolve(outDir, name)));
       const file = resolve(outDir, 'sw.js');
