@@ -363,9 +363,10 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
   },
 };
 
-export function SketchPicture({ name, width }: { name: Sketch; width: number }) {
+export function SketchPicture({ name, width, height }: { name: Sketch; width: number; height: number }) {
   const { box: [w, h], label, draw } = SKETCHES[name];
-  return <svg className="sketch" width={width} height={(width * h) / w} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{draw()}</svg>;
+  const wide = Math.min(width, (height * w) / h);
+  return <svg className="sketch" width={wide} height={(wide * h) / w} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{draw()}</svg>;
 }
 
 /** Any picture of a lesson except the drawn hands, as large as its place allows. */
@@ -380,5 +381,5 @@ export function Figure({ show, width, height = 262 }: { show: Exclude<Show, { ar
   if ('strum' in show) return <StrumBars bars={show.strum} width={width} most={Math.max(48, Math.min(104, (height - 130) / 3))} />;
   if ('tab' in show) return <TabPicture song={show.tab} from={show.bars[0]} to={show.bars[1]} level={show.level} under={show.under} width={width} most={Math.max(34, Math.min(48, height / 9))} />;
   if ('say' in show) return <p className="say" style={{ maxWidth: width }}>{show.say.split('\n').map((line) => <span key={line}>{line}</span>)}</p>;
-  return <SketchPicture name={show.sketch} width={width} />;
+  return <SketchPicture name={show.sketch} width={width} height={height} />;
 }

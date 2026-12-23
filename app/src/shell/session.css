@@ -27,7 +27,7 @@
 .bp-tune .strings b { font-size: 60px; } .bp-tune .strings small { font-size: 22px; }
 .bp-look .art:not(.guitar-art) { border-radius: 16px; overflow: hidden; background: var(--panel); }
 .bp-look.running { padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
-.bp-look .bp-thread { gap: 6px; } .bp-look .bp-time i { transition: none; }
+.bp-look .bp-thread { gap: 6px; }
 
 /* ---- the buttons: small tools on the left, then the quiet ones, and the amber one at the lower right ---- */
 .bp-foot { flex: none; display: flex; align-items: stretch; gap: 16px; }

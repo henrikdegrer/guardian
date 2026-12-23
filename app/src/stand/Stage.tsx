@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PlayIcon, CloseIcon, BackIcon, FullIcon } from '../music/icons';
 import { Full } from './Full';
-import { PauseSign, Thread, look, type Minutes } from './Thread';
+import { PauseSign, Thread, look } from './Thread';
 import { useSize } from '../music/Sheet';
 import { partsOf, type Music } from '../music/useMusic';
 import { About } from './About';
@@ -21,11 +21,9 @@ export interface StageProps {
   title: string;
   tools: Tool[];
   onLeave: () => void;
-  /** The way on: the next part of the practice, or the next song. */
+  /** The way on: the next song. */
   next: { kind: string; name: string; go: () => void };
-  /** An exercise goes round until its minutes are over. Then the line shows the minutes, not the bars. */
-  minutes?: Minutes;
-  /** The next song is offered only at the end, the next part of the practice on every pause. */
+  /** It is offered at the end, and on every pause when the music goes round and has no end. */
   nextOnPause?: boolean;
   /** Piano: the only hand that is to be played. */
   hand?: 'l' | 'r';
@@ -47,9 +45,9 @@ let saidOnce = false;
 const FORWARD = ['PageDown', 'ArrowRight', ' ', 'Enter'];
 const BACK = ['PageUp', 'ArrowLeft'];
 
-export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPause = false, hand, shapes = false, onShapes, onDelete }: StageProps) {
+export function Stage({ player, title, tools, onLeave, next, nextOnPause = false, hand, shapes = false, onShapes, onDelete }: StageProps) {
   const { music, on, begun, calm } = player;
-  const [ref, { width, height }] = useSize<HTMLElement>();
+  const [ref, { height }] = useSize<HTMLElement>();
   const [strip, { height: tall }] = useSize<HTMLDivElement>();
   const [panel, setPanel] = useState<Panel>(null);
   const [full, setFull] = useState(false);
@@ -57,7 +55,6 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
   const [saying, setSaying] = useState(false);
   useEffect(() => { if (counting && !saidOnce) { saidOnce = true; setSaying(true); } else if (!counting) setSaying(false); }, [counting]);
   const ended = music.finished && !on;
-  const due = !!minutes && minutes.left === 0;
 
   const under = tall + LEDGE_UP;
   const page = Math.max(1, height - TOP - LEDGE);
@@ -78,7 +75,7 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
     const to = bar === start && (!on || counting) ? Math.max(first, start - each) : start;
     if (on) player.play(to); else music.toBar(to);
   };
-  const forward = () => { if (on) player.pause(); else if (ended || due) next.go(); else play(); };
+  const forward = () => { if (on) player.pause(); else if (ended) next.go(); else play(); };
   const latest = useRef({ back, forward, calm });
   latest.current = { back, forward, calm };
   useEffect(() => {
@@ -106,11 +103,11 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
       {about && <div className="bp-help"><About music={music} onBar={(at) => { music.tapBar(at); setPanel(null); }} onDelete={onDelete} /></div>}
 
-      {on && (saying ? <p className="bp-saying">A tap anywhere pauses.</p> : <Thread music={music} minutes={minutes} />)}
+      {on && (saying ? <p className="bp-saying">A tap anywhere pauses.</p> : <Thread music={music} />)}
       {on && <PauseSign onPause={player.pause} />}
 
       <div className="bp-desk" inert={on}>
-        <Ledge music={music} title={title} minutes={minutes} onFull={() => setFull(true)} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
+        <Ledge music={music} title={title} onFull={() => setFull(true)} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
         <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
           {ended ? (
             <>
@@ -122,10 +119,8 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
           ) : (
             <>
               <Tools music={music} tools={tools} panel={panel} onPanel={setPanel} onLeave={onLeave} shapes={long ? shapes : undefined} onShapes={onShapes} />
-              {/* The amber button always says what to do now: go on, and once the minutes of an exercise are over, the next part. */}
-              {nextOnPause && !due && <button type="button" className="bp-side next" data-do="next" aria-label={`${next.kind}: ${next.name}`} onClick={next.go}><b>{next.kind}</b></button>}
-              <button type="button" className={due ? 'bp-side' : 'bp-go'} data-do="play" onClick={play}><PlayIcon size={due ? 24 : 34} /><b>{begun ? 'Go on' : 'Play'}</b></button>
-              {nextOnPause && due && <button type="button" className="bp-go" data-do="next" onClick={next.go}><small>Next</small><b>{next.name}</b></button>}
+              {nextOnPause && <button type="button" className="bp-side next" data-do="next" aria-label={`${next.kind}: ${next.name}`} onClick={next.go}><b>{next.kind}</b></button>}
+              <button type="button" className="bp-go" data-do="play" onClick={play}><PlayIcon size={34} /><b>{begun ? 'Go on' : 'Play'}</b></button>
             </>
           )}
         </div>
@@ -135,22 +130,17 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
 }
 
 /** On pause: what is on the stand, and the line of bars, now high enough for a finger. A tap on it goes to another place. */
-function Ledge({ music, title, minutes, onFull, about, onAbout }: { music: Music; title: string; minutes?: Minutes; onFull: () => void; about?: boolean; onAbout: () => void }) {
+function Ledge({ music, title, onFull, about, onAbout }: { music: Music; title: string; onFull: () => void; about?: boolean; onAbout: () => void }) {
   const { piece, bar } = music;
-  const left = minutes ? Math.ceil(minutes.left / 60) : 0;
   return (
     <div className="bp-ledge" onClick={(e) => e.stopPropagation()}>
-      <b className="bp-what">{title}{music.capo > 0 && <span>capo on fret {music.capo}</span>}{minutes && <span>{left ? `${left} ${left === 1 ? 'minute' : 'minutes'} left` : 'The time is up'}</span>}</b>
+      <b className="bp-what">{title}{music.capo > 0 && <span>capo on fret {music.capo}</span>}</b>
       {about !== undefined && <button type="button" className="bp-more about" data-do="about" aria-pressed={about} onClick={onAbout}>About</button>}
-      {minutes ? (
-        <span className="bp-time" role="img" aria-label={`${left} minutes left`}><i style={{ width: `${100 * (1 - minutes.left / minutes.all)}%` }} /></span>
-      ) : (
-        <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
-          {piece.harmony.map((_, i) => (
-            <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
-          ))}
-        </div>
-      )}
+      <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
+        {piece.harmony.map((_, i) => (
+          <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
+        ))}
+      </div>
       <button type="button" className="bp-more" data-do="full" onClick={onFull}><FullIcon size={24} />Full screen</button>
     </div>
   );

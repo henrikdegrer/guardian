@@ -2,7 +2,11 @@
 // page it looks for what sticks out or is cut off, and for a large button that does nothing.
 // Pictures of every page: SHOTS=<folder> node tools/tests/app.js lessons
 //   ONLY=heart,new takes only these walks, SIZE=1032x1376 another screen, LOOK=light the light colours.
+// A session at every point of the road takes some minutes: node tools/tests/lessons.mjs --keep <folder>, then
+//   SEEDS=<folder> node tools/tests/app.js lessons, with ONLY=01,02 for the first two steps.
 // The players in lessons.json are made up: they went the road in the computer, each one is at another step.
+const fs = require('fs');
+const path = require('path');
 const PLAYERS = require('./lessons.json');
 
 // Sound is not needed here, only its clock. It follows the clock of the page, which the test turns forward.
@@ -194,6 +198,19 @@ const walks = [
 module.exports = async (part) => {
   const { ok } = part;
   const only = process.env.ONLY?.split(',');
+  const { SEEDS } = process.env;
+  if (SEEDS) {
+    for (const file of fs.readdirSync(SEEDS).filter((f) => !only || only.some((o) => f.startsWith(o)))) {
+      const player = JSON.parse(fs.readFileSync(path.join(SEEDS, file), 'utf8'));
+      const tools = await openAt(part, player);
+      const name = path.basename(file, '.json');
+      const begin = await tools.page.locator('[data-do=start]').count() ? '[data-do=start]' : `[data-do=${player.progress.start === 'nothing' ? 'new' : 'plays'}]`;
+      const { wrong } = await walk(tools, { name, start: begin, no: 4 }).catch((e) => ({ wrong: [e.message] }));
+      ok(!wrong.length, `${name}: the whole session`, wrong.join('\n     '));
+      await tools.context.close();
+    }
+    return;
+  }
   for (const { short, ...how } of walks.filter(({ name }) => !only || only.includes(name))) {
     const player = PLAYERS[how.name] ?? { now: new Date('2027-04-05T18:00:00').getTime() };
     const tools = await openAt(part, player);
