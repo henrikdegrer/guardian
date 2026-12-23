@@ -2,8 +2,8 @@
 import { z } from 'zod';
 import { chordLike } from './music/chords';
 import { fingersFor, printed, type Met } from './music/fingering';
-import { hasFlats, signature } from './music/keys';
-import { limitTempo } from './music/timing';
+import { hasFlats, signature, spell } from './music/keys';
+import { even, isThird, limitTempo } from './music/timing';
 import type { Note, PianoSong } from './types';
 
 // The page's content policy forbids eval, so the schema library must not try it (it would only speed up parsing).
@@ -88,10 +88,12 @@ export function keyOf(name: string): number | null {
 const SAME: Record<string, string> = { 'D#': 'Eb', 'G#': 'Ab', 'A#': 'Bb', Dbm: 'C#m', Gbm: 'F#m' };
 /** "G major" as the app writes it: "G", and "Am" for "A minor". C when it cannot be told. */
 export function musicKey(text: string): string {
-  const found = text.match(/^\s*([A-Ga-g])\s*([#♯b♭]|sharp|flat|-sharp|-flat)?\s*-?\s*(major|minor|maj|min|m)?\b/i);
+  const found = text.match(/^\s*([A-Ga-g])\s*([#♯b♭]|sharp|flat|-sharp|-flat)?\s*-?\s*(major|minor|dorian|maj|min|m)?\b/i);
   if (!found) return 'C';
   const sign = /^(#|♯|-?sharp)$/i.test(found[2] ?? '') ? '#' : /^(b|♭|-?flat)$/i.test(found[2] ?? '') ? 'b' : '';
-  const name = found[1].toUpperCase() + sign + (/^(minor|min|m)$/.test(found[3] ?? '') ? 'm' : '');
+  const mode = found[3] ?? '';
+  // Only the short form tells minor and major apart by its size: Am and AM.
+  const name = found[1].toUpperCase() + sign + (mode === 'm' || /^min/i.test(mode) ? 'm' : /^dor/i.test(mode) ? 'dor' : '');
   const known = SAME[name] ?? name;
   return signature(known) === null ? 'C' : known;
 }
@@ -105,21 +107,26 @@ function lengthOf(beats: number): number {
   return third > 0 && Math.abs(beats - third) < Math.abs(beats - eighth) - 1e-9 ? third : eighth;
 }
 
-const total = (notes: Note[]) => notes.reduce((sum, note) => sum + note.beats, 0);
+const total = (notes: Note[]) => even(notes.reduce((sum, note) => sum + note.beats, 0));
 const near = 0.01;
 
 /** One hand of a bar as the app keeps it. What cannot be a key is told, and left out. */
-function toNotes(entries: PianoSheetData['pickup_right'], strange: Set<string>, last: Note | undefined): Note[] {
+function toNotes(entries: PianoSheetData['pickup_right'], musicKey: string, strange: Set<string>, last: Note | undefined): Note[] {
   const notes: Note[] = [];
-  const numbers = (names: string) => clean(names).split(/[\s,+]+/).filter(Boolean).flatMap((name) => {
+  /** The keys, and the sign that each one has in its name. */
+  const read = (names: string) => new Map(clean(names).split(/[\s,+]+/).filter(Boolean).flatMap((name): [number, number][] => {
     const key = keyOf(name);
     if (key === null) strange.add(name);
-    return key ?? [];
-  });
+    return key === null ? [] : [[key, SIGN[name.slice(1).replace(/\d$/, '')]]];
+  }));
   for (const entry of entries) {
-    const keys = [...new Set(numbers(entry.keys))].sort((a, b) => a - b);
+    const named = read(entry.keys);
+    const keys = [...named.keys()].sort((a, b) => a - b);
     const before = notes.at(-1) ?? last;
-    const held = numbers(entry.held).filter((key) => keys.includes(key) && before?.keys.includes(key));
+    const held = [...read(entry.held).keys()].filter((key) => keys.includes(key) && before?.keys.includes(key));
+    // A key that is held on keeps its name, or its tie would lead to another line.
+    const known = (key: number) => (held.includes(key) ? before?.signs?.[before.keys.indexOf(key)] : named.get(key));
+    const signs = keys.map((key) => spell(key, musicKey, known(key)).sign);
     const fingers = (entry.fingers.match(/[1-5]/g) ?? []).map(Number);
     const word = clean(entry.text);
     notes.push({
@@ -128,21 +135,33 @@ function toNotes(entries: PianoSheetData['pickup_right'], strange: Set<string>, 
       ...(keys.length && word && { word }),
       ...(keys.length && fingers.length === keys.length && { fingers }),
       ...(held.length && { held }),
+      ...(signs.some((sign, i) => sign !== spell(keys[i], musicKey).sign) && { signs }),
     });
   }
   return notes;
+}
+
+/** Parts of a triplet that is not complete have no sign on paper, so they become sixteenths. */
+function mend(notes: Note[]): Note[] {
+  const out: Note[] = [];
+  for (let from = 0, to = 1; from < notes.length; from = to++) {
+    while (isThird(total(notes.slice(from, to))) && to < notes.length && isThird(notes[to].beats)) to++;
+    const some = notes.slice(from, to);
+    out.push(...(isThird(total(some)) ? some.map((note) => ({ ...note, beats: Math.max(0.25, Math.round(note.beats * 4) / 4) })) : some));
+  }
+  return out;
 }
 
 /** Makes a hand exactly as long as its bar: what is missing becomes a rest, and what is too much is cut off. */
 function fill(notes: Note[], beats: number): Note[] {
   const out: Note[] = [];
   let at = 0;
-  for (const note of notes) {
+  for (const note of Math.abs(total(notes) - beats) > near ? mend(notes) : notes) {
     if (at > beats - near) break;
-    out.push(at + note.beats > beats + near ? { ...note, beats: beats - at } : note);
-    at += note.beats;
+    out.push(at + note.beats > beats + near ? { ...note, beats: even(beats - at) } : note);
+    at = even(at + note.beats);
   }
-  if (beats - at > near) out.push({ keys: [], beats: beats - at });
+  if (beats - at > near) out.push({ keys: [], beats: even(beats - at) });
   return out;
 }
 
@@ -209,11 +228,11 @@ export function pianoSheetToSong(sheet: PianoSheetData, id: string): { song: Pia
   });
 
   const hands = { r: [] as Note[][], l: [] as Note[][] };
-  const pickup = { r: toNotes(sheet.pickup_right, strange, undefined), l: toNotes(sheet.pickup_left, strange, undefined) };
+  const pickup = { r: toNotes(sheet.pickup_right, key, strange, undefined), l: toNotes(sheet.pickup_left, key, strange, undefined) };
   for (const hand of ['r', 'l'] as const) {
     let last = pickup[hand].at(-1);
     for (const bar of sheet.bars) {
-      const notes = toNotes(hand === 'r' ? bar.right : bar.left, strange, last);
+      const notes = toNotes(hand === 'r' ? bar.right : bar.left, key, strange, last);
       hands[hand].push(notes);
       last = notes.at(-1);
     }
@@ -281,7 +300,8 @@ const isNote = (value: unknown): value is Note => {
   const keys = (list: unknown) => Array.isArray(list) && list.every((key) => Number.isInteger(key) && key >= 21 && key <= 108);
   return !!note && typeof note === 'object' && keys(note.keys) && typeof note.beats === 'number' && note.beats > 0 && note.beats <= LONGEST
     && (note.held === undefined || keys(note.held)) && (note.word === undefined || typeof note.word === 'string')
-    && (note.fingers === undefined || (Array.isArray(note.fingers) && note.fingers.length === note.keys.length && note.fingers.every((finger) => finger >= 1 && finger <= 5)));
+    && (note.fingers === undefined || (Array.isArray(note.fingers) && note.fingers.length === note.keys.length && note.fingers.every((finger) => finger >= 1 && finger <= 5)))
+    && (note.signs === undefined || (Array.isArray(note.signs) && note.signs.every((sign) => [-2, -1, 0, 1, 2].includes(sign))));
 };
 const areNotes = (value: unknown): value is Note[] => Array.isArray(value) && value.every(isNote);
 

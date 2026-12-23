@@ -82,6 +82,7 @@ function PianoKeys({ music, hand, width, height }: { music: Music; hand?: 'l' | 
   // Two octaves at least, with the keys that are played in the middle.
   const [from, to] = useMemo(() => {
     const all = sounds.filter((s) => !hand || s.hand === hand).flatMap((s) => s.pitches);
+    if (!all.length) return [48, 71]; // a sheet for the left hand only has no tune
     const [lowest, highest] = [Math.min(...all), Math.max(...all)];
     const more = Math.max(0, Math.round((23 - (highest - lowest)) / 2));
     let [low, high] = [lowest - more, highest + more];

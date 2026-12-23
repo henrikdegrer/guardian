@@ -20,6 +20,8 @@ export interface Note {
   left?: boolean;
   /** Those of the keys that are held on from the note before, and not struck again: a tie, or another voice that moves. */
   held?: number[];
+  /** How the sheet writes each key, when that is not how the app would do it: -1 for a flat, 1 for a sharp, 0 for neither. */
+  signs?: number[];
 }
 
 export interface PianoSong {
@@ -83,6 +85,8 @@ export interface Step {
   word?: string;
   /** Those of the keys that are held on from the step before and not struck again. */
   held?: number[];
+  /** How the sheet or the chord writes each key: -1 for a flat, 1 for a sharp, 0 for neither. */
+  signs?: number[];
 }
 
 /** One bar with what each hand has in it. */

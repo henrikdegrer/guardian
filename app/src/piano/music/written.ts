@@ -3,6 +3,7 @@
 import type { TuneObject } from 'abcjs';
 import { plays } from './arrange';
 import { signOf, spell } from './keys';
+import { even, isThird } from './timing';
 import type { Arrangement, Bar, Step } from '../types';
 
 export interface WriteOptions {
@@ -28,16 +29,19 @@ export interface WrittenLine {
   left: Step[];
 }
 
-const MARK: Record<number, string> = { '-1': '_', 0: '=', 1: '^' };
+const MARK: Record<number, string> = { '-2': '__', '-1': '_', 0: '=', 1: '^', 2: '^^' };
 
-/** One key as ABC. seen: the sharps, flats and naturals that already stand in this bar. A note that is held on needs none. */
-function pitch(key: number, musicKey: string, seen: Map<string, number>, held = false): string {
-  const { letter, sign } = spell(key, musicKey);
+/** A key goes on from the step before, so it is tied to it and not struck again. before: what stands there on this line. */
+const goesOn = (key: number, step?: Step, before?: Step) => !!step?.held?.includes(key) && !!before?.keys.includes(key);
+
+/** One key as ABC. seen: the sharps, flats and naturals that already stand in this bar. A note that is tied needs none. */
+function pitch(key: number, musicKey: string, known: number | undefined, seen: Map<string, number>, tied: boolean): string {
+  const { letter, sign } = spell(key, musicKey, known);
   // C flat belongs to the octave above it, and B sharp to the one below.
   const octave = Math.floor((key - sign) / 12) - 1;
   const place = letter + octave;
   let mark = '';
-  if (!held && (seen.get(place) ?? signOf(musicKey, letter)) !== sign) {
+  if (!tied && (seen.get(place) ?? signOf(musicKey, letter)) !== sign) {
     mark = MARK[sign];
     seen.set(place, sign);
   }
@@ -46,10 +50,10 @@ function pitch(key: number, musicKey: string, seen: Map<string, number>, held = 
 
 /** A length in eighth notes, as ABC writes it. */
 function length(beats: number, unit: 4 | 8): string {
-  const eighths = unit === 8 ? beats : beats * 2;
+  const eighths = even(unit === 8 ? beats : beats * 2);
   if (eighths === 1) return '';
-  if (Number.isInteger(eighths)) return String(eighths);
-  return Number.isInteger(eighths * 2) ? `${eighths * 2}/2` : `${eighths * 4}/4`;
+  const under = [1, 2, 4].find((n) => Number.isInteger(eighths * n)) ?? 48;
+  return under === 1 ? `${eighths}` : `${eighths * under}/${under}`;
 }
 
 /** The word under a note. A few signs mean something else to ABC, so they are marked as plain text. */
@@ -60,9 +64,6 @@ function wordOf({ word }: Step): string {
   const text = (goesOn ? word.slice(0, -1) : word).replace(/[\\|*_~]/g, '').replace(/-/g, '\\-').replace(/ /g, '~');
   return goesOn ? `${text}-` : `${text} `;
 }
-
-/** Parts of a triplet: three of them take the time of two. */
-const isThird = (beats: number) => Math.abs(beats * 8 - Math.round(beats * 8)) > 1e-6;
 
 /** How many steps from the first one on belong to a triplet: until they fill whole beats, or half ones. */
 function tripletFrom(steps: Step[], first: number): number {
@@ -75,10 +76,10 @@ function tripletFrom(steps: Step[], first: number): number {
 }
 
 /**
- * What one hand has in a bar. Short notes are joined when they share a beat, or half a bar in 6/8. after: the first note
- * of the next bar, to which a note can be tied.
+ * What one hand has in a bar. Short notes are joined when they share a beat, or half a bar in 6/8. last: the note before
+ * this bar, if it stands on the same line. after: the first note of the next bar, to which a note can be tied.
  */
-function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boolean, chords: Bar['chords'], after?: Step): string {
+function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boolean, chords: Bar['chords'], last?: Step, after?: Step): string {
   const beat = song.unit === 8 ? 3 : 1;
   const short = song.unit === 8 ? 2 : 1;
   const seen = new Map<string, number>();
@@ -103,10 +104,9 @@ function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boo
     }
     // The numbers stand on each other like the notes: the finger of the highest key on top.
     if (numbers(step)) for (const finger of step.fingers) if (finger) text += `!${finger}!`;
-    const next = steps[i + 1] ?? after;
-    const tie = (key: number) => (next?.held?.includes(key) && next.keys.includes(key) ? '-' : '');
+    const tie = (key: number) => (goesOn(key, steps[i + 1] ?? after, step) ? '-' : '');
     const several = step.keys.length > 1;
-    const keys = step.keys.map((key) => pitch(key, song.key, seen, step.held?.includes(key)) + (several ? tie(key) : '')).join('');
+    const keys = step.keys.map((key, j) => pitch(key, song.key, step.signs?.[j], seen, goesOn(key, step, before ?? last)) + (several ? tie(key) : '')).join('');
     text += several ? `[${keys}]${long}` : `${keys}${long}${tie(step.keys[0])}`;
   });
   return text;
@@ -143,11 +143,12 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
       numbers.unshift(-1);
     }
     const ends = here.map((_, i) => (numbers[i] === last ? ' |]' : ' | '));
-    // A tie goes on into the next bar, but not over the end of a line, which is a picture of its own.
-    const right = here.map((bar, i) => hand(bar.right, arrangement, rightNumbers, chordNames ? bar.chords : [], here[i + 1]?.right[0]) + ends[i]).join('');
+    // A tie goes on into the next bar. Over the end of a line, which is a picture of its own, it is drawn in two halves.
+    const next = (i: number): Bar | undefined => here[i + 1] ?? bars[to + 1];
+    const right = here.map((bar, i) => hand(bar.right, arrangement, rightNumbers, chordNames ? bar.chords : [], here[i - 1]?.right.at(-1), next(i)?.right[0]) + ends[i]).join('');
     // A chord that begins while the right hand holds a note has its name over the left hand.
     const others = (bar: Bar) => (chordNames ? bar.chords.filter(({ at }) => !bar.right.some((step) => step.at === at)) : []);
-    const left = two ? here.map((bar, i) => hand(bar.left, arrangement, leftNumbers, others(bar), here[i + 1]?.left[0]) + ends[i]).join('') : '';
+    const left = two ? here.map((bar, i) => hand(bar.left, arrangement, leftNumbers, others(bar), here[i - 1]?.left.at(-1), next(i)?.left[0]) + ends[i]).join('') : '';
     const notes = here.flatMap((bar) => bar.right.filter((step) => step.keys.length > 0));
     const sung = words && notes.some((step) => step.word);
     lines.push({
@@ -173,17 +174,27 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
 }
 
 /** What abcjs has read from one line of music: for each staff and voice the notes, rests and bar lines in order. */
-type ReadStaff = { voices?: { el_type: string; rest?: { type: string }; lyric?: { syllable: string; divider: string }[] }[][] };
+type ReadStaff = { voices?: { el_type: string; rest?: { type: string }; pitches?: { endTie?: boolean; endSlur?: number[] }[]; lyric?: { syllable: string; divider: string }[] }[][] };
 
 /**
- * Two things that ABC cannot say on a line without a time signature. A silent bar gets the rest that means a whole bar,
- * in every metre. And a word can stand under a rest: the count goes on in the tune while the left hand takes a note.
+ * Things that ABC cannot say on a line without a time signature. A silent bar gets the rest that means a whole bar, in
+ * every metre. A word can stand under a rest: the count goes on in the tune while the left hand takes a note. And a tie
+ * ends at the key where it began: abcjs takes the note with the same place in the next chord.
  */
-export function finish(tune: TuneObject, { right, left }: WrittenLine, bars: Arrangement['bars'], words: boolean): TuneObject {
+export function finish(tune: TuneObject, { right, left, bars: [first] }: WrittenLine, bars: Arrangement['bars'], words: boolean): TuneObject {
   const staves = tune.lines.flatMap((line) => (line.staff ?? []) as ReadStaff[]);
+  const earlier: Bar | undefined = bars[first - 1];
   [right, left].forEach((steps, i) => {
     const drawn = staves[i]?.voices?.[0]?.filter((one) => one.el_type === 'note') ?? [];
+    const last = (i ? earlier?.left : earlier?.right)?.at(-1);
     steps.forEach((step, k) => {
+      drawn[k]?.pitches?.forEach((pitch, j) => {
+        delete pitch.endTie;
+        if (!goesOn(step.keys[j], step, steps[k - 1] ?? last)) return;
+        if (k) pitch.endTie = true;
+        // The second half of a tie from the line before. A curve that begins nowhere, whatever its number, is drawn so.
+        else pitch.endSlur = [101];
+      });
       const rest = drawn[k]?.rest;
       if (step.keys.length || !rest) return;
       if (step.bar >= 0 && step.beats === bars[step.bar].beats) rest.type = 'whole';

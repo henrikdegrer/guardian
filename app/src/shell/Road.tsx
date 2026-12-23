@@ -72,7 +72,7 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
   // A second shape of a chord, like "G small", is no new name.
   const chords = [...new Set(step.chords.map((name) => name.split(' ')[0]))];
   const session = waiting(lessons, progress, now);
-  const before = steps.find((s) => s.id === pickedStep(progress, instrument)?.from);
+  const before = onRoad.find((s) => s.id === pickedStep(progress, instrument)?.from);
   const stages = STAGES.map((stage) => ({ ...stage, steps: onRoad.filter((s) => s.stage === stage.id) }));
   const most = Math.max(...stages.map((stage) => stage.steps.length));
   // Only the road of the piano is that long. The one of the guitar keeps its columns.

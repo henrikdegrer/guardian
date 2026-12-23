@@ -32,14 +32,17 @@ export const hasFlats = (musicKey: string) => (signature(musicKey) ?? 0) < 0;
  * How a key is written in a piece: its letter, and 1 for a sharp or -1 for a flat. The notes of the scale are written as
  * the signature has them. A black key between them that leads up to the second, third or sixth note of the scale is a
  * raised note, also in keys with flats: the C sharp in A7, in F. The others follow the signature, but B flat is B flat
- * everywhere, except where the scale has A sharp.
+ * everywhere, except where the scale has A sharp. known: the sign that a note outside the scale has on the sheet or in
+ * its chord.
  */
-export function spell(key: number, musicKey: string): { letter: string; sign: number } {
+export function spell(key: number, musicKey: string, known?: number): { letter: string; sign: number } {
   const step = key % 12;
   for (const letter of LETTERS) {
     const sign = signOf(musicKey, letter);
     if ((STEP[letter] + sign + 12) % 12 === step) return { letter, sign };
   }
+  const named = known !== undefined && LETTERS.find((letter) => STEP[letter] === (key - known) % 12);
+  if (named) return { letter: named, sign: known };
   const plain = LETTERS.find((letter) => STEP[letter] === step);
   if (plain) return { letter: plain, sign: 0 };
   const count = signature(musicKey) ?? 0;

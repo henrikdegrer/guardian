@@ -119,7 +119,6 @@ export function Score(props: Props) {
 
   // Room is left below the last line, so that the page can be turned to the end with a whole line at the top.
   useLayoutEffect(() => {
-    const view = frame.current!;
     const all = [...page.current!.children] as HTMLElement[];
     const end = all.at(-1);
     let room = 0;

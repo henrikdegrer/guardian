@@ -1,4 +1,5 @@
 // Chords as shapes under the hand. They lie so close together that the hand hardly leaves its place.
+import { isBlack } from './keys';
 
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** Semitones from the note that names the chord. Of the larger chords these are the three notes that count most. */
@@ -71,6 +72,18 @@ export function readChord(name: string): Chord {
   if (!found || !kind) throw new Error(`Unknown chord ${name}`);
   const root = (LETTER[found[1]] + (found[2] === '#' ? 1 : found[2] === 'b' ? 11 : 0)) % 12;
   return { name, root, notes: kind.map((n) => (root + n) % 12) };
+}
+
+/** How many letters above its name a note of a chord stands, by the semitones: the third of C is an E, also in C minor. */
+const LETTERS_UP = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
+
+/** How the black keys of a chord are written: -1 for a flat, as E flat in Cm, and 1 for a sharp, as F sharp in D. */
+export function signsIn({ name, root }: Chord, keys: number[]): number[] {
+  return keys.map((key) => {
+    const up = (key - root + 12) % 12;
+    const letter = 'CDEFGAB'[('CDEFGAB'.indexOf(name[0]) + (up === 9 && name.endsWith('dim7') ? 6 : LETTERS_UP[up])) % 7];
+    return isBlack(key) ? Math.sign(((key - LETTER[letter] + 18) % 12) - 6) : 0;
+  });
 }
 
 /** The chord as three close notes between two limits, moving as little as possible from the shape before. */

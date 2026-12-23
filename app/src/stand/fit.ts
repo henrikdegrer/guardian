@@ -157,7 +157,9 @@ function fitNotes(music: Music, box: Box, range: Range, inView: number): Fit {
   let best: Fit | null = null;
   // Eight bars in two rows come before six in three: the notes get the height, and a row still holds a whole line of the song.
   const long = count > 8 && inView > 8 && height < width;
-  const ways: Way[] = long ? [[4, 3, 1], [4, 2, 1.15], [2, 3, 1.2]] : waysFor(count, inView, box);
+  // Beside the pages of a sheet eight bars are enough. A third row would have too little height for two staves with names and words.
+  const short = count > 8 && inView > 4 && !long && height < width;
+  const ways: Way[] = long ? [[4, 3, 1], [4, 2, 1.15], [2, 3, 1.2]] : short ? [[4, 2, 1], [2, 2, 1.2]] : waysFor(count, inView, box);
   const enough = long ? height / SHARE : ENOUGH;
   for (const [perRow, wanted, gain] of ways) {
     // Six bars are only for a song whose notes would be small otherwise.

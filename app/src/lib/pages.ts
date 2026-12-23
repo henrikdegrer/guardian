@@ -13,6 +13,7 @@ const called = (file: File) => (file.name === 'image.jpg' ? 'The photo' : file.n
  */
 export function useSheetPages() {
   const [pages, setPages] = useState<SheetPage[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [troubles, setTroubles] = useState<string[]>([]);
   // The work in the queue needs the pages as they are when its turn comes, not as they were when it was asked for.
@@ -31,6 +32,7 @@ export function useSheetPages() {
     queue.current ??= loadPages().then((stored) => {
       latest.current = stored.map(toPage); // they are stored already, so they are not written again
       setPages(latest.current);
+      setLoaded(true);
     });
     if (!job) return;
     setWaiting((n) => n + 1);
@@ -66,6 +68,8 @@ export function useSheetPages() {
 
   return {
     pages,
+    /** The pages from last time are back, if there were any. */
+    loaded,
     /** True while a picture is being prepared. */
     busy: waiting > 0,
     /** What went wrong with the pages that were added last, ready to show. */

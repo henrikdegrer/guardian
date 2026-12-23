@@ -110,9 +110,12 @@ const FRESH = 3 * 60 * 60 * 1000;
 
 export const keepDay = (day: Day | null, instrument: Instrument) => write(keyFor(KEY, instrument), day && !isOver(day) ? JSON.stringify(day) : '');
 
-/** A new version of the app may have other steps, cards, exercises or songs. */
+/** The parts of a session that belong to no step. */
+const LOOSE: Block['kind'][] = ['ready', 'old', 'liked', 'start', 'end'];
+
+/** Another version of the app may have other steps, cards, exercises or songs, and a later one other kinds of parts. */
 function exists(block: Block, steps: Step[]): boolean {
-  if (!('step' in block)) return true;
+  if (!('step' in block)) return LOOSE.includes(block.kind);
   const step = steps.find((s) => s.id === block.step);
   if (!step) return false;
   switch (block.kind) {
@@ -122,7 +125,8 @@ function exists(block: Block, steps: Step[]): boolean {
     case 'check': return (block.items ?? []).every((i) => step.check.items[i]);
     case 'spot': case 'song': case 'other': return !!step.songs[block.nth];
     case 'cold': case 'drill': case 'again': return !!step.drills[block.form];
-    default: return true;
+    case 'enough': return true;
+    default: return false;
   }
 }
 

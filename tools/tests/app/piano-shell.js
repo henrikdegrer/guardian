@@ -161,11 +161,41 @@ module.exports = async ({ ok, newPage, site }) => {
     await page.locator('.bp-stage').waitFor();
     await page.clock.runFor(700);
     ok(/Two Hands/.test(await text('.bp-what')) && /Level 5/.test(await text('.bp-tools')), 'Saved for the piano, it opens there as it is printed', await text('.bp-tools'));
+    ok((await text('[data-do=fix]')) === 'Practise bar 1', 'A bar of it can be practised, and the button does not promise to repair it', await text('[data-do=fix]'));
     await tap('[data-do=leave]');
     ok((await text('.bp-list h2')) === 'Your own songs' && /as printed/.test(await text('.bp-list li')), 'And stands first in the list of the piano', await text('.bp-list'));
     ok(!(await stored())['guitair.played'], 'The guitar knows nothing of it');
     await switchTo('guitar');
     ok(!(await page.locator('.bp-list em').count()), 'In the list of the guitar it does not stand');
+
+    const reader = () => page.locator('.im-ask [aria-pressed=true]').innerText();
+    const addPage = () => page.getByLabel('Choose files').first().setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: dot });
+    await goTo('add');
+    await addPage();
+    ok((await reader()) === 'Guitar', 'The next sheet is for the instrument that is showing', await reader());
+    await switchTo('piano');
+    ok((await reader()) === 'Guitar', 'A look at the other instrument does not change whose sheet it is', await reader());
+    await page.reload();
+    await goTo('add');
+    ok((await reader()) === 'Guitar', 'Nor does a new start', await reader());
+    await page.getByRole('button', { name: 'Remove page 1' }).click();
+    await page.locator('.im-steps').waitFor();
+    await addPage();
+    ok((await reader()) === 'Piano', 'Without a page the choice is forgotten', await reader());
+    // The device had room for the choice but not for the page.
+    await page.evaluate(() => new Promise((resolve) => {
+      const opening = indexedDB.open('guitair-draft', 1);
+      opening.onsuccess = () => {
+        const tx = opening.result.transaction('parts', 'readwrite');
+        tx.objectStore('parts').delete('pages');
+        tx.oncomplete = () => { opening.result.close(); resolve(); };
+      };
+    }));
+    await page.reload();
+    await switchTo('guitar');
+    await goTo('add');
+    await addPage();
+    ok((await reader()) === 'Guitar', 'Also when the page was gone after a new start', await reader());
     await close();
   }
 
@@ -322,6 +352,8 @@ module.exports = async ({ ok, newPage, site }) => {
     {
       const { of, close } = await listAt(at('f-chord') + 1);
       ok(of(NOW).jb === 'two notes' && of(NOW).sn === 'two notes' && 'lb' in of(LOW), 'With three chords it is two notes, and a famous song still has only its low notes', JSON.stringify(of(NOW)));
+      const thumb = `step ${at('thumb-under') + 1}`;
+      ok(['dh', 'ds', 'ww', 'hb'].every((id) => of('Soon')[id] === thumb), 'Tunes in which a finger goes over the thumb come with the step that teaches it', JSON.stringify(of('Soon')));
       await close();
     }
     const { of, list, text, tap, close } = await listAt(at('songs-from-chords') + 1, [ownPiano('my-1', 'Test for Two Hands'), ownGuitar('my-2', 'A Guitar Song')]);
@@ -332,6 +364,41 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=leave]');
     await tap('[data-song=my-1]');
     ok(/Level 5 As printed/.test(await text('.bp-tools')) && /60/.test(await text('.bp-tempo')), 'An own one opens as it is printed', await text('.bp-tools'));
+    await close();
+  }
+
+  /** Sheets on which something is missing. */
+  async function halfSheets() {
+    const whole = ownPiano('my-1', 'Left Hand Alone');
+    const songs = [{ ...whole, tune: whole.tune.map(() => [{ keys: [], beats: 4 }]) }, { ...whole, id: 'my-2', title: 'Nothing Read', chords: whole.chords.map(() => ''), tune: [], left: undefined, pickupLeft: undefined }];
+    const { page, tap, goTo, close } = await openAt(SPRING, { songs, stored: { 'guitair.lessons.piano': player(8, SPRING) } });
+    await goTo('songs');
+    // A page that hangs answers no question.
+    const answers = () => Promise.race([page.evaluate(() => true), new Promise((r) => setTimeout(() => r(false), 5000))]);
+    await tap('[data-song=my-1]');
+    await page.locator('.bp-tool', { hasText: /^Level/ }).click();
+    await page.locator('.bp-choice button', { hasText: /^1/ }).first().click();
+    await page.locator('.bp-tool.back').click();
+    await page.locator('.bp-tool', { hasText: /^Fingers/ }).click({ noWaitAfter: true });
+    ok(await answers(), 'A sheet for the left hand alone has empty keys for the right one');
+    await tap('[data-do=leave]');
+    await page.locator('[data-song=my-2]').click({ noWaitAfter: true });
+    ok(await answers() && await page.locator('.bp-stage').count() === 1, 'A sheet of which nothing was understood can be opened, and so be deleted');
+    await close();
+  }
+
+  /** The iPad stores nothing more. As long as the app is open, nothing is lost by a look at the other instrument. */
+  async function fullDevice() {
+    const { page, text, tap, switchTo, goTo, close } = await openAt(SPRING, { stored: { 'guitair.lessons.piano': player(2, SPRING) } });
+    ok(!(await page.locator('.bp-trouble').count()), 'As long as the device stores everything, there is no message');
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    await goTo('road');
+    await tap(`[data-step=${STEPS[6]}]`);
+    await tap('[data-do=pick]');
+    ok(/keeps nothing/.test(await text('.bp-trouble').catch(() => '')), 'The app says when the device stops storing');
+    await switchTo('guitar');
+    await switchTo('piano');
+    ok(/Step 7, you are here/.test(await text('.bp-about')), 'The step is still the one that was picked', await text('.bp-about'));
     await close();
   }
 
@@ -371,6 +438,12 @@ module.exports = async ({ ok, newPage, site }) => {
     const both = await old.stored();
     ok(JSON.parse(both['guitair.lessons']).sessions.length === 1 && JSON.parse(both['guitair.lessons.piano']).sessions.length === 2, 'It goes to the guitar and leaves the piano alone');
     await old.close();
+
+    const guitarOnly = await openAt(SPRING, { songs: [ownGuitar('my-2', 'A Guitar Song')] });
+    await guitarOnly.goTo('settings');
+    await guitarOnly.page.getByRole('button', { name: 'Delete my own songs' }).click();
+    ok(await guitarOnly.seen('Delete the song you added for the guitar?'), 'At the piano the question names the guitar when its songs would go');
+    await guitarOnly.close();
   }
 
   // ---------- does everything fit ----------
@@ -409,6 +482,16 @@ module.exports = async ({ ok, newPage, site }) => {
       wrong.push(...(await first.layoutFaults()).map((fault) => `first: ${fault}`));
       await first.shot(`piano-${size[1]}-first.png`);
       await first.close();
+      // A long song with a long title: the line of bars has the button for one bar beside it.
+      const forty = (bars) => Array.from({ length: 40 }, (_, i) => bars[i % bars.length]);
+      const short = ownPiano('my-1', 'Sonatina in C Major, Opus 36 Number 1, First Movement');
+      const long = await openAt(SPRING, { size, songs: [{ ...short, chords: forty(short.chords), tune: forty(short.tune), left: forty(short.left) }] });
+      await long.goTo('songs');
+      await long.tap('[data-song=my-1]');
+      wrong.push(...(await long.layoutFaults()).map((fault) => `long song: ${fault}`));
+      const stroke = await long.page.locator('.bp-bars button').first().evaluate((el) => el.getBoundingClientRect().width);
+      if (stroke < 2.5) wrong.push(`long song: a bar in the line of bars is ${stroke.toFixed(1)} wide`);
+      await long.close();
       ok(!wrong.length, `Everything has its place at ${size.join('x')}`, [...new Set(wrong)].slice(0, 8).join('\n     '));
     }
   }
@@ -428,5 +511,5 @@ module.exports = async ({ ok, newPage, site }) => {
     }
     return;
   }
-  await Promise.all([bothSides().then(reading), evenings(), sessions(), songList().then(backup), fits()]);
+  await Promise.all([bothSides().then(reading), evenings(), sessions(), songList().then(backup), fits(), halfSheets().then(fullDevice)]);
 };

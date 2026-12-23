@@ -238,7 +238,16 @@ export class Band {
   async tap(instrument: Instrument, pitches: number[]) {
     const c = wake();
     if (!c) return;
-    if (instrument === 'piano') await loadRecordings(c).catch(() => {});
+    if (instrument === 'piano') {
+      const tapped = performance.now();
+      /** What sounds later than this is not heard as the sound of the tap. */
+      const soon = () => c === ctx && performance.now() - tapped < 500;
+      // A drawn key is struck when the finger comes down, but Safari wakes the sound only when it goes up again.
+      if (c.state !== 'running') document.addEventListener('pointerup', () => { if (c === ctx) wake(); }, { capture: true, once: true });
+      await loadRecordings(c).catch(() => {});
+      if (c.state !== 'running') await moves(c, soon);
+      if (!soon()) return;
+    }
     if (this.out?.context !== c) { this.out = c.createGain(); this.out.connect(c.destination); }
     const sound: Sound = { id: 'tap', at: 0, beats: 2, bar: 0, pitches, strum: instrument === 'guitar' && pitches.length > 1 };
     if (instrument === 'piano') this.piano(c, sound, c.currentTime + 0.01, 0.5);

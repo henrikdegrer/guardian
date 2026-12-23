@@ -7,8 +7,9 @@
 // A song from the player's own sheet can have a left hand of its own. Then level 5 is the sheet as it is printed, and the
 // other levels are the easier versions of it, with only the tune in the right hand.
 import type { Arrangement, Bar, Hand, Level, Note, PianoSong, Step } from '../types';
-import { closeShape, leftFingers, readChord, rightFingers, twoOf } from './chords';
+import { closeShape, leftFingers, readChord, rightFingers, signsIn, twoOf } from './chords';
 import { hasFlats, staffPlace } from './keys';
+import { even, isThird } from './timing';
 
 export interface LevelInfo {
   level: Level;
@@ -119,29 +120,27 @@ export const deepFinger = (key: number): number | null => BASS_FINGER[key + 12] 
  */
 const broken = (beats: number, few: number[], four: number[]) => (beats < 3 ? few : beats === 4 ? four : Array.from({ length: beats }, (_, i) => (i === 0 ? 0 : i % 2 ? 1 : 2)));
 
-type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers'>;
+type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers' | 'signs'>;
 
 /** The lengths that one note can have on paper, in eighth notes: from a dotted whole note to a thirty-second. */
 const LENGTHS = [12, 8, 6, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25];
 const near = 1e-6;
-/** Parts of a triplet: they are written as longer notes with a 3 over them. */
-const isThird = (beats: number) => Math.abs(beats * 8 - Math.round(beats * 8)) > near && Math.abs(beats * 6 - Math.round(beats * 6)) < near;
 
 /**
  * Notes that are too odd for one sign on paper, such as five eighths, become two that are tied. A rest that fills its bar
- * has a sign of its own.
+ * has a sign of its own. Parts of a triplet are written as longer notes with a 3 over them.
  */
 function printable(steps: Step[], unit: 4 | 8, full: number): Step[] {
-  const eighths = unit === 8 ? 1 : 2;
   return steps.flatMap((step) => {
-    if (isThird(step.beats) || (!step.keys.length && step.beats === full)) return [step];
+    if (!step.keys.length && step.beats === full) return [step];
+    const eighths = (unit === 8 ? 1 : 2) * (isThird(step.at) || isThird(step.beats) ? 1.5 : 1);
     const parts: Step[] = [];
     let { at } = step;
     for (let rest = step.beats * eighths; rest > near; ) {
       const long = LENGTHS.find((length) => length <= rest + near) ?? rest;
       const first = parts.length === 0;
       parts.push({ ...step, at, beats: long / eighths, ...(first ? {} : { printed: false, word: undefined, ...(step.keys.length ? { held: step.keys } : {}) }) });
-      at += long / eighths;
+      at = even(at + long / eighths);
       rest -= long;
     }
     return parts.length > 1 ? parts : [step];
@@ -167,7 +166,7 @@ function leftOf(shape: Shape, level: Level): Played[] {
 }
 
 const isRest = (note: Note) => note.keys.length === 0;
-const beatsOf = (notes: Note[]) => notes.reduce((sum, note) => sum + note.beats, 0);
+const beatsOf = (notes: Note[]) => even(notes.reduce((sum, note) => sum + note.beats, 0));
 
 /** Fills the time that a hand does not play with rests, so that a bar always adds up. */
 function withRests(played: Played[], beats: number, hand: Hand, bar: number): Step[] {
@@ -205,9 +204,9 @@ function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: numbe
         const finger = hold.place === null ? 0 : staffPlace(key, flats) - hold.place;
         return finger >= 1 && finger <= 5 ? finger : null;
       });
-      right.push({ hand: 'r', bar, at, beats, keys, fingers, printed: note.fingers !== undefined, word: note.word, ...(note.held?.length ? { held: note.held } : {}) });
+      right.push({ hand: 'r', bar, at, beats, keys, fingers, printed: note.fingers !== undefined, word: note.word, signs: note.signs, ...(note.held?.length ? { held: note.held } : {}) });
     }
-    at += beats;
+    at = even(at + beats);
   }
   return { right, taken };
 }
@@ -215,23 +214,32 @@ function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: numbe
 /** The left hand of a bar as it is printed. */
 function printedLeft(notes: Note[], bar: number): Step[] {
   let at = 0;
-  return notes.map(({ keys, beats, fingers, held }) => {
-    const step: Step = { hand: 'l', bar, at, beats, keys, fingers: fingers ?? keys.map(() => null), printed: fingers !== undefined, ...(held?.length ? { held } : {}) };
-    at += beats;
+  return notes.map(({ keys, beats, fingers, held, signs }) => {
+    const step: Step = { hand: 'l', bar, at, beats, keys, fingers: fingers ?? keys.map(() => null), printed: fingers !== undefined, signs, ...(held?.length ? { held } : {}) };
+    at = even(at + beats);
     return step;
   });
 }
 
-/** Only the tune: the highest key of every chord. Where that key is held on while others move, it is one longer note. */
+/**
+ * Only the tune: the highest key of every chord. Where that key is held on while others move, it is one longer note. A part
+ * of a triplet stays tied to what is outside of it, because no sign on paper is as long as both.
+ */
 export function tuneOnly(notes: Note[]): Note[] {
   const tune: Note[] = [];
+  let at = 0;
   for (const note of notes) {
     const key = note.keys.at(-1);
-    const held = key !== undefined && note.held?.includes(key);
-    const before = tune.at(-1);
-    if (held && before?.keys[0] === key) tune[tune.length - 1] = { ...before, beats: before.beats + note.beats };
-    else if (note.keys.length < 2) tune.push(note);
-    else tune.push({ keys: [key!], beats: note.beats, word: note.word, ...(note.fingers ? { fingers: [note.fingers.at(-1)!] } : {}), ...(held ? { held: [key!] } : {}) });
+    let next = note.keys.length < 2 ? note : { keys: [key!], beats: note.beats, word: note.word, ...(note.fingers ? { fingers: [note.fingers.at(-1)!] } : {}), ...(note.signs ? { signs: [note.signs.at(-1)!] } : {}), ...(note.held?.includes(key!) ? { held: [key!] } : {}) };
+    let inTriplet = isThird(at);
+    at = even(at + note.beats);
+    // What is joined can fill its triplet. Then it is joined to the note before that as well.
+    while (next.held?.includes(key!) && tune.at(-1)?.keys[0] === key && (inTriplet || !(isThird(tune.at(-1)!.beats) || isThird(next.beats)))) {
+      const before = tune.pop()!;
+      next = { ...before, beats: even(before.beats + next.beats) };
+      inTriplet = false;
+    }
+    tune.push(next);
   }
   return tune;
 }
@@ -257,7 +265,7 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     const silent = notes.every(isRest) || song.quiet?.includes(bar + 1) === true;
     // A broken chord comes to rest: the last bar is a held chord.
     const now = level === 5 && bar >= end ? 4 : level;
-    const played = taken.length ? taken : silent ? [] : shapes[bar].flatMap((shape) => leftOf(shape, now));
+    const played = taken.length ? taken : silent ? [] : shapes[bar].flatMap((shape) => leftOf(shape, now).map((one) => ({ ...one, signs: signsIn(readChord(shape.name), one.keys) })));
     // The last bar is shorter in a song with a pickup.
     const inside = played.filter((step) => step.at < beats).map((step) => ({ ...step, beats: Math.min(step.beats, beats - step.at) }));
     return {

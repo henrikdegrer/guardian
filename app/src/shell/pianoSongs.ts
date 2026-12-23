@@ -14,6 +14,9 @@ const STAGE_ENDS = ['two-whole-songs', 'f-chord', 'songs-from-chords'];
 const LOW_NOTE = 'two-whole-songs';
 const TWO_NOTES = 'c-and-g7';
 const WHOLE_CHORDS = 'whole-chords';
+/** In these tunes a finger goes over the thumb, or the thumb under the hand. A step of its own teaches that. */
+const CROSSING = 'thumb-under';
+const CROSSED = ['dh', 'ds', 'ww', 'hb'];
 
 /** What the player's hands can do after some steps. */
 interface Hands {
@@ -71,7 +74,7 @@ function reached(song: PianoSong, chords: string[], { finished, stage, chords: t
     // The low notes of a chart are single white keys with a name the player knows.
     return Math.max(met, finished.has(WHOLE_CHORDS) && all ? 3 : finished.has(LOW_NOTE) && low.every((name) => name.length === 1) ? 1 : 0);
   }
-  if (stage < song.stage) return met;
+  if (stage < song.stage || (CROSSED.includes(song.id) && !finished.has(CROSSING))) return met;
   if (finished.has(WHOLE_CHORDS) && all) return Math.max(met, 4);
   if (finished.has(TWO_NOTES) && all) return Math.max(met, 3);
   // Under a tune the first low notes are C, F and G. Others come with their chords.

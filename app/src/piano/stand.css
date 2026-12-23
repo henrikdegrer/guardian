@@ -15,6 +15,15 @@
   padding: 0 20px;
 }
 
+/* Beside it a long title gives way, so that the line of bars keeps its strokes. Those of a long song stand closer together. */
+.bp-ledge:has(.p-fix) .bp-what {
+  max-width: 30%;
+}
+
+.bp-ledge:has(.p-fix) .bp-bars:has(:nth-child(25)) {
+  gap: 1px;
+}
+
 /* ---------- fix a bar: one bar in the middle, and below it the buttons in the places they have on the stand ---------- */
 
 .p-stand {

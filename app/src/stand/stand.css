@@ -161,6 +161,7 @@
 .bp-full .bp-thread { bottom: calc(19px + var(--low)); } .bp-full .bp-pause { bottom: var(--low); height: 72px; padding-bottom: 9px; }
 .bp-margin { position: absolute; left: var(--edge); right: calc(var(--edge) - 14px); bottom: var(--low); height: 46px; display: flex; align-items: center; gap: 4px; font-size: 20px; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .bp-margin > i { flex: 1; } .bp-margin .of { margin-right: 24px; font-weight: 600; color: var(--soft); }
+.bp-margin [role='alert'] { line-height: 1.1; white-space: normal; text-wrap: balance; color: var(--ink); }
 /* The signs are small, but the finger may land well above them. */
 .bp-margin button { position: relative; display: grid; place-items: center; min-width: 64px; height: 46px; padding: 0 14px; font-size: 20px; font-weight: 600; color: var(--soft); pointer-events: auto; }
 .bp-margin button::before { content: ''; position: absolute; inset: -18px 0 0; }

@@ -18,10 +18,12 @@ function fakeSound() {
   const param = () => ({ value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
   const node = (more = {}) => ({ connect: (next) => next, disconnect() {}, gain: param(), frequency: param(), playbackRate: param(), start() {}, stop() {}, ...more });
   window.AudioContext = class {
-    state = 'running'; sampleRate = 8000; destination = node(); outputLatency = 0;
-    get currentTime() { return (performance.now() - born) / 1000; }
-    resume() { return Promise.resolve(); }
+    // `sleepy`: as on an iPad it sleeps at first, and a finger that comes down does not wake it, only one that goes up.
+    state = window.sleepy ? 'suspended' : 'running'; sampleRate = 8000; destination = node(); outputLatency = 0;
+    get currentTime() { return this.state === 'running' ? (performance.now() - born) / 1000 : 0; }
+    resume() { if (!window.sleepy || /up|click/.test(window.event?.type)) this.state = 'running'; return Promise.resolve(); }
     suspend() { return Promise.resolve(); }
+    addEventListener() {} removeEventListener() {}
     createGain() { return node(); }
     createDynamicsCompressor() { return node(); }
     createOscillator() { return node({ start(at) { window.clicks.push(at); } }); }
@@ -97,6 +99,16 @@ module.exports = async ({ ok, newPage, site }) => {
   ok(asked.every((now, i) => now.found || i + 3 >= asked.length || asked.slice(i + 1, i + 4).some((next) => next.key === now.key)), 'A key that was missed comes back soon');
   const wide = stretchFor([60, 67]);
   ok(wide.from <= 60 && wide.to >= 67 && WHITE.indexOf(wide.to) - WHITE.indexOf(wide.from) >= 13, 'A keyboard shows two octaves');
+
+  // ---------- a speaker that wakes slowly ----------
+  {
+    // It says that it runs and stands still, so it is put to sleep. Just then its clock begins to move.
+    const { moves } = await load('piano/voice.ts');
+    const speaker = { state: 'running', currentTime: 0, resume: async () => { speaker.state = 'running'; }, suspend: () => { speaker.currentTime = 1; return new Promise((done) => setTimeout(() => { speaker.state = 'suspended'; done(); }, 50)); } };
+    await moves(speaker, () => true);
+    await new Promise((done) => setTimeout(done, 60));
+    ok(speaker.state === 'running', 'Music begins only on a clock that goes on');
+  }
 
   // ---------- in the app ----------
   /** A session at the step whose exercise is of this kind, with everything before it finished. */
@@ -232,7 +244,7 @@ module.exports = async ({ ok, newPage, site }) => {
   for (const size of ['1376x1032', '1376x844']) {
     const find = await openAt('find', size);
     if (!find) { ok(true, 'No step has keys to find'); continue; }
-    const { page, reach, tap, until, sounds, faults, shot, close } = find;
+    const { page, reach, tap, until, sounds, pass, read, faults, shot, close } = find;
     let now = await reach('drill');
     let missed = '';
     for (let i = 0; i < 10; i++) {
@@ -264,8 +276,17 @@ module.exports = async ({ ok, newPage, site }) => {
         now = await until((p) => p.title === 'Was that the line?', 60);
         const { struck, clicks } = await sounds();
         ok(!struck.length && clicks.length >= 12 && now.main === 'Hear it', 'While the player reads there is only the click', `${struck.length} notes, ${clicks.length} clicks`);
-        await tap('main');
-        now = await until((p) => p.answers.length > 0, 60);
+        // A double tap on "Hear it" does not cut the line short, and one on "I have heard it" does not answer. Nor does a tap that comes as the line ends.
+        const twice = async (x) => { const { y, height } = await page.locator('[data-do=main]').boundingBox(); for (let i = 0; i < 2; i++) await page.mouse.click(x, y + height / 2); await pass(100); return read(); };
+        now = await twice(800);
+        ok(now.main === 'I have heard it', 'A double tap on “Hear it” is one tap', now.title);
+        await pass(900);
+        now = await twice(1200);
+        ok(now.title === 'Was that the line?' && now.answers.length === 2, 'So is one on “I have heard it”', now.title);
+        await pass(900);
+        await sounds();
+        await tap('side', 'Hear it again');
+        now = await until((p) => p.side.includes('Hear it again'), 60);
         ok((await sounds()).struck.length === start, 'Then the line is heard');
         now = await tap('answer', 'Yes');
         ok(now.side.includes('Another line'), 'Another line is offered', now.side.join());

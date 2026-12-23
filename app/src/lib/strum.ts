@@ -111,8 +111,8 @@ export function strumsOf(song: Song, goal?: string): Strum[] {
   const climb = goal ? rungsTo(song.beats, goal) : own ? rungsTo(song.beats, own.marks) : rungsOf(song.beats).slice(0, song.beats === 6 ? 2 : 3);
   return climb.map((marks, i) => {
     const mine = own && i === climb.length - 1 ? own : null;
-    const [name, text] = nameOf(marks) ?? ['The strum of the song', readable(marks)];
-    return { name: mine && climb.length > 1 ? 'The strum of the song' : name, text, pattern: mine ?? { beats: song.beats, marks } };
+    const [name, text] = nameOf(marks) ?? ['Full strum', readable(marks)];
+    return { name: mine && climb.length > 1 ? 'Full strum' : name, text, pattern: mine ?? { beats: song.beats, marks } };
   });
 }
 

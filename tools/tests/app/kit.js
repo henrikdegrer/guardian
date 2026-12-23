@@ -83,6 +83,7 @@ const PIANO = {
 };
 const ANSWERS = {
   piano: PIANO,
+  'piano-long': { ...PIANO, title: 'Long Waltz', bars: [...PIANO.bars, ...PIANO.bars] },
   ok: SHEET,
   chords: { ...SHEET, title: 'Chord Sheet Song', has_tab: false, pickup: [], beats_per_bar: 4, bars: ['G', 'C', 'D', 'G', 'Em', 'C', 'D7', 'G'].map((chords) => ({ chords, notes: [], why: '', unsure: false })), remarks: '' },
   // Printed notes without chord names, as in a book of melodies.
@@ -269,6 +270,7 @@ async function openPart(browser) {
           if (!box.width || el.closest('[hidden]') || getComputedStyle(el).visibility === 'hidden') continue;
           if (box.left < -1 || box.right > innerWidth + 1) faults.add(`${name(el)} sticks out at the side`);
           if (!inScroller(el) && (box.top < -1 || box.bottom > innerHeight + 1)) faults.add(`${name(el)} sticks out above or below`);
+          if (el.closest('.bp-tools')?.getBoundingClientRect().right < box.right - 1) faults.add(`${name(el)} is cut off by its box`);
           if (el.matches('button, select, .file') && !el.closest('svg') && box.height < 55.5) faults.add(`${name(el)} is ${Math.round(box.height)} px high`);
           if (el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(el).fontSize) < 20) faults.add(`${name(el)} is set in ${getComputedStyle(el).fontSize}`);
         }

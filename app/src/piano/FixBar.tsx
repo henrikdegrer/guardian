@@ -90,6 +90,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
     onClose();
   };
   const listen = () => {
+    changed.current = performance.now(); // a second tap would begin the bar again
     score.current?.dark();
     setTurn('ipad');
     void play(music, {
@@ -157,7 +158,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   const changed = useRef(0);
   useEffect(() => {
     changed.current = performance.now();
-  }, [scene, turn]);
+  }, [scene, turn === 'me']); // when the iPad has played, no button moves
   const calm = (act: () => void) => () => {
     if (performance.now() - changed.current >= DOUBLE_TAP) act();
   };

@@ -495,7 +495,7 @@ for (const course of [guitar, piano].filter((one) => one.steps.length)) {
   need(!days.keptDay(course, now + DAY), 'a session of yesterday is picked up');
   need(days.isStale(course, now + DAY) && !days.isStale(course, now), 'a session of yesterday stays on the screen, or one of a moment ago does not');
   const id = steps[2].id;
-  for (const lost of [{ kind: 'card', step: id, points: [9] }, { kind: 'watch', step: id, mistake: 9 }, { kind: 'song', step: id, nth: 9 }, { kind: 'drill', step: id, form: 9 }, { kind: 'check', step: id, items: [9] }, { kind: 'check', step: 'gone' }, { kind: 'line', step: id, nth: 9 }]) {
+  for (const lost of [{ kind: 'card', step: id, points: [9] }, { kind: 'watch', step: id, mistake: 9 }, { kind: 'song', step: id, nth: 9 }, { kind: 'drill', step: id, form: 9 }, { kind: 'check', step: id, items: [9] }, { kind: 'check', step: 'gone' }, { kind: 'line', step: id, nth: 9 }, { kind: 'duet' }, { kind: 'duet', step: id }]) {
     days.keepDay({ ...day, blocks: day.blocks.map((block, i) => (i === 3 ? { part: 'new', minutes: 2, ...lost } : block)) }, instrument);
     need(!days.keptDay(course, now), `a kept session with ${JSON.stringify(lost)} goes on`);
     days.settle(course, clean, now + DAY);

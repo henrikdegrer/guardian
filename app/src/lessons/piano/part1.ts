@@ -50,7 +50,7 @@ export const part1: Step[] = [
       { name: 'Five slow notes', how: 'Use your middle finger, number 3. Lift, let it fall on the D beside middle C, listen until the note gets quieter, float up. Then the same with the left hand, on the next D to the left. That is one try. Stop if something hurts.', goal: 'Five full notes, all about equally loud.', ...FALLING_D },
     ],
     songs: [
-      { id: 'jb', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C, then finger 3 lies on E. Bars 1 and 2 are all E. A bar is the space between two upright lines. Bar 3: fingers 3 5 1 2, bar 4: 3. The app counts to four and plays along.' },
+      { id: 'jb', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C, finger 3 on E. Bars 1 and 2 are all E. A bar lies between upright lines. Bar 3: fingers 3 5 1 2, bar 4: 3. The app counts to four, the last time in amber, and plays along.' },
       { id: 'oj', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C. The tune walks from finger to finger: 3 3 4 5, then 5 4 3 2, then 1 1 2 3, and last 3 2 2. The numbers under the notes are the count, not the fingers.' },
     ],
     enough: ['Did at least three of five notes sound full?', 'Can you find a D without counting keys?'],
@@ -138,7 +138,7 @@ export const part1: Step[] = [
     points: [
       { title: 'Two places to know', text: 'Notes stand on five lines, the staff. Middle C has its own short line, just below. G lies on the second line from below. The big sign at the start, the treble clef, curls around that line. From these two notes you can find the others.', show: { staff: { r: 'C4:2,1 G4:2,5', words: ['middle C', 'G'] } } },
       { title: 'Up, down or the same', text: 'From a line to the space beside it is one step: the next white key and the next finger. Up on the page is to the right on the piano. Find the first note, then only say which way it goes. The names can wait.', show: { staff: { r: 'E4:1,3 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1', words: ['start', 'same', 'up', 'up', 'same', 'down', 'down', 'down'] } } },
-      { title: 'How long a note lasts', text: 'Look at the note itself. Black with a stem, the thin line: one beat. White with a stem: two. White without a stem: four. With a flag, or joined by a thick line: half a beat. A dot adds half: one beat becomes one and a half.', show: { staff: { r: 'E4:1 E4:0.5 E4:0.5 E4:2 | E4:1.5 E4:0.5 E4:2 | E4:4', words: ['1', '½', '½', '2', '1½', '½', '2', '4'] } } },
+      { title: 'How long a note lasts', text: 'Look at the note itself. Filled, with a stem, the thin line: one beat. Hollow, with a stem: two. Hollow, without a stem: four. With a flag, or joined by a thick line: half a beat. A dot adds half: one beat becomes one and a half.', show: { staff: { r: 'E4:1 E4:0.5 E4:0.5 E4:2 | E4:1.5 E4:0.5 E4:2 | E4:4', words: ['1', '½', '½', '2', '1½', '½', '2', '4'] } } },
       { title: 'One note for the left thumb', text: 'In bar 12 of Ode to Joy the tune goes down to the G below middle C, and the left thumb plays it. That G lies between the first two of three black keys. Put the thumb there before you start. Then it only has to fall.', show: { staff: { r: 'C4:1,1 D4:1,2 -:2', l: '-:2 G3:2,1' } } },
       { title: 'Eyes on the page', text: 'Look down once to place your hand, then look at the notes and stay there. Are you unsure where you are? Slide your fingers towards the black keys and feel. Between fingers 3 and 4, E and F, there is no black key.', show: { art: 'piano-look' } },
     ],
@@ -154,7 +154,7 @@ export const part1: Step[] = [
     ],
     songs: [
       { id: 'oj', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'Say “up, down, same” through the first line once before you play. Bars 5 to 7 are the same as 1 to 3. Bars 4 and 8 have the same rhythm, but bar 8 is one step lower and ends on C.' },
-      { id: 'sa', view: 'tune', level: 1, tempos: [72, 84, 100], how: 'A new song on the same five keys. Say 1, then begin on beats 2, 3, 4 with fingers 1, 3, 4. Bars 2, 4 and 8 start with one silent beat, bar 12 with two. The small sign is a rest. Count it aloud.' },
+      { id: 'sa', view: 'tune', level: 1, tempos: [72, 84, 100], how: 'The same five keys. In the amber count say 1, then begin on beats 2, 3, 4 with fingers 1, 3, 4. Bars 2, 4 and 8 start with one silent beat, bar 12 with two. The small sign is a rest. Count it aloud.' },
       { id: 'oj', view: 'tune', level: 1, loop: [9, 12], tempos: [60, 72, 80], how: 'Only bars 9 to 12 are new, so begin with those. The last note of bar 12 is for the left thumb: the G below middle C. Bars 13 to 16 are the same as 5 to 8. They begin on E with finger 3.' },
       { id: 'ld', view: 'chords', level: 3, hand: 'l', tempos: [66, 80], how: 'A Christmas song for your left hand. The app plays the rest. You play one deep note on each 1 and hold it. Put finger 5 on the second C below middle C. Only bars 3 and 7 have F, with finger 2.' },
     ],

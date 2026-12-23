@@ -123,6 +123,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
 
   const play: Music['play'] = (once = {}) => {
     setFinished(false);
+    setSilent(false);
     const beat = 'click' in once ? once.click : click;
     const count = once.rounds ?? start.rounds ?? (loop ? Infinity : 1);
     setRounds(count);

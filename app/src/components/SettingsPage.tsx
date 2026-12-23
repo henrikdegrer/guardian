@@ -64,7 +64,9 @@ export function SettingsPage({ instrument, settings, onChange, imported, sides, 
   const something = imported.length > 0 || lessons.length > 0 || INSTRUMENTS.some((id) => Object.keys(sides[id].played).length > 0);
   // Where there are lessons for both, or only for the piano, the button says whose are meant.
   const whose = lessons.includes('piano') ? `${instrument} lessons` : 'lessons';
-  const forBoth = imported.some(isForPiano) && !imported.every(isForPiano) ? ', for the guitar and the piano' : '';
+  // The songs of both instruments go. Unless they are all for the one that shows, the question says for which they are.
+  const owners = INSTRUMENTS.filter((id) => imported.some((song) => isForPiano(song) === (id === 'piano')));
+  const forWhom = owners.join() === instrument ? '' : ` for the ${owners.join(' and the ')}`;
 
   const backup = async () => {
     const now = new Date();
@@ -157,7 +159,7 @@ export function SettingsPage({ instrument, settings, onChange, imported, sides, 
         <h2>Start again</h2>
         <div>
           {practised && <Ask key={whose} label={`Start the ${whose} over`} question="Forget your place, your counts and your sessions?" yes="Start over" no="Keep them" onYes={() => { onStartOver(); setAgainNote(`The ${whose} begin at the first step again.`); }} />}
-          {imported.length > 0 && <Ask label="Delete my own songs" question={imported.length === 1 ? 'Delete the song you added? Only a backup can bring it back.' : `Delete the ${imported.length} songs you added${forBoth}? Only a backup can bring them back.`} yes="Delete" no={imported.length === 1 ? 'Keep it' : 'Keep them'} onYes={deleteAll} />}
+          {imported.length > 0 && <Ask label="Delete my own songs" question={imported.length === 1 ? `Delete the song you added${forWhom}? Only a backup can bring it back.` : `Delete the ${imported.length} songs you added${forWhom}? Only a backup can bring them back.`} yes="Delete" no={imported.length === 1 ? 'Keep it' : 'Keep them'} onYes={deleteAll} />}
           {!practised && !imported.length && !againNote && <p>There is nothing to start over yet.</p>}
           {againNote && <p className="note" role="status">{againNote}</p>}
         </div>

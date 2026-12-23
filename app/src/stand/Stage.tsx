@@ -160,7 +160,7 @@ function Ledge({ music, title, onFull, onFix, size, onSize, about, onAbout }: Le
           <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
         ))}
       </div>
-      {piece.instrument === 'piano' && canFix(piece.song, music.level, bar) && <button type="button" className="bp-more p-fix" data-do="fix" onClick={onFix}>Fix bar {bar + 1}</button>}
+      {piece.instrument === 'piano' && canFix(piece.song, music.level, bar) && <button type="button" className="bp-more p-fix" data-do="fix" onClick={onFix}>{/* What was read wrongly from a sheet is not repaired there. */}{piece.song.addedAt ? 'Practise' : 'Fix'} bar {bar + 1}</button>}
       {(size.step > 0 || !size.last) && (
         <div className="bp-size" role="group" aria-label="Size of the music">
           <button type="button" data-do="smaller" aria-label="Smaller, more bars" disabled={size.last} onClick={() => onSize(size.step + 1)}><NoteIcon size={20} /></button>

@@ -198,8 +198,15 @@ module.exports = async ({ ok, newPage, site }) => {
       if (n) ok(list[0].id === 'sb' && list[0].label === 'Last played' && list[1].id === 'hn' && list[1].label === 'A favourite', `The last one and a favourite: ${name}`, JSON.stringify(list));
       if (now === WINTER) ok(library.songs.find((s) => s.id === list[2].id).shelf === 'xmas', `A Christmas song in winter: ${name}`, list[2].id);
       if (name === 'spring') {
-        await tap('.bp-three button');
-        ok((await page.locator('.bp-stage.on').count()) === 1, 'One tap and the song plays');
+        // On an iPad that needs half a second to draw the song, the second tap comes when it has just appeared.
+        await page.evaluate(() => new MutationObserver((_, me) => {
+          if (!document.querySelector('.bp-stage')) return;
+          me.disconnect();
+          for (const from = performance.now(); performance.now() - from < 500;);
+        }).observe(document.body, { childList: true, subtree: true }));
+        await page.locator('.bp-three button').first().dblclick();
+        await page.clock.runFor(700);
+        ok((await page.locator('.bp-stage.on').count()) === 1, 'One tap and the song plays, and a double tap does not pause it');
       }
       await close();
     }
@@ -249,6 +256,20 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=road]');
     ok((await page.locator('[data-step=four-fingers-b7]').innerText()).startsWith('14'), 'The winter step stands at its place');
     await close();
+    {
+      // The winter step is the next one and has not been begun. One that was begun is finished in any season.
+      const progress = player(13, WINTER);
+      const { page, text, tap, close } = await openAt(WINTER, { progress: { ...progress, sessions: progress.sessions.map((s) => ({ ...s, step: STEPS[12] })) } });
+      await tap('[data-do=road]');
+      const first = await text('.bp-about');
+      await tap(`[data-step=${STEPS[10]}]`);
+      await tap('[data-do=pick]');
+      for (const days of [16, 15]) await page.clock.fastForward(days * DAY); // more than 24 days at once are too many for it
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.clock.runFor(100);
+      ok(/Step 14, you are here/.test(first) && /Step 11, you are here/.test(await text('.bp-about')) && !(await page.locator('[data-do=unpick]').count()), 'After Christmas there is no way back to the winter step', await text('.bp-about'));
+      await close();
+    }
   }
 
   async function songList() {
@@ -317,6 +338,18 @@ module.exports = async ({ ok, newPage, site }) => {
     ok((await text('.bp-stage')).includes('Test Waltz'), 'Saved, it opens on the stand');
     await tap('[data-do=leave]');
     ok((await page.locator('.bp-list em').count()) === 1 && (await mark()) === '', 'After it the list shows the new song, and the sign is gone', await mark());
+
+    // An answer whose notes cannot be drawn. It is stored, so it would break the page again every time.
+    await tap('[data-do=add]');
+    await page.getByLabel('Choose files').first().setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: dot });
+    await page.evaluate(() => { console.error = () => {}; window.whole = window.ResizeObserver; window.ResizeObserver = class { constructor() { throw new Error('broken on purpose'); } }; });
+    await page.locator('.import:visible').getByRole('button', { name: 'Read with Claude' }).click();
+    ok(/This page has a problem/.test(await text('.bp-broken')), 'A song that cannot be shown says so');
+    await page.evaluate(() => { window.ResizeObserver = window.whole; });
+    await tap('.bp-broken [data-do=back]');
+    await tap('[data-do=songs]');
+    await tap('[data-do=add]');
+    ok(await page.locator('.import:visible').getByText('Your pages').waitFor().then(() => true, () => false) && (await mark()) === '', 'It is gone then, and its pages can be read again', await mark());
     await close();
   }
 
@@ -326,7 +359,9 @@ module.exports = async ({ ok, newPage, site }) => {
       const { page, text, tap, close } = await openAt(SPRING, { before: `(${full})(); Object.defineProperty(sessionStorage, 'filled', { value: '1' });` });
       ok(/keeps nothing/.test(await text('.bp-trouble')), 'The app says when the device keeps nothing');
       await page.locator('.bp-trouble').getByRole('button', { name: 'Close' }).click();
-      ok((await page.locator('.bp-trouble').count()) === 0, 'The message can be closed');
+      await tap('[data-instrument=piano]');
+      await tap('[data-instrument=guitar]');
+      ok((await page.locator('.bp-trouble').count()) === 0, 'The message can be closed, and does not come back with the next tap');
       await tap('[data-do=songs]');
       ok((await page.locator('.bp-list [data-song]').count()) === library.songs.length, 'The songs are still there');
       await close();

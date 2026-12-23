@@ -45,7 +45,12 @@ export interface Settings {
   model: string;
 }
 
+/** What the device would not store. It lasts until the app is closed, so that nothing is lost while it is open. */
+const unsaved = new Map<string, string>();
+
 export function read(key: string): string {
+  const kept = unsaved.get(key);
+  if (kept !== undefined) return kept;
   try {
     return window.localStorage.getItem(key) ?? '';
   } catch {
@@ -57,8 +62,11 @@ export function write(key: string, value: string) {
   try {
     if (value) window.localStorage.setItem(key, value);
     else window.localStorage.removeItem(key);
+    unsaved.delete(key);
   } catch {
-    // private browsing: the setting lasts until the page closes
+    // Private browsing, or a full device. The player is told once.
+    if (!unsaved.size) window.dispatchEvent(new Event('unsaved'));
+    unsaved.set(key, value);
   }
 }
 

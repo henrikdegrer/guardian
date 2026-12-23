@@ -6,6 +6,7 @@ import { SMALL, type SessionState } from '../lessons/views/Session';
 import type { ScreenProps } from '../lessons/views/stage';
 import { CheckIcon, CloseIcon, LoopIcon, NextIcon, PlayIcon, StopIcon } from '../music/icons';
 import type { Music } from '../music/useMusic';
+import { ignoreNextTap } from '../piano/hooks';
 import { BigPage } from '../stand/BigPage';
 import { PauseSign } from '../stand/Thread';
 
@@ -40,16 +41,19 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
   const over = block.kind === 'end';
 
   const page = `${index} ${running || title.replace(/\d+/g, '')}`;
-  const seen = useRef({ page, running, until: 0 });
+  // Every part has a frame of its own, so its first page is guarded from the start.
+  const seen = useRef({ page, running, until: performance.now() + GUARD });
   if (seen.current.page !== page) seen.current = { page, running, until: performance.now() + (seen.current.running ? GUARD_AFTER_MUSIC : GUARD) };
   const guard = (e: MouseEvent) => { if (performance.now() < seen.current.until && !(e.target as Element).closest('[data-do=leave]')) e.stopPropagation(); };
+  /** The start page comes next, and it has no guard. */
+  const out = (go: () => void) => () => { ignoreNextTap(); go(); };
 
   // The page of the part has to stay the same element while everything around it goes, or the music would begin anew.
   return (
     <main className={`bp-look${running ? ' running' : ''}`} data-kind={block.kind} data-index={index} onClickCapture={guard} onPointerUpCapture={guard} onPointerUp={running ? main?.go : undefined}>
       <nav className="bp-way" aria-label="The parts of today" hidden={running}>
         <ol>{partsOf(day).map(({ from, to, minutes: long }) => <li key={from} className={index > to ? 'past' : index >= from ? 'now' : ''} style={{ flexGrow: Math.max(1, long) }}><i /></li>)}</ol>
-        {!over && <button type="button" className="bp-close" data-do="leave" aria-label="Leave the session" onClick={leave}><CloseIcon size={30} /></button>}
+        {!over && <button type="button" className="bp-close" data-do="leave" aria-label="Leave the session" onClick={out(leave)}><CloseIcon size={30} /></button>}
       </nav>
       <header className="bp-head" hidden={running}>
         {!over && <p className="bp-small">{SMALL[block.kind]}{minutes > 0 ? `, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ', the time is up'}</p>}
@@ -68,7 +72,7 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
         {tools}
         <span className="bp-room" />
         {side.map((act) => <button type="button" className="bp-quiet outline" data-do="side" key={act.text} disabled={act.off} onClick={act.go}>{act.text}</button>)}
-        {main && <button type="button" className={`bp-main${over ? ' done' : ''}`} data-do="main" disabled={main.off} onClick={main.go}>{Sign && main.sign !== 'next' && <Sign size={42} />}<span className={main.text.length > 24 ? 'long' : ''}>{main.text}</span>{main.sign === 'next' && <NextIcon size={38} />}</button>}
+        {main && <button type="button" className={`bp-main${over ? ' done' : ''}`} data-do="main" disabled={main.off} onClick={over ? out(main.go) : main.go}>{Sign && main.sign !== 'next' && <Sign size={42} />}<span className={main.text.length > 24 ? 'long' : ''}>{main.text}</span>{main.sign === 'next' && <NextIcon size={38} />}</button>}
       </footer>
     </main>
   );

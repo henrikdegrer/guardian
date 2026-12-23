@@ -108,6 +108,7 @@ module.exports = async ({ ok, newPage }) => {
   await page.locator('.bp-list button', { hasText: 'My Test Waltz' }).click();
   await page.locator('[data-do=play]').click();
   ok(await page.locator('.bp-stage[data-playing=true]').waitFor().then(() => true, () => false), 'After a reload the song is in the list, and it plays');
+  await page.waitForTimeout(450); // sooner, a tap is the second half of a double tap on Play
   await page.getByRole('button', { name: 'Pause' }).click();
   await leave();
 
@@ -133,7 +134,8 @@ module.exports = async ({ ok, newPage }) => {
   await page.getByRole('button', { name: 'Keep it' }).click();
   ok(await page.getByRole('button', { name: 'Save to My songs' }).isVisible(), 'Discard asks first, because the read was paid for');
   await discard();
-  ok(await seen('Your pages') && (await mark()) === '', 'Discard goes back to the pages');
+  const noMark = () => page.locator('.bp-top:visible .bp-mark').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
+  ok(await seen('Your pages') && await noMark(), 'Discard goes back to the pages');
 
   // --- when a read goes wrong ---
   const tryRead = async (mode, expect, label) => {

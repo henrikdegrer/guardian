@@ -101,11 +101,17 @@ const LONG = 2000;
  */
 export async function moves(ctx: AudioContext, wanted: () => boolean, long?: () => void): Promise<boolean> {
   const from = ctx.currentTime;
+  /** It is on its way to sleep. Should its clock begin to move just now, it stands still again a moment later. */
+  let dozing = false;
   for (let look = 1; wanted(); look++) {
-    if (ctx.state === 'running' && ctx.currentTime > from) return true;
+    if (!dozing && ctx.state === 'running' && ctx.currentTime > from) return true;
     if (ctx.state !== 'running') {
       if (look % 5 === 0) void ctx.resume().catch(() => {});
-    } else if (look === 15) void ctx.suspend().catch(() => {}); // it says that it runs, but it stands: put it to sleep first
+    } else if (look === 15) {
+      // It says that it runs, but it stands: put it to sleep first.
+      dozing = true;
+      void ctx.suspend().catch(() => {}).finally(() => { dozing = false; });
+    }
     if (look === LONG / LOOK) long?.();
     await new Promise((done) => setTimeout(done, LOOK));
   }

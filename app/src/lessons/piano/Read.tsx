@@ -91,7 +91,8 @@ export function Read({ exercise, title, say, goal, once, keep, done, then }: Too
   if (phase === 'hear') {
     return (
       <stage.Screen
-        title="Was that the line?" say={player.mute ? SILENT : 'Hear it, and compare it with what you played.'}
+        // The frame knows a new page by its title. So a second tap does not cut the line short, and one that comes as it ends does not answer.
+        title={listening ? 'Listen' : 'Was that the line?'} say={player.mute ? SILENT : 'Hear it, and compare it with what you played.'}
         main={listening ? { text: 'I have heard it', go: () => { player.stop(); setPhase('answer'); } } : { text: 'Hear it', sign: 'play', go: hear }}
       >
         {paper}

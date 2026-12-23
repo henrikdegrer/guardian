@@ -167,6 +167,7 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
 /** The piece of the keyboard that holds every chord of a song: the deep notes of the left hand, or the right hand. */
 function keysOf(piece: PianoPiece, deep: boolean): { from: number; to: number } {
   const all = piece.harmony.flatMap((chords, bar) => chords.flatMap((_, i) => { const keys = chordKeys(piece, bar, i); return deep ? [keys.deep] : keys.right; }));
+  if (!all.length) return { from: 48, to: 71 }; // a sheet without a chord that the app knows
   let from = Math.min(...all);
   let to = Math.max(...all);
   while (![0, 5].includes(from % 12)) from--;

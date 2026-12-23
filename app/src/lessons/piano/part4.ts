@@ -50,7 +50,7 @@ export const part4: Step[] = [
     ],
     drills: [
       { name: 'Long and short, by ear', how: 'The app plays a rhythm on one key and you play it back. In the first two the short note comes after a beat and a half. In the last one both notes share a beat.', goal: 'All three rhythms sound the same as in the app', kind: 'echo', rhythms: ['1.5 0.5 2 | 1.5 0.5 2', '1.5 0.5 1 1 | 2 2', '0.75 0.25 1 | 0.75 0.25 1'], tempo: 66 },
-      { name: 'Two sizes of long and short', how: 'The first line of O Christmas Tree. “Christmas” is the small pair, inside one beat. “Tree, how” at the end of bar 2 is the large one, over two beats. The left hand only holds, until it changes on beat 2 of bar 4.', goal: 'Bars 1 to 4, five clean rounds at 72', kind: 'loop', song: { id: 'ot', view: 'tune', level: 3, tempos: [50, 72], how: '' }, bars: 2, within: [1, 4], from: 50, target: 72 },
+      { name: 'Two sizes of long and short', how: 'The first line of O Christmas Tree. “Christmas” is the small pair, inside one beat. “Tree, how” at the end of bar 2 is the large one, over two beats. The left hand plays once in each bar and holds, and in bar 4 again on beat 2.', goal: 'Bars 1 to 4, five clean rounds at 72', kind: 'loop', song: { id: 'ot', view: 'tune', level: 3, tempos: [50, 72], how: '' }, bars: 2, within: [1, 4], from: 50, target: 72 },
       { name: 'Eight keys down', how: 'The first line of Joy to the World is just the eight white keys from high C down to middle C. The rhythm makes it a tune. After the thumb on F, finger 3 goes over it to E.', goal: 'Bars 1 to 4, five clean rounds at 58', kind: 'loop', song: { id: 'jw', view: 'tune', level: 3, tempos: [40, 58], how: '' }, bars: 2, within: [1, 4], from: 40, target: 58 },
     ],
     songs: [
@@ -260,7 +260,7 @@ export const part4: Step[] = [
       ],
     },
     points: [
-      { title: 'Choose your four', text: 'Begin with an easy one, then a slow one, then a quick one. End with the one that everybody can sing. For example: Jingle Bells, Silent Night, Räven raskar över isen, O Christmas Tree. Take the version that is easy for you now.', show: { say: 'easy, slow, quick,\nand one for everybody' } },
+      { title: 'Choose your four', text: 'Begin with an easy one, then a slow one, then a quick one. End with the one that everybody can sing. For example: Jingle Bells, Silent Night, Räven raskar över isen, Nu tändas tusen juleljus. Take the version that is easy for you now.', show: { say: 'easy, slow, quick,\nand one for everybody' } },
       { title: 'The first line by heart', text: 'By heart means from memory, without the page. Learn the first four bars of each carol like this, both hands. Play them from the page, look away, play them again. For the left hand, learn the chord names in order. From bar 5 on you may read.' },
       { title: 'Hands first, then count', text: 'Put both hands on the keys of the first bar before you count. Jingle Bells begins with finger 3 on E, and 5, 3, 1 on the C chord. Then count one bar in your head, and begin.', show: { keys: { r: [[64, 3]], l: [[48, 5], [52, 3], [55, 1]] } } },
       { title: 'Four songs, four speeds', text: 'After a quick carol you will want to play the slow one too fast. Sing a line of the new song in your head first. For Joy to the World take bars 12 to 15, where the quickest notes are, and not the easy beginning.', show: { staff: { r: 'E4:0.5,3 E4:0.5 E4:0.5 E4:0.25 F4:0.25,4 | G4:1.5,5 F4:0.25,4 E4:0.25,3', beats: 2, words: ['heaven', 'and', 'na-', 'ture', '', 'sing', 'and', ''] } } },
@@ -282,7 +282,7 @@ export const part4: Step[] = [
       { id: 'sn', view: 'tune', level: 5, loop: [21, 22], tempos: [72, 84], how: 'Begin softly, so that “sleep in heavenly peace” in bars 17 to 20 can be the fullest place. Then get softer until the end.' },
       { id: 'jw', view: 'tune', level: 3, loop: [12, 15], tempos: [54, 66], how: 'The brightest of them. Both hands begin together, with the little finger on high C. So let the first chord sound full, and be softer again from bar 8 on.' },
       { id: 'ot', view: 'tune', level: 4, loop: [4, 5], tempos: [66, 84], how: 'Good for the end, because many people know it. The last line, from bar 9, is the first line again. Let it be the fullest, and slow down a little only in bar 12.' },
-      { id: 'iss', view: 'tune', level: 2, tempos: [100, 120, 140], loop: [2, 4], how: 'Six counts in a bar: ONE two three FOUR five six. A note with a flag or a thick line lasts one count, a black one without them two. The song starts on 6. Low notes come on 1, sometimes also on 4.' },
+      { id: 'nt', view: 'tune', level: 2, loop: [4, 5], tempos: [60, 68, 76], how: 'Everybody can sing this one. Both lines begin with fingers 5 5 4 4, 3 2 1 1. During the rest in bar 4 look at the high G: your little finger jumps there. Bars 1, 3, 5 and 6 have two low notes.' },
       { id: 'rr', view: 'tune', level: 3, loop: [6, 8], tempos: [84, 110], how: 'The quick one. In bar 7 the left hand changes on beat 3, and in bar 8 on beat 2. Bars 15 and 16 are the same again.' },
       { id: 'fn', view: 'chords', level: 4, tempos: [84, 110], how: 'Sing it, or ask someone to. Keep the chords light, although they come on every beat. F, G, C, C goes round, and only bar 12 has Am in place of the second C.' },
     ],

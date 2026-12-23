@@ -10,6 +10,9 @@ const app = path.resolve(__dirname, '../../../app');
 const DAY = 86_400_000;
 const NOW = Date.UTC(2027, 1, 3, 17, 0);
 
+/** The recordings need a second and a half. */
+const slow = () => { const load = window.fetch; window.fetch = async (...all) => { await new Promise((done) => setTimeout(done, 1500)); return load(...all); }; };
+
 module.exports = async ({ ok, newPage, site }) => {
   globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
   const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
@@ -197,10 +200,11 @@ module.exports = async ({ ok, newPage, site }) => {
   }
   {
     // A song for fun is the version that went through, not the newest one of the step.
-    const { page, tap, until, stored, close } = await openAt(before('broken-chords', 2, {
+    const { page, tap, until, pass, stored, close } = await openAt(before('broken-chords', 2, {
       songs: { oj: { at: NOW - 2 * DAY, times: 9 } }, tempos: { 'song oj tune 1': [{ at: NOW - 90 * DAY, n: 80 }], 'song oj tune 4': [{ at: NOW - 20 * DAY, n: 66 }] },
     }), { part: 'fun', kind: 'liked', minutes: 2 });
     await page.locator('.ls-cards button', { hasText: 'Ode to Joy' }).click();
+    await pass(900);
     await tap('main');
     await until((p) => p.answers.length > 0);
     await tap('answer', 'Yes');
@@ -220,8 +224,13 @@ module.exports = async ({ ok, newPage, site }) => {
   }
   {
     const id = 'songs-from-chords';
-    const { page, tap, close, faults } = await openAt(before(id, 4), song(id, steps[stepAt(id)].songs.findIndex(({ id: name, level }) => name === 'lb' && level === 3)));
+    const { page, tap, pass, sounds, close, faults } = await openAt(before(id, 4), song(id, steps[stepAt(id)].songs.findIndex(({ id: name, level }) => name === 'lb' && level === 3)));
+    // Play was tapped, but the recordings are still on their way.
+    await page.evaluate(slow);
+    await tap('main');
     const now = await tap('side', 'Chords');
+    await pass(3000);
+    ok(!(await sounds()).clicks, 'Who looks at the chords does not hear the song begin behind them');
     ok(now.keys === 4 && now.litKeys === 12 && await page.locator('.pl-chords small').count() === 4, 'The chords of a long song can be looked up, with the deep notes', `${now.keys} keyboards, ${now.litKeys} keys`);
     ok((await tap('main')).main === 'Play', 'And back to the song');
     fits(faults, 'The chords');
@@ -244,6 +253,73 @@ module.exports = async ({ ok, newPage, site }) => {
     const [ode, letItBe] = [await opened('Ode to Joy'), await opened('Let It Be')];
     ok(/both play/.test(ode), 'A song from the road is heard with both hands', ode);
     ok(/only the right/.test(letItBe), 'Where the step has one hand only, the stand says so and can change it', letItBe);
+    await close();
+  }
+
+  // ---------- keys that are tapped ----------
+  {
+    const { page, pass, close } = await openAt(before('sit-and-sound', 1), drill('sit-and-sound', 0));
+    const putAway = () => page.evaluate(() => { window.sleepy = true; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; });
+    const play = async () => {
+      for (const key of [60, 62, 64]) { await page.locator(`.p-tap [data-key="${key}"] rect`).first().click(); await pass(300, 20); }
+      return page.evaluate(() => { const all = window.struck.map(({ at }) => at); window.struck = []; return all; });
+    };
+    await page.evaluate(slow);
+    await play();
+    await pass(3000);
+    const late = await play();
+    ok(late.length === 3, 'Keys that were tapped while the piano loads do not sound later', late.join());
+    await putAway();
+    const times = await play();
+    ok(times.length === 3 && times.every((at, i) => !i || at - times[i - 1] > 0.2), 'After the app was put away every key sounds when it is tapped', times.join());
+    // A key that is held for long is too late for its own sound, but the finger that goes up wakes the speaker for the next one.
+    await putAway();
+    for (const key of [60, 62]) {
+      await page.locator(`.p-tap [data-key="${key}"] rect`).first().hover();
+      await page.mouse.down();
+      await pass(700, 20);
+      await page.mouse.up();
+      await pass(300, 20);
+    }
+    const held = await page.evaluate(() => window.struck.length);
+    ok(held === 1, 'After a key that was held for long, the next one sounds', held);
+    await close();
+  }
+
+  // ---------- the stand ----------
+  {
+    const { page, goTo, pass, close } = await openAt(before('connected-notes', 1), null, { start: false });
+    await goTo('songs');
+    await page.locator('.bp-list [data-song=jb]').click();
+    await pass(900);
+    await page.evaluate(() => { window.whole = window.fetch; window.fetch = () => Promise.reject(new TypeError('no connection')); });
+    for (const time of ['', ' the second time as well']) {
+      await page.locator('.bp-desk [data-do=play]').click();
+      await pass(600);
+      ok(await page.locator('.bp-trouble').isVisible() && await page.locator('.bp-desk [data-do=play]').isVisible(), `Without the recordings the stand says so at once${time}`);
+    }
+    await page.locator('[data-do=full]').click();
+    await pass(900);
+    await page.locator('.bp-full [data-do=play]').click();
+    await pass(600);
+    for (const [width, height] of [[1376, 844], [1032, 1376]]) {
+      await page.setViewportSize({ width, height });
+      await pass(300);
+      // The message and the signs beside it lie in one line, and all of them on the screen.
+      const room = await page.evaluate(() => { const [words, last] = ['.bp-margin [role=alert]', '.bp-margin [data-do=leave]'].map((name) => document.querySelector(name)?.getBoundingClientRect()); return words ? [Math.round(innerHeight - words.bottom), Math.round(innerWidth - last.right), Math.round(words.height)] : null; });
+      ok(room && room[0] >= 0 && room[1] >= 0 && room[2] <= 46, `So does the full screen, below the notes, at ${width}x${height}`, String(room));
+    }
+    await page.setViewportSize({ width: 1376, height: 844 });
+    await page.locator('.bp-full [data-do=leave]').click();
+    await page.evaluate(() => { window.fetch = window.whole; });
+    await pass(900);
+    await page.locator('[data-do=fix]').click();
+    await pass(900);
+    await page.locator('.p-stand button', { hasText: 'Hear it' }).click();
+    for (let i = 0; i < 300 && !/Now you/.test(await page.locator('.p-stand h2').innerText()); i++) await pass(50, 50);
+    await page.locator('.p-stand button', { hasText: 'Count me in' }).click();
+    await pass(300);
+    ok(await page.locator('.p-stand button', { hasText: 'Stop' }).count() === 1, '“Count me in” counts right after the bar was heard');
     await close();
   }
 

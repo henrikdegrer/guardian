@@ -3,6 +3,7 @@
 // only when it is asked to, on the same page.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { CloseIcon, PlayIcon } from '../music/icons';
+import { SILENT } from '../music/useMusic';
 import { BigPage } from './BigPage';
 import { PauseSign, Thread } from './Thread';
 import type { Fit } from './fit';
@@ -72,7 +73,7 @@ export function Full({ player, title, hand, onClose }: { player: Player; title: 
       {on ? <><Thread music={music} /><PauseSign onPause={player.pause} /></> : (
         <footer className="bp-margin" onPointerDown={(e) => e.stopPropagation()}>
           {pages > 1 && <span className="of">Page {page + 1} of {pages}</span>}
-          {pages > 1 && !turnedOnce && <span>Tap on the right for the next page, on the left to go back.</span>}
+          {music.silent ? <span role="alert">{SILENT}</span> : pages > 1 && !turnedOnce && <span>Tap on the right for the next page, on the left to go back.</span>}
           <i />
           {other && <button type="button" data-do="size" onClick={() => { setAsPlayed(false); setLarge(!large); }}>{large ? 'Smaller' : 'Larger'}</button>}
           <button type="button" data-do="play" aria-label="Let the app play" onClick={() => player.play()}><PlayIcon size={26} /></button>

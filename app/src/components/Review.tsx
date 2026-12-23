@@ -85,7 +85,7 @@ export function Review({ song, problems, result, pages, saveError, onEdit, onSav
       <div className="rv-sheet">
         <header>
           <h1>Check the song</h1>
-          <p>{foundText(song)} Play it and compare it with your sheet.</p>
+          <p>{foundText(song)} Play it and compare it with your sheet. Wrong notes? Discard it, tell Claude what is wrong, and read it again.</p>
         </header>
         {toCheck.length > 0 && (
           <ul className="rv-check" aria-label="To check">

@@ -201,6 +201,26 @@ module.exports = async (part) => {
     await go(800);
     ok(await page.locator('.bp-what').innerText() !== 'Jingle Bells' && await page.locator('.bp-go').innerText() === 'Play', 'The next song lies on the stand');
 
+    // --- the second half of a double tap ---
+    /** The second tap comes at the same place, as soon as the first one has changed the page. */
+    const twice = async (name, changed) => {
+      await page.locator(name).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const { x, y, width, height } = await page.locator(name).boundingBox();
+      for (let i = 0; i < 2; i++) { await page.touchscreen.tap(x + Math.min(200, width / 2), y + height / 2); await s.until(() => page.locator(changed).count(), 3, 20); }
+      await go(60);
+    };
+    await page.click('[data-do=leave]');
+    await go(300);
+    await twice('.bp-list [data-song=jb]', '.bp-stage');
+    await go(700);
+    ok(await s.bar() === 1 && !(await page.locator('.bp-facts').count()), 'A double tap in the list opens the song and touches nothing on it', `bar ${await s.bar()}`);
+    await twice('.bp-desk [data-do=play]', '.bp-stage.on');
+    ok(await s.playing(), 'A double tap on Play does not pause');
+    await go(300);
+    await s.tap();
+    ok(!(await s.playing()), 'A tap that comes a little later does');
+    await go(800);
+
     // --- a hand that hits the page ---
     await s.play();
     await s.begun();
@@ -356,6 +376,10 @@ module.exports = async (part) => {
     await page.evaluate(() => { window.__context.state = 'interrupted'; window.__context.onstatechange(); });
     await go(100);
     ok(!(await s.playing()), 'It also pauses when a call takes the sound');
+    await go(800);
+    await s.play();
+    await go(2500);
+    ok(await page.locator('.bp-desk [data-do=play]').isVisible(), 'Play during the call: the buttons are back as soon as it is clear that no sound comes');
     await page.evaluate(() => { window.__context.state = 'running'; });
     await go(800);
 
@@ -378,6 +402,7 @@ module.exports = async (part) => {
     await go(800);
     await s.tool('Fingers');
     await s.play();
+    await go(300);
     ok(await page.locator('.bp-chords .chordbox').count() === 0, 'And go away again');
     await s.tap();
     await go(800);
@@ -401,6 +426,30 @@ module.exports = async (part) => {
     await page.click('[data-do=delete-now]');
     await go(500);
     ok(await s.until(async () => !(await page.locator('.bp-stage').count()) && !(await page.locator('.bp-list [data-song=my-1]').count()), 3), 'Then the song is gone');
+    await page.context().close();
+  }
+
+  /** The tools have room for every name of a level. */
+  async function names() {
+    const s = await stand();
+    const { page } = s;
+    const faults = [];
+    for (const id of ['jb', 'hr']) {
+      await s.song(id);
+      for (const view of ['Tab', 'Chords']) {
+        await page.locator('.bp-two button', { hasText: view }).click();
+        await s.tool('Level');
+        const levels = await page.locator('.bp-choice button:not(.back)').count();
+        for (let i = 0; i < levels; i++) {
+          await page.locator('.bp-choice button:not(.back)').nth(i).click();
+          await page.click('.bp-tool.back');
+          faults.push(...(await s.layoutFaults()).map((fault) => `${id}, ${view}, level ${i + 1}: ${fault}`));
+          await s.tool('Level');
+        }
+        await page.click('.bp-tool.back');
+      }
+    }
+    ok(!faults.length, 'Every level has room for its name beside the other tools', faults.join('; '));
     await page.context().close();
   }
 
@@ -458,5 +507,5 @@ module.exports = async (part) => {
   }
 
   const half = Math.ceil(library.songs.length / 2);
-  await Promise.all([playing(), sounding(), pages(library.songs.slice(0, half)), pages(library.songs.slice(half))]);
+  await Promise.all([playing(), sounding().then(names), pages(library.songs.slice(0, half)), pages(library.songs.slice(half))]);
 };

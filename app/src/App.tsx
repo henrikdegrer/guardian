@@ -8,6 +8,7 @@ import { steps as guitarSteps } from './lessons/guitar';
 import { steps as pianoSteps } from './lessons/piano/road';
 import { asSong, pianoLibrary } from './lessons/piano/songs';
 import { Session } from './lessons/views/Session';
+import { keepAnswer } from './lib/draft';
 import { loadChoice, otherThan, saveChoice } from './lib/instrument';
 import { library } from './lib/library';
 import { isForPiano, type OwnSong } from './lib/own';
@@ -105,6 +106,12 @@ export function App() {
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (trouble) return; // it was said at the start
+    const onUnsaved = () => setTrouble(WRITE_TROUBLE);
+    window.addEventListener('unsaved', onUnsaved);
+    return () => window.removeEventListener('unsaved', onUnsaved);
+  }, []);
 
   const goTo = (next: Place) => inside.current?.goTo(next);
   const change = (next: Instrument) => { saveChoice(next); setInstrument(next); };
@@ -129,7 +136,8 @@ export function App() {
       <Practice key={instrument} ref={inside} top={top} onPlace={setPlace} own={own} refresh={refresh} trouble={trouble} onTrouble={setTrouble}
         settings={settings} onSettings={(next) => { saveSettings(next); setSettings(next); }} />
       {/* This page keeps its work while another one is open, also of the other instrument, so that a reading that has started is not lost. */}
-      <Guard top={top} hidden={!adding} onBack={() => {}}>
+      {/* An answer that breaks the page would break it every time, so it goes. The pages stay and can be read again. */}
+      <Guard top={top} hidden={!adding} onBack={() => void keepAnswer(null)}>
         <main className="bp-place" hidden={!adding}>
           <Top {...top} />
           <ImportPage active={adding} instrument={instrument} settings={settings} onSave={save} onSettings={() => goTo('settings')} onStatus={setImportStatus} />

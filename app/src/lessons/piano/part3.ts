@@ -57,7 +57,7 @@ export const part3: Step[] = [
       { id: 'hb', view: 'tune', level: 3, loop: [5, 8], tempos: [60, 72, 84], how: 'The left hand comes in on “birth-”, not on “hap-py”. Every chord is held for the whole bar. Only bar 7 has two: C, and G7 on beat 3.' },
       { id: 'jw', view: 'tune', level: 1, bars: [1, 7], loop: [4, 7], tempos: [44, 56, 66], how: 'Down the scale, and then up again from “let earth”. In bar 4 the thumb plays C and finger 2 goes straight to G, so open your hand there. Then 3, 4 and 5 climb to the high C.' },
       { id: 'tw', view: 'tune', level: 3, tempos: [66, 80], how: 'Nothing passes under here. In bars 1 and 9 the arm carries the hand one key up. Then finger 4 plays G, because A comes next. The left hand stays soft while the right one travels.' },
-      { id: 'lu', view: 'tune', level: 1, loop: [5, 7], tempos: [60, 72], how: 'The sign ♯ before a note means the black key just to its right. In bars 6 and 12 it is F sharp. The sign ♮ in bar 6 means the white F again. Bar 7 begins on that F, now with finger 3.' },
+      { id: 'lu', view: 'tune', level: 1, loop: [5, 7], tempos: [60, 72], how: 'The sign ♯ before a note means the black key to its right: F sharp in bars 6 and 12. ♮ in bar 6 means the white F again. At the start of a row, as in Deck the Halls, ♯ counts for every F.' },
     ],
     enough: ['Did C D E F and back work without a gap in three of five tries?', 'Did you play the tune of Happy Birthday to the end without a stop, at any speed?'],
     note: 'A thumb that is a little louder than the others is fine for now.',

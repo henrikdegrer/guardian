@@ -40,7 +40,7 @@ function pianoPraise(before: Progress, entry: StepSong, tempo: number): string {
   return `To the end without a stop. That is your ${NUMBERS[n] ? `${NUMBERS[n]} whole song` : `whole song number ${n}`}.`;
 }
 
-const PICKUP = 'This tune starts before the 1. Its first note already sounds at the end of the count.';
+const PICKUP = 'This tune starts before the 1. Its first note already sounds at the end of the last count, the amber one.';
 /** The left hand alone has no pickup of its own. */
 const PICKUP_LEFT = 'The tune starts before the 1. Your left hand comes in on the 1.';
 const PICKUP_CHORDS = 'If you sing along, start before the 1 and strum on the 1.';
@@ -219,7 +219,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
       running={playing}
       line={lineOf(music)}
       main={playing ? { text: 'Stop', sign: 'stop', go: stop } : over ? { text: then, sign: 'next', go: done } : begin}
-      side={over ? [begin] : [...(spot ? [{ text: `${barsText(spot.a, spot.b)} first`, go: () => five(spot) }] : []), ...(names ? [{ text: 'Chords', go: () => setPhase('chords') }] : []), played ? { text: 'Go on', go: done } : skip]}
+      side={over ? [begin] : [...(spot ? [{ text: `${barsText(spot.a, spot.b)} first`, go: () => five(spot) }] : []), ...(names ? [{ text: 'Chords', go: () => { music.stop(); setPhase('chords'); } }] : []), played ? { text: 'Go on', go: done } : skip]}
       tools={<div className="bp-tools"><Speed music={music} />{!tune && !quiet && climb.length > 1 && <StrumPick music={music} />}</div>}
     >
       <stage.Sheet music={music} />

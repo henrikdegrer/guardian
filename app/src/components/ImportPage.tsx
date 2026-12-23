@@ -58,9 +58,11 @@ const WORDS = {
 const INSTRUMENTS: Instrument[] = ['guitar', 'piano'];
 
 export function ImportPage({ active, instrument, settings, onSave, onSettings, onStatus }: Props) {
-  const { pages, busy, troubles, add, turn, moveUp, remove, clear } = useSheetPages();
+  const { pages, loaded, busy, troubles, add, turn, moveUp, remove, clear } = useSheetPages();
   const [hint, setHint] = useState('');
   const [chosen, setChosen] = useState<Instrument | null>(null);
+  /** The choice from last time has been read. */
+  const [known, setKnown] = useState(false);
   const reader = chosen ?? instrument;
   const [stage, setStage] = useState<Stage>({ name: 'choose' });
   const [seconds, setSeconds] = useState(0);
@@ -76,7 +78,7 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
   // An answer that was not saved before the app was closed waits here to be checked.
   useEffect(() => {
     void loadHint().then((stored) => setHint((typed) => typed || stored));
-    void loadInstrument().then((stored) => setChosen((now) => now ?? stored));
+    void loadInstrument().then((stored) => { setChosen((now) => now ?? stored); setKnown(true); });
     void loadAnswer().then((answer) => {
       if (answer) setStage((s) => (s.name === 'choose' ? reviewOf(answer) : s));
     });
@@ -131,6 +133,14 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
     setChosen(next);
     void keepInstrument(next);
   };
+  // The pages are for the instrument that was showing when the first one came, unless the player says otherwise. A look at
+  // the other instrument does not change that, and without a page there is nothing the choice could belong to.
+  const some = pages.length > 0;
+  useEffect(() => {
+    if (!known || !loaded) return;
+    if (some && !chosen) choose(instrument);
+    if (!some && chosen) { setChosen(null); void keepInstrument(null); }
+  }, [known, loaded, some]);
 
   const read = async () => {
     if (!pages.length) return;
@@ -166,16 +176,11 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
     setStage({ name: 'choose' });
   };
 
-  /** Without a page there is nothing the choice could belong to. */
-  const removePage: typeof remove = (id) => { if (pages.length === 1) { setChosen(null); void keepInstrument(null); } return remove(id); };
-
   const save = async (song: OwnSong) => {
     try {
       await onSave(song);
       clear();
       changeHint('');
-      setChosen(null);
-      void keepInstrument(null);
       backToPages();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The song could not be saved on this device.';
@@ -218,7 +223,7 @@ export function ImportPage({ active, instrument, settings, onSave, onSettings, o
           <li><b>You check it</b>You see your page beside the song, and you can play it. Then you save it on this device.</li>
         </ol>
       ) : (
-        <PageStrip pages={pages} edit={reading ? undefined : { turn, moveUp, remove: removePage }}>
+        <PageStrip pages={pages} edit={reading ? undefined : { turn, moveUp, remove }}>
           {!full && !reading && <label className="page-next">{camera ? photo : files}<CameraIcon size={40} /><span>{camera ? 'Photograph the next page' : 'Add a page'}</span></label>}
         </PageStrip>
       )}

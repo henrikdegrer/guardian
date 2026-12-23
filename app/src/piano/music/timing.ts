@@ -1,5 +1,10 @@
 // Turns bars into music on a line of beats: when every note starts, when the count begins, and where a round ends.
-import type { Arrangement, PianoSong, Step } from '../types';
+import type { Arrangement, Step } from '../types';
+
+/** Beats without what the computer gets wrong when it adds thirds: there 1 + 1 + 1/3 + 1/3 + 1/3 is 3.0000000000000004. */
+export const even = (beats: number) => Math.round(beats * 48) / 48;
+/** Parts of a triplet: three of them take the time of two. */
+export const isThird = (beats: number) => !Number.isInteger(even(beats) * 8);
 
 export interface Placed {
   /** Beats from the start of the round. */

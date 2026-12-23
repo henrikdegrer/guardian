@@ -159,6 +159,32 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
   return { wrong: [...wrong, `${name}: the session does not end`], peeked };
 }
 
+/** Every tap of an evening is a double tap. No page may be jumped over, from the first one to "That was today". */
+async function doubleTaps({ page }) {
+  const wrong = [];
+  const read = () => page.evaluate(readPage);
+  const twice = async (button) => {
+    const { x, y, width, height } = await button.boundingBox();
+    for (let i = 0; i < 2; i++) await page.mouse.click(x + width / 2, y + height / 2);
+    await pass(page, 1100);
+    return read();
+  };
+  let at = await twice(page.locator('[data-do=start]'));
+  if (at.index !== 0 || at.running) wrong.push(`the session begins with part ${at.index}, "${at.title}"`);
+  for (let i = 0; i < 60 && at.kind !== 'end'; i++) {
+    if (at.running) { await page.mouse.click(500, 300); await pass(page, 1100); at = await read(); continue; }
+    const { index, title } = at;
+    const on = page.locator('[data-do=side]', { hasText: /^(Skip|Next|Finish)/ });
+    at = await twice(await on.count() ? on.first() : await page.locator('.ls-choice button').count() ? page.locator('.ls-choice button').first() : main(page));
+    if (!at) return [...wrong, `the last page is gone after "${title}"`];
+    if (at.index > index + 1) wrong.push(`two taps on "${title}" lead from part ${index} to part ${at.index}`);
+  }
+  if (at.kind !== 'end') return [...wrong, 'the session does not end'];
+  await twice(main(page));
+  if (await page.locator('.bp-stage').count()) wrong.push('two taps on "Done" open a song of the start page');
+  return wrong;
+}
+
 /** The hand on the screen while a song runs: a double tap, a tap in the count, a tap in the first round. */
 async function taps({ page }) {
   const wrong = [];
@@ -195,6 +221,30 @@ async function taps({ page }) {
   at = await read();
   if (!at.main.startsWith('Next') || !at.side.includes('Play')) wrong.push(`when the time is up the large button says "${at.main}", beside it ${at.side}`);
   return wrong;
+}
+
+/** The app was put away on the page for tuning, and then a string is tapped. The speaker wakes slowly: it says that it runs, but its clock stands for 0.7 seconds. */
+async function tuning({ page }) {
+  await page.locator('[data-do=start]').click();
+  await pass(page, 1100);
+  await page.evaluate(() => {
+    const Quick = window.AudioContext;
+    window.rung = 0;
+    window.AudioContext = class extends Quick {
+      state = 'suspended'; from = performance.now() + 700;
+      get currentTime() { return Math.max(0, performance.now() - this.from) / 1000; }
+      resume() { setTimeout(() => { this.state = 'running'; }, 5); return Promise.resolve(); }
+      suspend() { this.state = 'suspended'; this.onstatechange?.(); return Promise.resolve(); }
+      createBufferSource() { window.rung++; return super.createBufferSource(); }
+    };
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+  });
+  await page.locator('.bp-tune button').first().click();
+  for (let i = 0; i < 100; i++) await page.clock.runFor(25);
+  const [on, rung] = await page.evaluate(() => [document.querySelectorAll('.bp-tune button.on').length, window.rung]);
+  return on === 1 && rung === 2 ? [] : [`${on} strings are chosen, and one was struck ${rung} times in 2.5 seconds`];
 }
 
 // First evenings, then players on the road.
@@ -245,4 +295,12 @@ module.exports = async (part) => {
   const wrong = await taps(tools);
   ok(!wrong.length, 'taps while a song runs', wrong.join('\n     '));
   await tools.context.close();
+  const again = await openAt(part, PLAYERS.strum);
+  const jumped = await doubleTaps(again);
+  ok(!jumped.length, 'a double tap on every button of a session is one tap', jumped.join('\n     '));
+  await again.context.close();
+  const slow = await openAt(part, PLAYERS.strum);
+  const silent = await tuning(slow);
+  ok(!silent.length, 'a string to tune by goes on, also when the speaker wakes slowly', silent.join('\n     '));
+  await slow.context.close();
 };
