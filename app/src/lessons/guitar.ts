@@ -277,7 +277,7 @@ export const steps: Step[] = [
     chords: [],
     check: {
       task: 'Say string and fret of these four bars of Ode to Joy without playing. Bars 5 to 8 are the same, only the end is different. Then play all eight once at 72.',
-      show: { tab: 'oj', bars: [1, 4], under: 'counts' },
+      show: { tab: 'oj', bars: [1, 4] },
       tools: [{ kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [72], how: '' }, bars: 8, within: [1, 8], from: 72, target: 72 }],
       items: [
         { ask: 'Did you reach bar 8 without stopping?', fix: 0, alone: ODE },
