@@ -16,7 +16,7 @@ const TWO_NOTES = 'c-and-g7';
 const WHOLE_CHORDS = 'whole-chords';
 /** In these tunes a finger goes over the thumb, or the thumb under the hand. A step of its own teaches that. */
 const CROSSING = 'thumb-under';
-const CROSSED = ['dh', 'ds', 'ww', 'hb'];
+const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st'];
 
 /** What the player's hands can do after some steps. */
 interface Hands {

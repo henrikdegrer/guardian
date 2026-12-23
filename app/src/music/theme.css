@@ -116,7 +116,7 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .chordbox .f1 circle, .chordbox .f2 circle, .chordbox .f3 circle, .chordbox .f4 circle { fill: var(--ink); }
 .chordbox .hot circle { fill: var(--accent); } .chordbox .hot .finger { fill: var(--on-accent); }
 
-.neck .wood { fill: var(--wood); } .neck .nutbar { fill: #e9e3d6; } .neck .wire { stroke: #b9b3a6; stroke-width: 3; } .neck .wirestring { stroke: #d9d4c8; }
+.neck { overflow: visible; } .neck .wood { fill: var(--wood); } .neck .nutbar { fill: #e9e3d6; } .neck .wire { stroke: #b9b3a6; stroke-width: 3; } .neck .wirestring { stroke: #d9d4c8; }
 :root[data-look='light'] .neck .wire { stroke: #8f7a5c; } :root[data-look='light'] .neck .wirestring { stroke: #5e5344; }
 .neck .inlay { fill: #e9e3d6; opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: 20px; text-anchor: middle; }
 .neck .dot circle { fill: var(--accent); } .neck .dot text { fill: var(--on-accent); font-weight: 750; text-anchor: middle; }

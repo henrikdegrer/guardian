@@ -383,6 +383,7 @@ module.exports = async ({ ok, newPage, site }) => {
     await page.evaluate(() => { console.error = () => {}; window.ResizeObserver = class { constructor() { throw new Error('broken on purpose'); } }; });
     await page.locator('.bp-list [data-song=wt]').click();
     ok(/This page has a problem/.test(await text('.bp-broken')), 'A broken page says so');
+    await page.clock.runFor(400); // right after the stand has gone a tap would count as the second half of a double tap
     await page.locator('.bp-broken [data-do=songs]').click();
     ok((await page.locator('.bp-list').count()) === 1, 'The three places can still be reached from it');
     await close();

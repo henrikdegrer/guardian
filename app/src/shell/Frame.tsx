@@ -40,10 +40,16 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
   const minutes = Math.ceil(left / 60);
   const over = block.kind === 'end';
 
-  const page = `${index} ${running || title.replace(/\d+/g, '')}`;
+  // The sign of the large button belongs to it: some pages keep their title when it leads somewhere else. Its words do not,
+  // because they can follow a choice, such as the bars that minus and plus go through.
+  const page = `${index} ${running || `${title} ${main?.sign}`.replace(/\d+/g, '')}`;
   // Every part has a frame of its own, so its first page is guarded from the start.
   const seen = useRef({ page, running, until: performance.now() + GUARD });
-  if (seen.current.page !== page) seen.current = { page, running, until: performance.now() + (seen.current.running ? GUARD_AFTER_MUSIC : GUARD) };
+  if (seen.current.page !== page) {
+    // When music ends, the page can change once more a moment later. The longer guard stays.
+    const until = performance.now() + (seen.current.running ? GUARD_AFTER_MUSIC : GUARD);
+    seen.current = { page, running, until: Math.max(until, seen.current.until) };
+  }
   const guard = (e: MouseEvent) => { if (performance.now() < seen.current.until && !(e.target as Element).closest('[data-do=leave]')) e.stopPropagation(); };
   /** The start page comes next, and it has no guard. */
   const out = (go: () => void) => () => { ignoreNextTap(); go(); };

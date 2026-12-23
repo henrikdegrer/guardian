@@ -183,6 +183,14 @@ module.exports = async ({ ok, newPage, site }) => {
     await until((p) => p.answers.length > 0);
     now = await tap('answer', 'Not yet');
     ok(now.title === 'Where did you stop?' && /^Five rounds/.test(now.main), 'After “Not yet” the hard bars come first', now.main);
+    // Minus and plus change the words of the large button. Quick taps on them all count.
+    const barNow = async () => Number(/\d+/.exec(await page.locator('.bp-tools .bp-tempo span').first().innerText())[0]);
+    const from = await barNow();
+    for (let i = 0; i < 3; i++) { await page.locator('.bp-tools .bp-tempo button').first().click(); await page.clock.runFor(150); }
+    const back = await barNow();
+    for (let i = 0; i < 3; i++) { await page.locator('.bp-tools .bp-tempo button').last().click(); await page.clock.runFor(150); }
+    ok(back === from - 3 && await barNow() === from, 'Three quick taps on minus are three bars, and so are three on plus', `from ${from} to ${back} and to ${await barNow()}`);
+    await pass(900);
     await tap('main');
     await until((p) => !p.running);
     await pass(10 * 60_000, 30_000);

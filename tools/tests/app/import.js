@@ -11,7 +11,8 @@ module.exports = async ({ ok, newPage }) => {
   // The button says Read again after a read that failed.
   const read = () => page.getByRole('button', { name: /^Read (with Claude|again)$/ }).click();
   const saved = () => page.locator('.bp-stage').waitFor();
-  const leave = () => page.locator('[data-do=leave]').click();
+  // Right after it a tap would count as the second half of a double tap.
+  const leave = async () => { await page.locator('[data-do=leave]').click(); await page.waitForTimeout(400); };
   const faultsOf = async (label) => { const faults = [...(await layoutFaults()), ...((await nameless()) ? ['a control without a name'] : [])]; ok(faults.length === 0, label, faults.join(', ')); };
 
   // --- the key ---

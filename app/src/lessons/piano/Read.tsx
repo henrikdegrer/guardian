@@ -1,5 +1,5 @@
 // A new line to read, another one every time. First the eyes and the voice, then the hands, and the ear says whether it was right.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Exercise } from '../types';
 import { useStage, useTimeUp, type Act } from '../views/stage';
 import type { ToolProps } from '../views/tools';
@@ -9,6 +9,7 @@ import { Answers, Room } from './parts';
 import { Count } from '../../music/Bits';
 import { SILENT } from '../../music/useMusic';
 import { useTune } from './useTune';
+import { DOUBLE_TAP } from '../../piano/hooks';
 import './piano-lessons.css';
 
 const PACE = 72;
@@ -39,6 +40,14 @@ export function Read({ exercise, title, say, goal, once, keep, done, then }: Too
   const another = () => { player.stop(); setSeed(seed + 1); setLines(lines + 1); setWrong([]); setWords(false); setMisses(0); setPhase('name'); };
   const read = () => { setReading(true); player.play(line.tune, { tempo, countIn: true, click: 'beats', quiet: true }, () => setPhase('hear')); };
   const hear = () => { setReading(false); player.play(line.tune, { tempo }, () => setPhase((p) => (p === 'hear' ? 'answer' : p))); };
+  /** When the last wrong name went. The other names have moved, and a second tap would answer with one of them. */
+  const moved = useRef(0);
+  const name = (called: string) => {
+    if (performance.now() - moved.current < DOUBLE_TAP) return;
+    if (called === first) { setPhase('say'); return; }
+    moved.current = performance.now();
+    setWrong([...wrong, called]);
+  };
   const answer = (yes: boolean) => {
     if (yes) setRight(right + 1);
     else { setMisses(misses + 1); setSlower(true); }
@@ -67,7 +76,7 @@ export function Read({ exercise, title, say, goal, once, keep, done, then }: Too
       <stage.Screen
         title="Which note does it start on?"
         say={wrong.length ? `Not ${wrong[wrong.length - 1]}. ${helpFor(line.keys[0], line.lower)}` : lines === 1 ? say ?? `A new line for your ${line.lower ? 'left' : 'right'} hand.${goal ? ` Goal: ${goal}` : ''}` : 'Another new line.'}
-        tools={<Answers names answers={tries.map((name) => ({ text: name, go: () => (name === first ? setPhase('say') : setWrong([...wrong, name])) }))} />}
+        tools={<Answers names answers={tries.map((text) => ({ text, go: () => name(text) }))} />}
         side={[{ text: 'Skip', go: leave }]}
       >
         {paper}

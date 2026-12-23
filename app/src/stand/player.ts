@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Band } from '../music/band';
 import type { AnyPiece } from '../music/piece';
 import { useMusic, type Music, type Start } from '../music/useMusic';
-import { DOUBLE_TAP } from '../piano/hooks';
+import { DOUBLE_TAP, ignoreNextTap } from '../piano/hooks';
 
 export interface Player {
   music: Music;
@@ -36,6 +36,8 @@ export function usePlayer(piece: AnyPiece, start: Start, atOnce = false): Player
   const show = () => { shown.current = Infinity; requestAnimationFrame(() => { shown.current = performance.now(); }); };
   const { playing, finished, tempo } = music;
 
+  // The page that comes after the stand is a list of songs, and a second tap on Leave would open one of them.
+  useEffect(() => ignoreNextTap, []);
   // The tap that opened the piece also starts it.
   useEffect(() => { if (atOnce) { show(); latest.current.toggle(); } }, [atOnce]);
   useEffect(() => { if (playing || music.silent) setAsked(false); }, [playing, music.silent]);

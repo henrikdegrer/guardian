@@ -217,6 +217,8 @@ async function taps({ page }) {
   await pass(page, 1100);
   at = await read();
   if (at.main !== 'Play' || !at.say.startsWith('Now play it from the start')) wrong.push(`after five rounds comes "${at.title}", "${at.say}"`);
+  // In the moment the time is up, "Play" turns into "Next". A tap that comes just then does not lead on.
+  await page.evaluate(() => { const watch = setInterval(() => { const big = document.querySelector('[data-do=main]'); if (big.textContent.startsWith('Next')) { clearInterval(watch); big.click(); } }, 100); });
   await page.clock.runFor(6 * minute);
   at = await read();
   if (!at.main.startsWith('Next') || !at.side.includes('Play')) wrong.push(`when the time is up the large button says "${at.main}", beside it ${at.side}`);

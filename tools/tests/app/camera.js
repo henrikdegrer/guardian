@@ -176,6 +176,7 @@ module.exports = async ({ ok, newPage }) => {
   await page.getByRole('button', { name: 'Save to My songs' }).click();
   await page.locator('.bp-stage').waitFor();
   await page.locator('[data-do=leave]').click();
+  await page.waitForTimeout(400); // right after it a tap would count as the second half of a double tap
   await goTo('add');
   ok((await pageCount()) === 0 && await seen('Add a song'), 'After saving, the screen is ready for the next song');
   await page.reload();

@@ -125,6 +125,7 @@ module.exports = async ({ ok, newPage }) => {
   await page.waitForTimeout(400); // right after Play a tap would count as the second half of a double tap
   await page.locator('.bp-stage').click({ position: { x: 600, y: 300 } });
   await page.locator('[data-do=leave]').click();
+  await page.waitForTimeout(400); // the same goes for Leave
 
   // The storage and the backup hold both kinds of song.
   await goTo('settings');

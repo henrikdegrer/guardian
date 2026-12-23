@@ -265,6 +265,15 @@ module.exports = async ({ ok, newPage, site }) => {
       if (now) {
         const start = await page.locator('.staves .abcjs-note').count();
         ok(now.answers.length >= 3 && now.answers.length <= 4 && start >= 4, 'A line asks for its first note', now.answers.join());
+        // A wrong name goes and the others move, but a second tap does not answer with one of them. The line is a new one every time, so the note itself says which names are wrong.
+        const names = now.answers;
+        const right = await page.locator('.staves .abcjs-note').first().evaluate((el) => 'CDEFGAB'[((/abcjs-p(-?\d+)/.exec(el.getAttribute('class'))[1] % 7) + 7) % 7]);
+        const wrong = names.find((name) => name !== right);
+        ok(names.includes(right), 'The right name is one of them', `${right} of ${names.join()}`);
+        await page.locator('.ls-choice button', { hasText: new RegExp(`^${wrong}$`) }).dblclick();
+        await pass(900);
+        now = await read();
+        ok(now.answers.join() === names.filter((name) => name !== wrong).join(), 'A double tap on a wrong name is one answer', `${names.join()}, twice ${wrong}: ${now.answers.join()}`);
         for (let i = 0; i < 4 && now.answers.length; i++) { const before = now; now = await tap('answer'); if (now.answers.length) ok(/^Not [A-G]/.test(now.say) && now.answers.length === before.answers.length - 1, 'A wrong name gets a sentence that helps', now.say); }
         ok(/Start on [A-G] with (left )?finger [1-5]/.test(now.say), 'It says the finger', now.say);
         now = await tap('side', 'Show me');

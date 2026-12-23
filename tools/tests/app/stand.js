@@ -103,7 +103,7 @@ module.exports = async (part) => {
       go,
       /** Opens a song from the list. */
       song: async (id) => {
-        if (await page.locator('.bp-stage').count()) { await page.click('[data-do=leave]'); await go(300); }
+        if (await page.locator('.bp-stage').count()) { await page.click('[data-do=leave]'); await go(400); }
         if (!(await page.locator('.bp-list:visible').count())) { await page.click('[data-do=songs]:visible'); await go(200); }
         await page.evaluate((song) => document.querySelector(`.bp-list [data-song="${song}"]`).click(), id);
         await go(700);
@@ -209,8 +209,9 @@ module.exports = async (part) => {
       for (let i = 0; i < 2; i++) { await page.touchscreen.tap(x + Math.min(200, width / 2), y + height / 2); await s.until(() => page.locator(changed).count(), 3, 20); }
       await go(60);
     };
-    await page.click('[data-do=leave]');
-    await go(300);
+    await twice('[data-do=leave]', '.bp-list:visible');
+    await go(700);
+    ok(!(await page.locator('.bp-stage').count()), 'A double tap on Leave opens no other song');
     await twice('.bp-list [data-song=jb]', '.bp-stage');
     await go(700);
     ok(await s.bar() === 1 && !(await page.locator('.bp-facts').count()), 'A double tap in the list opens the song and touches nothing on it', `bar ${await s.bar()}`);
