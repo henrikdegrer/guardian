@@ -484,7 +484,7 @@ export const steps: Step[] = [
     id: 'never-a-late-beat',
     stage: 'Beginner',
     title: 'Never a late beat',
-    goal: 'You can get through a whole song without stopping, and you can repair the bar where you get stuck.',
+    goal: 'You can get through a whole song without stopping and repair the bar where you get stuck.',
     cue: 'Never stop, join back in',
     chords: [],
     check: {

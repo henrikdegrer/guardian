@@ -160,7 +160,7 @@ const staysIn = (step: Step, list: StepSong[]) => Math.max(1, Math.min(STAYS, Ma
 export function songToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number): StepSong | undefined {
   // Carols first, but a step with new chords begins with the song that was chosen for them.
   const carols = isWinter(now) && (step.winter || !step.chords.length || sessionsOn(progress, step.id) >= STAYS);
-  const ordered = inSeason(list, songs, carols);
+  const ordered = inSeason(list, songs, now, carols);
   const top = (entry: StepSong) => lastOf(progress.tempos[goalKey(songs.find((song) => song.id === entry.id) ?? { beats: 4 }, entry)]) ?? 0;
   const isOpen = (entry: StepSong) => top(entry) < entry.tempos[entry.tempos.length - 1];
   const [open, finished] = [ordered.filter(isOpen), ordered.filter((entry) => !isOpen(entry))];

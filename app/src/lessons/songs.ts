@@ -170,8 +170,8 @@ export const isWinter = (now: number): boolean => {
 };
 
 /** The songs of a step with the carols in front, or behind the others. One that has to wait, or has no changes in it, stays where it is. */
-export function inSeason(list: StepSong[], songs: Pick<Song, 'id' | 'shelf'>[], first: boolean): StepSong[] {
-  const carol = (entry: StepSong) => !entry.last && !entry.mine && songs.find((song) => song.id === entry.id)?.shelf === 'xmas';
+export function inSeason<T extends { id: string; last?: boolean; mine?: string[] }>(list: T[], songs: Pick<Song, 'id' | 'shelf'>[], now: number, first = isWinter(now)): T[] {
+  const carol = (entry: T) => !entry.last && !entry.mine && songs.find((song) => song.id === entry.id)?.shelf === 'xmas';
   const [carols, others] = [list.filter(carol), list.filter((entry) => !carol(entry))];
   return first ? [...carols, ...others] : [...others, ...carols];
 }
