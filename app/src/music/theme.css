@@ -30,7 +30,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body, #root { height: 100%; }
-html { touch-action: pan-x pan-y; } /* two fingers must not zoom the page: everything to tap would be out of sight */
+/* Two fingers must not zoom the page: everything to tap would be out of sight. A list that scrolls does not take this over. */
+html, .bp-list, .bp-facts, .settings, .rv-check, .rv-pages, .licences pre { touch-action: pan-x pan-y; }
 body {
   margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 Inter, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; overscroll-behavior: none;

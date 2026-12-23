@@ -44,8 +44,8 @@ const LEDGE_UP = 76;
 let saidOnce = false;
 
 /** What a page-turner pedal and a keyboard send. */
-const FORWARD = ['PageDown', 'ArrowRight', ' ', 'Enter'];
-const BACK = ['PageUp', 'ArrowLeft'];
+const FORWARD = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'];
+const BACK = ['PageUp', 'ArrowLeft', 'ArrowUp'];
 
 export function Stage({ player, title, tools, onLeave, next, nextOnPause = false, hand, shapes = false, onShapes, onDelete }: StageProps) {
   const { music, on, begun, calm } = player;
@@ -74,6 +74,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   // A page of eight bars or fewer shows the shapes anyway.
   const { piece, view, loop, bar } = music;
   const long = !!onShapes && view === 'chords' && (loop ? loop.b - loop.a + 1 : piece.bars) > 8;
+  const shown = !!onShapes && view === 'chords' && !long;
 
   const fit = useRef<Fit | null>(null);
   /** To the start of the row, or of the one before it when the music is there already. */
@@ -106,7 +107,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 
   if (full) return <Full player={player} title={title} hand={hand} onClose={() => setFull(false)} />;
   return (
-    <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onClick={on ? player.pause : undefined}
+    <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onPointerUp={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
       <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} smaller={smaller} onSize={setSize} /></div>
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
@@ -127,7 +128,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
             </>
           ) : (
             <>
-              <Tools music={music} tools={tools} panel={panel} onPanel={setPanel} onLeave={onLeave} shapes={long ? shapes : undefined} onShapes={onShapes} />
+              <Tools music={music} tools={shown ? tools.filter((tool) => tool !== 'fingers') : tools} panel={panel} onPanel={setPanel} onLeave={onLeave} shapes={long ? shapes : undefined} onShapes={onShapes} />
               {nextOnPause && <button type="button" className="bp-side next" data-do="next" aria-label={`${next.kind}: ${next.name}`} onClick={next.go}><b>{next.kind}</b></button>}
               <button type="button" className="bp-go" data-do="play" onClick={play}><PlayIcon size={34} /><b>{begun ? 'Go on' : 'Play'}</b></button>
             </>
@@ -223,12 +224,13 @@ function Choice({ name, onBack, children }: { name: string; onBack: () => void; 
 function Repeat({ music, onBack }: { music: Music; onBack: () => void }) {
   const { piece, loop } = music;
   const last = piece.bars - 1;
+  const parts = partsOf(piece);
   const is = (a: number, b: number) => !!loop && loop.a === a && loop.b === b;
   return (
     <Choice name="Repeat" onBack={onBack}>
       <button type="button" aria-pressed={!loop} onClick={() => music.setLoop(null)}><b className="words">Off</b></button>
       <button type="button" aria-pressed={is(0, last)} onClick={() => music.setLoop({ a: 0, b: last })}><b className="words">All</b></button>
-      {partsOf(piece).map((p) => <button type="button" key={p.a} className="blue" aria-pressed={is(p.a, p.b)} aria-label={p.name} onClick={() => music.setLoop({ a: p.a, b: p.b })}><b className="words">{p.a === p.b ? p.a + 1 : `${p.a + 1}–${p.b + 1}`}</b></button>)}
+      {parts.length > 1 && parts.map((p) => <button type="button" key={p.a} className="blue" aria-pressed={is(p.a, p.b)} aria-label={p.name} onClick={() => music.setLoop({ a: p.a, b: p.b })}><b className="words">{p.a === p.b ? p.a + 1 : `${p.a + 1}–${p.b + 1}`}</b></button>)}
     </Choice>
   );
 }

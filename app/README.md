@@ -8,6 +8,8 @@ A guitar teacher for the iPad on the music stand. Large music, one thing to do a
 2. Tap **Share**, then **Add to Home Screen**.
 3. Open it from there. It fills the screen, and it works without a connection after the first time.
 
+It needs iPadOS 18.4 or newer. Before that the screen can go dark while you play, and with wireless headphones the light runs ahead of the sound.
+
 A new version comes by itself the next time you open the app with a connection. If GuitAIr is already on your Home Screen, it becomes MusicAI and keeps your songs and your place in the lessons. The name under the icon stays the old one until you add the app again; make a backup first, because a new icon can start with an empty storage.
 
 ## What it does

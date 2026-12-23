@@ -1,7 +1,7 @@
 // Settings, for someone who opens them twice a year: the look, the backup, the Claude key, starting again, and what this app is.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_MODEL, explain, listModels, type ModelChoice } from '../lib/claude';
-import { download } from '../lib/files';
+import { giveFile } from '../lib/files';
 import { chooseFingering, chordOf, fingering } from '../lib/fingers';
 import { library } from '../lib/library';
 import { loadLook, saveLook, type Look } from '../lib/look';
@@ -53,13 +53,14 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
   const practised = !!progress.start || progress.sessions.length > 0 || Object.keys(progress.checks).length > 0 || Object.keys(progress.done).length > 0;
   const something = imported.length > 0 || practised || Object.keys(played).length > 0;
 
-  const backup = () => {
+  const backup = async () => {
     const now = new Date();
     // The day where the player is, not the one in Greenwich.
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
     const name = `musicai-backup-${day}.json`;
-    download(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: progress, played, fingers: chosenShapes() }, null, 1));
-    setSongsNote(`The file ${name} was made. It holds ${together([songCount(imported.length), practised && 'your place in the lessons'])}. Keep it outside this device too.`);
+    const way = await giveFile(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: progress, played, fingers: chosenShapes() }, null, 1));
+    if (way === 'closed') return setSongsNote('');
+    setSongsNote(`The file ${name} was made.${way === 'downloaded' ? ' Look for it in Files, under Downloads.' : ''} It holds ${together([songCount(imported.length), practised && 'your place in the lessons'])}. Keep it outside this device too.`);
   };
 
   const restore = async (file: File) => {
@@ -149,6 +150,7 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
         <h2>This app</h2>
         <div>
           <p>MusicAI {__APP_VERSION__}, for the guitar. The piano joins when PianoAI is finished. The app cannot hear you play.</p>
+          <p className="aside">On an iPad it needs iPadOS 18.4 or newer. Before that the screen can go dark while you play.</p>
           <div className="row"><button type="button" className="button" onClick={() => setLicences(true)}>Open-source licences</button></div>
         </div>
       </section>

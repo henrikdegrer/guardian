@@ -120,8 +120,9 @@ export function App() {
     if (atOnce) flushSync(() => setScreen(next)); else setScreen(next);
   };
   const open = (piece: AnyPiece, atOnce: boolean) => {
-    const { at: _, times, ...how } = played[piece.id] ?? {};
-    show(piece, atOnce, times === undefined ? startOf(piece) : how, true);
+    const { at: _, times: __, ...how } = played[piece.id] ?? {};
+    // A song played only inside a session has no way of its own yet.
+    show(piece, atOnce, how.view === undefined ? startOf(piece) : how, true);
   };
   const begin = (length: 'long' | 'short', goOn: boolean) => {
     wake();

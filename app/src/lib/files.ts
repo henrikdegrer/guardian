@@ -104,14 +104,27 @@ export const fitsInOneRequest = (pages: SheetPage[]) => pages.reduce((sum, page)
 /** True where a file button can open the camera: the browsers of iPads, iPhones and Android devices know this, those of computers do not. */
 export const canTakePhotos = () => 'capture' in HTMLInputElement.prototype;
 
-/** Offers a file for download, for the backup of the player's songs. */
-export function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+/**
+ * Gives the player a file, for the backup of their songs. The iPad asks where to put it, because an app on its Home Screen can not
+ * always download. Without such a question it is a download, and nobody tells the app whether that worked.
+ */
+export async function giveFile(name: string, text: string): Promise<'kept' | 'closed' | 'downloaded'> {
+  const file = new File([text], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'kept';
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return 'closed';
+    }
+  }
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 40_000);
+  return 'downloaded';
 }

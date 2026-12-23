@@ -20,7 +20,7 @@
 /* Where the player wants the music small, its words stay as they were measured. */
 .bp-tab.close .tab { --least: 0px; }
 :is(.bp-page, .bp-now) .tab .chordname.same { opacity: var(--pale); }
-.bp-stage .tab .bar.here .chordname { opacity: 1; }
+:is(.bp-page, .bp-now) .tab .bar.here .chordname { opacity: 1; }
 .bp-number { position: absolute; left: 0; top: 8px; font-size: max(20px, var(--least, 0px)); line-height: 1; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bp-tab .bp-number { transform: translateY(-86%); }
 .bp-count { position: absolute; left: 0; right: 0; display: grid; place-items: center; pointer-events: none; }
@@ -59,7 +59,7 @@
 .bp-hands .count { fill: var(--muted); } .bp-hands .count.lit { fill: var(--accent-text); }
 
 /* ---- the stand ---- */
-.bp-stage { position: absolute; inset: 0; overflow: hidden; }
+.bp-stage { position: absolute; inset: 0; overflow: hidden; } .bp-stage.on { touch-action: none; } /* a finger that slips pauses too */
 .bp-paper { position: absolute; left: var(--edge); right: var(--edge); top: 12px; bottom: 56px; transform-origin: 0 0; transition: transform var(--turn), opacity var(--turn); }
 .bp-stage.off .bp-paper { transform: scale(var(--share)); --least: calc(20px / var(--share)); }
 .bp-stage.covered .bp-paper { opacity: 0; visibility: hidden; }

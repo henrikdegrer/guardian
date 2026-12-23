@@ -43,6 +43,8 @@
 .bp-three button { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: center; row-gap: 5px; width: 100%; height: 132px; border-top: 2px solid var(--line); text-align: left; }
 .bp-three small { grid-column: 2; font-size: 20px; line-height: 1.3; color: var(--muted); }
 .bp-three b { grid-column: 2; font: 600 32px/1.1 var(--display); letter-spacing: -0.01em; }
+/* The titles of the player's own songs can be long. */
+.bp-three b, .bp-list li button > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 3px; overflow-wrap: anywhere; }
 .bp-three svg { grid-row: 2; margin: 3px 0 0 -4px; color: var(--soft); }
 
 /* ---- the very first screen ---- */
@@ -106,7 +108,7 @@
 .bp-about { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px 40px; padding: 28px 40px 16px; border-radius: 36px; background: var(--panel); }
 .bp-about h1 { font-size: 46px; letter-spacing: -0.02em; margin-top: 4px; }
 .bp-about .bp-say { margin-top: 8px; font-size: 26px; min-height: 2.6em; }
-.bp-about .do { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
+.bp-about .do { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; min-height: 182px; }
 .bp-about .bp-main { display: grid; grid-template-columns: auto minmax(0, auto); align-content: center; gap: 4px 16px; width: 100%; height: 112px; padding: 0 20px; text-align: left; font-size: 40px; }
 .bp-about .bp-main svg { grid-row: 1 / 3; } .bp-about .bp-main small { grid-column: 2; margin: 0; font-size: 20px; }
 .bp-about .bp-main.kept { font-size: 28px; line-height: 1.1; }

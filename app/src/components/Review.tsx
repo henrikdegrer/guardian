@@ -95,7 +95,7 @@ export function Review({ song, problems, result, pages, saveError, onEdit, onSav
       <div className="rv-song">
         <div className="rv-fields">
           <label>Title<input value={song.title} onChange={(e) => onEdit({ title: e.target.value })} /></label>
-          <label>Details<input value={song.meta} onChange={(e) => onEdit({ meta: e.target.value })} /></label>
+          <label className="wide">Details<input value={song.meta} onChange={(e) => onEdit({ meta: e.target.value })} /></label>
           <label>Beats a minute<input inputMode="numeric" value={tempo} onChange={(e) => setTempo(e.target.value)} onBlur={commitTempo} onKeyDown={(e) => { if (e.key === 'Enter') commitTempo(); }} /></label>
         </div>
         <div className="rv-music" data-playing={music.playing}><BigPage music={music} numbers inView={8} leaf={!music.playing} onFit={(fit) => setShown(fit.perRow * fit.rows)} /></div>
@@ -130,7 +130,7 @@ export function Review({ song, problems, result, pages, saveError, onEdit, onSav
             {saveError
               ? <span className="grow bad" role="alert">{saveError}</span>
               : <span className="grow">Read with {result.model}: {result.usage.input.toLocaleString('en')} tokens in, {result.usage.output.toLocaleString('en')} out, billed to your key.</span>}
-            <button type="button" className="bp-main" onClick={() => onSave({ ...song, title: song.title.trim() || 'Untitled song' })}>Save to My songs</button>
+            <button type="button" className="bp-main" onClick={() => onSave({ ...song, tempo: clampTempo(Number(tempo)), title: song.title.trim() || 'Untitled song' })}>Save to My songs</button>
           </>
         )}
       </footer>

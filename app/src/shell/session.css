@@ -26,15 +26,15 @@
 .bp-tune .strings button { padding: 24px 0 20px; border: 0; border-radius: 24px; }
 .bp-tune .strings b { font-size: 60px; } .bp-tune .strings small { font-size: 22px; }
 .bp-look .art:not(.guitar-art) { border-radius: 16px; overflow: hidden; background: var(--panel); }
-.bp-look.running { padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
+.bp-look.running { touch-action: none; padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
 .bp-look .bp-thread { gap: 6px; }
 
 /* ---- the buttons: small tools on the left, then the quiet ones, and the amber one at the lower right ---- */
 .bp-foot { flex: none; display: flex; align-items: stretch; gap: 16px; }
 .bp-foot > * { flex: none; }
 .bp-foot .bp-room { flex: 1 1 0; }
-.bp-foot .outline { min-width: 150px; max-width: 290px; padding: 0 28px; white-space: normal; text-wrap: balance; line-height: 1.2; }
-.bp-foot .bp-main { flex: 0 1 720px; min-width: 280px; padding: 0 32px; white-space: normal; text-wrap: balance; }
+.bp-foot .outline { flex: 0 1 auto; min-width: 150px; max-width: 290px; padding: 0 28px; white-space: normal; text-wrap: balance; line-height: 1.2; }
+.bp-foot .bp-main { flex: 0 1 720px; min-width: 216px; padding: 0 32px; white-space: normal; text-wrap: balance; }
 .bp-main svg { flex: none; }
 .bp-foot .bp-main .long { font-size: 36px; line-height: 1.1; }
 .bp-foot .bp-main:disabled { background: var(--raised); color: var(--muted); }

@@ -150,6 +150,7 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
   const { piece, level } = music;
   const each = width / fit.perRow;
   const guitar = piece.instrument === 'guitar';
+  const mine = guitar && !!piece.mine;
   const range = useMemo(() => (guitar ? null : keysOf(piece as PianoPiece, level)), [guitar, piece, level]);
   return (
     <div className={`chart bp-chords${fit.beside ? ' beside' : ''}${fit.picture ? ' pictures' : ''}${fit.tight ? ' tight' : ''}`} role="group" aria-label={`Chords, bars ${from + 1} to ${to + 1}`} style={{ width, height: fit.row }}>
@@ -160,8 +161,8 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
           <div key={bar} className={`bar${here === bar ? ' here' : ''}${bar === piece.bars - 1 ? ' last' : ''}${forApp(piece, chords) ? ' forapp' : ''}`} style={{ width: each }} role={onBar ? 'button' : undefined} aria-label={`Bar ${bar + 1}, ${chords.join(' and ')}`} onClick={onBar ? () => onBar(bar) : undefined}>
             {(bar === from || piece.parts[bar]) && <span className="barnum">{bar + 1}{piece.parts[bar] && <b>{piece.parts[bar]}</b>}</span>}
             {chords.map((name, i) => (
-              // A chord that only goes on is pale, so that the eye finds the changes.
-              <div key={i} className={`bp-chord${name === (i ? chords[i - 1] : before) ? ' same' : ''}`}>
+              // A chord that only goes on is pale, so that the eye finds the changes. Where the app plays some of them, pale means the app.
+              <div key={i} className={`bp-chord${!mine && name === (i ? chords[i - 1] : before) ? ' same' : ''}`}>
                 <Name name={name} size={chords.length > 1 ? fit.pair : fit.size} />
                 {fit.picture > 0 && (guitar
                   ? <ChordBox name={name} size={chords.length > 1 ? fit.small : fit.picture} title={false} />

@@ -46,7 +46,7 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
 
   // The page of the part has to stay the same element while everything around it goes, or the music would begin anew.
   return (
-    <main className={`bp-look${running ? ' running' : ''}`} data-kind={block.kind} data-index={index} onClickCapture={guard} onClick={running ? main?.go : undefined}>
+    <main className={`bp-look${running ? ' running' : ''}`} data-kind={block.kind} data-index={index} onClickCapture={guard} onPointerUpCapture={guard} onPointerUp={running ? main?.go : undefined}>
       <nav className="bp-way" aria-label="The parts of today" hidden={running}>
         <ol>{partsOf(day).map(({ from, to, minutes: long }) => <li key={from} className={index > to ? 'past' : index >= from ? 'now' : ''} style={{ flexGrow: Math.max(1, long) }}><i /></li>)}</ol>
         {!over && <button type="button" className="bp-close" data-do="leave" aria-label="Leave the session" onClick={leave}><CloseIcon size={30} /></button>}
@@ -61,8 +61,7 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
         <>
           {/* In the first session the line waits until the player has read how to stop. */}
           {!day.before.sessions.length && !line?.at ? <p className="bp-saying">A tap anywhere stops.</p> : <Line {...(line ?? { at: 0, of: 1 })} />}
-          {/* The tap goes on to the page, which stops the music. */}
-          <PauseSign onPause={() => {}} />
+          <PauseSign onPause={() => main?.go()} />
         </>
       )}
       <footer className="bp-foot" hidden={running}>

@@ -37,7 +37,7 @@ function writtenSound() {
 /** What is wrong with the page of music as it is now. `least` are the sizes that can be read from a stand while it plays. */
 function pageFaults(least) {
   const faults = new Set();
-  const paper = document.querySelector('.bp-paper').getBoundingClientRect();
+  const paper = document.querySelector('.bp-paper, .bp-sheet').getBoundingClientRect();
   const boxes = (area, name) => [...area.querySelectorAll(name)].filter((el) => el.textContent).map((el) => ({ el, box: el.getBoundingClientRect(), group: el.closest('.bar') }));
   const size = (el) => parseFloat(getComputedStyle(el).fontSize);
   let above = -Infinity;
@@ -67,8 +67,8 @@ function pageFaults(least) {
       if (size(bar.querySelector('.chordbig') ?? bar) < 32) faults.add('a chord name is small');
     }
   }
-  const share = Number(document.querySelector('.bp-stage').style.getPropertyValue('--share'));
-  const scaled = document.querySelector('.bp-stage.off') ? share : 1;
+  const paused = document.querySelector('.bp-stage.off');
+  const scaled = paused ? Number(paused.style.getPropertyValue('--share')) : 1;
   for (const el of document.querySelectorAll('.bp-number, .bp-chords .barnum')) if (size(el) * scaled < 19.9) faults.add(`the number of a bar in ${size(el) * scaled} px`);
   return [...faults];
 }
@@ -201,6 +201,18 @@ module.exports = async (part) => {
     await go(800);
     ok(await page.locator('.bp-what').innerText() !== 'Jingle Bells' && await page.locator('.bp-go').innerText() === 'Play', 'The next song lies on the stand');
 
+    // --- a hand that hits the page ---
+    await s.play();
+    await s.begun();
+    const hand = await page.context().newCDPSession(page);
+    const finger = (type, ...points) => hand.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    await finger('touchStart', [500, 300], [620, 340]);
+    for (let i = 1; i < 6; i++) await finger('touchMove', [500, 300 + 20 * i], [620, 340 + 20 * i]);
+    await finger('touchEnd');
+    await go(60);
+    ok(!(await s.playing()), 'Two fingers that slip over the page pause as well');
+    await go(800);
+
     // --- a part that goes round ---
     await s.song('jb');
     await s.tool('Repeat');
@@ -276,6 +288,8 @@ module.exports = async (part) => {
     await page.keyboard.press('Escape');
     await go(300);
     ok(await page.locator('.bp-stage').count() === 1, 'Escape leads back');
+    const [ends, tools] = await page.evaluate(() => [document.querySelector('.bp-paper').getBoundingClientRect().bottom, document.querySelector('.bp-desk').getBoundingClientRect().top]);
+    ok(ends <= tools, 'And the music makes room for the tools again', `${ends} ${tools}`);
     ok((await s.nameless()) === 0, 'Every button has a name');
 
     // --- the screen ---
@@ -426,10 +440,18 @@ module.exports = async (part) => {
           for (; step; step--) await page.click('[data-do=larger]');
           await go(20);
         }
+        for (const [width, height] of SIZES) {
+          await page.setViewportSize({ width, height });
+          await page.click('[data-do=full]');
+          await go(60);
+          await look(`${id} ${width}x${height}${view ? ' chords' : ''}, full screen`);
+          await page.keyboard.press('Escape');
+          await go(60);
+        }
       }
       if (id === library.songs[0].id) ok((await s.layoutFaults()).length === 0, 'The tools fit upright', (await s.layoutFaults()).join(', '));
     }
-    ok(faults.length === 0, `${songs.length} songs fit on three screens and in every size, with nothing on top of another, and in the smallest size as a whole`, faults.join('; '));
+    ok(faults.length === 0, `${songs.length} songs fit on three screens and in every size, with nothing on top of another, in the smallest size as a whole, and in the full screen`, faults.join('; '));
     ok(slow < 1500, 'Every song opens quickly', `${slow} ms`);
     await page.context().close();
   }
