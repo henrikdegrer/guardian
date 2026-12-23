@@ -32,7 +32,7 @@ function CoveredChart({ music, covered, opened, onOpen }: { music: Music; covere
       {harmony.map((chords, bar) => {
         const hidden = covered && !opened.includes(bar);
         return (
-          <button type="button" key={bar} className={`${hidden ? 'hidden-bar' : ''}${music.playing && music.bar === bar ? ' here' : ''}${covered && opened.includes(bar) ? ' opened' : ''}`} aria-label={hidden ? `Bar ${bar + 1}, covered` : `Bar ${bar + 1}, ${chords.join(' ')}`} disabled={!hidden} onClick={(e) => { e.stopPropagation(); onOpen(bar); }}>
+          <button type="button" key={bar} className={`${hidden ? 'hidden-bar' : ''}${music.playing && music.bar === bar ? ' here' : ''}${covered && opened.includes(bar) ? ' opened' : ''}`} aria-label={hidden ? `Bar ${bar + 1}, covered` : `Bar ${bar + 1}, ${chords.join(' ')}`} disabled={!hidden} onPointerUp={(e) => { if (hidden) e.stopPropagation(); }} onClick={() => onOpen(bar)}>
             <small>{bar + 1}{music.piece.parts[bar] && ` ${music.piece.parts[bar]}`}</small>{hidden ? '' : chords.join('  ')}
           </button>
         );

@@ -118,7 +118,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 
       <div className="bp-desk" inert={on}>
         <Ledge music={music} title={title} onFull={() => setFull(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
-        <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
+        <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip}>
           {ended ? (
             <>
               <button type="button" className="bp-tool alone" data-do="leave" aria-label="Leave" onClick={onLeave}><CloseIcon size={30} /></button>
@@ -144,7 +144,7 @@ interface LedgeProps { music: Music; title: string; onFull: () => void; size: Si
 function Ledge({ music, title, onFull, size, onSize, about, onAbout }: LedgeProps) {
   const { piece, bar } = music;
   return (
-    <div className="bp-ledge" onClick={(e) => e.stopPropagation()}>
+    <div className="bp-ledge">
       <b className="bp-what"><i>{title}</i>{music.capo > 0 && <span>capo on fret {music.capo}</span>}</b>
       {about !== undefined && <button type="button" className="bp-more about" data-do="about" aria-pressed={about} onClick={onAbout}>About</button>}
       <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
