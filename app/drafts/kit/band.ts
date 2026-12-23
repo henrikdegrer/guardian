@@ -11,6 +11,8 @@ export interface Request {
   /** First and last bar, both from 0. */
   from: number;
   to: number;
+  /** The bar the first round begins with, when that is not the first bar. The rounds after it are whole. */
+  start?: number;
   /** The pickup is played when the music starts at bar 1. */
   lead: number;
   rounds?: number;
@@ -99,18 +101,18 @@ export class Band {
   private live = new Set<AudioScheduledSourceNode>();
   private timer = 0;
   private run = 0;
-  /** Where the music is: seconds on the audio clock when bar `from` starts for the first time. */
-  private clock: { zero: number; beat: number; first: number; length: number; rounds: number; bar: number } | null = null;
+  /** Where the music is. `zero`: seconds on the audio clock when the count-in is over. `skip`: beats the first round leaves out. */
+  private clock: { zero: number; beat: number; first: number; length: number; rounds: number; bar: number; skip: number } | null = null;
 
   /** Beats from the start of bar 1, exact to the moment; null when nothing plays. During the last bar of the count-in it runs up to the first note. */
   position(): number | null {
     if (!this.clock || !ctx) return null;
-    const { zero, beat, first, length, rounds, bar } = this.clock;
+    const { zero, beat, first, length, rounds, bar, skip } = this.clock;
     const delay = (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0;
     const passed = (ctx.currentTime - delay - zero) / beat;
-    if (passed <= 0) return first + Math.max(-bar, passed);
-    const round = Math.min(rounds - 1, Math.floor(passed / length));
-    return first + Math.min(length, passed - round * length);
+    if (passed <= 0) return first + skip + Math.max(-bar, passed);
+    const round = Math.min(rounds - 1, Math.floor((passed + skip) / length));
+    return first + Math.min(length, passed + skip - round * length);
   }
 
   stop() {
@@ -206,15 +208,17 @@ export class Band {
     this.out = c.createGain();
     this.out.connect(c.destination);
 
-    const withLead = from === 0 && lead > 0;
+    const start = Math.max(from, Math.min(to, request.start ?? from));
+    const withLead = start === 0 && lead > 0;
     const first = from * beats;
+    const skip = (start - from) * beats;
     const length = (to - from + 1) * beats;
     // The hands need time to get from the screen to the instrument: whole bars, at least 3.6 seconds, and an even number
     // of bars when one is not enough. A pickup sounds during the last beats.
     const needed = Math.ceil(3.6 / (beats * beat) - 0.01);
     const counted = countIn ? beats * (needed > 1 ? needed + (needed % 2) : 1) : withLead ? Math.ceil(lead) : 0;
     const zero = c.currentTime + LEAD_IN + counted * beat;
-    this.clock = { zero, beat, first, length, rounds, bar: beats };
+    this.clock = { zero, beat, first, length, rounds, bar: beats, skip };
 
     interface Mark { at: number; count?: number; left?: number; bar?: number; round?: number; sound?: Sound; off?: string; click?: 'strong' | 'soft' }
     const marks: Mark[] = [];
@@ -224,17 +228,18 @@ export class Band {
     };
     if (withLead) for (const s of sounds) if (s.bar === -1) put(s, s.at * beat);
     for (let round = 0; round < Math.min(rounds, 40); round++) {
-      const shift = round * length * beat;
-      for (let bar = from; bar <= to; bar++) {
+      const shift = (round * length - skip) * beat;
+      const since = round ? from : start;
+      for (let bar = since; bar <= to; bar++) {
         for (let b = 0; b < beats; b++) marks.push({ at: shift + ((bar - from) * beats + b) * beat, bar, round, count: b + 1, click: request.click ? (b === 0 ? 'strong' : 'soft') : undefined });
       }
-      for (const s of sounds) if (s.bar >= from && s.bar <= to) put(s, shift + (s.at - first) * beat);
+      for (const s of sounds) if (s.bar >= since && s.bar <= to) put(s, shift + (s.at - first) * beat);
     }
     marks.sort((a, b) => a.at - b.at);
-    const total = Math.min(rounds, 40) * length * beat;
+    const total = (Math.min(rounds, 40) * length - skip) * beat;
 
     const lit = new Set<string>();
-    let now: Now = { counting: counted > 0, count: 1, left: counted, bar: from, round: 0, lit: new Set() };
+    let now: Now = { counting: counted > 0, count: 1, left: counted, bar: start, round: 0, lit: new Set() };
     let sent = 0;
     let shown = 0;
     const tick = () => {

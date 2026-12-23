@@ -20,3 +20,4 @@ export const GuitarIcon = make('M20 4l-7.2 7.2M18 2.5l3.5 3.5M12.4 9.4c-1.4-1.3-
 export const PianoIcon = make('M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 19v-6M15 19v-6M7.500 5v8h3V5M13.500 5v8h3V5');
 export const MoreIcon = make('M6 12h.01M12 12h.01M18 12h.01');
 export const ClockIcon = make('M12 7v5l3.500 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z');
+export const FullIcon = make('M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5');

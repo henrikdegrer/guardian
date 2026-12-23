@@ -24,7 +24,8 @@ const server = http.createServer((q, r) => {
 function inspect() {
   const found = [];
   const app = document.querySelector('.draft-app');
-  const area = app.getBoundingClientRect();
+  // A full screen also covers the grey strip above the app.
+  const area = (app.querySelector('[data-full]') ?? app).getBoundingClientRect();
   const name = (el) => `<${el.tagName.toLowerCase()}${el.dataset?.do ? ` data-do=${el.dataset.do}` : ''}> "${(el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`;
   const doc = document.scrollingElement;
   if (doc.scrollWidth > innerWidth + 1 || doc.scrollHeight > innerHeight + 1) found.push(`the page scrolls: ${doc.scrollWidth}x${doc.scrollHeight} in ${innerWidth}x${innerHeight}`);
@@ -191,6 +192,19 @@ async function walk(browser, draft, instrument) {
       try { await row.scrollIntoViewIfNeeded({ timeout: 1500 }); await row.click({ timeout: 2500 }); } catch { problems.push(`songs: the song ${id} cannot be opened`); continue; }
       await see(`song-${id}-0`);
       await playHere(`song-${id}`, false);
+      // The full screen of the notes, where a draft has one: it fills the screen, stands still and leads back.
+      if (await it('full').isVisible().catch(() => false)) {
+        await press('full', `song-${id}`);
+        await see(`song-${id}-4-full`);
+        notes.push(`song-${id} full screen: ${JSON.stringify(await page.evaluate(music))}`);
+        if (await page.evaluate(() => { const r = document.querySelector('[data-playing]')?.getBoundingClientRect(); return !r || r.width < innerWidth || r.height < innerHeight; })) problems.push(`song-${id}: the full screen does not fill the screen`);
+        await page.touchscreen.tap(width * 0.8, height * 0.4);
+        await page.waitForTimeout(200);
+        if (await playing()) problems.push(`song-${id}: a tap on the full screen starts the music`);
+        await press('leave', `song-${id} full screen`);
+        await page.waitForTimeout(250);
+        if (!(await it('full').isVisible().catch(() => false))) problems.push(`song-${id}: the full screen does not lead back to the song`);
+      }
       await press('leave', `song-${id}`);
       await page.waitForTimeout(250);
     }

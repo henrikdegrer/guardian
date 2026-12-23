@@ -1,7 +1,9 @@
 // The stand: a page of music, below it a thin line that shows how far the music is, and nothing else. A tap anywhere
 // pauses. Then the page steps back a little, and the tools lie below it.
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { PlayIcon, CloseIcon, BackIcon } from '../kit/icons';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { PlayIcon, CloseIcon, BackIcon, FullIcon } from '../kit/icons';
+import { Full } from './Full';
+import { PauseSign, Thread, look, type Minutes } from './Thread';
 import { useSize } from '../kit/Sheet';
 import { partsOf, type Music } from '../kit/useMusic';
 import { BigPage } from './BigPage';
@@ -20,7 +22,7 @@ export interface StageProps {
   /** The way on: the next part of the practice, or the next song. */
   next: { kind: string; name: string; go: () => void };
   /** An exercise goes round until its minutes are over. Then the line shows the minutes, not the bars. */
-  minutes?: { all: number; left: number };
+  minutes?: Minutes;
   /** The next song is offered only at the end, the next part of the practice on every pause. */
   nextOnPause?: boolean;
   /** Piano: the only hand that is to be played. */
@@ -31,12 +33,18 @@ export interface StageProps {
 const TOP = 12;
 const LEDGE = 56;
 const LEDGE_UP = 76;
+/** That a tap pauses is said once, during the first count-in. */
+let saidOnce = false;
 
 export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPause = false, hand }: StageProps) {
-  const { music, on, begun } = player;
+  const { music, on, begun, calm } = player;
   const [ref, { width, height }] = useSize<HTMLElement>();
   const [strip, { height: tall }] = useSize<HTMLDivElement>();
   const [panel, setPanel] = useState<Panel>(null);
+  const [full, setFull] = useState(false);
+  const counting = on && !!music.now?.counting;
+  const [saying, setSaying] = useState(false);
+  useEffect(() => { if (counting && !saidOnce) { saidOnce = true; setSaying(true); } else if (!counting) setSaying(false); }, [counting]);
   const ended = music.finished && !on;
   const due = !!minutes && minutes.left === 0;
 
@@ -46,17 +54,18 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
   const play = () => { setPanel(null); player.play(); };
   const fingers = panel === 'fingers' && !on;
 
+  if (full) return <Full player={player} title={title} hand={hand} onClose={() => setFull(false)} />;
   return (
-    <section className={`bp-stage${on ? ' on' : ' off'}${fingers ? ' fingers' : ''}`} ref={ref} data-playing={music.playing} onClick={on ? player.pause : undefined}
+    <section className={`bp-stage${on ? ' on' : ' off'}${fingers ? ' fingers' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onClick={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
       <div className="bp-paper"><BigPage music={music} numbers hand={hand} /></div>
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
 
-      {on && <Thread music={music} minutes={minutes} />}
-      {on && <button type="button" className="bp-pause" data-do="play" aria-label="Pause" onClick={player.pause}><i /><i /></button>}
+      {on && (saying ? <p className="bp-saying">A tap anywhere pauses.</p> : <Thread music={music} minutes={minutes} />)}
+      {on && <PauseSign onPause={player.pause} />}
 
       <div className="bp-desk" inert={on}>
-        <Ledge music={music} title={title} minutes={minutes} />
+        <Ledge music={music} title={title} minutes={minutes} onFull={() => setFull(true)} />
         <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
           {ended ? (
             <>
@@ -80,22 +89,8 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
   );
 }
 
-/** Blue marks the bars that repeat, but only a part of the piece: when all of it goes round, there is nothing to tell apart. */
-const looped = ({ piece, loop }: Music, bar: number) => !!loop && !(loop.a === 0 && loop.b === piece.bars - 1) && bar >= loop.a && bar <= loop.b;
-const look = (music: Music, bar: number) => `${bar < music.bar ? 'past' : bar === music.bar ? 'here' : ''}${looped(music, bar) ? ' looped' : ''}`;
-
-/** While the music plays: one thin line that says how far it is, for reading only. */
-function Thread({ music, minutes }: { music: Music; minutes?: StageProps['minutes'] }) {
-  if (minutes) return <div className="bp-thread"><span className="bp-time"><i style={{ width: `${100 * (1 - minutes.left / minutes.all)}%` }} /></span></div>;
-  return (
-    <div className="bp-thread" role="img" aria-label={`Bar ${music.bar + 1} of ${music.piece.bars}`}>
-      {music.piece.harmony.map((_, i) => <i key={i} className={look(music, i)} />)}
-    </div>
-  );
-}
-
-/** On pause: what is on the stand, and the same line, now high enough for a finger. A tap on it goes to another place. */
-function Ledge({ music, title, minutes }: { music: Music; title: string; minutes?: StageProps['minutes'] }) {
+/** On pause: what is on the stand, and the line of bars, now high enough for a finger. A tap on it goes to another place. */
+function Ledge({ music, title, minutes, onFull }: { music: Music; title: string; minutes?: Minutes; onFull: () => void }) {
   const { piece, bar } = music;
   const left = minutes ? Math.ceil(minutes.left / 60) : 0;
   return (
@@ -110,6 +105,7 @@ function Ledge({ music, title, minutes }: { music: Music; title: string; minutes
           ))}
         </div>
       )}
+      <button type="button" className="bp-more" data-do="full" onClick={onFull}><FullIcon size={24} />Full screen</button>
     </div>
   );
 }

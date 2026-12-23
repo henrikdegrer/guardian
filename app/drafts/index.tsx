@@ -21,7 +21,7 @@ function Overview() {
       <header>
         <div>
           <h1><Wordmark /> in three layouts</h1>
-          <p className="muted">All three have the same songs, the same lessons and the same sound, for guitar and for piano. Only the layout differs. Open each one, start today’s practice and play a song.</p>
+          <p className="muted">All three have the same songs, the same lessons and the same sound, for guitar and for piano. Only the layout differs. A is chosen and becomes the app. B and C stay here to compare.</p>
         </div>
         <div className="seg" role="group" aria-label="Look">
           {(['dark', 'light'] as const).map((l) => <button type="button" key={l} aria-pressed={look === l} onClick={() => setLook(l)}>{l === 'dark' ? 'Dark' : 'Light'}</button>)}
@@ -32,13 +32,13 @@ function Overview() {
           <li key={d.id}>
             <a href={`${d.id}.html`}>
               <img src={`pictures/${d.id}-${look}.jpg`} alt="" width="688" height="496" />
-              <h2><span className="letter">{d.id.toUpperCase()}</span>{d.name}</h2>
+              <h2><span className="letter">{d.id.toUpperCase()}</span>{d.name}{d.chosen && <small>Chosen</small>}</h2>
               <p>{d.what}</p>
               <dl>
                 <dt>Strong</dt><dd>{d.strong}</dd>
                 <dt>Weak</dt><dd>{d.weak}</dd>
               </dl>
-              <span className="btn main">Open draft {d.id.toUpperCase()} <NextIcon size={20} /></span>
+              <span className={`btn${d.chosen ? ' main' : ''}`}>Open draft {d.id.toUpperCase()} <NextIcon size={20} /></span>
             </a>
           </li>
         ))}

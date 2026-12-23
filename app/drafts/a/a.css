@@ -94,20 +94,23 @@
 .bp-page { display: flex; flex-direction: column; }
 .bp-slots { display: flex; flex-direction: column; }
 .bp-slot { position: relative; flex: none; transition: opacity 0.3s; }
-.bp-slot.gone { opacity: 0; }
+.bp-slot.gone { opacity: 0.35; }
+.bp-slot.lent { opacity: 0; }
+/* The row that comes next, shown in the last bar of the one before it. */
+.bp-slot.due::before { content: ''; position: absolute; left: -16px; top: 6%; bottom: 6%; width: 6px; border-radius: 3px; background: var(--ink); animation: bp-arrive 0.2s; }
 .bp-row { height: 100%; display: grid; align-items: center; animation: bp-arrive 0.5s ease-out; }
 @keyframes bp-arrive { from { opacity: 0; } }
 .bp-edge { position: absolute; left: 0; right: 0; height: 2px; background: var(--line2); }
 .bp-page .tab { overflow: visible; }
-:is(.bp-page, .bp-now) .bar ~ .bar .barnum { display: none; }
+/* One number for each row, at its left edge. The kit writes one into every bar. */
+.bp-tab .barnum { display: none; }
+.bp-tab { position: relative; }
 :is(.bp-page, .bp-now) .tab .chordname.same { opacity: var(--pale); }
 .bp-stage .tab .bar.here .chordname { opacity: 1; }
-:is(.bp-page, .bp-now) .tab .barnum { font-size: 15px; }
-.bp-number { position: absolute; left: 6px; top: 8px; font-size: 15px; font-weight: 500; color: var(--faint); }
-.bp-page.counting .bp-slot:not(.current) { opacity: 0; }
+.bp-number { position: absolute; left: 6px; top: 8px; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--faint); }
 .bp-count { position: absolute; left: 0; right: 0; display: grid; place-items: center; pointer-events: none; }
 .bp-count .count-in { gap: 0; }
-.bp-count .count-in b { border-radius: 0; background: none; font-size: var(--count); color: var(--line2); }
+.bp-count .count-in b { border-radius: 0; background: none; font-size: var(--count); letter-spacing: -0.02em; color: var(--line2); }
 .bp-count .count-in b.on { background: none; color: var(--ink); }
 .bp-count .count-in.last b.on { background: none; color: var(--accent-text); }
 
@@ -116,7 +119,7 @@
 .bp-chords .bar:last-child { border-right: 2px solid var(--string); }
 .bp-chords .bar.last { border-right-width: 6px; }
 .bp-chords .bar.here { background: var(--accent-soft); box-shadow: inset 0 5px 0 var(--accent); }
-.bp-chords .barnum { position: absolute; left: 7px; top: 10px; font-size: 15px; color: var(--faint); }
+.bp-chords .barnum { position: absolute; left: 5px; top: 4px; font-size: 15px; line-height: 20px; color: var(--faint); }
 .bp-chord { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
 .beside .bp-chord { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px; }
 .bp-chords .chordbig { font: 700 1em/0.78 var(--display); letter-spacing: -0.02em; white-space: nowrap; }
@@ -155,6 +158,8 @@
 .bp-desk { position: absolute; left: var(--edge); right: var(--edge); bottom: 20px; transition: opacity var(--turn), transform var(--turn), visibility 0s; }
 .on .bp-desk { opacity: 0; visibility: hidden; transform: translateY(28px); transition: opacity 0.12s, transform var(--turn), visibility 0s 0.12s; }
 .bp-ledge { height: 40px; margin-bottom: 6px; display: flex; align-items: center; gap: 28px; }
+.bp-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; width: 216px; height: 52px; margin: -6px 0; font-size: 20px; font-weight: 600; white-space: nowrap; }
+.bp-more svg { color: var(--soft); }
 .bp-what { flex: none; font: 600 26px/1 var(--display); letter-spacing: -0.01em; }
 .bp-what span { margin-left: 16px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
 .bp-bars { flex: 1; gap: 3px; }
@@ -164,6 +169,7 @@
 .bp-time i { display: block; height: 100%; border-radius: 3px; background: var(--muted); transition: width 1s linear; }
 
 .bp-pause { position: absolute; right: 0; bottom: 0; width: 132px; height: 104px; display: flex; align-items: flex-end; justify-content: flex-end; gap: 7px; padding: 0 var(--edge) 15px 0; }
+.bp-saying { position: absolute; left: var(--edge); bottom: 15px; font-size: 20px; line-height: 26px; color: var(--soft); }
 .bp-pause i { width: 8px; height: 26px; border-radius: 2px; background: var(--muted); }
 
 .bp-strip { min-height: 104px; display: flex; align-items: stretch; gap: 16px; }
@@ -200,6 +206,18 @@
 .bp-strip.ended { min-height: 120px; }
 .ended .bp-side { flex: 1; } .ended .bp-side b { font-size: 34px; } .ended .bp-side small { font-size: 18px; }
 .ended .bp-go { width: 640px; } .ended .bp-go b { font-size: 40px; }
+
+/* ---- the full screen ---- */
+/* It also covers the grey strip of the drafts. */
+.bp-full { position: fixed; inset: 0; z-index: 5; background: var(--bg); touch-action: none; animation: bp-arrive 0.2s; --edge: max(24px, env(safe-area-inset-left)); --low: max(0px, calc(env(safe-area-inset-bottom) - 12px)); }
+.bp-sheet { position: absolute; left: var(--edge); right: var(--edge); top: max(10px, env(safe-area-inset-top)); bottom: calc(46px + var(--low)); }
+.bp-sheet .page { pointer-events: none; }
+.bp-full .bp-thread { bottom: calc(19px + var(--low)); } .bp-full .bp-pause { bottom: var(--low); height: 72px; padding-bottom: 9px; }
+.bp-margin { position: absolute; left: var(--edge); right: calc(var(--edge) - 14px); bottom: var(--low); height: 46px; display: flex; align-items: center; gap: 4px; font-size: 18px; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.bp-margin > i { flex: 1; } .bp-margin .of { margin-right: 24px; font-weight: 600; color: var(--soft); }
+/* The signs are small, but the finger may land well above them. */
+.bp-margin button { position: relative; display: grid; place-items: center; min-width: 64px; height: 46px; padding: 0 14px; font-size: 18px; font-weight: 600; color: var(--soft); pointer-events: auto; }
+.bp-margin button::before { content: ''; position: absolute; inset: -18px 0 0; }
 
 /* ---- the songs ---- */
 .sheet-choices > div { align-content: start; }

@@ -10,16 +10,22 @@ export interface Player {
   on: boolean;
   /** It has been played since it was opened. */
   begun: boolean;
-  play: () => void;
+  /** The moment after a pause, in which nothing reacts: a second quick tap would press something that has only just appeared. */
+  calm: boolean;
+  /** From the marked bar, or from the one that is named. */
+  play: (bar?: number) => void;
   pause: () => void;
   /** From the start again, slower or faster by so many beats a minute. */
   again: (by?: number) => void;
 }
 
+const CALM = 650;
+
 export function usePlayer(piece: AnyPiece, start: Start, atOnce = false): Player {
   const music = useMusic(piece, start);
   const [asked, setAsked] = useState(atOnce);
   const [begun, setBegun] = useState(atOnce);
+  const [calm, setCalm] = useState(false);
   const [next, setNext] = useState<number | null>(null);
   const latest = useRef(music);
   latest.current = music;
@@ -33,6 +39,11 @@ export function usePlayer(piece: AnyPiece, start: Start, atOnce = false): Player
     const timer = window.setTimeout(() => setAsked(false), 9000); // the sound could not be loaded: the controls come back
     return () => window.clearTimeout(timer);
   }, [asked]);
+  useEffect(() => {
+    if (!calm) return;
+    const timer = window.setTimeout(() => setCalm(false), CALM);
+    return () => window.clearTimeout(timer);
+  }, [calm]);
   // A new tempo has to reach the music before it starts.
   useEffect(() => { if (next !== null && tempo === next) { setNext(null); latest.current.toggle(); } }, [next, tempo]);
 
@@ -41,8 +52,9 @@ export function usePlayer(piece: AnyPiece, start: Start, atOnce = false): Player
     music,
     on: playing || asked,
     begun,
-    play: () => { if (playing) return; begin(); music.toggle(); },
-    pause: () => { setAsked(false); music.stop(); },
+    calm,
+    play: (bar) => { begin(); music.playFrom(bar); },
+    pause: () => { setAsked(false); music.stop(); setCalm(true); },
     again: (by = 0) => {
       begin();
       if (!by) { music.toggle(); return; }

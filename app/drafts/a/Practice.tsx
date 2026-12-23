@@ -139,8 +139,8 @@ function MusicPart({ session, next, after, short, onLeave, onPlayed }: PartProps
       </div>
       <footer className="bp-foot">
         <button type="button" className="bp-quiet" data-do="next" onClick={next}>Skip</button>
-        <button type="button" className="bp-quiet outline" onClick={() => { if (playing) { music.stop(); return; } setHearing(true); player.play(); }}>{hearing ? <><StopIcon size={26} />Stop</> : 'Hear it first'}</button>
-        <Main name="play" onClick={() => { if (playing) music.stop(); setHearing(false); setOnStand(true); player.play(); }}><PlayIcon size={42} />Start: {part.name}</Main>
+        <button type="button" className="bp-quiet outline" onClick={() => { if (playing) { music.stop(); return; } setHearing(true); player.play(loop?.a ?? 0); }}>{hearing ? <><StopIcon size={26} />Stop</> : 'Hear it first'}</button>
+        <Main name="play" onClick={() => { if (playing) music.stop(); setHearing(false); setOnStand(true); player.play(loop?.a ?? 0); }}><PlayIcon size={42} />Start: {part.name}</Main>
       </footer>
     </div>
   );

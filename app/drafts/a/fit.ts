@@ -86,6 +86,8 @@ function fitTab(piece: GuitarPiece, level: number, box: Box, range: Range, inVie
 const STAFF = 31;
 const MOST = 92;
 const ENOUGH = 52;
+/** Staves are not drawn smaller than this, as a multiple of their size in the library. */
+const SMALLEST = 0.9;
 /** For a song that is longer than the page that size is a share of the height. With one size for all, a higher screen would be
  * content sooner than a lower one and show the smaller notes. */
 const SHARE = 15.7;
@@ -106,7 +108,7 @@ function fitNotes(music: Music, box: Box, range: Range, inView: number): Fit {
     const tall = (height - gap * (rows - 1)) / rows;
     const list: [number, number][] = [];
     for (let b = first; b < first + count; b += perRow) list.push([b, Math.min(first + count, b + perRow) - 1]);
-    const size = fitStaves(music.piece as PianoPiece, music.level, music.sounds, list, width, tall, { most: MOST / STAFF, least: 0.9 });
+    const size = fitStaves(music.piece as PianoPiece, music.level, music.sounds, list, width, tall, { most: MOST / STAFF, least: SMALLEST });
     if (best && size <= best.size * gain) continue;
     best = { ...plain, kind: 'staves', perRow, rows, size, row: tall, gap };
     if (size * STAFF >= enough) break;
@@ -135,9 +137,9 @@ function wide(name: string): number {
 /** The space around what stands in a bar. */
 export const PAD = 24;
 
-function fitChords(piece: AnyPiece, { width, height }: Box, { first, count }: Range, inView: number): Fit {
+function fitChords(piece: AnyPiece, { width, height }: Box, { first, count }: Range, inView: number, most = 16): Fit {
   const bars = piece.harmony.slice(first, first + count);
-  const shown = Math.min(count, inView, 16);
+  const shown = Math.min(count, inView, most);
   const page = height > 640;
   const perRow = shown <= 2 || (shown <= 4 && page) || (shown <= 8 && width < 1100) ? 2 : 4;
   const rows = Math.ceil(shown / perRow);
@@ -185,3 +187,58 @@ export function fitMusic(music: Music, box: Box, range: Range, inView: number): 
 
 /** How high a staff comes out, in pixels. */
 export const staffOf = (fit: Fit) => fit.size * STAFF;
+
+// ---------- the full screen ----------
+
+/** The smallest music on a page that stands still: about as in print when the whole piece is on it then, and larger when it
+ * takes more than one page anyway. */
+const WHOLE = { tab: 16, staves: 36, chords: 52 };
+const PAGES = { tab: 19, staves: 38, chords: 58 };
+
+/** The whole piece on one page when it can still be read well, otherwise on as few pages as possible, all equally full. */
+export function fitWhole(music: Music, box: Box, range: Range): Fit {
+  const { piece, view, level } = music;
+  const { first, count } = range;
+  const { width, height } = box;
+  const kind = view === 'chords' ? 'chords' : piece.instrument === 'guitar' ? 'tab' : 'staves';
+  const enough = (size: number, pages: number) => size >= (pages === 1 ? WHOLE : PAGES)[kind];
+
+  if (kind === 'chords') {
+    for (let pages = 1; ; pages++) {
+      const bars = pages === 1 ? count : Math.ceil(count / pages / 4) * 4;
+      const fit = fitChords(piece, box, range, bars, bars);
+      if (enough(fit.size, pages) || bars <= 8) return fit;
+    }
+  }
+
+  const gap = kind === 'tab' ? 6 : 10;
+  const tallOf = (rows: number) => (height - gap * (rows - 1)) / rows;
+  const sizeOf = (perRow: number, rows: number): number => {
+    if (kind === 'tab') return Math.min(56, tallOf(rows) / TAB, tabByWords(piece as GuitarPiece, level, width, perRow, range));
+    const list: [number, number][] = [];
+    for (let b = first; b < first + count; b += perRow) list.push([b, Math.min(first + count, b + perRow) - 1]);
+    return fitStaves(piece as PianoPiece, level, music.sounds, list, width, tallOf(rows), { most: MOST / STAFF, least: SMALLEST });
+  };
+  interface Way { perRow: number; rows: number; size: number; pages: number; good: boolean }
+  /** The fewest pages with so many bars in a row that are large enough. Where the width keeps the music small, more pages are no help. */
+  const wayOf = (perRow: number): Way => {
+    const all = Math.ceil(count / perRow);
+    let last = undefined as Way | undefined;
+    for (let pages = 1; ; pages++) {
+      const rows = Math.ceil(all / pages);
+      if (rows === last?.rows) continue;
+      const size = sizeOf(perRow, rows);
+      const good = enough(kind === 'staves' ? size * STAFF : size, pages);
+      // Staves are never drawn smaller than a certain size, whether they fit or not. So that size says nothing about the page.
+      if (last && !good && size < last.size * 1.02 && last.size > SMALLEST * 1.01) return last;
+      last = { perRow, rows, size, pages, good };
+      if (good || rows === 1) return last;
+    }
+  };
+  const better = (a: Way, b: Way) => Number(b.good) - Number(a.good) || a.pages - b.pages || b.size - a.size;
+  const { perRow, rows, size } = (count > 2 ? [4, 2] : [2]).map(wayOf).sort(better)[0];
+  return spread({ ...plain, kind, perRow, rows, size, row: kind === 'tab' ? size * TAB : tallOf(rows), gap }, height);
+}
+
+/** Whether two ways to lay out the same music look different. */
+export const differ = (a: Fit, b: Fit) => a.perRow !== b.perRow || a.rows !== b.rows || Math.abs(a.size / b.size - 1) > 0.08;

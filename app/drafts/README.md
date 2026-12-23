@@ -1,6 +1,9 @@
 # Three layout drafts for MusicAI
 
-Clickable drafts to choose a layout from. They share the music, the sound and the sample day in `kit/`; only the layout
+Clickable drafts to choose a layout from. **A was chosen**, with a full screen of the notes added to it (`a/Full.tsx`). It
+becomes the app; B and C stay as they are, to compare.
+
+They share the music, the sound and the sample day in `kit/`; only the layout
 differs. Built with `npx vite build -c drafts/vite.config.ts` (from `app/`) into `docs/drafts/`.
 
 ## What is in the kit
@@ -51,6 +54,7 @@ It finds things by `data-do` (more than one name may stand in it, with spaces be
 | `next`, `back`, `leave` | In the practice: next part, part before, close it. `leave` also closes a song |
 | `play` | Plays and pauses, one button |
 | `again` | Shown when a piece came to its end by itself |
+| `full`, `size` | Only in A: opens the full screen of the notes on pause; in it, the other size. `play` and `leave` work there too |
 | `data-song="<id>"` | One row in the song list; a tap opens the song |
 | `data-now="<kind>"` | On the practice screen: the kind of the part that is on (`ready new drill hard song fun`), and `over` at the end. Nothing outside the practice may carry it |
 | `data-playing="true"` or `"false"` | On the screen that shows music, from `music.playing` |

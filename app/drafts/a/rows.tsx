@@ -57,7 +57,12 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
   const { piece, level, now } = music;
   const host = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => moveApart(host.current!, '.word', fit.size * 0.3, (el) => Number(/translate\(([-\d.]+)/.exec(el.closest('.bar')?.getAttribute('transform') ?? '')?.[1] ?? 0)), [piece, level, from, to, width, fit]);
-  return <div ref={host}><TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} lit={now?.lit ?? NONE} here={here} onBar={onBar} /></div>;
+  return (
+    <div className="bp-tab" ref={host}>
+      <TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} lit={now?.lit ?? NONE} here={here} onBar={onBar} />
+      <span className="bp-number" style={{ left: 0, top: fit.size * 1.13 - 17 }}>{from + 1}</span>
+    </div>
+  );
 }
 
 // ---------- staves ----------
@@ -192,7 +197,8 @@ export const BeatLine = (props: BeatProps) => (props.music.piece.instrument === 
 function Strum({ music, size, width }: BeatProps) {
   const { level, bar, now } = music;
   const pattern = (music.piece as GuitarPiece).strum(level, bar);
-  const each = Math.min(size * 1.62, width / pattern.marks.length);
+  // It is as wide as two bars of the page below it, or as one when the bars are wide.
+  const each = width / 2 / pattern.marks.length;
   // Strums ring on, so more than one may sound: the last one is now.
   let lit = -1;
   for (const id of now?.lit ?? NONE) if (id.startsWith(`s${bar}-`)) lit = Math.max(lit, Number(id.slice(id.indexOf('-') + 1)));
@@ -211,7 +217,7 @@ function HandLine({ music, size, width }: BeatProps) {
   const piece = music.piece as PianoPiece;
   const lit = now?.lit ?? NONE;
   const labels = 66;
-  const each = Math.min(size * 2.4, (width - labels) / piece.beats);
+  const each = (width / 2 - labels) / piece.beats;
   const thick = size * 0.15;
   const step = size * 0.25;
   const under = step * 3 + size * 0.09;

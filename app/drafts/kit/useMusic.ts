@@ -44,7 +44,12 @@ export interface Music {
   tapNotes: (pitches: number[]) => void;
 }
 
-export function useMusic(piece: AnyPiece, start: Start = {}): Music {
+export interface Playable extends Music {
+  /** Plays from this bar, or from the marked one. Bars that go round are played to their end first and then go round. */
+  playFrom: (bar?: number) => void;
+}
+
+export function useMusic(piece: AnyPiece, start: Start = {}): Playable {
   const band = useRef<Band | null>(null);
   if (!band.current) band.current = new Band();
   const firstLevel = (view: View) => (view === 'notes' ? (piece.instrument === 'piano' ? 3 : 2) : 2);
@@ -73,13 +78,16 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
   const sounds = useMemo(() => piece.sounds(view, level), [piece, view, level]);
   const levels = piece.levels[view];
 
-  const toggle = () => {
+  const playFrom = (bar = cursor) => {
     setFinished(false);
-    if (now) { stop(); return; }
     void band.current!.play({
-      instrument: piece.instrument, sounds, beats: piece.beats, tempo, lead: piece.lead, mute,
-      from: loop ? loop.a : cursor, to: loop ? loop.b : piece.bars - 1, rounds: loop ? 40 : 1,
+      instrument: piece.instrument, sounds, beats: piece.beats, tempo, lead: piece.lead, mute, start: bar,
+      from: loop ? loop.a : bar, to: loop ? loop.b : piece.bars - 1, rounds: loop ? 40 : 1,
     });
+  };
+  const toggle = () => {
+    if (now) { setFinished(false); stop(); return; }
+    playFrom(loop ? loop.a : cursor);
   };
 
   return {
@@ -94,6 +102,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     setMarking: (on) => { stop(); setMarking(on); marked.current = null; },
     setMute: (next) => { stop(); setMuteState(next); },
     toggle,
+    playFrom,
     stop,
     tapBar: (bar) => {
       setFinished(false);
