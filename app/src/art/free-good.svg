@@ -46,7 +46,7 @@
 <circle cx="250" cy="220" r="8.5" stroke="#5CB8FF" stroke-width="3"/>
 <path d="M255 227l40.5 48" stroke="#5CB8FF" stroke-width="2"/>
 </g>
-<g font-size="16" font-weight="600"><text x="274" y="60" fill="#5CB8FF">chest</text>
-<text x="322" y="112" fill="#5CB8FF">forearm</text>
+<g font-size="21" font-weight="600"><text x="274" y="60" fill="#5CB8FF">chest</text>
+<text x="308" y="100" fill="#5CB8FF">forearm</text>
 <text x="300" y="281" fill="#5CB8FF">thigh</text></g>
-<text x="17" y="30" font-size="15" fill="#A7B0BC">as in a mirror</text></svg>
+<text x="17" y="30" font-size="21" fill="#A7B0BC">as in a mirror</text></svg>

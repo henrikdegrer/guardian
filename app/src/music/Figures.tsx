@@ -19,7 +19,7 @@ export interface StrumBar {
   notes?: Record<number, string>;
 }
 
-export type Sketch = 'strings' | 'first-tab' | 'read-box' | 'frets' | 'blocks' | 'loops' | 'capo' | 'angle' | 'small' | 'land' | 'covered';
+export type Sketch = 'strings' | 'first-tab' | 'read-box' | 'frets' | 'blocks' | 'loops' | 'capo' | 'angle' | 'small' | 'land' | 'covered' | 'swap' | 'five';
 
 /** What can stand beside a text in the lessons. */
 export type Show =
@@ -60,12 +60,17 @@ export function wayBetween(from: Shape, to: Shape): { kind: 'stay' | 'slide' | '
   return moved.length === 2 && one.by * two.by === -1 && (one.from - two.from) * one.by > 0 ? { kind: 'apart', fingers } : null;
 }
 
+const listed = (fingers: number[]) => fingers.join(', ').replace(/, (\d)$/, ' and\u00a0$1');
+
 const WAY = {
   stay: (n: string, many: boolean) => `Finger${many ? 's' : ''} ${n} stay${many ? '' : 's'}`,
   slide: (n: string, many: boolean) => `Finger${many ? 's' : ''} ${n} slide${many ? '' : 's'}`,
   move: (n: string) => `${n} move together`,
   apart: (n: string) => `${n} step apart`,
 };
+
+/** What stands between two chord boxes takes this much, with its gaps. */
+const LINK = 172;
 
 function LinkedBoxes({ chords, size }: { chords: string[]; size: number }) {
   const shapes = chords.map(shapeOf);
@@ -75,7 +80,7 @@ function LinkedBoxes({ chords, size }: { chords: string[]; size: number }) {
       {chords.map((name, i) => {
         const way = ways[i];
         const hot = [...(ways[i - 1]?.fingers ?? []), ...(way?.fingers ?? [])];
-        const names = way ? way.fingers.join(' and ') : '';
+        const names = way ? listed(way.fingers) : '';
         return (
           <div className="linked-part" key={`${name}${i}`}>
             <ChordBox name={name} size={size} hot={hot} />
@@ -98,7 +103,7 @@ function Halves({ name, first, size }: { name: string; first: number[]; size: nu
     <div className="linked">
       <div className="linked-part">
         <ChordBox name={name} size={size} only={first} />
-        <div className="link"><svg width="52" height="30" viewBox="0 0 52 30" aria-hidden="true"><path d="M3 15H47M35 4L47 15L35 26" /></svg><span>Then{'\u00a0'}{rest.join('\u00a0and\u00a0')}</span></div>
+        <div className="link"><svg width="52" height="30" viewBox="0 0 52 30" aria-hidden="true"><path d="M3 15H47M35 4L47 15L35 26" /></svg><span>Then {listed(rest)}</span></div>
       </div>
       <div className="linked-part"><ChordBox name={name} size={size} hot={rest} /></div>
     </div>
@@ -336,6 +341,26 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
       </g>
     )),
   },
+  swap: {
+    box: [700, 230],
+    label: 'First the app plays the chords and you play the tune. Then the app plays the tune and you play the chords.',
+    draw: () => [['First', 'the chords', 'the tune'], ['Then', 'the tune', 'the chords']].map(([when, app, you], row) => (
+      <g key={when} transform={`translate(0 ${row * 116})`}>
+        <text className="figlabel start" x="0" y="64">{when}</text>
+        {[`App: ${app}`, `You: ${you}`].map((who, i) => <g key={who}><rect className={i ? 'block now' : 'block off'} x={90 + i * 306} y="16" width="296" height="80" rx="12" /><text className="figlabel" x={238 + i * 306} y="63">{who}</text></g>)}
+      </g>
+    )),
+  },
+  five: {
+    box: [760, 150],
+    label: 'Your five songs: three with chords and two tunes',
+    draw: () => [1, 2, 3, 4, 5].map((n) => (
+      <g key={n} transform={`translate(${(n - 1) * 153} 0)`}>
+        <rect className={n > 3 ? 'block now' : 'block off'} width="146" height="140" x="1" y="4" rx="12" />
+        <text className="big" x="74" y="68">{n}</text><text className="figlabel" x="74" y="112">{n > 3 ? 'Tune' : 'Chords'}</text>
+      </g>
+    )),
+  },
 };
 
 export function SketchPicture({ name, width }: { name: Sketch; width: number }) {
@@ -348,10 +373,10 @@ export function Figure({ show, width, height = 262 }: { show: Exclude<Show, { ar
   // A chord box is a quarter taller than it is wide.
   const largest = Math.min(380, height / 1.25);
   if ('chords' in show) {
-    const size = Math.min(largest, (width - (show.chords.length - 1) * (show.way ? 132 : 24)) / show.chords.length);
+    const size = Math.min(largest, (width - (show.chords.length - 1) * (show.way ? LINK : 24)) / show.chords.length);
     return show.way ? <LinkedBoxes chords={show.chords} size={size} /> : <div className="linked">{show.chords.map((name) => <ChordBox key={name} name={name} size={size} />)}</div>;
   }
-  if ('halves' in show) return <Halves name={show.halves} first={show.first} size={Math.min(largest, (width - 132) / 2)} />;
+  if ('halves' in show) return <Halves name={show.halves} first={show.first} size={Math.min(largest, (width - LINK) / 2)} />;
   if ('strum' in show) return <StrumBars bars={show.strum} width={width} most={Math.max(48, Math.min(104, (height - 130) / 3))} />;
   if ('tab' in show) return <TabPicture song={show.tab} from={show.bars[0]} to={show.bars[1]} level={show.level} under={show.under} width={width} most={Math.max(34, Math.min(48, height / 9))} />;
   if ('say' in show) return <p className="say" style={{ maxWidth: width }}>{show.say.split('\n').map((line) => <span key={line}>{line}</span>)}</p>;

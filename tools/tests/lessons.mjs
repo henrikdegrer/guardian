@@ -19,7 +19,7 @@ const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json
 const songs = new Map(library.songs.map((song) => [song.id, song]));
 const course = { steps, songs: library.songs };
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
-const SKETCHES = ['strings', 'first-tab', 'read-box', 'frets', 'blocks', 'loops', 'capo', 'angle', 'small', 'land', 'covered'];
+const SKETCHES = ['strings', 'first-tab', 'read-box', 'frets', 'blocks', 'loops', 'capo', 'angle', 'small', 'land', 'covered', 'swap', 'five'];
 
 const problems = [];
 let where = '';

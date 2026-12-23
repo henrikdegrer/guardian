@@ -184,7 +184,7 @@ export const steps: Step[] = [
     points: [
       { title: 'Swing, do not push', text: 'Your forearm rests lightly on the edge of the guitar and swings from the elbow. Keep the wrist loose, like a slow, lazy wave. The hand drops through the strings and only brushes them. Do not try to be loud yet.', show: { art: 'strum' } },
       { title: 'Your hand is the clock', text: 'Go down on every beat and back up without touching the strings. Keep swinging even when a chord is late or wrong. A wrong chord is soon forgotten, but everybody notices a stop.', show: { strum: [{ marks: EVERY, beats: 4 }] } },
-      { title: 'Count with the click', text: 'The steady tick is called a click or metronome. It marks the beats and waits for nobody. At 60 there is one beat each second. Count out loud. When you are right on it, you hardly hear it any more.' },
+      { title: 'Count with the click', text: 'The steady tick is called a click or metronome. It marks the beats and waits for nobody. At 60 there is one beat each second. Count out loud. When you are right on it, you hardly hear it any more.', show: { strum: [{ marks: EVERY, beats: 4, notes: { 0: 'click', 2: 'click', 4: 'click', 6: 'click' } }] } },
     ],
     mistakes: [
       { mistake: 'The right hand waits for the left.', notice: 'At a chord change your strum freezes.', fix: 'Strum on 1, 2 and 3. On 4 let the hand swing past the strings while the left hand moves. Add beat 4 later.', show: { strum: [{ marks: 'D-D-D---', beats: 4, notes: { 6: 'change' } }] } },
@@ -653,8 +653,8 @@ export const steps: Step[] = [
     },
     points: [
       { title: 'The same swing, much smaller', text: 'Notes on the beat go down, notes on the “and” go up, just as in strumming. Keep the movement tiny: the pick only just passes the string. A big swing is what makes quick notes hard.', show: { sketch: 'small' } },
-      { title: 'Count the tune first', text: 'The first bar of Drunken Sailor is one, two-and, three, four-and, all on the same note. Say it, tap it, then pick it. The words under the tab have the same rhythm.', show: { tab: 'ds', bars: [1, 2], under: 'strokes' } },
-      { title: 'Swap parts', text: 'First the app strums softly and you play the tune. Then the app plays the tune and you strum. That way you hear how the two fit together, as if you played with a friend.' },
+      { title: 'Count the tune first', text: 'The first bar of Drunken Sailor is one, two-and, three, four-and, all on the same note. Say it, tap it, then pick it. Under the tab stand the counts, with an arrow for each stroke.', show: { tab: 'ds', bars: [1, 2], under: 'strokes' } },
+      { title: 'Swap parts', text: 'First the app strums softly and you play the tune. Then the app plays the tune and you strum. That way you hear how the two fit together, as if you played with a friend.', show: { sketch: 'swap' } },
       { title: 'Long and short on purpose', text: 'In a blues the two notes of a beat are not equal: the first is long, the second short. Here that is right, and musicians call it swing. Let the app play one round first, then copy it.', show: { tab: 'bl', bars: [1, 1], under: 'counts' } },
     ],
     mistakes: [
@@ -750,7 +750,7 @@ export const steps: Step[] = [
       ],
     },
     points: [
-      { title: 'Finish a few, leave the rest', text: 'Choose five songs you like: three with chords and two tunes. A simple song you can finish is worth more than ten beginnings. New songs can wait until these five are yours.' },
+      { title: 'Finish a few, leave the rest', text: 'Choose five songs you like: three with chords and two tunes. A simple song you can finish is worth more than ten beginnings. New songs can wait until these five are yours.', show: { sketch: 'five' } },
       { title: 'Learn it in lines', text: 'Cover the chart and play the first line. Look only when you are lost. Then the next line, then both together. Now and then start in the middle. Otherwise you only know the beginning.', show: { sketch: 'covered' } },
       { title: 'Soft and loud', text: 'Play the first round softly and the next one a little louder. Keep the speed the same. It is a small change, and it sounds like music instead of an exercise.', show: { strum: [{ marks: 'd-du-udu', beats: 4, label: 'First round: soft' }, { marks: GAP, beats: 4, label: 'Next round: full' }] } },
     ],

@@ -20,9 +20,9 @@
 <circle cx="159" cy="154.1" r="2.9" fill="#D9DDE3"/>
 <circle cx="159" cy="177.4" r="2.5" fill="#D9DDE3"/>
 <path d="M205.9 195.8V248.3M210 200.9L205.9 195.8L201.9 200.9M201.9 243.1L205.9 248.3L210 243.1" fill="none" stroke="#5CB8FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="195.9" y="227.5" font-size="16" font-weight="600" fill="#5CB8FF" text-anchor="end">gap</text>
+<text x="195.9" y="227.5" font-size="21" font-weight="600" fill="#5CB8FF" text-anchor="end">gap</text>
 <path d="M222.8 133.7c1.2-9.8 1.2-19.6 0-29.4" fill="none" stroke="#5CB8FF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="236" y="50" font-size="16" font-weight="600" fill="#5CB8FF">thumb in the middle</text>
+<text x="252" y="26" font-size="21" font-weight="600" fill="#5CB8FF">thumb in</text><text x="252" y="50" font-size="21" font-weight="600" fill="#5CB8FF">the middle</text>
 <path d="M245 58L240 84.7M237.3 79.4L240 84.7L244.5 80.7" fill="none" stroke="#5CB8FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="146" y="60" font-size="16" font-weight="500" fill="#A8B0BC" text-anchor="end">string 6</text>
+<text x="146" y="60" font-size="21" font-weight="500" fill="#A8B0BC" text-anchor="end">string 6</text>
 </svg>

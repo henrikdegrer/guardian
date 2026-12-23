@@ -22,8 +22,8 @@
 <circle cx="159" cy="130.7" r="3.4" fill="#D9DDE3"/>
 <circle cx="163.6" cy="154.1" r="2.9" fill="#D9DDE3" stroke="#8F98A3" stroke-width="1.4"/>
 <circle cx="159" cy="177.4" r="2.5" fill="#D9DDE3"/>
-<text x="70" y="92" font-size="16" font-weight="500" fill="#A8B0BC" text-anchor="end">ring finger</text>
+<text x="76" y="84" font-size="21" font-weight="500" fill="#A8B0BC" text-anchor="end">ring</text><text x="76" y="108" font-size="21" font-weight="500" fill="#A8B0BC" text-anchor="end">finger</text>
 <path d="M136 44l12 12m0-12l-12 12" fill="none" stroke="#5CB8FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="99" y="30" font-size="16" font-weight="600" fill="#5CB8FF">tip touches string 6</text>
+<text x="99" y="30" font-size="21" font-weight="600" fill="#5CB8FF">tip touches string 6</text>
 </g>
 </svg>
