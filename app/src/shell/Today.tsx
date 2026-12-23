@@ -1,25 +1,25 @@
 // The start screen: one card that says what today is about, one amber button, and below it three songs that start at once.
 import { useMemo } from 'react';
-import { keptDay } from '../lessons/day';
-import { currentStep, planSession, road, type Block } from '../lessons/plan';
+import { currentStep, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';
 import { GOAL } from '../lessons/views/Ends';
-import { PARTS, nameOf } from '../lessons/views/Session';
-import type { Played } from '../lib/played';
-import { sessionsThisWeek, type Progress } from '../lib/progress';
-import { PlayIcon } from '../music/icons';
+import { PARTS } from '../lessons/views/Session';
+import { sessionsOn, type Progress } from '../lib/progress';
 import type { AnyPiece } from '../music/piece';
 import type { Song } from '../types';
+import { BeginButton, thisWeek, waiting } from './Begin';
+import { Three } from './Three';
 import { Top, type TopProps } from './Top';
-import { Week, word } from './Week';
-import { groupsOf, knownChords, newChords, pieceOf } from './songs';
+import { Week, weekWords } from './Week';
+import { goalOf, stepsNow } from './road';
+import type { Offer } from './songs';
 
 export interface TodayProps {
   top: TopProps;
   steps: Step[];
   songs: Song[];
   progress: Progress;
-  played: Played;
+  offers: Offer[];
   now: number;
   onStart: (length: 'long' | 'short', goOn: boolean) => void;
   onSong: (piece: AnyPiece) => void;
@@ -37,64 +37,47 @@ function partsOf(blocks: Block[]): { part: Block['part']; minutes: number; last:
   return out;
 }
 
-/** Three songs for one tap: the last one, one that was played often, and one that is a small thing away. */
-function three(songs: Song[], steps: Step[], progress: Progress, played: Played): { label: string; piece: AnyPiece }[] {
-  const pieces = songs.map(pieceOf);
-  const known = knownChords(steps, progress);
-  const groups = groupsOf(pieces, known);
-  const byId = (id: string | undefined) => pieces.find((p) => p.id === id);
-  const order = Object.entries(played).filter(([, left]) => left.at > 0).sort((a, b) => b[1].at - a[1].at);
-  const last = byId(order[0]?.[0]);
-  const often = byId(order.slice(1).sort((a, b) => b[1].times - a[1].times)[0]?.[0]);
-  const near = groups.find((g) => g.id === 'near')?.songs.find((p) => !played[p.id]) ?? groups.find((g) => g.id === 'later')?.songs[0];
-  const now = groups.find((g) => g.id === 'now')?.songs.filter((p) => p !== last && p !== often && p !== near) ?? [];
-  const out: { label: string; piece: AnyPiece }[] = [];
-  if (last) out.push({ label: 'Last played', piece: last });
-  if (often) out.push({ label: 'A favourite', piece: often });
-  while (out.length < (near ? 2 : 3) && now.length) out.push({ label: 'You know its chords', piece: now.shift()! });
-  if (near) { const fresh = newChords(near, known); out.push({ label: fresh.length === 1 ? `One new chord, ${fresh[0]}` : 'A song to listen to', piece: near }); }
-  return out.slice(0, 3);
+const WEEK = 7 * 86_400_000;
+
+/** What this session is about: the step of today, and three evenings that are about something else. */
+function about(step: Step | undefined, blocks: Block[], progress: Progress, now: number): { title: string; say: string } {
+  const last = progress.sessions.at(-1);
+  if (last && blocks.some((block) => block.kind === 'old' && block.away)) {
+    const weeks = Math.floor((now - last.at) / WEEK);
+    return { title: 'Songs you know first', say: `Your last session was ${weeks < 2 ? 'more than a week' : weeks < 9 ? `${weeks} weeks` : 'some months'} ago. Today begins with songs you have played before.` };
+  }
+  if (!step) return { title: 'Songs you can play', say: 'You have finished the road. Every session brings back songs that you have not played for a while.' };
+  if (progress.start === 'finding' && !progress.sessions.some((s) => s.long)) return { title: 'Find your place', say: 'A few quick checks show where on the road you begin. What you know already is skipped.' };
+  return { title: step.title, say: goalOf(step, false) };
 }
 
-export function Today({ top, steps, songs, progress, played, now, onStart, onSong }: TodayProps) {
-  const kept = useMemo(() => keptDay(steps, now), [steps, now]);
+export function Today({ top, steps, songs, progress, offers, now, onStart, onSong }: TodayProps) {
+  const session = useMemo(() => waiting(steps, songs, progress, now), [steps, songs, progress, now]);
   const step = currentStep(steps, progress, now);
-  const plan = useMemo(() => kept?.blocks ?? planSession(steps, songs, progress, now, 'long'), [kept, steps, songs, progress, now]);
-  const parts = partsOf(plan);
-  const at = kept?.index ?? 0;
-  const left = plan.slice(at).reduce((sum, block) => sum + block.minutes, 0);
-  const done = sessionsThisWeek(progress, now);
-  const week = `${word(done)} of ${word(GOAL)} sessions this week`;
-  const list = useMemo(() => three(songs, steps, progress, played), [songs, steps, progress, played]);
-  const onRoad = road(steps, now);
+  const parts = partsOf(session.blocks);
+  const done = thisWeek(steps, progress, now);
+  const onRoad = stepsNow(steps, progress, now);
+  const { title, say } = about(step, session.blocks, progress, now);
+  // Five minutes only repeat, so there has to be something to repeat.
+  const short = progress.sessions.length > 0 && (!step || (progress.cards[step.id] ?? 0) > 0 || sessionsOn(progress, step.id) > 0);
   return (
     <main className="bp-place bp-today">
       <Top {...top} />
       <section className="bp-card" aria-label="Today">
-        <p className="bp-small"><span>{step ? `Step ${steps.indexOf(step) + 1} of ${steps.length}` : `All ${onRoad.length} steps are done`}</span><span className="week">{week[0].toUpperCase() + week.slice(1)}<Week done={done} goal={GOAL} /></span></p>
-        <h1>{step?.title ?? 'Songs, and nothing but songs'}</h1>
-        <p className="bp-say">{step?.goal ?? 'The road has nothing new for you. Each session brings songs back that you have not played for a while.'}</p>
+        <p className="bp-small"><span>{step ? `Step ${onRoad.indexOf(step) + 1} of ${onRoad.length}` : `All ${onRoad.length} steps are done`}</span><span className="week">{weekWords(done, GOAL)}<Week done={done} goal={GOAL} /></span></p>
+        <h1>{title}</h1>
+        <p className="bp-say">{say}</p>
         <ol className="bp-plan" aria-label="The parts of today">
-          {parts.map((p, i) => <li key={i} style={{ flexGrow: p.minutes }} className={p.last < at ? 'past' : ''}><i />{PARTS[p.part]}</li>)}
+          {parts.map((p, i) => <li key={i} style={{ flexGrow: p.minutes }} className={p.last < session.index ? 'past' : ''}><i />{PARTS[p.part]}</li>)}
         </ol>
         <div className="bp-begin">
-          {kept
-            ? <button type="button" className="bp-quiet outline" onClick={() => onStart('long', false)}>From the beginning</button>
-            : progress.sessions.length > 0
-              ? <button type="button" className="bp-quiet outline two" onClick={() => onStart('short', false)}>Only 5 minutes<small>one exercise and a song</small></button>
-              : <span />}
-          <button type="button" className="bp-main" data-do="start" onClick={() => onStart('long', !!kept)}>
-            <PlayIcon size={42} />{kept ? `Go on: ${nameOf(plan[at], steps, songs)}` : 'Start'}<small>{Math.max(1, Math.round(left))} minutes</small>
-          </button>
+          {session.kept
+            ? <button type="button" className="bp-quiet outline" data-do="anew" onClick={() => onStart('long', false)}>From the beginning</button>
+            : short && <button type="button" className="bp-quiet outline two" data-do="short" onClick={() => onStart('short', false)}>Only 5 minutes<small>one exercise and a song</small></button>}
+          <BeginButton session={session} onClick={() => onStart('long', session.kept)} />
         </div>
       </section>
-      <ul className="bp-three" aria-label="Songs that start at once">
-        {list.map(({ label, piece }) => (
-          <li key={piece.id}>
-            <button type="button" data-song={piece.id} onClick={() => onSong(piece)}><PlayIcon size={30} /><small>{label}</small><b>{piece.title}</b></button>
-          </li>
-        ))}
-      </ul>
+      <Three offers={offers} onSong={onSong} />
     </main>
   );
 }
