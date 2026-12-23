@@ -88,7 +88,7 @@ The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 
 **Built-in shelves, easiest first:**
 
-- **Christmas (32 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, five Swedish ones, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
+- **Christmas (33 songs):** traditional carols such as Silent Night, Jingle Bells, O Christmas Tree, Deck the Halls and Joy to the World, six Swedish ones, plus well-known pop songs such as Rudolph, Feliz Navidad, Last Christmas, Fairytale of New York and All I Want for Christmas Is You.
 - **Famous (25 songs):** easy, fun songs such as Knockin' on Heaven's Door, Horse with No Name, Stand By Me, Bad Moon Rising, Three Little Birds, Country Roads, Wonderwall, Let It Be, Seven Nation Army (a riff) and Wish You Were Here.
 
 Each song shows the chords it needs, with the new ones marked; chord diagrams; the strum; the capo; and the hard part to loop. Songs still under copyright come as chord charts only, with no lyrics or melody tab, because the repo is public. To get the full tab for your own copy, import your sheet from a PDF; it stays on your iPad.
