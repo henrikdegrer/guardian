@@ -2,7 +2,7 @@
 import { bestOf, lastOf, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
 import { Week, word } from '../../shell/Week';
-import { currentStep, cueToday, road } from '../plan';
+import { currentStep, cueToday, road, stillFinding } from '../plan';
 import { Strings } from './Strings';
 import { useStage } from './stage';
 
@@ -33,10 +33,13 @@ export function StartPart({ then }: { then: string }) {
   const steps = road(stage.steps, stage.now(), stage.progress);
   const step = currentStep(stage.steps, stage.progress, stage.now());
   const known = Object.keys(stage.progress.done).length;
+  const before = step ? steps.indexOf(step) : 0;
+  // All went well, and there was no time for more: this is not the last word.
+  const more = step && before > 0 && stillFinding(step, stage.progress);
   return (
     <stage.Screen
-      title={step ? `You begin at step ${steps.indexOf(step) + 1}` : 'You know all of it'}
-      say={step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
+      title={more ? `You know the first ${before === 1 ? 'step' : `${before} steps`}` : step ? `You begin at step ${before + 1}` : 'You know all of it'}
+      say={more ? `Next time the quick checks go on from step ${before + 1}.` : step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <ol className="ls-road">
@@ -100,7 +103,7 @@ export function EndPart({ before, minutes, onDone }: { before: Progress; minutes
         text: ready ? 'Next time begins with a few questions' : 'I feel ready for the next step',
         go: () => stage.change((p) => { const { [step.id]: _, ...rest } = p.ready; return { ...p, ready: ready ? rest : { ...p.ready, [step.id]: stage.now() } }; }),
       }] : undefined}
-      tools={<p className="bp-hint">Next time:<b>{step?.title ?? 'songs you can play'}</b></p>}
+      tools={<p className="bp-hint">Next time:<b>{!step ? 'songs you can play' : stillFinding(step, progress) ? 'more quick checks' : step.title}</b></p>}
     >
       {news.length > 0 && <ul className="ls-grown">{news.map(({ what, now, before: old }) => <li key={what}><b>{what}</b><span>{now}</span><em>{old}</em></li>)}</ul>}
     </stage.Screen>
