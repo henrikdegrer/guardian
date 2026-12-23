@@ -12,6 +12,8 @@ export interface Start {
   /** How often a loop goes round, or the whole piece. Without it a loop goes on and the piece is played once. */
   rounds?: number;
   capo?: number;
+  /** The shapes of the chords stay on the page while the music plays. */
+  fingers?: boolean;
 }
 
 export interface Music {
@@ -59,6 +61,8 @@ export interface Music {
   finish: () => void;
   /** A tap on the music. While it plays: pause. Otherwise the music starts at that bar, or the loop is marked. */
   tapBar: (bar: number) => void;
+  /** Stops, and the next start is at this bar. */
+  toBar: (bar: number) => void;
   /** The exact place in beats from the start of bar 1; the start of the chosen bar when nothing plays. */
   position: () => number;
   tapNotes: (pitches: number[]) => void;
@@ -67,9 +71,10 @@ export interface Music {
 export function useMusic(piece: AnyPiece, start: Start = {}): Music {
   const band = useRef<Band | null>(null);
   if (!band.current) band.current = new Band();
-  const firstLevel = (view: View) => (view === 'notes' ? (piece.instrument === 'piano' ? 3 : 2) : 2);
+  /** This level, or the nearest easier one that the piece has. */
+  const levelOf = (view: View, level = view === 'notes' && piece.instrument === 'piano' ? 3 : 2) => (piece.levels[view].filter(({ n }) => n <= level).at(-1) ?? piece.levels[view][0]).n;
   const [view, setViewState] = useState<View>(start.view && piece.views.includes(start.view) ? start.view : piece.views[0]);
-  const [level, setLevelState] = useState(start.level ?? firstLevel(view));
+  const [level, setLevelState] = useState(() => levelOf(view, start.level));
   const [tempo, setTempoState] = useState(start.tempo ?? piece.tempo);
   const [loop, setLoopState] = useState(start.loop ?? null);
   const [marking, setMarking] = useState(false);
@@ -93,6 +98,15 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     };
   }, [loop, piece]);
   useEffect(() => () => band.current!.stop(), []);
+  // When the app is put away or a call takes the sound, the music pauses. So the page never shows music that nobody hears.
+  const playing = now !== null;
+  useEffect(() => {
+    if (!playing) return;
+    const away = () => { if (document.hidden) stop(); };
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('soundlost', stop);
+    return () => { document.removeEventListener('visibilitychange', away); window.removeEventListener('soundlost', stop); };
+  }, [playing]);
 
   const sounds = useMemo(() => piece.sounds(view, level), [piece, view, level]);
   const levels = piece.levels[view];
@@ -116,9 +130,9 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     round: now?.round ?? 0,
     rounds,
     bar: cursor,
-    playing: now !== null,
+    playing,
     finished,
-    setView: (next) => { stop(); setViewState(next); setLevelState(firstLevel(next)); },
+    setView: (next) => { stop(); setViewState(next); setLevelState(levelOf(next)); },
     setLevel: (next) => { stop(); setLevelState(next); },
     setTempo: (next) => { stop(); setTempoState(Math.max(40, Math.min(200, next))); },
     setLoop: (next) => { stop(); setLoopState(next); marked.current = null; if (next) setCursor(next.a); },
@@ -129,6 +143,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     setCapo: (next) => { stop(); setCapoState(Math.max(0, Math.min(7, next))); },
     toggle,
     stop,
+    toBar: (bar) => { stop(); setFinished(false); setCursor(bar); },
     play,
     finish: () => { setRounds((now?.round ?? 0) + 1); band.current!.finish(); },
     tapBar: (bar) => {

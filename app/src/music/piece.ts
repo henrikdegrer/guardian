@@ -141,6 +141,7 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
   const harmony = barChords(song).map((bar) => bar.split(' ').filter(Boolean));
   const lead = song.pick.reduce((sum, note) => sum + note[3], 0);
   const chart = partOf(song) === 'chords';
+  const bare = !chart && !harmony.some((chords) => chords.length);
   const strums = strumsOf(song, goal);
   // With one strum for every chord, a bar with two chords has two strums.
   const strum = (level: number, bar = 0) => (level <= 1 && (harmony[bar]?.length ?? 1) > 1
@@ -149,7 +150,8 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
   const strummed = (level: number): Sound[] => {
     const shapes = shapesNow();
     return harmony.flatMap((chords, b) => (chords.length ? strumBar(strum(level, b), chords, shapes) : [])
-      .map((e): Sound => ({ id: `s${b}-${e.note}`, at: b * song.beats + e.at, beats: 1, bar: b, pitches: e.pitches, strings: e.strings, chord: e.chord, strum: true, soft: e.soft, accent: e.accent, muted: e.muted, silent: mine?.includes(e.chord ?? '') })));
+      // A strum rings on, but its arrow is lit only until the next one, so that there is always one now.
+      .map((e, i, bar): Sound => ({ id: `s${b}-${e.note}`, at: b * song.beats + e.at, beats: Math.min(1, (bar[i + 1]?.at ?? song.beats) - e.at), bar: b, pitches: e.pitches, strings: e.strings, chord: e.chord, strum: true, soft: e.soft, accent: e.accent, muted: e.muted, silent: mine?.includes(e.chord ?? '') })));
   };
   const tune = (level: number): Sound[] => {
     const { bars, pick } = tab(level);
@@ -178,8 +180,9 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
     harmony,
     hard: song.chords.map((bar) => bar.trim().endsWith('*')),
     parts: Object.fromEntries((song.parts ?? []).map(({ bar, name }) => [bar - 1, name])),
-    views: chart ? ['chords'] : ['notes', 'chords'],
-    levels: { notes: TAB_LEVELS, chords: strums.map(({ name, text }, i) => ({ n: i + 1, name, text })) },
+    // A sheet with notes only has no chords to show or to add under the tune.
+    views: chart ? ['chords'] : bare ? ['notes'] : ['notes', 'chords'],
+    levels: { notes: bare ? TAB_LEVELS.filter(({ n }) => n !== 3 && n !== 5) : TAB_LEVELS, chords: strums.map(({ name, text }, i) => ({ n: i + 1, name, text })) },
     tab,
     strum,
     mine,

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { CountIn } from '../music/Bits';
 import { useSize } from '../music/Sheet';
 import type { Music } from '../music/useMusic';
-import { differ, fitMusic, fitWhole, type Fit } from './fit';
+import { differ, fitMusic, fitShapes, fitWhole, type Fit } from './fit';
 import { BeatLine, Row } from './rows';
 
 export interface BigPageProps {
@@ -19,6 +19,8 @@ export interface BigPageProps {
   hand?: 'l' | 'r';
   /** The whole piece on one page when it can still be read well, instead of the size for playing. */
   whole?: boolean;
+  /** Guitar: the shape of every chord below its name, also in a long song. */
+  shapes?: boolean;
   /** Pages like those of a book: the one with the marked bar, from its first row on. For reading, while nothing plays. */
   leaf?: boolean;
   /** Whether a tap on a bar chooses it. */
@@ -40,7 +42,7 @@ function arrange(before: number[] | null, at: { rows: number; places: number; cu
   return base.map((row, s) => (row >= current || (row === current - 1 && !settled) ? row : current + mod(s - current, places)));
 }
 
-export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, leaf = false, taps = true, onFit }: BigPageProps) {
+export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, leaf = false, taps = true, onFit }: BigPageProps) {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
   // Names and words are measured, so their letters have to be there first.
   const [letters, setLetters] = useState(() => LETTERS.every((font) => document.fonts.check(font)));
@@ -50,8 +52,10 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const first = loop?.a ?? 0;
   const count = loop ? loop.b - loop.a + 1 : piece.bars;
   const ready = width > 0 && height > 0;
-  const lay = (all: boolean) => (all ? fitWhole(music, { width, height }, { first, count }) : fitMusic(music, { width, height }, { first, count }, inView));
-  const fit = useMemo(() => (ready ? lay(whole) : null), [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, letters]);
+  const box = { width, height };
+  const range = { first, count };
+  const lay = (all: boolean) => (all ? fitWhole(music, box, range) : (shapes && fitShapes(music, box, range)) || fitMusic(music, box, range, inView));
+  const fit = useMemo(() => (ready ? lay(whole) : null), [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, letters]);
   useLayoutEffect(() => {
     if (!fit || !onFit) return;
     onFit(fit, !whole);
