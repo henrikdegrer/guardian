@@ -65,7 +65,7 @@ export function usePlayer(piece: AnyPiece, start: Start, atOnce = false): Player
     again: (by = 0) => {
       begin();
       if (!by) { music.toggle(); return; }
-      const wanted = Math.max(40, Math.min(200, tempo + by));
+      const wanted = Math.max(40, Math.min(220, tempo + by));
       music.setTempo(wanted);
       setNext(wanted);
     },

@@ -76,9 +76,11 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
   const [view, setViewState] = useState<View>(start.view && piece.views.includes(start.view) ? start.view : piece.views[0]);
   const [level, setLevelState] = useState(() => levelOf(view, start.level));
   const [tempo, setTempoState] = useState(start.tempo ?? piece.tempo);
-  const [loop, setLoopState] = useState(start.loop ?? null);
+  // A stored loop may be from a longer version of the song.
+  const given = start.loop && start.loop.a >= 0 && start.loop.a <= start.loop.b && start.loop.b < piece.bars ? start.loop : null;
+  const [loop, setLoopState] = useState(given);
   const [marking, setMarking] = useState(false);
-  const [cursor, setCursor] = useState(start.loop?.a ?? 0);
+  const [cursor, setCursor] = useState(given?.a ?? 0);
   const [now, setNow] = useState<Now | null>(null);
   const [mute, setMuteState] = useState<{ l?: boolean; r?: boolean }>({});
   const [finished, setFinished] = useState(false);
@@ -134,7 +136,7 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     finished,
     setView: (next) => { stop(); setViewState(next); setLevelState(levelOf(next)); },
     setLevel: (next) => { stop(); setLevelState(next); },
-    setTempo: (next) => { stop(); setTempoState(Math.max(40, Math.min(200, next))); },
+    setTempo: (next) => { stop(); setTempoState(Math.max(40, Math.min(220, next))); },
     setLoop: (next) => { stop(); setLoopState(next); marked.current = null; if (next) setCursor(next.a); },
     setMarking: (on) => { stop(); setMarking(on); marked.current = null; },
     setMute: (next) => { stop(); setMuteState(next); },
@@ -169,15 +171,6 @@ export function useMusic(piece: AnyPiece, start: Start = {}): Music {
     position: () => band.current!.position() ?? (cursor === 0 && !loop ? -piece.lead : cursor * piece.beats),
     tapNotes: (pitches) => void band.current!.tap(piece.instrument, piece.instrument === 'guitar' ? pitches.map((midi) => midi + capo) : pitches),
   };
-}
-
-/** The hard part of a piece, as the bars to practise first. */
-export function hardPart(piece: AnyPiece): { a: number; b: number } {
-  const first = piece.hard.indexOf(true);
-  if (first < 0) return { a: 0, b: Math.min(3, piece.bars - 1) };
-  let last = first;
-  while (piece.hard[last + 1]) last++;
-  return { a: first === last && first > 0 ? first - 1 : first, b: last };
 }
 
 /** The piece in parts of four bars, so that a part can be chosen with one tap instead of marking bars. */

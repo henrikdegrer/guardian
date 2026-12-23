@@ -10,13 +10,13 @@ A guitar teacher for the iPad on the music stand. Large music, one thing to do a
 
 It needs iPadOS 18.4 or newer. Before that the screen can go dark while you play, and with wireless headphones the light runs ahead of the sound.
 
-A new version comes by itself the next time you open the app with a connection. If GuitAIr is already on your Home Screen, it becomes MusicAI and keeps your songs and your place in the lessons. The name under the icon stays the old one until you add the app again; make a backup first, because a new icon can start with an empty storage.
+A new version comes by itself when you open the app with a connection. If you still see the old one, close the app in the app switcher and open it again. If GuitAIr is already on your Home Screen, it becomes MusicAI and keeps your songs and your place in the lessons. The name under the icon stays the old one until you add the app again; make a backup first, because a new icon can start with an empty storage.
 
 ## What it does
 
 - **Today.** The next 20 minutes, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
 - **Road.** All steps from sitting and tuning to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
-- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers and a full screen of the notes.
+- **Songs.** Songs with tab, chords and sound, first the ones you can play now. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
 - **Add a song.** Photograph a sheet and Claude reads it into chords and tab.
 - **Settings.** Dark or light, backup, your Claude key, starting over.
 

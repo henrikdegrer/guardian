@@ -98,20 +98,20 @@
 .bp-stages li::before { content: ''; position: absolute; left: 24px; right: -24px; top: 23px; height: 3px; background: var(--line2); }
 .bp-stages li:last-child::before { display: none; }
 .bp-stages li.done::before { background: var(--muted); }
-.bp-stages li button { position: relative; display: block; width: 100%; padding: 0 10px 4px 0; text-align: left; }
+.bp-stages li button { position: relative; display: block; width: 100%; padding: 0 8px 4px 0; text-align: left; }
 .bp-stages i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--line2); background: var(--bg); font: 600 21px/1 var(--display); }
 .bp-stages .done i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
 .bp-stages .now i { border: 4px solid var(--accent); }
-.bp-stages span { display: block; min-height: 2.36em; margin-top: 8px; font-size: 20px; line-height: 1.18; font-weight: 500; letter-spacing: -0.01em; color: var(--soft); text-wrap: balance; }
+.bp-stages span { display: block; min-height: 2.36em; margin-top: 8px; font-size: 20px; line-height: 1.18; font-weight: 500; letter-spacing: -0.02em; color: var(--soft); text-wrap: balance; }
 .bp-stages [aria-pressed='true'] span { color: var(--ink); font-weight: 700; }
 .bp-stages [aria-pressed='true'] i { outline: 3px solid var(--ink); outline-offset: 3px; }
 .bp-about { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px 40px; padding: 28px 40px 16px; border-radius: 36px; background: var(--panel); }
 .bp-about h1 { font-size: 46px; letter-spacing: -0.02em; margin-top: 4px; }
 .bp-about .bp-say { margin-top: 8px; font-size: 26px; min-height: 2.6em; }
-.bp-about .do { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; min-height: 182px; }
+.bp-about .do { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
 .bp-about .bp-main { display: grid; grid-template-columns: auto minmax(0, auto); align-content: center; gap: 4px 16px; width: 100%; height: 112px; padding: 0 20px; text-align: left; font-size: 40px; }
 .bp-about .bp-main svg { grid-row: 1 / 3; } .bp-about .bp-main small { grid-column: 2; margin: 0; font-size: 20px; }
-.bp-about .bp-main.kept { font-size: 28px; line-height: 1.1; }
+.bp-about .bp-main.kept { height: 94px; font-size: 28px; line-height: 1.1; } .bp-about .do .bp-main.kept ~ .bp-quiet { height: 56px; }
 .bp-about .do .bp-quiet { height: 60px; border-radius: 20px; font-size: 22px; } .bp-about .do .tall { height: 112px; border-radius: 28px; font-size: 26px; }
 .bp-about dl { grid-column: 1 / -1; display: grid; grid-template-columns: 128px minmax(0, 1fr); margin: 0; border-top: 2px solid var(--line); padding-top: 12px; font-size: 22px; }
 .bp-about dt { line-height: 56px; color: var(--muted); }

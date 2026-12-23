@@ -1,8 +1,8 @@
 // A song the way one step of the road plays it: with an easier chord here and there, a strum that grows and a few speeds
 // to climb. The song in the library is never changed.
 import { barChords, isChartOnly, loopFor } from '../lib/engine';
-import { lastOf, pairName, type Progress } from '../lib/progress';
-import { downOn, freeBeats, rungsTo, secondChordAt, type Pattern } from '../lib/strum';
+import { bestOf, lastOf, pairName, type Progress } from '../lib/progress';
+import { freeBeats, rungsTo, secondChordAt } from '../lib/strum';
 import type { Song } from '../types';
 import type { StepSong } from './types';
 
@@ -59,11 +59,16 @@ const twoInABar = (song: Song) => {
   return bars.filter((bar) => namesIn(bar).length > 1).length >= bars.length / 4;
 };
 
-/** What the right hand does in a bar at one of the rungs. The first rung is one strum for every chord, not for every bar. */
-export function strumAt(song: Song, marks: string, chords = 1): Pattern {
-  const single = marks.lastIndexOf('D') === 0;
-  return single && chords > 1 ? downOn(song.beats, [0, secondChordAt(song.beats)]) : { beats: song.beats, marks };
+/** Do most chords last two bars or more? Then a song is no harder than the exercise. */
+function longChords(song: Song): boolean {
+  const lasts: number[] = [];
+  const names = barChords(song);
+  names.forEach((bar, i) => { if (i && bar === names[i - 1]) lasts[lasts.length - 1]++; else lasts.push(1); });
+  return lasts.filter((bars) => bars > 1).length > lasts.length / 2;
 }
+
+/** Do two moments belong to the same session? */
+export const sameEvening = (a: number, b: number) => Math.abs(a - b) < 3 * 3_600_000;
 
 /**
  * Under this name the speed is kept at which an entry went through without a stop. A few bars, or only one of the chords,
@@ -79,23 +84,23 @@ export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' |
 export const goalKey = (song: Pick<Song, 'beats'>, entry: StepSong): string =>
   songKey(entry, entry.view === 'tune' ? undefined : rungsTo(song.beats, entry.strum).at(-1));
 
-/** The slowest number of changes a minute the player has counted for the pairs of a song, or null. */
+/** The slowest number of changes a minute the player has counted for the pairs of a song, or null. The last minute of an evening is a tired one, so the best one counts. */
 function slowestCount(song: Song, progress: Progress): number | null {
-  const counts = pairsOf(song).flatMap((pair) => lastOf(progress.changes[pair]) ?? []);
+  const counts = pairsOf(song).flatMap((pair) => { const list = progress.changes[pair]; return bestOf(list?.filter(({ at }) => sameEvening(at, list[list.length - 1].at))) ?? []; });
   return counts.length ? Math.min(...counts) : null;
 }
 
 /**
  * How fast the changes of a song can go with a strum. 20 changes in a minute leave 3 seconds for each one. With one strum
  * in a bar the whole bar is free, with four only the last two beats, so the same hand allows 60 beats a minute or 30.
- * A quarter is taken off, because a song is harder than an exercise.
+ * A quarter is taken off where the chords come quickly, because then a song is harder than an exercise.
  */
 function limitOf(song: Song, marks: string, progress: Progress): number | null {
   const count = slowestCount(song, progress);
   if (count === null) return null;
   const half = secondChordAt(song.beats);
   const free = twoInABar(song) ? Math.min(half, song.beats - half) : freeBeats(marks, song.beats);
-  return count * free * 0.75;
+  return count * free * (longChords(song) ? 1 : 0.75);
 }
 
 /** Slower than three quarters of the first speed a song no longer sounds like one, and one strum less is better. */
@@ -136,10 +141,16 @@ export function tempoToday(song: Song, entry: StepSong, marks: string | undefine
 /** How many bars the hard place of a song has when nobody has named one. */
 const PLACE = 4;
 
-/** The bars to work on before the whole song, from 0: the ones the step names, the ones marked as hard, or the ones where most happens. */
+/** The bars to work on before the whole song, from 0: the ones the step names, the ones marked as hard, or the ones where most happens. Where the app plays some of the chords, they are the first ones of the player and the way into them. */
 export function hardBars(song: Song, entry: StepSong): { a: number; b: number } {
   if (entry.loop) return { a: entry.loop[0] - 1, b: entry.loop[1] - 1 };
   const played = simplified(song, entry);
+  if (entry.mine?.length) {
+    const own = played.chords.map((bar) => namesIn(bar).some((name) => entry.mine!.includes(plain(name))));
+    const first = Math.max(0, own.indexOf(true));
+    const next = own.indexOf(false, first);
+    return { a: Math.max(0, first - 1), b: Math.max((next < 0 ? own.length : next) - 1, Math.min(PLACE, own.length) - 1) };
+  }
   const hard = played.chords.map((bar) => bar.trim().endsWith('*'));
   if (hard.includes(true)) return loopFor(hard, 0);
   const bars = barChords(played).map(namesIn);
@@ -159,6 +170,17 @@ export const isWinter = (now: number): boolean => {
   const day = new Date(now);
   return day.getMonth() >= 10 || (day.getMonth() === 0 && day.getDate() <= 6);
 };
+
+/** The first evening of someone who plays already: two songs with common chords and a whole tune, none of them the way a beginner plays it. */
+const FIRST: StepSong[] = [
+  { id: 'tb', view: 'chords', strum: 'D-D-D-D-', full: true, tempos: [74], how: 'A, D and E, one strum down on every beat.' },
+  { id: 'sh', view: 'chords', wide: true, strum: 'D-D-D-D-', full: true, tempos: [72, 84, 98], how: 'D, C and G, one strum down on every beat.' },
+  { id: 'jb', view: 'tune', level: 2, tempos: [72, 84, 96], how: 'The whole tune, every note.' },
+  { id: 'oj', view: 'tune', level: 2, tempos: [72, 80], how: 'The whole tune, every note.' },
+];
+export const firstSongs = (now: number): StepSong[] => FIRST.filter(({ id }) => id !== (isWinter(now) ? 'oj' : 'jb'));
+/** The form of the first evening, when the song went through in it. */
+export const playedFirst = (song: Song, progress: Progress): StepSong | undefined => FIRST.find((entry) => entry.id === song.id && progress.tempos[goalKey(song, entry)]?.length);
 
 /** The songs of a step with the carols in front, or behind the others. One that has to wait, or has no changes in it, stays where it is. */
 export function inSeason<T extends { id: string; last?: boolean; mine?: string[] }>(list: T[], songs: Pick<Song, 'id' | 'shelf'>[], now: number, first = isWinter(now)): T[] {

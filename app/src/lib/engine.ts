@@ -4,8 +4,6 @@ import type { Note, Shape, Song } from '../types';
 
 /** MIDI pitch of each open string, 1 = high e. */
 export const OPEN: Record<number, number> = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
-/** How many times a loop goes round before it stops. */
-export const LOOP_ROUNDS = 12;
 
 export type Position = [string: number, fret: number];
 
@@ -165,20 +163,3 @@ export function loopFor(hard: boolean[], cursor: number): { a: number; b: number
   // One hard bar is practised with the bar before it, because the change into it is the hard part.
   return { a: first === last && first > 0 ? first - 1 : first, b: last };
 }
-
-/**
- * How many bars fit on a row of the given width without the words running together.
- * A pickup sits before bar 1, so the first row has to hold it as well.
- */
-export function barsPerRow(bars: PlacedNote[][], width: number, pick: PlacedNote[] = []): number {
-  const barWidth = (bar: PlacedNote[]) =>
-    16 + bar.filter((n) => n.shown).reduce((w, n) => w + Math.max(30, 8.5 * n.text.length + 10), 0);
-  const widest = Math.max(0, ...bars.map(barWidth));
-  const lead = pick.some((n) => n.shown) ? barWidth(pick) : 0;
-  return [6, 4, 3, 2].find((k) => k * widest + lead <= width) ?? 1;
-}
-
-export const timeText = (song: Song): string => {
-  const m = /(\d+)\/(\d+)/.exec(song.meta);
-  return m ? `${m[1]}/${m[2]}` : `${song.beats}/4`;
-};

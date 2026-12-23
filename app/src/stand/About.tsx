@@ -47,7 +47,7 @@ export function About({ music, onBar, onDelete }: { music: Music; onBar: (bar: n
         <ol>
           {levels.map((l) => <li key={l.n}><button type="button" aria-pressed={l.n === level} onClick={() => music.setLevel(l.n)}><i>{l.n}</i><span><b>{l.name}</b>{l.text}</span></button></li>)}
         </ol>
-        {view === 'chords' && (ownPattern(song) ? <p>D is a stroke down, U is a stroke up.</p> : <p>On the record: {song.strum}.</p>)}
+        {view === 'chords' && (ownPattern(song) ? levels.some(({ text }) => text.startsWith('D-')) && <p>D is a stroke down, U is a stroke up.</p> : <p>On the record: {song.strum}.</p>)}
       </div>
       {(unsure.length > 0 || remarks) && (
         <div>

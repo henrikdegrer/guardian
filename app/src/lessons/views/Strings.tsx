@@ -1,5 +1,6 @@
 // The six open strings, to tap and to tune by.
 import { useEffect, useRef, useState } from 'react';
+import { useAway } from '../../lib/awake';
 import { OPEN } from '../../lib/engine';
 import { Band } from '../../music/band';
 import { useSize } from '../../music/Sheet';
@@ -17,6 +18,7 @@ export function Strings() {
     const timer = window.setInterval(ring, 2200);
     return () => { window.clearInterval(timer); band.current?.stop(); };
   }, [on]);
+  useAway(on !== null, () => setOn(null));
   const tap = (string: number) => { band.current ??= new Band(); setOn(on === string ? null : string); };
   return (
     <div className="bp-tune" ref={ref}>

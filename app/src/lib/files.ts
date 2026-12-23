@@ -105,12 +105,12 @@ export const fitsInOneRequest = (pages: SheetPage[]) => pages.reduce((sum, page)
 export const canTakePhotos = () => 'capture' in HTMLInputElement.prototype;
 
 /**
- * Gives the player a file, for the backup of their songs. The iPad asks where to put it, because an app on its Home Screen can not
+ * Gives the player a file, for the backup of their songs. A tablet asks where to put it, because an app on its Home Screen can not
  * always download. Without such a question it is a download, and nobody tells the app whether that worked.
  */
 export async function giveFile(name: string, text: string): Promise<'kept' | 'closed' | 'downloaded'> {
   const file = new File([text], name, { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) {
+  if (canTakePhotos() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return 'kept';

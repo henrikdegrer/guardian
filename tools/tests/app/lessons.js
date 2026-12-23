@@ -83,6 +83,8 @@ const main = (page) => page.locator('[data-do=main]');
 async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, back = [] }) {
   const wrong = [];
   const pages = new Map();
+  const looked = new Set();
+  let peeked = false;
   let asked = 0;
   let count = 0;
   const yes = () => !(no && ++asked % no === 0);
@@ -92,7 +94,12 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     let at = await page.evaluate(readPage);
     if (!at) return { wrong: [...wrong, `the session is gone after ${i} pages`] };
     const key = `${at.index} ${at.title} | ${at.main} ${at.running}`;
-    if (!pages.has(key)) {
+    // The same page comes back with other buttons, and each row of them has to fit.
+    const row = `${key} ${at.side}`;
+    if (!looked.has(row)) {
+      looked.add(row);
+      // The music fits itself to its room with the next real drawing, which the clock of the test does not turn.
+      if (at.wrong.length) { await new Promise((r) => setTimeout(r, 200)); at = await page.evaluate(readPage); }
       const label = `${name}-${String(++count).padStart(2, '0')}-${at.kind}${at.running ? '-running' : ''}`;
       wrong.push(...at.wrong.map((w) => `${label}: ${w}`));
       if (process.env.SHOTS) {
@@ -102,7 +109,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
       }
     }
     pages.set(key, (pages.get(key) ?? 0) + 1);
-    if (at.kind === 'end') return { wrong: back.length ? [...wrong, `${name}: never came to page ${back[0]}`] : wrong };
+    if (at.kind === 'end') return { wrong: back.length ? [...wrong, `${name}: never came to page ${back[0]}`] : wrong, peeked };
     if (count === back[0]) {
       back = back.slice(1);
       if (at.running) await page.reload();
@@ -116,6 +123,16 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     }
     const times = pages.get(key);
     if (at.running) {
+      // By heart: a tap on a covered bar opens it, and the music goes on.
+      const covered = page.locator('.bp-look.running .hidden-bar');
+      const bars = await covered.count();
+      if (bars > 1 && !peeked) {
+        peeked = true;
+        await pass(page, 3000);
+        await covered.nth(1).click();
+        await pass(page, 300);
+        if (await covered.count() !== bars - 1 || !await page.locator('.bp-look.running').count()) wrong.push(`${name}: a tap on a covered bar of "${at.title}" does not open it, or it stops the music`);
+      }
       for (let k = 0; k < 40 && await page.locator('.bp-look.running').count(); k++) await pass(page, 8000);
       if (await page.locator('.bp-look.running').count()) { wrong.push(`${name}: "${at.title}" does not end by itself`); await page.mouse.click(400, 300); }
       await pass(page, 1100);
@@ -139,7 +156,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
     else { wrong.push(`${name}: no way on from "${at.title}"`); break; }
     await pass(page, 500);
   }
-  return { wrong: [...wrong, `${name}: the session does not end`] };
+  return { wrong: [...wrong, `${name}: the session does not end`], peeked };
 }
 
 /** The hand on the screen while a song runs: a double tap, a tap in the count, a tap in the first round. */
@@ -174,6 +191,9 @@ async function taps({ page }) {
   await pass(page, 1100);
   at = await read();
   if (at.main !== 'Play' || !at.say.startsWith('Now play it from the start')) wrong.push(`after five rounds comes "${at.title}", "${at.say}"`);
+  await page.clock.runFor(6 * minute);
+  at = await read();
+  if (!at.main.startsWith('Next') || !at.side.includes('Play')) wrong.push(`when the time is up the large button says "${at.main}", beside it ${at.side}`);
   return wrong;
 }
 
@@ -215,7 +235,8 @@ module.exports = async (part) => {
     const player = PLAYERS[how.name] ?? { now: new Date('2027-04-05T18:00:00').getTime() };
     const tools = await openAt(part, player);
     if (short) how.start = '.bp-begin .two';
-    const { wrong } = await walk(tools, how);
+    const { wrong, peeked } = await walk(tools, how);
+    if (how.name === 'heart' && !peeked) wrong.push('no covered bar was tapped');
     ok(!wrong.length, `${how.name}: the whole session${short ? ' of five minutes' : ''}`, wrong.join('\n     '));
     await tools.context.close();
   }

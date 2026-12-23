@@ -69,14 +69,16 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   const page = Math.max(1, height - TOP - LEDGE);
   const share = height && tall ? (height - TOP - under) / page : 1;
   const play = () => { setPanel(null); player.play(); };
-  const fingers = panel === 'fingers' && !on;
   const about = panel === 'about' && !on;
   // A page of eight bars or fewer shows the shapes anyway.
   const { piece, view, loop, bar } = music;
   const long = !!onShapes && view === 'chords' && (loop ? loop.b - loop.a + 1 : piece.bars) > 8;
-  const shown = !!onShapes && view === 'chords' && !long;
 
   const fit = useRef<Fit | null>(null);
+  /** The page itself shows the shapes, so there is nothing to look up. */
+  const [pictured, setPictured] = useState(false);
+  const useful = pictured && !long ? tools.filter((tool) => tool !== 'fingers') : tools;
+  const fingers = panel === 'fingers' && !on && useful.includes('fingers');
   /** To the start of the row, or of the one before it when the music is there already. */
   const back = () => {
     const first = loop?.a ?? 0;
@@ -109,7 +111,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   return (
     <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onPointerUp={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
-      <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} smaller={smaller} onSize={setSize} /></div>
+      <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; setPictured(now.picture > 0); }} smaller={smaller} onSize={setSize} /></div>
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
       {about && <div className="bp-help"><About music={music} onBar={(at) => { music.tapBar(at); setPanel(null); }} onDelete={onDelete} /></div>}
 
@@ -118,7 +120,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 
       <div className="bp-desk" inert={on}>
         <Ledge music={music} title={title} onFull={() => setFull(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
-        <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
+        <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip}>
           {ended ? (
             <>
               <button type="button" className="bp-tool alone" data-do="leave" aria-label="Leave" onClick={onLeave}><CloseIcon size={30} /></button>
@@ -128,7 +130,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
             </>
           ) : (
             <>
-              <Tools music={music} tools={shown ? tools.filter((tool) => tool !== 'fingers') : tools} panel={panel} onPanel={setPanel} onLeave={onLeave} shapes={long ? shapes : undefined} onShapes={onShapes} />
+              <Tools music={music} tools={useful} panel={panel} onPanel={setPanel} onLeave={onLeave} shapes={long ? shapes : undefined} onShapes={onShapes} />
               {nextOnPause && <button type="button" className="bp-side next" data-do="next" aria-label={`${next.kind}: ${next.name}`} onClick={next.go}><b>{next.kind}</b></button>}
               <button type="button" className="bp-go" data-do="play" onClick={play}><PlayIcon size={34} /><b>{begun ? 'Go on' : 'Play'}</b></button>
             </>
@@ -144,7 +146,7 @@ interface LedgeProps { music: Music; title: string; onFull: () => void; size: Si
 function Ledge({ music, title, onFull, size, onSize, about, onAbout }: LedgeProps) {
   const { piece, bar } = music;
   return (
-    <div className="bp-ledge" onClick={(e) => e.stopPropagation()}>
+    <div className="bp-ledge">
       <b className="bp-what"><i>{title}</i>{music.capo > 0 && <span>capo on fret {music.capo}</span>}</b>
       {about !== undefined && <button type="button" className="bp-more about" data-do="about" aria-pressed={about} onClick={onAbout}>About</button>}
       <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>

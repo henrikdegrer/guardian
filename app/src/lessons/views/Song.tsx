@@ -2,7 +2,7 @@
 // it gets a little harder, or the bars where the hand stopped get five rounds. The app never says that it heard anything.
 import { useEffect, useMemo, useState } from 'react';
 import { useAway } from '../../lib/awake';
-import { addScore, type Progress } from '../../lib/progress';
+import { addScore, sessionsOn, type Progress } from '../../lib/progress';
 import { rungsTo } from '../../lib/strum';
 import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
@@ -10,7 +10,7 @@ import { useMusic } from '../../music/useMusic';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { currentStep, mainSongs, songsDue } from '../plan';
-import { hardBars, isWinter, nextTempo, rungToday, songKey, tempoToday } from '../songs';
+import { chordsNeeded, firstSongs, hardBars, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songKey, tempoToday } from '../songs';
 import type { Click, StepSong } from '../types';
 import { Choice, Five } from './answers';
 import { BarPick, Speed, StrumPick } from './controls';
@@ -46,11 +46,13 @@ export interface SongPlayProps {
   task?: string;
   /** How long the music goes round, from the first tap on Play. */
   minutes?: number;
+  /** Played for fun: when the time is up, nobody asks where the hand stopped. */
+  free?: boolean;
 }
 
 type Phase = 'look' | 'chords' | 'playing' | 'ask' | 'where' | 'fixing' | 'good';
 
-export function SongPlay({ entry, fresh = false, click, then, done, quiet = false, task, minutes }: SongPlayProps) {
+export function SongPlay({ entry, fresh = false, click, then, done, quiet = false, task, minutes, free = false }: SongPlayProps) {
   const stage = useStage();
   const song = stage.songs.find((s) => s.id === entry.id) ?? stage.songs[0];
   const tune = entry.view === 'tune';
@@ -78,31 +80,41 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
 
   const play = () => { setPlayed(true); setPhase('playing'); setDue({ start: 0, rounds }); };
   const rest = () => { setPhase('look'); music.setLoop(null); };
+  const again = timeUp ? 'Play it once more from the start, or go on.' : 'Now play it from the start again.';
+  const where = () => { if (free && timeUp) { rest(); setWord(again); } else setPhase('where'); };
   // Before it plays the page shows the first bar.
   useEffect(() => { if (phase === 'look' && !playing && music.bar) music.tapBar(0); }, [phase, playing, music.bar]);
   useEffect(() => {
     if (!finished) return;
     if (phase === 'playing') { if (quiet) done(); else setPhase('ask'); }
-    if (phase === 'fixing') { rest(); setWord('Now play it from the start again.'); }
+    if (phase === 'fixing') { rest(); setWord(again); }
   }, [finished]);
   const stop = () => {
     const early = !music.now || music.now.counting;
-    const { round } = music;
+    const { round, bar } = music;
     music.stop();
     if (early || phase === 'fixing') rest();
     else if (quiet) done();
-    else { setHard(null); setPhase(round > 0 ? 'ask' : 'where'); }
+    else {
+      setHard(null);
+      // Whoever stops in the last bar has played to the end.
+      if (round > 0 || (rounds === 1 && bar === piece.bars - 1)) setPhase('ask'); else where();
+    }
   };
   useAway(playing, () => { music.stop(); rest(); });
 
   const through = () => {
     const key = songKey(entry, marks);
     setWord(praise(stage.progress, song.id, music.tempo));
-    stage.change((p) => ({
-      ...p,
-      tempos: { ...p.tempos, [key]: addScore(p.tempos[key], music.tempo, stage.now()) },
-      songs: { ...p.songs, [song.id]: { at: stage.now(), times: (p.songs[song.id]?.times ?? 0) + 1 } },
-    }));
+    stage.change((p) => {
+      const { at, times } = p.songs[song.id] ?? { at: 0, times: 0 };
+      return {
+        ...p,
+        tempos: { ...p.tempos, [key]: addScore(p.tempos[key], music.tempo, stage.now()) },
+        // One evening counts once, however often the song went well in it.
+        songs: { ...p.songs, [song.id]: { at: stage.now(), times: sameEvening(at, stage.now()) ? times : times + 1 } },
+      };
+    });
     music.tapBar(0);
     setPhase('good');
   };
@@ -113,12 +125,12 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
       setHard(spot);
       music.tapBar(spot.b);
     }
-    setPhase('where');
+    where();
   };
 
   if (phase === 'ask') {
     return (
-      <stage.Screen title="Did it get to the end?" say={`Yes means: your hand did not stop once. ${tune ? 'A wrong note is fine.' : 'A buzz or a late chord is fine.'}`}>
+      <stage.Screen title="Did you keep going to the end?" say={`Yes means: your hand did not stop once. ${tune ? 'A wrong note is fine.' : 'A buzz or a late chord is fine.'}`}>
         <Choice answers={[{ text: 'Yes', go: through }, { text: 'Not yet', go: notYet }]} />
       </stage.Screen>
     );
@@ -132,9 +144,9 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
     const harder: Act | null = fuller && (!fresh || faster <= music.tempo)
       ? { text: 'A fuller strum', sign: 'next', go: () => { music.setLevel(music.level + 1); music.setTempo(entry.tempos[0]); setWord(`${piece.levels.chords[music.level].text}, slowly at first.`); setPhase('look'); } }
       : faster > music.tempo ? { text: `Again, at ${faster}`, sign: 'play', go: () => { music.setTempo(faster); play(); } } : null;
-    const again: Act = { text: `Once more at ${music.tempo}`, go: play };
+    const same: Act = { text: `Once more at ${music.tempo}`, go: play };
     return (
-      <stage.Screen title={song.title} say={word} main={harder && !timeUp ? harder : { text: then, sign: 'next', go: done }} side={harder && !timeUp ? [again, skip] : [again]}>
+      <stage.Screen title={song.title} say={word} main={harder && !timeUp ? harder : { text: then, sign: 'next', go: done }} side={harder && !timeUp ? [same, skip] : [same]}>
         <stage.Sheet music={music} />
       </stage.Screen>
     );
@@ -142,12 +154,19 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   if (phase === 'where') {
     const { bar } = music;
     const spot = hard && bar === hard.b ? hard : { a: Math.max(0, bar - 1), b: Math.max(bar, Math.min(1, piece.bars - 1)) };
+    const five = ({ a, b }: { a: number; b: number }): Act => ({ text: `Five rounds, ${barsText(a, b).toLowerCase()}`, sign: 'play', go: () => { music.setLoop({ a, b }); setPhase('fixing'); setDue({ start: a, rounds: 5, click: 'beats' }); } });
+    // In a short song the hard place is all of it. Then it helps to play it slower.
+    const slower = Math.max(40, Math.round((music.tempo * 0.9) / 4) * 4);
+    const all = spot === hard && spot.a === 0 && bar === piece.bars - 1;
+    const acts: Act[] = all
+      ? [{ text: slower < music.tempo ? `Again, a little slower, at ${slower}` : `Again, at ${music.tempo}`, sign: 'play', go: () => { music.setTempo(slower); play(); } }, five({ a: Math.max(0, bar - 1), b: bar })]
+      : [five(spot), { text: 'From the start', go: () => { rest(); setWord(''); } }];
     return (
       <stage.Screen
         title="Where did your hand stop?"
-        say={hard && bar === hard.b ? `Tap the bar. Or take ${barsText(spot.a, spot.b).toLowerCase()}, the hardest ones.` : 'Tap another bar if it was there. The bar before it comes along, because the way into a bar is the hard part.'}
-        main={{ text: `Five rounds, ${barsText(spot.a, spot.b).toLowerCase()}`, sign: 'play', go: () => { music.setLoop(spot); setPhase('fixing'); setDue({ start: spot.a, rounds: 5, click: 'beats' }); } }}
-        side={[{ text: 'From the start', go: () => { rest(); setWord(''); } }, skip]}
+        say={all ? 'Tap the bar. Or play the whole song again.' : spot === hard ? `Tap the bar. Or take ${barsText(spot.a, spot.b).toLowerCase()}, ${entry.mine?.length ? 'where your chord comes' : 'the hardest ones'}.` : 'Tap another bar if it was there. The bar before it comes along, because the way into a bar is the hard part.'}
+        main={timeUp ? { text: then, sign: 'next', go: done } : acts[0]}
+        side={timeUp ? acts : [acts[1], skip]}
         tools={<div className="bp-tools"><BarPick music={music} /></div>}
       >
         <stage.Sheet music={music} taps />
@@ -163,16 +182,19 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   }
   const long = (rounds * piece.bars * piece.beats * 60) / music.tempo;
   const lasts = rounds > 1 ? `It goes round ${rounds === 2 ? 'twice' : `${rounds} times`}, about ${about(long)}, and stops by itself.` : `Once through, about ${about(long)}.`;
-  const smaller = !tune && !quiet && start.rung < climb.length - 1 && music.level === start.rung + 1 ? `To begin: ${piece.levels.chords[start.rung].text.toLowerCase()}. Add more when that is easy.` : '';
+  const smaller = !tune && !quiet && start.rung < climb.length - 1 && music.level === start.rung + 1 ? `To begin: ${piece.levels.chords[start.rung].name.toLowerCase()}. Add more when that is easy.` : '';
   const say = word || [task ?? entry.how, piece.lead > 0 ? (tune ? PICKUP : PICKUP_CHORDS) : '', smaller].filter(Boolean).join(' ');
+  const begin: Act = { text: 'Play', sign: 'play', go: play };
+  // When the time is up, the large button leads on.
+  const over = timeUp && played && !quiet;
   return (
     <stage.Screen
       title={song.title}
       say={<>{say} {lasts}</>}
       running={playing}
       line={lineOf(music)}
-      main={playing ? { text: 'Stop', sign: 'stop', go: stop } : { text: 'Play', sign: 'play', go: play }}
-      side={[...(!tune && piece.bars >= 8 ? [{ text: 'Chords', go: () => setPhase('chords') }] : []), skip]}
+      main={playing ? { text: 'Stop', sign: 'stop', go: stop } : over ? { text: then, sign: 'next', go: done } : begin}
+      side={over ? [begin] : [...(!tune && piece.bars >= 8 ? [{ text: 'Chords', go: () => setPhase('chords') }] : []), played ? { text: 'Go on', go: done } : skip]}
       tools={<div className="bp-tools"><Speed music={music} />{!tune && !quiet && climb.length > 1 && <StrumPick music={music} />}</div>}
     >
       <stage.Sheet music={music} />
@@ -231,10 +253,22 @@ export function SongCards({ songs, note, onPick }: { songs: Song[]; note: (song:
 
 /** A song outside the plan: it is played the way the player knows it by now, not the way a later step will teach it. */
 const plainEntry = (stage: ReturnType<typeof useStage>, song: Song): StepSong => {
-  const step = currentStep(stage.steps, stage.progress, stage.now());
-  const reached = stage.steps.filter((s) => s === step || stage.progress.done[s.id]);
-  const known = reached.flatMap((s) => s.songs).filter((entry) => entry.id === song.id);
-  return known[known.length - 1] ?? { id: song.id, how: '', view: 'chords', tempos: [Math.max(40, Math.round((song.tempo * 0.7) / 2) * 2), song.tempo] };
+  const { steps, progress } = stage;
+  const step = currentStep(steps, progress, stage.now());
+  const reached = steps.filter((s) => s === step || progress.done[s.id]);
+  const entry = reached.flatMap((s) => s.songs).filter(({ id }) => id === song.id).pop();
+  // The steps before the one with whole tunes have easier forms than the first evening.
+  const easier = steps.slice(0, steps.findIndex(({ id }) => id === 'tune-from-tab'));
+  const early = playedFirst(song, progress);
+  if (early && !reached.some((s) => !easier.includes(s) && s.songs.some(({ id }) => id === song.id))) return early;
+  const tempos = [Math.max(40, Math.round((song.tempo * 0.7) / 2) * 2), song.tempo];
+  if (!entry) return { id: song.id, how: '', view: song.chords.some((bar) => bar.trim()) ? 'chords' : 'tune', tempos };
+  if (entry.mine) {
+    const known = reached.filter((s) => progress.done[s.id] || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
+    const whole = { ...entry, mine: undefined };
+    if (chordsNeeded(song, whole).every((name) => known.includes(name))) return { ...whole, how: 'Now you know all the chords of this song.' };
+  }
+  return entry;
 };
 
 const daysAgo = (at: number, now: number) => {
@@ -245,19 +279,19 @@ const daysAgo = (at: number, now: number) => {
 /** Finished songs come back, the ones that waited longest first. */
 export function OldPart({ then, away }: { then: string; away: boolean }) {
   const stage = useStage();
-  const [song, setSong] = useState<Song | null>(null);
+  const [entry, setEntry] = useState<StepSong | null>(null);
   const due = songsDue(stage.progress, stage.now());
   const played = Object.entries(stage.progress.songs).sort(([, a], [, b]) => a.at - b.at).map(([id]) => id);
   const list = [...new Set([...due, ...played])].flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 6);
   const choice = list.length ? list : stage.steps[0].songs.flatMap((entry) => stage.songs.find((s) => s.id === entry.id) ?? []).slice(0, 3);
-  if (song) return <SongPlay key={song.id} entry={plainEntry(stage, song)} then="Another song" done={() => setSong(null)} />;
+  if (entry) return <SongPlay key={entry.id} entry={entry} then="Another song" done={() => setEntry(null)} />;
   return (
     <stage.Screen
       title={away ? 'Good to have you back' : 'Songs you can play'}
       say={away ? 'Tap a song you know. Nothing is counted today. Your hands will remember.' : 'Tap a song. The ones that waited longest come first, so that they stay yours.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
-      <SongCards songs={choice} note={(s) => (stage.progress.songs[s.id] ? `Played ${daysAgo(stage.progress.songs[s.id].at, stage.now())}` : 'An easy one')} onPick={setSong} />
+      <SongCards songs={choice} note={(s) => (stage.progress.songs[s.id] ? `Played ${daysAgo(stage.progress.songs[s.id].at, stage.now())}` : 'An easy one')} onPick={(s) => setEntry(plainEntry(stage, s))} />
     </stage.Screen>
   );
 }
@@ -265,7 +299,7 @@ export function OldPart({ then, away }: { then: string; away: boolean }) {
 /** The last minutes: anything the player likes. */
 export function LikedPart({ then, step, first }: { then: string; step?: string; first?: boolean }) {
   const stage = useStage();
-  const [song, setSong] = useState<Song | null>(null);
+  const [entry, setEntry] = useState<StepSong | null>(null);
   const evening = stage.progress.sessions.length;
   // One old song that has waited long, another one every evening. Carols wait for winter.
   const waiting = songsDue(stage.progress, stage.now()).filter((id) => isWinter(stage.now()) || stage.songs.find((s) => s.id === id)?.shelf !== 'xmas');
@@ -275,8 +309,9 @@ export function LikedPart({ then, step, first }: { then: string; step?: string; 
   const liked = [...top.slice(turn), ...top.slice(0, turn)];
   const own = stage.songs.filter((s) => s.imported).map((s) => s.id);
   const near = step ? stepOf(stage, step).songs.map((entry) => entry.id) : ['oj', 'sn', 'am'];
-  const list = [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near])].flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
-  if (song) return <SongPlay key={song.id} entry={plainEntry(stage, song)} then={then} done={stage.next} />;
+  const early = first ? firstSongs(stage.now()) : [];
+  const list = (first ? early.map(({ id }) => id) : [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near])]).flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
+  if (entry) return <SongPlay key={entry.id} entry={entry} then={then} done={stage.next} free />;
   const fun = step ? stepOf(stage, step).fun : undefined;
   return (
     <stage.Screen
@@ -284,7 +319,7 @@ export function LikedPart({ then, step, first }: { then: string; step?: string; 
       say={first ? 'With or without the app. It warms up your hands, and nothing is judged.' : `${fun ?? 'Play anything you like, with or without the app.'} Or tap a song.`}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
-      <SongCards songs={list} note={(s) => (s.imported ? 'Your own' : due.includes(s.id) ? `Played ${daysAgo(stage.progress.songs[s.id].at, stage.now())}` : stage.progress.songs[s.id] ? 'You can play this one' : s.meta.split(' · ')[0])} onPick={setSong} />
+      <SongCards songs={list} note={(s) => (s.imported ? 'Your own' : due.includes(s.id) ? `Played ${daysAgo(stage.progress.songs[s.id].at, stage.now())}` : stage.progress.songs[s.id] ? 'You can play this one' : s.meta.split(' · ')[0])} onPick={(s) => setEntry(early.find(({ id }) => id === s.id) ?? plainEntry(stage, s))} />
     </stage.Screen>
   );
 }

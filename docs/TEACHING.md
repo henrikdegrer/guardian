@@ -38,7 +38,7 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 | New today | 2 | One card. When all cards are shown, one common mistake |
 | Watch for this | 1 | One common mistake and its cure, beside the card, when there is time |
 | Exercise | 3 | The exercise of the step |
-| Hard bars | 2 | The bars where your hand stops. Songs without a hard bar skip this |
+| Hard bars | 2 | The bars where your hand stops. Songs without a hard bar skip this, and so do evenings whose exercise is these very bars |
 | The song | 3 to 6 | Straight through, as simple as you need it |
 | A tune beside it | 3 | Or chords, in the steps about tunes |
 | Once more | 1 | The new thing again |

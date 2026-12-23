@@ -150,7 +150,6 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
         <h2>This app</h2>
         <div>
           <p>MusicAI {__APP_VERSION__}, for the guitar. The piano joins when PianoAI is finished. The app cannot hear you play.</p>
-          <p className="aside">On an iPad it needs iPadOS 18.4 or newer. Before that the screen can go dark while you play.</p>
           <div className="row"><button type="button" className="button" onClick={() => setLicences(true)}>Open-source licences</button></div>
         </div>
       </section>

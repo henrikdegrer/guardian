@@ -143,7 +143,7 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
   const chart = partOf(song) === 'chords';
   const bare = !chart && !harmony.some((chords) => chords.length);
   const strums = strumsOf(song, goal);
-  // With one strum for every chord, a bar with two chords has two strums.
+  // At the first level a bar with two chords has two strums.
   const strum = (level: number, bar = 0) => (level <= 1 && (harmony[bar]?.length ?? 1) > 1
     ? downOn(song.beats, [0, secondChordAt(song.beats)])
     : strums[Math.min(level, strums.length) - 1].pattern);

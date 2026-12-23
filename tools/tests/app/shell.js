@@ -141,6 +141,36 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     {
+      // The iPad is put away in the middle of a session, without a tap on X.
+      const { page, text, tap, read, close } = await openAt(SPRING, { progress: player(8, SPRING) });
+      const lookAgain = async (after) => {
+        await page.clock.fastForward(after);
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await page.clock.runFor(100);
+      };
+      await tap('[data-do=start]');
+      await lookAgain(60_000);
+      ok((await page.locator('main[data-kind=ready]').count()) === 1, 'After a look at the tuner the session is still there');
+      await tap('[data-do=leave]');
+      await goAlong(page, (day) => { day.index = day.blocks.findIndex((block) => block.kind === 'drill'); day.seconds = 300; });
+      await page.clock.fastForward(170 * 60_000);
+      await tap('[data-do=home]');
+      await tap('[data-do=start]');
+      await lookAgain(20 * 60_000);
+      ok((await page.locator('main[data-kind=drill]').count()) === 1, 'So is one that was left before and goes on');
+      await lookAgain(DAY);
+      ok(/^Start/.test(await text('[data-do=start]')) && (await read('guitair.lessons')).sessions.length === 3, 'A day later the start page stands there, and the session is written down', await text('main'));
+      await lookAgain(DAY);
+      ok((await read('guitair.lessons')).sessions.length === 3, 'It is written down only once');
+      await close();
+    }
+    {
+      const progress = { ...player(3, SPRING), start: 'finding' };
+      const { text, close } = await openAt(SPRING, { progress });
+      ok((await text('.bp-card h1')) === 'Find your place', 'As long as quick checks come next, today says so', await text('.bp-card'));
+      await close();
+    }
+    {
       const progress = player(8, SPRING);
       progress.sessions = progress.sessions.map((s) => ({ ...s, step: STEPS[7] }));
       const { page, close } = await openAt(SPRING, { progress });

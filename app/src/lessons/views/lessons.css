@@ -52,6 +52,7 @@
 .ls-two { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
 .ls-two .link { width: 116px; font-size: 22px; }
 .ls-clock { flex: none; height: 190px; display: grid; place-items: center; font-size: 26px; color: var(--muted); }
+.ls-clock.still { height: 60px; }
 .ls-clock b { font: 700 146px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 .ls-clock.soon b { color: var(--accent-text); }
 .ls-number { height: 100%; display: grid; place-content: center; justify-items: center; gap: 20px; }

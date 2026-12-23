@@ -20,5 +20,5 @@ export function strumPiece({ marks, beats, chords, string, from }: Extract<Exerc
 /** Only the beats. */
 export const clickPiece = ({ beats, tempo }: { beats: number; tempo: number }): GuitarPiece => guitarPiece(bare(beats, tempo, ['E']));
 
-/** A song the way a step plays it. Without a strum of its own every chord gets one stroke, also in an exercise with some of its bars. */
+/** A song the way a step plays it. Without a strum of its own there is one stroke in a bar, and a second one where the chord changes in the middle. */
 export const entryPiece = (song: Song, entry: StepSong): GuitarPiece => guitarPiece(simplified(song, entry), { strum: entry.strum ?? rungsTo(song.beats)[0], mine: entry.mine, both: entry.both });

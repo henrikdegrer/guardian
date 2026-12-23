@@ -273,6 +273,7 @@ function walk(player) {
       checkBlock(block);
       metBy(progress).forEach((chord) => met.add(chord));
       cardsOf(block).forEach((chord) => met.add(chord));
+      need(!(block.kind === 'cold' && block.pair?.includes('D6/9') && progress.done[steps[1].id]), 'the first try is a pair with a rare chord');
       checkMet(block, met);
       need(block.minutes >= (block.kind === 'end' ? 0 : 1) && block.minutes <= 14, `${block.kind} for ${block.minutes} minutes`);
       used += block.minutes;
@@ -301,6 +302,10 @@ function walk(player) {
     const { blocks } = day;
     need(used === 20 && blocks.slice(0, -1).every((b) => b.kind !== 'end'), `lasted ${used} minutes: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
     need(blocks.at(-1).kind === 'end', 'no end');
+    // The exercise and the hard bars are never the same bars, and the pair of a rare chord does not come back.
+    const loop = blocks.flatMap((b) => (b.kind === 'drill' ? steps.find((s) => s.id === b.step).drills[b.form] : [])).find((d) => d.kind === 'loop');
+    const spot = blocks.find((b) => b.kind === 'spot');
+    if (loop && spot) { const entry = steps.find((s) => s.id === spot.step).songs[spot.nth]; const { a, b } = pieces.hardBars(songs.get(entry.id), entry); need(entry.id !== loop.song.id || entry.view !== loop.song.view || loop.within[0] > b + 1 || loop.within[1] < a + 1, `the exercise and the hard bars are the same bars of ${entry.id}`); }
     need(progress.sessions.at(-1)?.minutes === 20, 'the session was not written down with its 20 minutes');
     const music = blocks.filter((b) => ['song', 'other', 'spot', 'liked', 'old'].includes(b.kind)).reduce((sum, b) => sum + b.minutes, 0);
     need(music >= 7, `only ${music} minutes of music: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
@@ -371,6 +376,33 @@ for (const every of [11, 14]) for (const start of ['nothing', 'finding']) {
   need(slow.count < fresh.count * 1.15, `${slow.count} sessions, ${fresh.count} without the long pauses`);
 }
 
+// The first evening of someone who plays: the song of the evening is not the one they have just played.
+where = 'the first evening';
+{
+  const known = { at: SPRING, how: 'check' };
+  const progress = { ...store.noProgress(), start: 'finding', done: Object.fromEntries(steps.slice(0, 3).map(({ id }) => [id, known])) };
+  const gap = { ...progress, done: { ...progress.done, [steps[0].id]: { at: SPRING, how: 'nearly' } }, gaps: { [steps[0].id]: { items: [0], left: 2 } } };
+  const songOf = (state, played) => { const block = plan.afterAnswers(steps, library.songs, { ...state, songs: played }, SPRING, 13, 3).find((b) => b.kind === 'song'); return steps.find((s) => s.id === block.step).songs[block.nth].id; };
+  // Also with a question of step 1 left open, and when the first step is the player's own: that step has only one song with its main thing.
+  for (const state of [progress, gap, { ...progress, done: {} }]) {
+    const first = songOf(state, {});
+    need(songOf(state, { [first]: { at: SPRING, times: 1 } }) !== first, `${first} comes twice`);
+  }
+  // Its three songs are there, and what went well in this form is found again.
+  for (const now of [YULE, SPRING]) {
+    const list = pieces.firstSongs(now);
+    need(list.length === 3, `${list.length} songs to begin with`);
+    for (const entry of list) {
+      const song = songs.get(entry.id);
+      if (!need(song && pieces.fits(song, entry), `${entry.id} cannot be played like this`)) continue;
+      const after = { ...store.noProgress(), tempos: { [pieces.goalKey(song, entry)]: [{ n: 74, at: now }] } };
+      need(!pieces.playedFirst(song, store.noProgress()) && pieces.playedFirst(song, after) === entry, `${song.title} is not found again`);
+    }
+  }
+  need([4, 5, 6, 7, 9, 12].map(strum.secondChordAt).join(' ') === '2 3 3 4 6 6', 'the second chord of a bar begins in the middle of a group');
+  need(plan.stillFinding(steps[3], progress) && !plan.stillFinding(steps[3], { ...progress, start: 'found' }), 'the checks that look for the place go on, or they do not');
+}
+
 // ---------- what an older version has stored ----------
 
 where = 'an older version';
@@ -386,6 +418,7 @@ where = 'an older version';
   days.keepDay(day);
   need(days.keptDay(steps, now)?.index === 2, 'a session of a moment ago is not picked up');
   need(!days.keptDay(steps, now + DAY), 'a session of yesterday is picked up');
+  need(days.isStale(steps, now + DAY) && !days.isStale(steps, now), 'a session of yesterday stays on the screen, or one of a moment ago does not');
   const id = steps[2].id;
   for (const lost of [{ kind: 'card', step: id, points: [9] }, { kind: 'watch', step: id, mistake: 9 }, { kind: 'song', step: id, nth: 9 }, { kind: 'drill', step: id, form: 9 }, { kind: 'check', step: id, items: [9] }, { kind: 'check', step: 'gone' }]) {
     days.keepDay({ ...day, blocks: day.blocks.map((block, i) => (i === 3 ? { part: 'new', minutes: 2, ...lost } : block)) });
