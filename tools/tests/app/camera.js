@@ -49,7 +49,9 @@ module.exports = async ({ ok, newPage, site }) => {
   }), [source, COLORS]);
   const pageCount = () => page.locator('.page-strip li').count();
   const shownPage = async (n) => look(await page.locator('.page-strip li').nth(n - 1).locator('img').getAttribute('src'));
-  const waitForPages = (n) => page.waitForFunction((want) => document.querySelectorAll('.page-strip li').length === want && !document.querySelector('.import .row [role=status]'), n, { timeout: 8000 }).then(() => true, () => false);
+  // The screen scrolls inside .page, so the document itself is never too wide.
+  const fits = () => page.evaluate(() => { const area = document.querySelector('.page'); return area.scrollWidth <= area.clientWidth; });
+  const waitForPages = (n) => page.waitForFunction((want) => document.querySelectorAll('.page-strip li').length === want && !document.querySelector('.import .row [role=status]:not(.playing)'), n, { timeout: 8000 }).then(() => true, () => false);
   const discard = async () => {
     await page.getByRole('button', { name: 'Discard' }).click();
     await page.getByRole('button', { name: 'Throw it away' }).click();
@@ -127,7 +129,7 @@ module.exports = async ({ ok, newPage, site }) => {
   await page.getByRole('button', { name: 'Read with Claude' }).click();
   ok(await seen('Claude is reading') && await seen('Several pages can take some minutes'), 'Several pages are read together');
   ok((await page.evaluate(() => window.__screenOn)) === 1, 'The screen is kept on while Claude reads');
-  ok(await camera.isDisabled() && await files.isDisabled() && await page.getByRole('button', { name: 'Remove page 1' }).isDisabled(), 'The pages cannot be changed meanwhile');
+  ok(await camera.isDisabled() && await files.isDisabled() && (await page.locator('.page-tools button:enabled').count()) === 0, 'The pages cannot be changed meanwhile');
   await shot('camera-reading.png');
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await page.getByRole('button', { name: 'Read with Claude' }).waitFor();
@@ -137,6 +139,9 @@ module.exports = async ({ ok, newPage, site }) => {
   claude.messages = 'blurred';
   await page.getByRole('button', { name: 'Read with Claude' }).click();
   ok(await seen('It says: Page 2 is too blurred to read.') && (await pageCount()) === 3, 'If a page cannot be read, the reason is shown and the pages stay');
+  await page.getByRole('button', { name: 'Move page 3 forward' }).click();
+  ok(await page.locator('.notice.bad').waitFor({ state: 'detached', timeout: 2000 }).then(() => true, () => false), 'The reason names a page by its number, so it goes when the pages change');
+  await page.getByRole('button', { name: 'Move page 3 forward' }).click();
 
   claude.messages = 'ok';
   claude.calls.length = 0;
@@ -158,11 +163,16 @@ module.exports = async ({ ok, newPage, site }) => {
   await viewer.getByRole('button', { name: 'Close', exact: true }).click();
   ok((await nameless()) === 0 && (await layoutFaults()).length === 0, 'The review is readable, and every control has a name', (await layoutFaults()).join(', '));
   await shot('camera-review.png');
+  await page.locator('.fields input').nth(0).fill('Waltz for the Test');
+  await page.locator('.fields input').nth(2).fill('72');
+  await page.locator('.fields input').nth(2).blur();
+  await page.waitForTimeout(200);
   await page.reload();
   ok(await page.locator('.rail .badge.ready').waitFor({ timeout: 4000 }).then(() => true, () => false), 'An answer that was not saved waits after the app was closed and opened again');
   await rail('Add a song').click();
-  ok((await page.locator('.fields input').nth(0).inputValue()) === 'Test Waltz' && (await page.locator('.page-strip.compact li').count()) === 3, 'So nothing has to be read and paid twice');
+  ok((await page.locator('.fields input').nth(0).inputValue()) === 'Waltz for the Test' && (await page.locator('.fields input').nth(2).inputValue()) === '72' && (await page.locator('.page-strip.compact li').count()) === 3, 'With what the player had corrected, so nothing has to be read and paid twice');
   await discard();
+  ok((await page.getByPlaceholder('For example').inputValue()) === 'the second song', 'The note for Claude is still there too');
   ok((await pageCount()) === 3, 'Discard keeps the pages, to read them again');
   await page.getByRole('button', { name: 'Read with Claude' }).click();
   await page.getByRole('button', { name: 'Save to My songs' }).click();
@@ -175,16 +185,19 @@ module.exports = async ({ ok, newPage, site }) => {
   ok((await pageCount()) === 0 && (await page.locator('.fields').count()) === 0 && (await page.locator('.rail .badge').count()) === 0, 'And nothing of the last one is left on the device');
 
   // --- printed notes without chord names ---
-  await camera.setInputFiles(await photo('melody.png', 'blue', 600, 800, 'image/png'));
+  const screenshot = await photo('melody.png', 'blue', 600, 800, 'image/png');
+  await camera.setInputFiles(screenshot);
   await waitForPages(1);
   claude.messages = 'melody';
   await page.getByRole('button', { name: 'Read with Claude' }).click();
   ok(await seen('The sheet has no chord names, so there is no chord chart'), 'Notes without chord names are reviewed as a melody');
   const small = claude.lastRead().blocks;
-  ok(small.length === 2 && small[0].source.media_type === 'image/png' && small[1].text === 'Here is the sheet.', 'One small screenshot is sent as it is, without a label');
+  ok(small.length === 2 && small[0].source.media_type === 'image/png' && small[0].source.data === screenshot.buffer.toString('base64') && small[1].text === 'Here is the sheet.', 'One small screenshot is sent as it is, without a label');
   ok((await page.locator('.preview .segment').getByRole('button', { name: 'Chords', exact: true }).count()) === 0 && (await page.locator('.preview .tab-bar').count()) === 9, 'It shows the tab, and no empty chord chart');
-  await page.getByRole('button', { name: 'Difficulty 3 of 5', exact: true }).click();
-  ok(await seen('This song has no chords to add'), 'The levels that add chords say why nothing changes');
+  for (const level of [3, 5]) {
+    await page.getByRole('button', { name: `Difficulty ${level} of 5`, exact: true }).click();
+    ok(await seen('This song has no chords to add'), `Level ${level} adds chords and says why nothing changes`);
+  }
   await page.locator('.preview').getByRole('button', { name: 'Play', exact: true }).click();
   ok(await seen('Playing · bar 1 of 8'), 'It plays');
   await page.locator('.preview').getByRole('button', { name: 'Stop', exact: true }).click();
@@ -204,11 +217,18 @@ module.exports = async ({ ok, newPage, site }) => {
   for (let i = 0; i < 7; i++) many.push(await photo(`extra-${i}.jpg`, 'green', 300, 400));
   await files.setInputFiles(many);
   ok(await seen('Only 8 pages fit in one go') && await waitForPages(8), 'Eight pages are the most, and the player is told', `${await pageCount()} pages`);
-  ok((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)), 'Eight pages fit without scrolling sideways');
+  ok(await fits(), 'Eight pages fit without scrolling sideways');
+  ok(await camera.isDisabled() && await files.isDisabled() && await seen('8 pages are the most for one song'), 'Then no more can be photographed, and the screen says why');
   await shot('camera-eight.png');
   await page.setViewportSize({ width: 700, height: 900 });
-  ok((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)) && (await nameless()) === 0, 'So they do in a narrow window, and every control has a name');
+  ok(await fits() && (await nameless()) === 0, 'So they do in a narrow window, and every control has a name');
   await shot('camera-narrow.png');
+  claude.messages = 'ok';
+  await page.locator('.page').evaluate((area) => area.scrollTo(0, area.scrollHeight));
+  const scrolled = await page.locator('.page').evaluate((area) => area.scrollTop);
+  await page.getByRole('button', { name: 'Read with Claude' }).click();
+  await seen('Here’s what Claude found');
+  ok(scrolled > 0 && (await page.locator('.page').evaluate((area) => area.scrollTop)) === 0, 'The review starts at the top, also after scrolling down to Read', `scrolled by ${scrolled}`);
   ok((await violations()).length === 0, 'Nothing was blocked by the page’s content policy', (await violations()).join(', '));
   await context.close();
 

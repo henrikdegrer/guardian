@@ -213,6 +213,10 @@ main {
   background: var(--amber);
 }
 
+.badge.failed {
+  background: var(--orange);
+}
+
 .badge.reading {
   background: var(--blue);
   animation: pulse 1.2s ease-in-out infinite;
@@ -1132,6 +1136,24 @@ button.icon:disabled {
   padding: 6px;
 }
 
+.page-strip.compact .page-picture.pdf svg {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+}
+
+.page-strip.compact .page-picture.pdf span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Two rows of pages: a little smaller, so that the button below them stays on the screen. */
+.page-strip:not(.compact):has(li:nth-child(6)) .page-picture {
+  height: 190px;
+}
+
 .page-strip.compact .page-tools {
   min-height: 0;
   margin-top: 4px;
@@ -1197,6 +1219,7 @@ button.icon:disabled {
 }
 
 .check {
+  overflow-wrap: anywhere;
   font-size: 15px;
   font-weight: 600;
   color: var(--muted);

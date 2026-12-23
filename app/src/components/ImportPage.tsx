@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useScreenOn } from '../lib/awake';
 import { DEFAULT_MODEL, explain, readSheet, type ReadResult } from '../lib/claude';
-import { keepAnswer, loadAnswer } from '../lib/draft';
+import { keepAnswer, keepHint, loadAnswer, loadHint, type Waiting } from '../lib/draft';
 import { barChords, findShape } from '../lib/engine';
-import { canTakePhotos } from '../lib/files';
+import { MAX_PAGES, canTakePhotos } from '../lib/files';
 import { library } from '../lib/library';
 import { useSheetPages } from '../lib/pages';
 import { clampTempo, sheetToSong } from '../lib/sheet';
@@ -14,7 +14,7 @@ import { PageStrip } from './PageStrip';
 import { SongView } from './SongView';
 
 /** What the Add a song screen is doing, for the mark on its menu button. */
-export type ImportStatus = 'idle' | 'reading' | 'ready';
+export type ImportStatus = 'idle' | 'reading' | 'ready' | 'failed';
 
 interface Props {
   /** The screen keeps its work while another screen is open, so a read that has started is not lost. */
@@ -30,7 +30,7 @@ type Stage =
   | { name: 'choose' }
   | { name: 'reading'; since: number; characters: number }
   | { name: 'review'; song: Song; problems: string[]; result: ReadResult; tempoText: string; saveError: string }
-  | { name: 'failed'; message: string; needsKey: boolean };
+  | { name: 'failed'; message: string; needsKey: boolean; seen: boolean };
 
 const CameraIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -45,9 +45,10 @@ function foundText(song: Song): string {
   return chords ? 'Chords and a melody tab.' : 'A melody tab. The sheet has no chord names, so there is no chord chart.';
 }
 
-/** Builds the song from Claude's answer and lists what the player should check. */
-function reviewOf(result: ReadResult): Stage {
-  const { song, problems } = sheetToSong(result.sheet, `my-${Date.now().toString(36)}`);
+/** Builds the song from Claude's answer and lists what the player should check. What the player has corrected already is kept. */
+function reviewOf({ song: kept, ...result }: Waiting): Stage {
+  const { song: made, problems } = sheetToSong(result.sheet, `my-${Date.now().toString(36)}`);
+  const song = kept ?? made;
   const missing = [...new Set(barChords(song).flatMap((bar) => bar.split(' ').filter(Boolean)))].filter((name) => !findShape(library.shapes, name));
   if (missing.length) {
     const many = missing.length > 1;
@@ -73,10 +74,16 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
 
   // An answer that was not saved before the app was closed waits here to be checked.
   useEffect(() => {
+    void loadHint().then((stored) => setHint((typed) => typed || stored));
     void loadAnswer().then((answer) => {
       if (answer) setStage((s) => (s.name === 'choose' ? reviewOf(answer) : s));
     });
   }, []);
+
+  // Kept with every correction, so a restart brings back the same song, under the same id.
+  useEffect(() => {
+    if (stage.name === 'review') void keepAnswer({ ...stage.result, song: stage.song });
+  }, [stage]);
 
   const since = stage.name === 'reading' ? stage.since : 0;
   useEffect(() => {
@@ -94,15 +101,26 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     };
   }, [since]);
 
-  const status: ImportStatus = stage.name === 'reading' ? 'reading' : stage.name === 'review' ? 'ready' : 'idle';
+  // The menu marks a read that failed while another screen was open, until the player has seen why.
+  const unseen = stage.name === 'failed' && !stage.seen;
+  const status: ImportStatus = stage.name === 'reading' ? 'reading' : stage.name === 'review' ? 'ready' : unseen && !active ? 'failed' : 'idle';
   useEffect(() => onStatus(status), [status, onStatus]);
+  useEffect(() => {
+    if (active && unseen) setStage((s) => (s.name === 'failed' ? { ...s, seen: true } : s));
+  }, [active, unseen]);
+
+  // What went wrong can name a page by its number, so the message goes when the pages change.
+  useEffect(() => setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s)), [pages]);
 
   const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
     event.target.value = ''; // so the same file can be chosen again
-    if (!files.length) return; // the camera was closed without a photo
-    setStage((s) => (s.name === 'failed' ? { name: 'choose' } : s));
-    add(files);
+    if (files.length) add(files); // none if the camera was closed without a photo
+  };
+
+  const changeHint = (text: string) => {
+    setHint(text);
+    void keepHint(text);
   };
 
   const read = async () => {
@@ -120,13 +138,12 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
         signal: controller.signal,
         onProgress: (characters) => setStage((s) => (s.name === 'reading' ? { ...s, characters } : s)),
       });
-      void keepAnswer(result);
       setStage(reviewOf(result));
     } catch (error) {
       const failure = explain(error);
       const cut = failure.kind === 'offline' && putAway.current;
       if (failure.kind === 'stopped') setStage({ name: 'choose' });
-      else setStage({ name: 'failed', message: cut ? 'The connection was cut while the screen was locked or another app was open. Your pages are still here: read them again and keep this app on the screen.' : failure.message, needsKey: failure.kind === 'key' });
+      else setStage({ name: 'failed', message: cut ? 'The connection was cut while the screen was locked or another app was open. Your pages are still here: read them again and keep this app on the screen.' : failure.message, needsKey: failure.kind === 'key', seen: false });
     }
   };
 
@@ -143,7 +160,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     try {
       await onSave(song);
       clear();
-      setHint('');
+      changeHint('');
       backToPages();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The song could not be saved on this device.';
@@ -161,7 +178,8 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
       setStage((s) => (s.name === 'review' ? { ...s, tempoText: String(tempo), song: { ...s.song, tempo } } : s));
     };
     return (
-      <div className="page import">
+      // The key makes it a new element, so it starts at the top and not where the pages were scrolled to.
+      <div className="page import" key="review">
         <h1>Here’s what Claude found</h1>
         <p className="lead">{foundText(song)} Play it and compare it with your sheet before you save it.</p>
         <div className="fields">
@@ -225,6 +243,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   }
 
   const reading = stage.name === 'reading';
+  const full = pages.length >= MAX_PAGES;
   return (
     <div className="page import">
       <h1>Add a song from a photo or PDF</h1>
@@ -246,17 +265,17 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
           <span className="label">1. The pages</span>
           <div className="row">
             {camera && (
-              <label className={`button file${pages.length ? '' : ' primary'}${reading ? ' off' : ''}`}>
+              <label className={`button file${pages.length ? '' : ' primary'}${reading || full ? ' off' : ''}`}>
                 <CameraIcon />
                 {pages.length ? 'Photograph the next page' : 'Take a photo'}
-                <input type="file" accept="image/*" capture="environment" disabled={reading} onChange={addFiles} />
+                <input type="file" accept="image/*" capture="environment" disabled={reading || full} onChange={addFiles} />
               </label>
             )}
-            <label className={`button file${reading ? ' off' : ''}`}>
+            <label className={`button file${reading || full ? ' off' : ''}`}>
               Choose a PDF or pictures
-              <input type="file" accept="application/pdf,image/*" multiple disabled={reading} onChange={addFiles} />
+              <input type="file" accept="application/pdf,image/*" multiple disabled={reading || full} onChange={addFiles} />
             </label>
-            {busy && <span className="muted" role="status">Getting the page ready…</span>}
+            {full && !busy && <span className="muted">{MAX_PAGES} pages are the most for one song.</span>}
           </div>
           {troubles.length > 0 && (
             <div role="alert">{troubles.map((text) => <p className="check failed" key={text}>{text}</p>)}</div>
@@ -268,11 +287,12 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
               : camera
                 ? 'One photo per page, in order. Hold the iPad upright, then lower it over the page until the page fills the picture. Turn one that comes out sideways.'
                 : 'One picture per page, in order. Turn one that is on its side.'}
+            {pages.length > 1 && ' A page you add later goes last; its arrow moves it one place earlier.'}
           </span>
         </div>
         <label className="field">
           <span className="label">2. Anything Claude should know (optional)</span>
-          <input value={hint} disabled={reading} placeholder="For example: the second song on the page, or only the melody" onChange={(e) => setHint(e.target.value)} />
+          <input value={hint} disabled={reading} placeholder="For example: the second song on the page, or only the melody" onChange={(e) => changeHint(e.target.value)} />
         </label>
         <div className="row">
           {reading ? (
@@ -285,6 +305,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
           ) : (
             <button type="button" className="button primary" disabled={!pages.length || busy || !settings.apiKey} onClick={read}>Read with Claude</button>
           )}
+          {busy && <span className="muted" role="status">Getting the page ready…</span>}
         </div>
         {reading && (
           <p className="muted small">

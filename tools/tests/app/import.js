@@ -2,17 +2,16 @@
 const fs = require('fs');
 const { DEFAULT_MODEL, KEY } = require('./kit');
 
-module.exports = async ({ ok, newPage, site }) => {
-  const { page, context, claude, seen, rail, openSong, layoutFaults, violations, nameless, shot } = await newPage();
-  await page.goto(site.url);
-  await page.locator('.song h2').waitFor();
+module.exports = async ({ ok, newPage }) => {
+  const { page, context, claude, openSongs, seen, rail, openSong, layoutFaults, violations, nameless, shot } = await newPage();
+  await openSongs();
   const chooseFile = (file) => page.getByLabel('Choose a PDF or pictures').setInputFiles(file);
 
   // --- the key ---
   await rail('Add a song').click();
   ok(await seen('One step first'), 'Without a key the Add a song screen says what is missing');
   ok((await page.evaluate(() => window.__screenOn)) === 0, 'Away from the songs the screen may dim again');
-  ok(await page.getByRole('button', { name: 'Read with Claude' }).isDisabled(), 'Read is off until there is a key and a page');
+  ok(await page.getByRole('button', { name: 'Read with Claude' }).isDisabled(), 'Read is off without a key and a page');
   await page.getByRole('button', { name: 'Open Settings' }).click();
   claude.models = '401';
   await page.getByPlaceholder('Paste your key here').fill('wrong-key');
@@ -40,6 +39,7 @@ module.exports = async ({ ok, newPage, site }) => {
     return canvas.toDataURL('image/png').split(',')[1];
   });
   await rail('Add a song').click();
+  ok(await page.getByRole('button', { name: 'Read with Claude' }).isDisabled(), 'With a key, Read is off until there is a page');
   await chooseFile({ name: 'photo of a sheet.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
   ok(await page.getByRole('button', { name: 'Show page 1 large' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'The chosen picture is shown');
   await page.getByPlaceholder('For example').fill('only the melody line');
@@ -197,6 +197,20 @@ module.exports = async ({ ok, newPage, site }) => {
   await page.locator('.songs').waitFor();
   ok((await page.locator('.song h2').innerText()) === 'Chord Sheet Song' && (await page.locator('.song-item .tag.mine').count()) === 2, 'The second song is saved next to the first');
 
+  await rail('Add a song').click();
+  await chooseFile({ name: 'photo of a sheet.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
+  claude.hold();
+  await page.getByRole('button', { name: 'Read with Claude' }).click();
+  await rail('Songs').click();
+  claude.release('not-music');
+  ok(await page.locator('.rail .badge.failed').waitFor({ timeout: 8000 }).then(() => true, () => false), 'A read that fails while another screen is open is marked in the menu');
+  await rail('Add a song').click();
+  const told = await seen('Claude did not find sheet music');
+  await rail('Songs').click();
+  ok(told && (await page.locator('.rail .badge').count()) === 0, 'The mark goes once the player has seen why');
+  await rail('Add a song').click();
+  await page.getByRole('button', { name: 'Remove page 1' }).click();
+
   // --- backup, delete, restore ---
   await rail('Settings').click();
   ok(await seen('2 songs added by you are stored on this device'), 'Settings counts the songs');
@@ -223,6 +237,10 @@ module.exports = async ({ ok, newPage, site }) => {
   await rail('Settings').click();
   await page.getByRole('button', { name: 'Remove the key' }).click();
   ok((await page.evaluate(() => localStorage.getItem('guitair.apiKey'))) === null, 'The key can be removed from the device');
+  await rail('Add a song').click();
+  await chooseFile({ name: 'photo of a sheet.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
+  await page.getByRole('button', { name: 'Show page 1 large' }).waitFor();
+  ok(await page.getByRole('button', { name: 'Read with Claude' }).isDisabled(), 'Without a key, a page cannot be read');
 
   // --- no part of the page breaks its own rules, and every button has a name ---
   ok((await violations()).length === 0, 'Nothing was blocked by the page’s content policy', (await violations()).join(', '));

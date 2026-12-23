@@ -83,7 +83,9 @@ function PageViewer({ page, label, onTurn, onClose }: { page: SheetPage; label: 
   const dialog = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const element = dialog.current;
-    if (element && !element.open) element.showModal();
+    if (!element || element.open) return;
+    element.autofocus = true; // otherwise Safari draws the focus ring around the first button
+    element.showModal();
   }, []);
   return (
     <dialog className="page-viewer" ref={dialog} aria-label={label} onClose={onClose}>

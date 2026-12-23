@@ -195,14 +195,21 @@ async function openPart(browser) {
     page.on('pageerror', (e) => problems.push('page error: ' + e.message));
     page.on('response', (r) => { if (r.url().startsWith(site.url) && r.status() >= 400) problems.push(`${r.status()} for ${r.url()}`); });
 
+    const rail = (name) => page.locator('.rail').getByRole('button', { name: new RegExp(`^${name}`) }); // a mark on the button adds to its name
     return {
       context,
       page,
       claude,
+      /** Opens the app and goes to the songs. */
+      openSongs: async () => {
+        await page.goto(site.url);
+        await rail('Songs').click();
+        await page.locator('.song h2').waitFor();
+      },
       shot: async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name), scale: 'device' }); },
       seen: (text, timeout = 5000) => page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout }).then(() => true, () => false),
       status: () => page.locator('.song .status').innerText(),
-      rail: (name) => page.locator('.rail').getByRole('button', { name }),
+      rail,
       openSong: async (shelf, title) => {
         await page.locator('.shelves').getByRole('button', { name: shelf, exact: true }).click();
         await page.locator('.song-item', { hasText: title }).first().click();
@@ -239,7 +246,7 @@ async function openPart(browser) {
         for (const bar of document.querySelectorAll('.chart-bar')) {
           if (bar.querySelector('.chart-chord').getBoundingClientRect().width > bar.getBoundingClientRect().width - 4) faults.push('chord name wider than its box');
         }
-        if (document.documentElement.scrollWidth > window.innerWidth) faults.push('page scrolls sideways');
+        for (const area of [document.documentElement, ...document.querySelectorAll('.page')]) if (area.scrollWidth > area.clientWidth) faults.push('page scrolls sideways');
         return [...new Set(faults)];
       }),
     };

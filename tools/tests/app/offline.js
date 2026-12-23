@@ -1,8 +1,7 @@
 // Without a connection: the app opens from what it stored on the device, and still plays.
 module.exports = async ({ ok, newPage, site }) => {
-  const { page, context, seen } = await newPage({ serviceWorkers: 'allow' });
-  await page.goto(site.url);
-  await page.locator('.song h2').waitFor();
+  const { page, context, openSongs, rail, seen } = await newPage({ serviceWorkers: 'allow' });
+  await openSongs();
   const stored = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     for (let i = 0; i < 100; i++) {
@@ -15,7 +14,8 @@ module.exports = async ({ ok, newPage, site }) => {
   ok(stored >= 8, 'The app stores its files on the device after the first visit', `${stored} files`);
   await site.stop();
   await page.reload();
-  await page.locator('.song h2').waitFor({ timeout: 10000 }).catch(() => {});
+  await rail('Songs').click({ timeout: 10000 }).catch(() => {});
+  await page.locator('.song h2').waitFor({ timeout: 5000 }).catch(() => {});
   ok((await page.locator('.song h2').count()) === 1, 'With the server gone, the app still opens');
   await page.evaluate(() => document.fonts.ready);
   ok(await page.evaluate(() => document.fonts.check('16px Inter')), 'Its fonts come from the device too');

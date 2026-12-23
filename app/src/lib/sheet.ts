@@ -66,8 +66,8 @@ export function barList(bars: number[]): string {
 function wrongLengths(totals: number[], beats: number): string[] {
   const wrong = new Map<number, number[]>();
   totals.forEach((total, i) => {
-    // The last bar may be short: the notes before bar 1 often complete it.
-    if (Math.abs(total - beats) < 0.02 || (total < beats && total > 0 && i === totals.length - 1)) return;
+    // Lengths such as a third of a beat are rounded. The last bar may be short: the notes before bar 1 often complete it.
+    if (Math.abs(total - beats) < 0.1 || (total < beats && total > 0 && i === totals.length - 1)) return;
     wrong.set(total, [...(wrong.get(total) ?? []), i + 1]);
   });
   return [...wrong].map(([total, bars]) => {

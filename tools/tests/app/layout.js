@@ -1,11 +1,10 @@
 // Every song of the library, beside the list and at full width: nothing overlaps and nothing sticks out.
 const { library } = require('./kit');
 
-module.exports = async ({ ok, newPage, site }) => {
+module.exports = async ({ ok, newPage }) => {
   const look = async (wide) => {
-    const { page, context, openSong, layoutFaults, shot } = await newPage();
-    await page.goto(site.url);
-    await page.locator('.song h2').waitFor();
+    const { page, context, openSongs, openSong, layoutFaults, shot } = await newPage();
+    await openSongs();
     await page.evaluate(() => document.fonts.ready);
     if (wide) await page.getByRole('button', { name: 'Full width' }).click();
     const crowded = [];

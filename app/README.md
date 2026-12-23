@@ -5,7 +5,7 @@ The real app. Open **https://henrikdegrer.github.io/guardian/app/** in Safari on
 ## What it does
 
 - **Songs.** Three lists (My songs, Christmas, Famous). A song shows its tab at five levels or its chords, plays with a one-bar count-in, follows the music on the screen, changes tempo, and loops the hard part or any bars you tap. The screen stays on while a song is open.
-- **Add a song.** Photograph the pages of a sheet with the iPad, or choose pictures or a PDF you have. Claude reads them into chords and tab. You check the result next to your pages, play it, correct the title or tempo, and save it to My songs.
+- **Add a song.** Photograph the pages of a sheet with the iPad, or choose pictures or a PDF you have. Claude reads them into chords and tab. You check the result against your pages, play it, correct the title or tempo, and save it to My songs.
 - **Settings.** Your Claude API key, the model that reads sheets, and backup and restore of your songs.
 
 Today, the Road, Jam, the guides, the tuner, the coach and the photo check are not in the app yet. They are still screens in the [mockup](../docs/mockup/README.md).
@@ -18,7 +18,7 @@ Today, the Road, Jam, the guides, the tuner, the coach and the photo check are n
 
 The photos are not saved in Photos. The app keeps the pages, and an answer you haven't checked yet, until you save the song or remove the pages, also if you close the app in between.
 
-If the camera stays black, use the app in full screen, or close it completely and open it again. You can always take the photo with the Camera app and pick it with **Choose a PDF or pictures**. iPadOS 26.2 or later is best: before that, closing the camera without a photo could leave the button dead.
+If the camera stays black, use the app in full screen, or close it completely and open it again. You can always take the photo with the Camera app and pick it with **Choose a PDF or pictures**.
 
 ## Your key and your songs
 

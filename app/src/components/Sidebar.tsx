@@ -20,7 +20,7 @@ const ITEMS: { id: Page; label: string; icon: ReactNode }[] = [
   },
 ];
 
-const IMPORT_NOTE: Record<ImportStatus, string> = { idle: '', reading: 'Claude is reading a sheet', ready: 'A song is ready to check' };
+const IMPORT_NOTE: Record<ImportStatus, string> = { idle: '', reading: 'Claude is reading a sheet', ready: 'A song is ready to check', failed: 'Claude could not read the sheet' };
 
 /** Logo C: an amber pick with a spark on a dark tile with six tab lines. */
 export function Logo({ size }: { size: number }) {

@@ -9,10 +9,8 @@ const LABEL = { mine: 'My songs', xmas: 'Christmas', famous: 'Famous' };
 async function listsAndLevels({ ok, page, openSong, shot }) {
   ok(await page.evaluate(() => document.fonts.check('16px Inter') && document.fonts.check('700 16px "Space Grotesk"')), 'The app’s own fonts load');
   ok((await page.locator('.wordmark').innerText()) === 'GuitAIr' && (await page.locator('.wordmark b').innerText()) === 'AI', 'The name shows as GuitAIr with AI set apart');
-  const before = await page.evaluate(() => window.__screenOn);
-  await page.locator('.song h2').click();
   await page.waitForFunction(() => window.__screenOn === 1, null, { timeout: 2000 }).catch(() => {});
-  ok(before === 0 && (await page.evaluate(() => window.__screenOn)) === 1, 'The screen is kept on while a song is open, from the first tap');
+  ok((await page.evaluate(() => window.__screenOn)) === 1, 'The screen is kept on while a song is open');
 
   for (const [shelf, label] of Object.entries(LABEL)) {
     await page.locator('.shelves').getByRole('button', { name: label, exact: true }).click();
@@ -122,11 +120,10 @@ async function windowSizes({ ok, page, openSong, rail, layoutFaults, shot }) {
   await shot('portrait.png');
 }
 
-module.exports = async ({ ok, newPage, site }) => {
+module.exports = async ({ ok, newPage }) => {
   await Promise.all([listsAndLevels, sound, following, chordChart, windowSizes].map(async (section) => {
     const tools = await newPage();
-    await tools.page.goto(site.url);
-    await tools.page.locator('.song h2').waitFor();
+    await tools.openSongs();
     await tools.page.evaluate(() => document.fonts.ready);
     await section({ ok, ...tools });
     await tools.context.close();

@@ -29,7 +29,8 @@ export function useSheetPages() {
   /** Puts a job at the end of the queue. The first job of all brings back the pages from last time. */
   const later = (job?: () => Promise<void>) => {
     queue.current ??= loadPages().then((stored) => {
-      if (stored.length) change(stored.map(toPage));
+      latest.current = stored.map(toPage); // they are stored already, so they are not written again
+      setPages(latest.current);
     });
     if (!job) return;
     setWaiting((n) => n + 1);
@@ -89,7 +90,7 @@ export function useSheetPages() {
     },
     clear: () => {
       setTroubles([]);
-      change([]);
+      later(async () => change([])); // in turn: the pages from last time may still be on their way
     },
   };
 }
