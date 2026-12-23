@@ -46,7 +46,7 @@ export interface Settings {
   model: string;
 }
 
-function read(key: string): string {
+export function read(key: string): string {
   try {
     return window.localStorage.getItem(key) ?? '';
   } catch {
@@ -54,7 +54,7 @@ function read(key: string): string {
   }
 }
 
-function write(key: string, value: string) {
+export function write(key: string, value: string) {
   try {
     if (value) window.localStorage.setItem(key, value);
     else window.localStorage.removeItem(key);

@@ -1,0 +1,10 @@
+.try { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 18px; padding: 24px 40px 28px; }
+.try.home { display: flex; align-items: center; justify-content: center; }
+.try nav { display: flex; gap: 6px; align-items: center; } .try nav i { height: 6px; border-radius: 3px; background: var(--line2); flex-basis: 0; } .try nav .past { background: var(--muted); } .try nav .now { background: var(--accent); } .try nav span { margin-left: 12px; color: var(--muted); white-space: nowrap; }
+.try header { max-width: 1160px; } .try h1 { font-size: 46px; line-height: 1.28; } .try header p { margin-top: 10px; font-size: 23px; line-height: 1.38; color: var(--soft); text-wrap: pretty; }
+.try section { min-height: 0; display: flex; flex-direction: column; justify-content: center; } .try section > * { min-width: 0; }
+.try footer { display: flex; gap: 16px; align-items: center; } .try .room { flex: 1; }
+.try .main { display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-width: 420px; height: 104px; padding: 0 34px; border-radius: 26px; background: var(--accent); color: var(--on-accent); font: 700 30px/1.1 var(--display); } .try .main.quiet { background: var(--raised); color: var(--ink); } .try .main:disabled { opacity: 0.35; }
+.try .side { height: 88px; padding: 0 26px; border-radius: 22px; border: 1px solid var(--line2); background: var(--panel); font-size: 20px; font-weight: 600; }
+.try.running header p { display: none; }
+.try.show { grid-template-rows: minmax(0, 1fr); }

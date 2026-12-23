@@ -1,0 +1,86 @@
+// The full screen: the notes from edge to edge and nothing else. They stand still, so that one plays at one's own pace. A tap
+// on the right turns the page, a tap on the left goes back, and a page-turner pedal does the same. The app plays along
+// only when it is asked to, on the same page.
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useScreenOn } from '../lib/awake';
+import { CloseIcon, PlayIcon } from '../music/icons';
+import { BigPage } from './BigPage';
+import { PauseSign, Thread } from './Thread';
+import type { Fit } from './fit';
+import type { Player } from './player';
+
+const FORWARD = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'];
+const BACK = ['ArrowLeft', 'ArrowUp', 'PageUp'];
+/** How to turn a page is said until it has been done once. */
+let turnedOnce = false;
+
+export function Full({ player, title, hand, onClose }: { player: Player; title: string; hand?: 'l' | 'r'; onClose: () => void }) {
+  const { music, on, calm } = player;
+  const { piece, loop, bar } = music;
+  const [large, setLarge] = useState(false);
+  const [fit, setFit] = useState<Fit | null>(null);
+  /** Whether there is another size to choose. */
+  const [other, setOther] = useState(false);
+  // When the app stops playing, the page stays as it is until it is turned.
+  const [asPlayed, setAsPlayed] = useState(false);
+  useEffect(() => { if (on) setAsPlayed(true); }, [on]);
+  useScreenOn();
+
+  const first = loop?.a ?? 0;
+  const count = loop ? loop.b - loop.a + 1 : piece.bars;
+  const each = fit ? fit.perRow * fit.rows : count;
+  const pages = Math.ceil(count / each);
+  const page = Math.max(0, Math.floor((bar - first) / each));
+  // Without music there is nothing to mark, except the bar at which it was stopped.
+  const marked = on || (asPlayed && !music.finished) || bar !== first + page * each;
+
+  const turn = (by: 1 | -1) => {
+    if (on) { player.pause(); return; }
+    if (calm || !fit || pages < 2) return;
+    turnedOnce = true;
+    // After the last page comes the first one again, so that a pedal with one button is enough.
+    const to = asPlayed && by < 0 ? page : (page + by + pages) % pages;
+    setAsPlayed(false);
+    music.tapBar(first + to * each);
+  };
+  const latest = useRef({ turn, onClose });
+  latest.current = { turn, onClose };
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const by = FORWARD.includes(e.key) ? 1 : BACK.includes(e.key) ? -1 : 0;
+      if (!by && e.key !== 'Escape') return;
+      e.preventDefault();
+      if (by) { if (!e.repeat) latest.current.turn(by); } else latest.current.onClose();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, []);
+
+  // A tap or a swipe. The left third goes back, the rest goes on, because that is needed more often.
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const lift = (e: PointerEvent) => {
+    const from = down.current;
+    down.current = null;
+    if (!from) return;
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+    else if (Math.hypot(dx, dy) < 24) turn(e.clientX > window.innerWidth / 3 ? 1 : -1);
+  };
+
+  return (
+    <section className={`bp-full${on ? ' on' : ''}`} aria-label={`${title}, full screen`} data-full data-playing={music.playing} inert={calm}
+      onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={lift} onPointerCancel={() => { down.current = null; }}>
+      <div className="bp-sheet"><BigPage music={music} whole={!large} leaf={!on && !asPlayed} quiet={!marked} numbers hand={hand} taps={false} onFit={(next, more) => { setFit(next); setOther(more); }} /></div>
+      {on ? <><Thread music={music} /><PauseSign onPause={player.pause} /></> : (
+        <footer className="bp-margin" onPointerDown={(e) => e.stopPropagation()}>
+          {pages > 1 && <span className="of">Page {page + 1} of {pages}</span>}
+          {pages > 1 && !turnedOnce && <span>Tap on the right for the next page, on the left to go back.</span>}
+          <i />
+          {other && <button type="button" data-do="size" onClick={() => { setAsPlayed(false); setLarge(!large); }}>{large ? 'Smaller' : 'Larger'}</button>}
+          <button type="button" data-do="play" aria-label="Let the app play" onClick={() => player.play()}><PlayIcon size={26} /></button>
+          <button type="button" data-do="leave" aria-label="Leave the full screen" onClick={onClose}><CloseIcon size={28} /></button>
+        </footer>
+      )}
+    </section>
+  );
+}

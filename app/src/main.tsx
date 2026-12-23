@@ -1,8 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import './styles.css';
+import { showLook } from './lib/look';
+import './music/theme.css';
+import './stand/stand.css';
+import './lessons/views/lessons.css';
+import './shell/shell.css';
+import './shell/session.css';
+import './components/pages.css';
 
+showLook();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

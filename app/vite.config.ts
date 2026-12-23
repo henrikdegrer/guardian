@@ -6,7 +6,8 @@ import react from '@vitejs/plugin-react';
 
 const root = import.meta.dirname;
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { version: string; dependencies: Record<string, string> };
-const outDir = resolve(root, '../docs/app');
+// OUT names another folder, to try a build without publishing it.
+const outDir = process.env.OUT ? resolve(process.env.OUT) : resolve(root, '../docs/app');
 
 // The built page may load only its own files and may talk only to Anthropic. The API key is kept
 // in this page's storage, so nothing else gets a way in or out.
@@ -87,6 +88,6 @@ export default defineConfig({
   base: './',
   plugins: [react(), contentPolicy(), notices(), stampServiceWorker()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  // One file of about 840 kB (210 kB zipped), most of it the Claude SDK. The service worker stores it after the first visit.
-  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1000 },
+  // One file of about 1.4 MB (350 kB zipped), most of it the Claude SDK and the drawings. The service worker stores it after the first visit.
+  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1600 },
 });

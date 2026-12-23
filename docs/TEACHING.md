@@ -1,0 +1,76 @@
+# How the guitar lessons teach
+
+The lessons follow what well-known guitar teachers do with beginners. Only their methods are used. The texts, the names of the exercises, the drawings and the order of the steps are my own.
+
+**One warning first.** The teachers' pages could not be opened while this was made, because the network of the work session blocks them. What is said about them comes from search results that quote the pages. Check a quote at its source before you pass it on. And nobody has walked this road with a guitar yet: you are the first.
+
+## What the teachers agree on
+
+1. **Real music from the first days.** Justin Sandercoe, Andy Crowley, Paul Andrews, Lisa McCormick and Fender Play all have a song or a riff in the first week. Justin Sandercoe and Andy Crowley give songs about half of the time. → A tune in session 1, a whole two-chord song in the first week.
+2. **The beat never waits.** A missing chord is fine, a stop is not. Steve Stine, Justin Sandercoe, the RGT guitar exams and Trinity College say so. One strum for every chord leaves room for the change; more strums come when that is easy. → The chart goes on, and the screen says when to join in again.
+3. **One small new thing.** Hear it, see it, play it. Suzuki teachers keep a lesson to one point, Andy Crowley adds one thing a day. → One card a session. The app plays it first.
+4. **Count, do not guess.** Justin Sandercoe's first grade ends with plain tests such as 30 chord changes in a minute. The RGT exams ask yes or no. → Every check is a number or a yes/no question that you answer. The app never says that it heard you.
+5. **Repair the bar where it breaks.** Tom Hess, Allen Mathews and Andy Crowley warn against always starting at the top. In a small study the best pianists found the exact spot, slowed down and fixed it (Duke, Simmons and Cash 2009). → You tap the bar where your hand stopped. The app loops it, slower, and lets the loop grow.
+6. **Clean, quick and in the song are three jobs.** Justin Sandercoe, Paul Andrews and Lisa McCormick practise them apart. → Three screens that never share a score.
+7. **A small job for the hand.** Few shapes, and a finger that stays where it is. Justin Sandercoe, Andy Crowley, Steve Stine and Lisa McCormick all look for that finger. → Changes are drawn as two chord boxes, and what stays is marked. A small G, D instead of Bm and Fmaj7 instead of F count as real chords.
+8. **Good enough, move on, come back.** Justin Sandercoe says to go on after a few weeks even without the 30 changes. Andy Crowley goes on when the new skill works seven or eight times out of ten and you can play along with the backing track. → Every step says what is good enough. When its sessions are used up, the next one opens anyway. Old songs return.
+9. **Look for the cause, one habit at a time.** Tom Hess separates what you hear from what causes it. Lauren Bateman shows how a guitar that leans back bends the wrist and mutes strings. → For a string that does not ring, the app shows the likely cause. One reminder stays on the screen, not five.
+10. **Hear the real song, then play along with it.** Andy Crowley asks for five songs along with the record before you leave his beginner course. Justin Sandercoe and Paul Andrews say the same thing. → Charts that fit a record name it, and the capo.
+
+## Where they disagree, and what I chose
+
+| Question | Chosen | Others do |
+|---|---|---|
+| First chords | Em and D6/9, for a whole famous song in the first week (Lauren Bateman's opening) | A and D (Justin Sandercoe), E and A (Andy Crowley), a one-finger G and C (Fender Play, Paul Andrews, Lisa McCormick) |
+| Fingers for A | 2-1-3, because finger 1 can stay through A, D and E. If you learned 1-2-3, keep it. | 1-2-3 in many books |
+| Which G | Fingers 2-3-4, or the one where finger 3 stays from D. You count both and keep the better one. | One of the two |
+| How many changes are enough | 20 to go on, 30 to skip a step. The 30 is Justin Sandercoe's, the 20 is mine. | 60, in older courses |
+| F and barre chords | An easy F together with C, the small barre late | F from week 4 (Steve Stine), F last (Marty Schwartz) |
+| How often | Three times 20 minutes on three days, with a 5-minute version | 5 to 10 minutes every day (Tony Polecastro), at least five days (Jamie Andreas) |
+| Where the strum comes from | Elbow or wrist, as long as nothing is stiff | Each names one |
+
+## A session of 20 minutes
+
+| | Minutes | |
+|---|---|---|
+| Get ready | 2 | Tune, let go of the neck, shoulders down |
+| One thing from last time | 1 | Once, cold, before anything was practised today |
+| New today | 2 | One card, or one common mistake |
+| Exercise | 3 | The exercise of the step |
+| Hard bars | 2 | The bars where your hand stops |
+| The song | 4 | Straight through, as simple as you need it |
+| A tune beside it | 3 | Or chords, in the steps about tunes |
+| Once more | 1 | The new thing again |
+| Just play | 2 | Something you like. Nothing is counted. |
+
+So 11 of the 20 minutes are music: songs, tunes and the hard bars of the song.
+
+There is no daily streak. In seven studies people were less likely to carry on after a broken one. The app counts sessions a week, out of three.
+
+## What is my own idea and has not been tested
+
+- Testing first in order to skip a step. Teachers test at the end.
+- The exact minutes, the pass marks, and old songs coming back after about 1, 3 and 8 weeks.
+- The first speed of a song, worked out from your own count of changes.
+- That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+- The whole road takes about 125 sessions from nothing, or 42 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
+
+I found no study about chord changes on the guitar, about three times 20 minutes a week, or about how well adults judge their own guitar playing.
+
+## What only a person can see
+
+Tension, a bent wrist, a thumb that clamps. If a check fails for about four weeks, one lesson with a teacher is worth more than another month alone. Sore fingertips are normal for two to four weeks. Pain, numbness or tingling is not: stop, and see a doctor if it comes back.
+
+## Whose ideas are in it
+
+Under every step the app names the teachers behind it, with a link. Three parts come from one person each: the first two chords with their song from Lauren Bateman, the aims at the end of the road from Justin Sandercoe's first grade, and the start with the hand on the knee from Tony Polecastro.
+
+- Justin Sandercoe: [first routine](https://www.justinguitar.com/guitar-lessons/module-1-practice-routine-b1-116), [the test after grade 1](https://www.justinguitar.com/guitar-lessons/how-to-pass-grade-1-b1-710), [when to move on](https://www.justinguitar.com/guitar-lessons/when-to-move-on-from-module-1-b1-118), [the finger that stays](https://www.justinguitar.com/guitar-lessons/how-to-use-anchor-fingers-b1-109)
+- Andy Crowley: [starter course](https://www.andyguitar.co.uk/courses/starter-course), [when to move on](https://www.andyguitar.co.uk/videos/when-to-move-on-from-each-level-beginner-and-intermediate)
+- Lauren Bateman: [free course](https://www.laurenbateman.com/course/), [muted strings](https://www.laurenbateman.com/why-are-my-strings-muted/)
+- Paul Andrews: [a practice routine](https://www.beginnerguitaracademy.com/what-would-be-a-good-guitar-practice-routine/)
+- Lisa McCormick: [Guitar Tricks fundamentals](https://www.guitartricks.com/course/fundamentals1_lisa)
+- Steve Stine: [how to change chords smoothly](https://guitarzoom.com/blog/how-to-change-chords-smoothly-on-guitar)
+- Tom Hess: [how to solve student problems](https://tomhess.net/TeachingGuitarHowToSolveStudentProblems.aspx)
+- Exams: [RGT, early stages](http://www.rgt.org/blog/early-stages-rgt-acoustic-exams), [Trinity, guitar syllabus](https://trinitycollege.com/resource?id=8862)
+- Studies: [Simmons 2012](https://www.bohrium.com/paper-details/distributed-practice-and-procedural-memory-consolidation-in-musicians-skill-learning/813362932149649409-5172), [Moulton 2006](https://pmc.ncbi.nlm.nih.gov/articles/PMC1856544), [Kruse 2006](https://digitalcommons.lib.uconn.edu/vrme/vol8/iss1/3/), [Simon and Bjork 2001](https://www.gwern.net/docs/spaced-repetition/2001-simon.pdf), [Abushanab and Bishara 2013](https://pubmed.ncbi.nlm.nih.gov/23508339/), [broken streaks](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)

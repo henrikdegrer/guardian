@@ -1,7 +1,9 @@
-// Settings: the player's own Claude API key, the model that reads sheets, and a backup of their songs.
+// Settings: the player's own Claude API key, the model that reads sheets, and a backup of their songs and lessons.
 import { useEffect, useState } from 'react';
 import { DEFAULT_MODEL, explain, listModels, type ModelChoice } from '../lib/claude';
 import { download } from '../lib/files';
+import { toPlayed, type Played } from '../lib/played';
+import { toProgress, type Progress } from '../lib/progress';
 import { toSong } from '../lib/sheet';
 import { storageIsKept, type Settings } from '../lib/store';
 import type { Song } from '../types';
@@ -10,22 +12,28 @@ interface Props {
   settings: Settings;
   onChange: (settings: Settings) => void;
   imported: Song[];
-  /** Adds the songs of a backup to the ones on this device. Rejects if the device will not store them. */
-  onRestore: (songs: Song[]) => Promise<void>;
+  progress: Progress;
+  /** How the songs were left on the stand. */
+  played: Played;
+  /** Adds the songs and the progress of a backup to what is on this device. Rejects if the device will not store them. */
+  onRestore: (songs: Song[], progress: Progress | null, played: Played | null) => Promise<void>;
   onDeleteAll: () => Promise<void>;
+  /** Forgets the progress in the lessons. */
+  onStartOver: () => void;
 }
 
 type Check = { state: 'idle' | 'checking' | 'ok' | 'failed'; message: string };
 
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
-export function SettingsPage({ settings, onChange, imported, onRestore, onDeleteAll }: Props) {
+export function SettingsPage({ settings, onChange, imported, progress, played, onRestore, onDeleteAll, onStartOver }: Props) {
   const [key, setKey] = useState(settings.apiKey);
   const [shown, setShown] = useState(false);
   const [check, setCheck] = useState<Check>({ state: 'idle', message: '' });
   const [models, setModels] = useState<ModelChoice[] | null>(null);
   const [songsNote, setSongsNote] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [startingOver, setStartingOver] = useState(false);
   const [kept, setKept] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -34,6 +42,8 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
     return () => { alive = false; };
   }, [imported.length]);
 
+  const steps = Object.keys(progress.done).length;
+  const practised = progress.sessions.length > 0 || Object.keys(progress.checks).length > 0 || steps > 0;
   const model = settings.model || DEFAULT_MODEL;
   const choices: ModelChoice[] = models ?? [];
   const options = choices.some((m) => m.id === model) ? choices : [{ id: model, name: model }, ...choices];
@@ -72,8 +82,9 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
 
   const backup = () => {
     const day = new Date().toISOString().slice(0, 10);
-    download(`guitair-songs-${day}.json`, JSON.stringify({ app: 'GuitAIr', version: 1, songs: imported }, null, 1));
-    setSongsNote(`A backup of ${imported.length} ${imported.length === 1 ? 'song' : 'songs'} was downloaded.`);
+    download(`guitair-backup-${day}.json`, JSON.stringify({ app: 'GuitAIr', version: 1, songs: imported, lessons: progress, played }, null, 1));
+    const parts = [imported.length > 0 && `${imported.length} ${imported.length === 1 ? 'song' : 'songs'}`, practised && 'your lessons'].filter(Boolean);
+    setSongsNote(`A backup of ${parts.join(' and ')} was downloaded.`);
   };
 
   const restore = async (file: File) => {
@@ -82,9 +93,15 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
       return;
     }
     let found: unknown;
+    let lessons: Progress | null = null;
+    let stand: Played | null = null;
     try {
       const data = JSON.parse(await file.text()) as unknown;
       found = Array.isArray(data) ? data : (data as { songs?: unknown } | null)?.songs;
+      const stored = (data as { lessons?: unknown } | null)?.lessons;
+      if (stored) lessons = toProgress(stored);
+      const left = (data as { played?: unknown } | null)?.played;
+      if (left) stand = toPlayed(left);
     } catch {
       found = null;
     }
@@ -93,14 +110,15 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
       return;
     }
     const songs = found.map(toSong).filter((song): song is Song => song !== null);
-    if (!songs.length) {
+    if (!songs.length && !lessons) {
       setSongsNote('No songs were found in that file.');
       return;
     }
     try {
-      await onRestore(songs);
+      await onRestore(songs, lessons, stand);
       const skipped = found.length - songs.length;
-      setSongsNote(`${songs.length} ${songs.length === 1 ? 'song' : 'songs'} restored${skipped ? `; ${skipped} could not be read and ${skipped === 1 ? 'was' : 'were'} left out` : ''}.`);
+      const parts = [songs.length > 0 && `${songs.length} ${songs.length === 1 ? 'song' : 'songs'}`, lessons && 'your lessons'].filter(Boolean);
+      setSongsNote(`Restored: ${parts.join(' and ')}${skipped ? `; ${skipped} ${skipped === 1 ? 'song' : 'songs'} could not be read and ${skipped === 1 ? 'was' : 'were'} left out` : ''}.`);
     } catch {
       setSongsNote('This device would not store the songs. Check that the browser is not in private mode and has free space.');
     }
@@ -117,7 +135,7 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
   };
 
   return (
-    <div className="page settings">
+    <div className="form settings">
       <h1>Settings</h1>
 
       <section className="card" aria-labelledby="key-title">
@@ -172,16 +190,17 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
       </section>
 
       <section className="card" aria-labelledby="songs-title">
-        <h2 id="songs-title">Your songs</h2>
+        <h2 id="songs-title">Your songs and lessons</h2>
         <p className="soft">
           {imported.length === 0
             ? 'You have not added any songs yet.'
             : `${imported.length} ${imported.length === 1 ? 'song' : 'songs'} added by you ${imported.length === 1 ? 'is' : 'are'} stored on this device.`}{' '}
-          {imported.length > 0 && kept === false && 'The browser may clear them if the app is not used for a while. Adding GuitAIr to the Home Screen and keeping a backup protects them.'}
-          {imported.length > 0 && kept === true && 'The browser has agreed to keep them.'}
+          {practised && `Your progress in the lessons is stored here too: ${steps} ${steps === 1 ? 'step' : 'steps'} done. `}
+          {(imported.length > 0 || practised) && kept === false && 'The browser may clear this if the app is not used for a while. Adding GuitAIr to the Home Screen and keeping a backup protects it.'}
+          {(imported.length > 0 || practised) && kept === true && 'The browser has agreed to keep it.'}
         </p>
         <div className="row">
-          <button type="button" className="button" disabled={imported.length === 0} onClick={backup}>Download a backup</button>
+          <button type="button" className="button" disabled={imported.length === 0 && !practised} onClick={backup}>Download a backup</button>
           <label className="button file">
             Restore from a backup
             <input
@@ -203,15 +222,24 @@ export function SettingsPage({ settings, onChange, imported, onRestore, onDelete
             ) : (
               <button type="button" className="button" onClick={() => setConfirming(true)}>Delete all my songs</button>
             ))}
+          {practised &&
+            (startingOver ? (
+              <>
+                <button type="button" className="button danger" onClick={() => { setStartingOver(false); onStartOver(); setSongsNote('The lessons start from the beginning again.'); }}>Forget my progress</button>
+                <button type="button" className="button" onClick={() => setStartingOver(false)}>Keep it</button>
+              </>
+            ) : (
+              <button type="button" className="button" onClick={() => setStartingOver(true)}>Start the lessons over</button>
+            ))}
         </div>
         {songsNote && <p className="check ok" role="status">{songsNote}</p>}
-        <p className="muted small">Restoring adds the songs in the backup to the ones here. A song that is already here is replaced by the backup’s copy.</p>
+        <p className="muted small">Restoring adds the songs and the progress in the backup to what is here. A song that is already here is replaced by the backup’s copy.</p>
       </section>
 
       <section className="card" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
         <p className="soft">
-          The app has the songs with sound, levels and a loop, and adds your own songs from photos or a PDF. The other screens are still a{' '}
+          The app has the lessons from the basics up, the songs with sound, levels and a loop, and adds your own songs from photos or a PDF. It cannot hear your guitar yet. The other screens are still a{' '}
           <a href="../mockup/">design preview</a>.
         </p>
         <p className="muted small">

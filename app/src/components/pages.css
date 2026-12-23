@@ -1,0 +1,59 @@
+/* The two pages that are filled in: a new song and the settings. */
+.form { display: flex; flex-direction: column; gap: 28px; min-height: 0; margin: 0 calc(-1 * var(--edge)); padding: 36px var(--edge) 48px; overflow-y: auto; overscroll-behavior: contain; font-size: 19px; line-height: 1.45; }
+.form > * { flex-shrink: 0; width: 100%; max-width: 1080px; margin-inline: auto; }
+.form h1 { font-size: 52px; letter-spacing: -0.02em; }
+.form h2 { font-size: 26px; }
+.form a { color: var(--accent-text); }
+.form .lead { font-size: 22px; line-height: 1.4; color: var(--soft); text-wrap: pretty; }
+.form .soft { color: var(--soft); } .form .small { font-size: 16px; }
+.form .label { font-size: 17px; font-weight: 600; color: var(--muted); }
+.form .card { display: flex; flex-direction: column; gap: 18px; padding: 28px 32px; border-radius: 28px; background: var(--panel); }
+.form .field { display: flex; flex-direction: column; gap: 10px; }
+.form .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.form .grow { flex: 1 1 260px; min-width: 0; }
+.form :is(input:not([type='file']), select) { height: 60px; padding: 0 18px; border-radius: 16px; border: 2px solid var(--line2); background: var(--bg); color: var(--ink); font: 400 20px/1 Inter, sans-serif; -webkit-user-select: text; user-select: text; }
+.form input::placeholder { color: var(--faint); } .form input:disabled { opacity: 0.55; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; padding: 0 24px; border-radius: 16px; border: 2px solid var(--line2); font-size: 19px; font-weight: 600; white-space: nowrap; }
+.app .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.app .button.danger { border-color: var(--bad); color: var(--bad); }
+.button[aria-pressed='true'] { border-color: var(--ink); background: var(--raised); }
+.button:disabled, .button.off { opacity: 0.45; }
+/* A button that opens the file chooser. The real input is kept for the keyboard and for screen readers. */
+.button.file { position: relative; cursor: pointer; touch-action: manipulation; }
+.button.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.button.file:focus-within { outline: 3px solid var(--right); outline-offset: 2px; }
+
+.notice { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 24px; border-radius: 20px; border: 2px solid var(--line2); background: var(--panel); font-size: 19px; line-height: 1.4; }
+.notice.warn { border-color: var(--accent); } .notice.bad { border-color: var(--bad); }
+.notice ul { padding-left: 22px; list-style: disc; } .notice li + li { margin-top: 6px; }
+.notice.banner { position: absolute; z-index: 10; left: var(--edge); right: var(--edge); bottom: var(--foot); }
+.check { font-size: 18px; color: var(--muted); } .check.ok { color: var(--good); } .check.failed { color: var(--bad); }
+.status { font-weight: 600; color: var(--accent-text); }
+
+/* The pages of the sheet: small pictures in reading order, and one of them large. */
+.page-strip { display: flex; flex-wrap: wrap; gap: 18px; margin: 4px 0; }
+.page-strip li { width: 236px; }
+.page-picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 300px; border: 2px solid var(--line2); border-radius: 16px; background: var(--bg); overflow: hidden; }
+.page-picture img { width: 100%; height: 100%; object-fit: contain; }
+.page-picture.pdf { flex-direction: column; gap: 10px; padding: 14px; color: var(--soft); text-align: center; overflow-wrap: anywhere; }
+.page-tools { display: flex; align-items: center; gap: 6px; min-height: 52px; margin-top: 6px; color: var(--soft); font-weight: 600; } .page-tools span { flex: 1; }
+.page-tools .icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--raised); } .page-tools .icon:disabled { opacity: 0.45; }
+.page-strip.compact { gap: 10px; margin: 0; } .page-strip.compact li { width: 100px; } .page-strip.compact .page-picture { height: 130px; border-radius: 12px; }
+.page-strip.compact .pdf { padding: 6px; } .page-strip.compact .pdf svg { flex-shrink: 0; width: 30px; height: 30px; }
+.page-strip.compact .pdf span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.page-strip.compact .page-tools { min-height: 0; margin-top: 4px; }
+/* Two rows of pages: a little smaller, so that the button below them stays on the screen. */
+.page-strip:not(.compact):has(li:nth-child(6)) .page-picture { height: 200px; }
+.page-viewer { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); border: 0; background: var(--bg); color: var(--ink); }
+.page-viewer[open] { display: flex; flex-direction: column; gap: 12px; }
+.page-viewer img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.page-viewer .row { display: flex; align-items: center; gap: 14px; } .page-viewer .grow { flex: 1; }
+
+/* What Claude found: the names, what to check, and the song on a small stand. */
+.form .fields { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.fields label { display: flex; flex-direction: column; gap: 8px; flex: 1 1 280px; font-size: 17px; font-weight: 600; color: var(--muted); } .fields label.narrow { flex: 0 0 150px; }
+.form .compare { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 26px; } .compare .notice { flex: 1 1 460px; }
+.form .preview { display: grid; grid-template-rows: auto 520px; gap: 18px; max-width: none; }
+.preview .music { position: relative; min-height: 0; }
+.form .save-row { position: sticky; bottom: -48px; padding: 16px 0; background: var(--bg); }

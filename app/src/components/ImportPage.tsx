@@ -11,7 +11,7 @@ import { clampTempo, sheetToSong } from '../lib/sheet';
 import type { Settings } from '../lib/store';
 import type { Song } from '../types';
 import { PageStrip } from './PageStrip';
-import { SongView } from './SongView';
+import { Preview } from './Preview';
 
 /** What the Add a song screen is doing, for the mark on its menu button. */
 export type ImportStatus = 'idle' | 'reading' | 'ready' | 'failed';
@@ -180,7 +180,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     };
     return (
       // The key makes it a new element, so it starts at the top and not where the pages were scrolled to.
-      <div className="page import" key="review">
+      <div className="form import" key="review">
         <h1>Here’s what Claude found</h1>
         <p className="lead">{foundText(song)} Play it and compare it with your sheet before you save it.</p>
         <div className="fields">
@@ -214,9 +214,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
             </div>
           )}
         </div>
-        <div className="preview">
-          <SongView key={`${song.id}-${song.tempo}`} song={song} shapes={library.shapes} />
-        </div>
+        <Preview key={`${song.id}-${song.tempo}`} song={song} />
         {saveError && (
           <div className="notice bad" role="alert">
             <strong>The song was not saved</strong>
@@ -246,7 +244,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   const reading = stage.name === 'reading';
   const full = pages.length >= MAX_PAGES;
   return (
-    <div className="page import">
+    <div className="form import">
       <h1>Add a song from a photo or PDF</h1>
       <p className="lead">
         {camera ? 'Photograph your sheet, or choose a file you have.' : 'Choose a photo, a screenshot or a PDF of your sheet.'} It can be sheet music, tab or a chord sheet. Claude reads it into chords and tab, you check it, and the
@@ -298,7 +296,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
         <div className="row">
           {reading ? (
             <>
-              <span className="status playing" role="status">
+              <span className="status" role="status">
                 Claude is reading… {seconds} s{stage.characters > 0 ? ` · writing the song (${stage.characters.toLocaleString('en')} characters)` : ''}
               </span>
               <button type="button" className="button" onClick={() => abort.current?.abort()}>Stop</button>

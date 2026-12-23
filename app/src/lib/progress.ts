@@ -1,0 +1,155 @@
+// What the player has done in the lessons. It is kept on this device and goes into the backup.
+import { read, write } from './store';
+
+/** A number the player counted, and when. */
+export interface Score {
+  at: number;
+  n: number;
+}
+
+export interface Progress {
+  /**
+   * Finished steps: known from the quick check, nearly known, or worked through. `at` is when the step was last looked at
+   * and `seen` how often it came back since then.
+   */
+  done: Record<string, { at: number; how: 'check' | 'nearly' | 'lesson'; seen?: number }>;
+  /** What a quick check found missing: the questions by their place in the check, and for how many sessions they are still worked on. */
+  gaps: Record<string, { items: number[]; left: number; again?: boolean }>;
+  /** The last answers to a step's quick check, in the order of its questions. */
+  checks: Record<string, { at: number; yes: boolean[] }>;
+  /** Steps the player feels ready to finish, so the next session starts by asking whether it is good enough. */
+  ready: Record<string, number>;
+  /** How many of a step's cards were shown. */
+  cards: Record<string, number>;
+  /** After how many sessions on a step the player was last asked whether it is good enough. */
+  asked: Record<string, number>;
+  /** Chord changes in a minute, by pair, such as "A–D". */
+  changes: Record<string, Score[]>;
+  /** The speeds at which an exercise or a song went well, by step or by song. */
+  tempos: Record<string, Score[]>;
+  /** A long session is the one of 20 minutes, which also teaches; a short one only repeats. */
+  sessions: { at: number; step: string; minutes: number; long: boolean }[];
+  /** Songs played to the end without a stop. */
+  songs: Record<string, { at: number; times: number }>;
+  /** In how many sessions a song was the song of the day, by song and view. */
+  turns: Record<string, number>;
+  /** Where the player began: from nothing, or somewhere on the road, which the quick checks find out. */
+  start?: 'nothing' | 'finding' | 'found';
+  /** A step the player picked on the road. It comes before the others until it is finished. */
+  chosen?: string;
+}
+
+const KEY = 'guitair.lessons';
+const KEEP = 60; // of each list of numbers, the newest
+
+export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {} });
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+/** Reads an object of entries and leaves out what does not fit. */
+function entries<T>(value: unknown, one: (entry: unknown) => T | null): Record<string, T> {
+  const out: Record<string, T> = {};
+  if (!isObject(value)) return out;
+  for (const [key, entry] of Object.entries(value)) {
+    const good = one(entry);
+    if (good !== null) out[key] = good;
+  }
+  return out;
+}
+
+const number = (value: unknown): number | null => (isNumber(value) ? value : null);
+
+const scores = (value: unknown): Score[] | null => {
+  if (!Array.isArray(value)) return null;
+  const good = value.filter((s): s is Score => isObject(s) && isNumber(s.at) && isNumber(s.n)).map(({ at, n }) => ({ at, n }));
+  return good.length ? good.slice(-KEEP) : null;
+};
+
+/** Makes progress out of anything, from this device or from a backup. What is damaged is left out. */
+export function toProgress(value: unknown): Progress {
+  if (!isObject(value)) return noProgress();
+  return {
+    done: entries(value.done, (e) => (isObject(e) && isNumber(e.at)
+      ? { at: e.at, how: e.how === 'check' || e.how === 'nearly' ? e.how : 'lesson', ...(isNumber(e.seen) ? { seen: e.seen } : {}) }
+      : null)),
+    gaps: entries(value.gaps, (e) => (isObject(e) && Array.isArray(e.items) && e.items.some(isNumber) && isNumber(e.left)
+      ? { items: e.items.filter(isNumber), left: e.left, ...(e.again === true ? { again: true } : {}) }
+      : null)),
+    checks: entries(value.checks, (e) => (isObject(e) && isNumber(e.at) && Array.isArray(e.yes) ? { at: e.at, yes: e.yes.map((y) => y === true) } : null)),
+    ready: entries(value.ready, number),
+    cards: entries(value.cards, number),
+    asked: entries(value.asked, number),
+    changes: entries(value.changes, scores),
+    tempos: entries(value.tempos, scores),
+    sessions: Array.isArray(value.sessions)
+      ? value.sessions.flatMap((s) => (isObject(s) && isNumber(s.at) && isNumber(s.minutes) && typeof s.step === 'string' ? [{ at: s.at, step: s.step, minutes: s.minutes, long: s.long === true }] : [])).slice(-500)
+      : [],
+    songs: entries(value.songs, (e) => (isObject(e) && isNumber(e.at) && isNumber(e.times) ? { at: e.at, times: e.times } : null)),
+    turns: entries(value.turns, number),
+    ...(value.start === 'nothing' || value.start === 'finding' || value.start === 'found' ? { start: value.start } : {}),
+    ...(typeof value.chosen === 'string' ? { chosen: value.chosen } : {}),
+  };
+}
+
+export function loadProgress(): Progress {
+  try {
+    return toProgress(JSON.parse(read(KEY) || 'null'));
+  } catch {
+    return noProgress();
+  }
+}
+
+export const saveProgress = (progress: Progress) => write(KEY, JSON.stringify(progress));
+
+const joined = (a: Score[] = [], b: Score[] = []): Score[] =>
+  [...a, ...b.filter((s) => !a.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at).slice(-KEEP);
+
+/** Two lots of progress as one, for restoring a backup: nothing that is only in one of them gets lost. */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const newer = <T extends { at: number }>(x: Record<string, T>, y: Record<string, T>) => {
+    const out = { ...x };
+    for (const [key, entry] of Object.entries(y)) if (!out[key] || entry.at > out[key].at) out[key] = entry;
+    return out;
+  };
+  const higher = (x: Record<string, number>, y: Record<string, number>) =>
+    Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, Math.max(x[key] ?? 0, y[key] ?? 0)]));
+  const lists = (x: Record<string, Score[]>, y: Record<string, Score[]>) =>
+    Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, joined(x[key], y[key])]));
+  return {
+    done: newer(a.done, b.done),
+    gaps: { ...b.gaps, ...a.gaps },
+    checks: newer(a.checks, b.checks),
+    ready: { ...b.ready, ...a.ready },
+    cards: higher(a.cards, b.cards),
+    asked: higher(a.asked, b.asked),
+    changes: lists(a.changes, b.changes),
+    tempos: lists(a.tempos, b.tempos),
+    sessions: [...a.sessions, ...b.sessions.filter((s) => !a.sessions.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at),
+    songs: newer(a.songs, b.songs),
+    turns: higher(a.turns, b.turns),
+    // A place that was found stays found.
+    ...(a.start || b.start ? { start: [a.start, b.start].includes('found') ? 'found' as const : a.start ?? b.start } : {}),
+    ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),
+  };
+}
+
+/** The name of a chord pair, the same in both directions. */
+export const pairName = (a: string, b: string) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–');
+
+export const addScore = (list: Score[] | undefined, n: number, at: number): Score[] => [...(list ?? []), { at, n }].slice(-KEEP);
+export const lastOf = (list: Score[] | undefined): number | null => (list?.length ? list[list.length - 1].n : null);
+export const bestOf = (list: Score[] | undefined): number | null => (list?.length ? Math.max(...list.map((s) => s.n)) : null);
+
+/** The Monday on which the week of a moment began. */
+function weekStart(at: number): number {
+  const day = new Date(at);
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  return day.getTime();
+}
+
+/** How many of the 20-minute sessions were about a step. */
+export const sessionsOn = (progress: Progress, step: string): number => progress.sessions.filter((s) => s.step === step && s.long).length;
+
+export const sessionsThisWeek = (progress: Progress, now: number): number => progress.sessions.filter((s) => s.at >= weekStart(now)).length;
