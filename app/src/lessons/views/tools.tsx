@@ -133,7 +133,7 @@ function Changes({ exercise: { pairs, target }, say, once, pair, done, then }: T
       side={[{ text: at > 0 ? then : 'Skip', go: done }]}
     >
       <TwoChords a={a} b={b} />
-      <p className={`ls-clock${running && clock.left > MINUTE ? ' soon' : ''}`} role="timer">
+      <p className={`ls-clock${!running ? ' still' : clock.left > MINUTE ? ' soon' : ''}`} role="timer">
         {running ? <b>{clock.left > MINUTE ? clock.left - MINUTE : clock.left}</b>
           : <span>{last ? `${justNow(last, stage.now()) ? 'Today so far' : 'Last time'}: ${last.n}. ` : ''}The goal is {target}{last ? '' : ' changes in a minute'}.</span>}
       </p>

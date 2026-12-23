@@ -88,7 +88,7 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
     if (tool.kind === 'heart') return <Heart key={at} title={step.title} say="Choose a song. The chart is covered while it plays." entries={step.songs} once then={more} done={after} />;
     // A chord picked string by string gets all five tries, because the question afterwards asks for them.
     const strings = tool.kind === 'strings';
-    return <Tool key={at} exercise={tool} title={step.title} say={doing} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
+    return <Tool key={at} exercise={review && tool.kind === 'changes' ? { ...tool, target: tool.enough ?? tool.target } : tool} title={step.title} say={doing} once={!strings} read={at === 0 ? read : undefined} last={null} keep={strings ? setRang : undefined} done={after} then={more} />;
   }
   if (at === -1) {
     const show = (!items && check.show) || pictureOf(step, tools, asks);
@@ -129,18 +129,18 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
       </stage.Screen>
     );
   }
-  return <Outcome step={step} yes={result} items={items} review={review} counts={counts} then={then} onAnswers={onAnswers} />;
+  return <Outcome step={step} yes={result} asked={!!verdict} items={items} review={review} counts={counts} then={then} onAnswers={onAnswers} />;
 }
 
 /** What the answers mean, and what comes next because of them. */
-function Outcome({ step, yes, items, review, counts, then, onAnswers }: { step: Step; yes: boolean[]; items?: number[]; review: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: (yes: boolean[]) => void }) {
+function Outcome({ step, yes, asked, items, review, counts, then, onAnswers }: { step: Step; yes: boolean[]; asked: boolean; items?: number[]; review: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: (yes: boolean[]) => void }) {
   const stage = useStage();
   const all = yes.every(Boolean);
   const later = stepAfter(stage.steps, step, stage.progress, stage.now());
   let title: string;
   let say: string;
   if (review) {
-    const numbers = counts.flatMap(({ n, before }) => (before === undefined ? [] : [`${n} changes now, ${before} before. `])).join('');
+    const numbers = counts.map(({ pair, n, before }) => `${n} changes with ${pair}${before === undefined ? '' : `, ${before} before`}. `).join('');
     [title, say] = all ? ['It is still there', `${numbers}It comes back only in some weeks.`] : ['Not all of it today', `${numbers}That is normal. The step stays finished, and the later songs keep training it.`];
   } else if (items) {
     [title, say] = all ? ['Now you have it', 'The step is complete.']
@@ -153,7 +153,8 @@ function Outcome({ step, yes, items, review, counts, then, onAnswers }: { step: 
   }
   return (
     <stage.Screen title={title} say={say} main={{ text: then, sign: 'next', go: () => onAnswers(yes) }}>
-      <ul className="ls-verdict">{yes.map((answer, i) => <li key={i} className={answer ? 'yes' : ''}><i aria-hidden="true">{answer && <CheckIcon size={26} strokeWidth={3} />}</i>{step.check.items[items ? items[i] : i].ask}<span className="hidden">{answer ? ' Yes' : ' Not yet'}</span></li>)}</ul>
+      {/* The question of a review asks for more than is enough. When the numbers have answered it, they say it all. */}
+      {!(review && !asked) && <ul className="ls-verdict">{yes.map((answer, i) => <li key={i} className={answer ? 'yes' : ''}><i aria-hidden="true">{answer && <CheckIcon size={26} strokeWidth={3} />}</i>{step.check.items[items ? items[i] : i].ask}<span className="hidden">{answer ? ' Yes' : ' Not yet'}</span></li>)}</ul>}
     </stage.Screen>
   );
 }

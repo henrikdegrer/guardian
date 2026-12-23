@@ -4,7 +4,7 @@ import { useScreenOn } from '../../lib/awake';
 import { lastOf, type Progress } from '../../lib/progress';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
-import { backward, begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, onward, type Day } from '../day';
+import { begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, onward, type Day } from '../day';
 import { drillKey, drilled, slowestPair, type Block, type Part } from '../plan';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
@@ -33,7 +33,6 @@ export interface SessionState {
   /** Seconds left for this part. */
   left: number;
   next: () => void;
-  back: () => void;
   leave: () => void;
 }
 
@@ -54,7 +53,7 @@ export interface SessionProps {
 export function Session({ steps, songs, progress, onProgress, length, resume, onLeave, Frame, Sheet }: SessionProps) {
   const course = useMemo(() => ({ steps, songs }), [steps, songs]);
   const now = useCallback(() => Date.now(), []);
-  const [day, setDay] = useState<Day>(() => resume ?? begin(course, progress, now(), length));
+  const [day, setDay] = useState<Day>(() => (resume ? { ...resume, at: now() } : begin(course, progress, now(), length)));
   const block = blockOf(day);
   const [spent, setSpent] = useState(0);
   const latest = useRef({ day, progress });
@@ -84,7 +83,7 @@ export function Session({ steps, songs, progress, onProgress, length, resume, on
   const answer = (how: typeof lessonInstead) => { const { day: d, progress: p } = latest.current; const after = how(d, course, p, now()); go(onward(after.day, course, after.progress, now())); };
   // The place is kept: the start page offers to go on from here. What was done counts when the session is not picked up again.
   const leave = () => { keepDay({ ...latest.current.day, at: now() }); onLeave(); };
-  const state: SessionState = { day, block, index: day.index, left, next, back: () => setDay(backward(day)), leave };
+  const state: SessionState = { day, block, index: day.index, left, next, leave };
 
   // The frame has to stay the same component from one drawing to the next, or everything in it would begin anew.
   const frame = useRef(state);

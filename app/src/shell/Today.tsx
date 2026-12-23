@@ -1,6 +1,6 @@
 // The start screen: one card that says what today is about, one amber button, and below it three songs that start at once.
 import { useMemo } from 'react';
-import { currentStep, road, type Block } from '../lessons/plan';
+import { currentStep, road, stillFinding, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';
 import { GOAL } from '../lessons/views/Ends';
 import { PARTS } from '../lessons/views/Session';
@@ -47,7 +47,7 @@ function about(step: Step | undefined, blocks: Block[], progress: Progress, now:
     return { title: 'Songs you know first', say: `Your last session was ${weeks < 2 ? 'more than a week' : weeks < 9 ? `${weeks} weeks` : 'some months'} ago. Today begins with songs you have played before.` };
   }
   if (!step) return { title: 'Songs you can play', say: 'You have finished the road. Every session brings back songs that you have not played for a while.' };
-  if (progress.start === 'finding' && !progress.sessions.some((s) => s.long)) return { title: 'Find your place', say: 'A few quick checks show where on the road you begin. What you know already is skipped.' };
+  if (stillFinding(step, progress)) return { title: 'Find your place', say: 'A few quick checks show where on the road you begin. What you know already is skipped.' };
   return { title: step.title, say: goalOf(step, false) };
 }
 

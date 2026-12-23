@@ -82,8 +82,6 @@ export function onward(day: Day, { steps }: Course, progress: Progress, now: num
   return { day: next, progress: closed(seen, day.blocks, currentStep(steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
 }
 
-export const backward = (day: Day): Day => (isOver(day) ? day : { ...day, index: Math.max(0, day.index - 1) });
-
 /** Is the last word reached? */
 export const isOver = (day: Day) => blockOf(day).kind === 'end';
 
@@ -141,6 +139,9 @@ export function keptDay(steps: Step[], now: number): Day | null {
   const kept = stored(steps);
   return kept && Math.abs(now - kept.at) <= FRESH ? kept : null;
 }
+
+/** Is there a session that was left too long ago to go on? */
+export const isStale = (steps: Step[], now: number): boolean => !!stored(steps) && !keptDay(steps, now);
 
 /**
  * Closes the session that was left and is not picked up any more: what was done in it counts. For the start of the app and,

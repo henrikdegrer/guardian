@@ -213,11 +213,12 @@ export const formToday = (step: Step, progress: Progress): number => Math.floor(
 const pairsIn = (step: Step) => step.drills.flatMap((drill) => (drill.kind === 'changes' ? drill.pairs : []));
 const changesOf = (step: Step) => step.drills.findIndex((drill) => drill.kind === 'changes');
 
-/** The slowest pair of chords the player has counted, if it is still below a goal. */
+/** The slowest pair of chords the player has counted, if it is still below a goal. A rare chord only counts until its step is finished. */
 export function slowestPair(steps: Step[], progress: Progress, below = 40): { step: Step; pair: [string, string] } | null {
   const counted = steps.flatMap((step) => pairsIn(step).flatMap((pair) => {
     const n = lastOf(progress.changes[pairName(...pair)]);
-    return n !== null && n < below ? [{ step, pair, n }] : [];
+    const over = progress.done[step.id] && step.points.some(({ rare }) => rare && pair.includes(rare));
+    return !over && n !== null && n < below ? [{ step, pair, n }] : [];
   }));
   return counted.sort((a, b) => a.n - b.n)[0] ?? null;
 }
@@ -327,11 +328,12 @@ function wasAway({ sessions }: Progress, now: number): boolean {
 /** How many questions about steps one session may bring. */
 const CHECKS = 3;
 
-/** Are there bars to work on before the song? Not when they would be all of it, or when the app plays its changes. */
-function hasSpot(entry: StepSong, songs: SongFacts[]): boolean {
+/** Are there bars to work on before the song? Not when they would be all of it, when the app plays its changes, or when the exercise of today is about them. */
+function hasSpot(entry: StepSong, songs: SongFacts[], drill: Exercise): boolean {
   const song = songs.find(({ id }) => id === entry.id);
   if (!song || entry.mine) return false;
   const { a, b } = hardBars(song, entry);
+  if (drill.kind === 'loop' && songKey({ ...drill.song, bars: undefined }) === songKey({ ...entry, bars: undefined }) && drill.within[0] <= b + 1 && drill.within[1] >= a + 1) return false;
   return b - a + 1 < simplified(song, entry).chords.length;
 }
 
@@ -360,11 +362,11 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
   const other = left >= (cards > 1 ? 18 : 16) && otherSongs(from).length > 0;
   const second = nthToday(from, otherSongs(from), songs, progress, now);
   const rare = rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress);
-  const spot = left >= 12 && hasSpot(from.songs[nth], songs);
+  const drill = drillToday(steps, step, progress, 3);
+  const spot = left >= 12 && hasSpot(from.songs[nth], songs, steps.find(({ id }) => id === drill.step)!.drills[drill.form]);
   const fixed = 3 + rare.length + (watch ? 1 : 0) + (spot ? 2 : 0) + (other ? 3 : 0) + 1 + 2;
   // At least seven minutes are music.
   const card = Math.max(1, Math.min(cards > 1 ? 2 * cards : 2, left - fixed - (spot || other ? 4 : 5)));
-  const drill = drillToday(steps, step, progress, 3);
   return [
     newThing(steps, step, progress, card),
     drill,
@@ -392,7 +394,9 @@ function foundPlace(steps: Step[], songs: SongFacts[], step: Step, progress: Pro
   const more = left - 7;
   // Three checks leave no time for a card. Then the song is one of the last step the player knows.
   const from = (more < 2 && step.chords.length ? lastDone(steps, progress) : undefined) ?? songsFrom(steps, step, progress);
-  const nth = nthToday(from, mainSongs(from), songs, progress, now);
+  // What was played this evening does not come a second time.
+  const list = mainSongs(from).filter(({ id }) => !progress.songs[id]);
+  const nth = nthToday(from, list.length ? list : mainSongs(from), songs, progress, now);
   const rare = rareChord(steps, [from.songs[nth]], songs, progress);
   return [
     ...(more >= 2 ? [newThing(steps, step, progress, 2)] : []),
@@ -406,6 +410,9 @@ function foundPlace(steps: Step[], songs: SongFacts[], step: Step, progress: Pro
 
 /** A player who did not begin from nothing gets the quick check of every step before the step itself. */
 const checkFirst = (step: Step, progress: Progress) => progress.start !== 'nothing' && !progress.checks[step.id];
+
+/** Do the quick checks that look for the player's place go on in the next session? */
+export const stillFinding = (step: Step, progress: Progress): boolean => progress.start === 'finding' && checkFirst(step, progress);
 
 /** What comes after the answers to a check: the next check while it goes well, or else the rest of the session. */
 export function afterAnswers(steps: Step[], songs: SongFacts[], progress: Progress, now: number, used: number, asked: number): Block[] {

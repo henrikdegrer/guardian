@@ -3,7 +3,7 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState, type Reac
 import { flushSync } from 'react-dom';
 import { ImportPage, type ImportStatus } from './components/ImportPage';
 import { SettingsPage } from './components/SettingsPage';
-import { cleaned, keepDay, keptDay, settle, type Day } from './lessons/day';
+import { cleaned, isStale, keepDay, keptDay, settle, type Day } from './lessons/day';
 import { steps } from './lessons/guitar';
 import { Session } from './lessons/views/Session';
 import { library } from './lib/library';
@@ -106,7 +106,7 @@ export function App() {
 
   // On the Home Screen the app stays open for days. When it comes back, the page shows the day it is now.
   const awake = useRef(() => {});
-  awake.current = () => { if (!screen) arrive(); };
+  awake.current = () => { if (!screen) arrive(); else if (screen.name === 'session' && isStale(steps, Date.now())) back(); };
   useEffect(() => {
     const onChange = () => { if (document.visibilityState === 'visible') awake.current(); };
     document.addEventListener('visibilitychange', onChange);
