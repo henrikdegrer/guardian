@@ -755,6 +755,44 @@ bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
 bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
 bar A3::2
 
+# Two Swedish Christmas songs, the tunes from sheets supplied by the app's owner, with simple chords of our own. Both are free
+# to publish. Nu tändas: words and tune by Emmy Köhler (died 1925), first printed in 1898. The tune and verse 1 are the same
+# note for note in Svensk söndagsskolsångbok, 1929. Hej tomtegubbar: traditional, its tune was printed in 1815.
+song nt | Nu tändas tusen juleljus | Emmy Köhler, 1898 · G major · 4/4
+shelf xmas
+time 4 | tempo 88 | strum D-DU-UDU
+chords G D7 | G | C D7 | D7 | G D7 | G C | D7 | G
+pick D3:Nu:1
+bar B3:tän-:1 B3:das:1 A3:tu-:1 A3:sen:1
+bar G3:ju-:1 E3:le-:1 D3:ljus:1.5 D3:på:.5
+bar E3:jor-:1 E3:dens:1 A3:mör-:1 F#3:ka:1
+bar D3:rund:2 r:1 D3:och:1
+bar D4:tu-:1 D4:sen:1 C4:tu-:1 C4:sen:1
+bar B3:strå-:1 G3:la:1 E3:ock:1.5 E3:på:.5
+bar F#3:him-:1 F#3:lens:1 A3:djup-:1 A3:blå:1
+bar G3:grund:2 r:1
+
+song ht | Hej tomtegubbar | Traditional · G major · 3/4
+shelf xmas
+time 3 | tempo 120 | strum D-DU-DU
+chords G D7 | G | D7 | G | G D7 | G | D7 | G | G D7 | G D7 | G D7 | D7 | G D7 | G | D7 | G
+bar G3:Hej:1 D3:tom-:.75 E3:te-:.25 D3:gub-:.75 C3:bar:.25
+bar B2:slå:.75 C3:i:.25 D3:gla-:1 G3:sen:.75 G3:och:.25
+bar F#3:låt:.75 G3:oss:.25 A3:lus-:1 G3:ti-:.75 F#3:ga:.25
+bar G3:va-:1 G3:ra!:1 r:1
+bar G3:Hej:1 D3:tom-:.75 E3:te-:.25 D3:gub-:.75 C3:bar:.25
+bar B2:slå:.75 C3:i:.25 D3:gla-:1 G3:sen:.75 G3:och:.25
+bar F#3:låt:.75 G3:oss:.25 A3:lus-:1 G3:ti-:.75 F#3:ga:.25
+bar G3:va-:1 G3:ra!:1 r:.5 F#3:En:.5
+bar G3:li-:.75 B3:ten:.25 A3:tid:1.5 F#3:vi:.5
+bar G3:le-:.75 B3:va:.25 A3:här:1.5 F#3:med:.5
+bar G3:myck-:.75 B3:en:.25 A3:mö-:1 A3:da:.75 G3:och:.25
+bar F#3:stort:.75 E3:be-:.25 D3:svär:1 r:1
+bar G3:Hej:1 D3:tom-:.75 E3:te-:.25 D3:gub-:.75 C3:bar:.25
+bar B2:slå:.75 C3:i:.25 D3:gla-:1 G3:sen:.75 G3:och:.25
+bar F#3:låt:.75 G3:oss:.25 A3:lus-:1 G3:ti-:.75 F#3:ga:.25
+bar G3:va-:1 G3:ra!:1 r:1
+
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).
 #
