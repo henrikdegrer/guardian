@@ -2,7 +2,7 @@
 // The clock of the page is turned forward, so nothing here waits for music.
 const fs = require('fs');
 const path = require('path');
-const { library } = require('./kit');
+const { library, KEY } = require('./kit');
 
 const guitar = fs.readFileSync(path.resolve(__dirname, '../../../app/src/lessons/guitar.ts'), 'utf8');
 const STEPS = [...guitar.matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id);
@@ -21,7 +21,7 @@ const own = (id, title, from) => ({ ...library.songs.find((song) => song.id === 
 module.exports = async ({ ok, newPage, site }) => {
   /** Opens the app at a moment, with what the device has stored. */
   async function openAt(now, { progress, stored = {}, songs = [], before, ...options } = {}) {
-    const { page, context, shot } = await newPage(options);
+    const { page, context, shot, claude } = await newPage(options);
     page.setDefaultTimeout(6000);
     await page.clock.install({ time: now });
     if (before) await page.addInitScript(before);
@@ -49,7 +49,7 @@ module.exports = async ({ ok, newPage, site }) => {
     const text = (selector) => page.locator(selector).first().innerText().then((t) => t.replace(/\s+/g, ' ').trim());
     const tap = async (selector) => { await page.locator(selector).first().click(); await page.clock.runFor(700); };
     const read = (key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
-    return { page, shot, text, tap, read, close: () => context.close() };
+    return { page, claude, shot, text, tap, read, close: () => context.close() };
   }
   const offers = (page) => page.locator('.bp-three button').evaluateAll((list) => list.map((b) => ({ id: b.dataset.song, label: b.querySelector('small').innerText })));
   /** Everything has to be on the screen, in full, and large enough for a finger. */
@@ -263,6 +263,33 @@ module.exports = async ({ ok, newPage, site }) => {
     await close();
   }
 
+  /** A song is read while the player does something else. */
+  async function reading() {
+    const { page, claude, text, tap, close } = await openAt(SPRING, { progress: player(8, SPRING), before: `localStorage.setItem('guitair.apiKey', '${KEY}');` });
+    const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+    claude.hold();
+    await tap('[data-do=songs]');
+    await tap('[data-do=add]');
+    await page.getByLabel('Choose a PDF or pictures').setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: dot });
+    await page.locator('.form.import').getByRole('button', { name: 'Read with Claude' }).click();
+    await tap('[data-do=home]');
+    const mark = () => page.locator('.bp-top:visible .bp-mark').evaluateAll((list) => list.map((el) => el.getAttribute('aria-label')).join());
+    ok((await mark()) === 'Claude is reading', 'While a song is read, the menu has a sign for it', await mark());
+    await tap('[data-do=start]');
+    claude.release();
+    await tap('[data-do=leave]');
+    await page.getByLabel('Claude has read your song').first().waitFor();
+    await tap('[data-do=songs]');
+    ok((await text('[data-do=add]')) === 'Claude has read your song', 'It was read during a session, and the way to it stands in the song list');
+    await tap('[data-do=add]');
+    await page.locator('.form.import:visible').getByRole('button', { name: /^Save/ }).first().click();
+    await page.locator('.bp-stage').waitFor();
+    ok((await text('.bp-stage')).includes('Test Waltz'), 'Saved, it opens on the stand');
+    await tap('[data-do=leave]');
+    ok((await page.locator('.bp-list em').count()) === 1 && (await mark()) === '', 'After it the list shows the new song, and the sign is gone', await mark());
+    await close();
+  }
+
   async function troubles() {
     {
       const full = () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; };
@@ -327,7 +354,7 @@ module.exports = async ({ ok, newPage, site }) => {
 
   await Promise.all([
     firstEvening().then(threeSongs),
-    today().then(troubles),
+    today().then(troubles).then(reading),
     road().then(songList),
     size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)),
   ]);
