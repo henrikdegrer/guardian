@@ -70,7 +70,7 @@ function leaves(block: Block, steps: Step[], progress: Progress): Progress {
   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
   if (!step) return progress;
   if (block.kind === 'card') return shown(progress, step, block.points);
-  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step.songs[block.nth]) : progress;
+  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth]) : progress;
 }
 
 /** On to the next part. The session is written down before the last word. */

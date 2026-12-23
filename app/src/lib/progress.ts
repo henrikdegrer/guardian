@@ -31,7 +31,7 @@ export interface Progress {
   sessions: { at: number; step: string; minutes: number; long: boolean }[];
   /** Songs played to the end without a stop. */
   songs: Record<string, { at: number; times: number }>;
-  /** In how many sessions a song was the song of the day, by song and view. */
+  /** In how many sessions a song was the song of the day, by step and song. */
   turns: Record<string, number>;
   /** Where the player began: from nothing, or somewhere on the road, which the quick checks find out. */
   start?: 'nothing' | 'finding' | 'found';
@@ -116,9 +116,14 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, Math.max(x[key] ?? 0, y[key] ?? 0)]));
   const lists = (x: Record<string, Score[]>, y: Record<string, Score[]>) =>
     Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((key) => [key, joined(x[key], y[key])]));
+  const done = newer(a.done, b.done);
+  // A gap belongs to the last word about its step: where the step was looked at later, the gap may be closed already.
+  const knows = (id: string) => (done[id] && done[id] !== a.done[id] ? b : a);
+  const gaps = Object.fromEntries(Object.keys({ ...b.gaps, ...a.gaps }).flatMap((id) => { const gap = knows(id).gaps[id]; return gap ? [[id, gap]] : []; }));
+  const songs = newer(a.songs, b.songs);
   return {
-    done: newer(a.done, b.done),
-    gaps: { ...b.gaps, ...a.gaps },
+    done,
+    gaps,
     checks: newer(a.checks, b.checks),
     ready: { ...b.ready, ...a.ready },
     cards: higher(a.cards, b.cards),
@@ -126,7 +131,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     changes: lists(a.changes, b.changes),
     tempos: lists(a.tempos, b.tempos),
     sessions: [...a.sessions, ...b.sessions.filter((s) => !a.sessions.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at),
-    songs: newer(a.songs, b.songs),
+    songs: Object.fromEntries(Object.entries(songs).map(([id, song]) => [id, { ...song, times: Math.max(a.songs[id]?.times ?? 0, b.songs[id]?.times ?? 0) }])),
     turns: higher(a.turns, b.turns),
     // A place that was found stays found.
     ...(a.start || b.start ? { start: [a.start, b.start].includes('found') ? 'found' as const : a.start ?? b.start } : {}),

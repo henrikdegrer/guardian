@@ -24,7 +24,8 @@ export function simplified(song: Song, { part, bars, swap = {}, first = false, w
   const all = barsOf(song, part);
   const [from, end] = bars ? [all.from + bars[0] - 1, all.from + bars[1]] : [all.from, all.end];
   const chords = song.chords.slice(from, end).flatMap((bar) => {
-    const names = namesIn(bar).map((name) => swap[name] ?? name);
+    const written = namesIn(bar);
+    const names = swap[written.join(' ')]?.split(' ') ?? written.map((name) => swap[name] ?? name);
     const kept = first ? names.slice(0, 1) : names.filter((name, i) => i === 0 || name !== names[i - 1]);
     const star = bar.trim().endsWith('*') ? '*' : '';
     return wide ? [kept[0] + star, (kept[1] ?? kept[0]) + star] : [kept.join(' ') + star];
@@ -61,7 +62,11 @@ export function pairsOf(song: Song): string[] {
   }))];
 }
 
-const twoInABar = (song: Song) => barChords(song).some((bar) => namesIn(bar).length > 1);
+/** Do many bars have two chords? A few of them do not slow the whole song down: there a late chord is fine. */
+const twoInABar = (song: Song) => {
+  const bars = barChords(song);
+  return bars.filter((bar) => namesIn(bar).length > 1).length >= bars.length / 4;
+};
 
 /** What the right hand does in a bar at one of the rungs. The first rung is one strum for every chord, not for every bar. */
 export function strumAt(song: Song, marks: string, chords = 1): Pattern {
@@ -69,10 +74,14 @@ export function strumAt(song: Song, marks: string, chords = 1): Pattern {
   return single && chords > 1 ? downOn(song.beats, [0, secondChordAt(song.beats)]) : { beats: song.beats, marks };
 }
 
-/** Under this name the speed is kept at which an entry went through without a stop. */
-export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' | 'wide' | 'electric'>, marks?: string): string {
+/**
+ * Under this name the speed is kept at which an entry went through without a stop. A few bars, or only one of the chords,
+ * is less than the whole song and has a name of its own.
+ */
+export function songKey(entry: Pick<StepSong, 'id' | 'view' | 'level' | 'part' | 'bars' | 'mine' | 'wide' | 'electric'>, marks?: string): string {
   const how = entry.view === 'tune' ? `tune ${entry.level ?? 2}` : `chords ${marks ?? ''}`.trim();
-  return `song ${entry.id} ${how}${entry.part ? ` ${entry.part}` : ''}${entry.wide ? ' wide' : ''}${entry.electric ? ' electric' : ''}`;
+  const less = `${entry.bars ? ` bars ${entry.bars.join('-')}` : ''}${entry.mine ? ` mine ${entry.mine.join(' ') || 'none'}` : ''}`;
+  return `song ${entry.id} ${how}${entry.part ? ` ${entry.part}` : ''}${less}${entry.wide ? ' wide' : ''}${entry.electric ? ' electric' : ''}`;
 }
 
 /** The name for the speed with the fullest strum of the entry: when that speed reaches the last one of the list, the song is done. */
@@ -98,18 +107,20 @@ function limitOf(song: Song, marks: string, progress: Progress): number | null {
   return count * free * 0.75;
 }
 
-/** Slower than this a song no longer sounds like one, and one strum less is better. */
-const SLOWEST = 44;
+/** Slower than three quarters of the first speed a song no longer sounds like one, and one strum less is better. */
+const slowest = (entry: StepSong) => Math.max(44, entry.tempos[0] * 0.75);
 
 /** Which of the strums to begin with today, as a place in `rungsTo`. */
 export function rungToday(song: Song, entry: StepSong, newChords: boolean, progress: Progress): number {
   const climb = rungsTo(song.beats, entry.strum);
+  // The app plays the changes, or they are easy: the strum need not wait for the left hand.
+  if (entry.mine || entry.full) return climb.length - 1;
   const reached = climb.map((marks) => lastOf(progress.tempos[songKey(entry, marks)]));
   const top = reached.reduce<number>((found, tempo, i) => (tempo === null ? found : i), -1);
   if (top >= 0) return (reached[top] ?? 0) >= entry.tempos[0] ? Math.min(top + 1, climb.length - 1) : top;
   const easy = simplified(song, entry);
   if (slowestCount(easy, progress) === null) return newChords ? 0 : climb.length - 1;
-  return climb.reduce((found, marks, i) => ((limitOf(easy, marks, progress) ?? 0) >= SLOWEST ? i : found), 0);
+  return climb.reduce((found, marks, i) => ((limitOf(easy, marks, progress) ?? 0) >= slowest(entry) ? i : found), 0);
 }
 
 /** The next speed above the one that went through already, or the first. A long way up gets a step in between. */
@@ -119,13 +130,16 @@ export function nextTempo(entry: Pick<StepSong, 'tempos'>, reached: number | nul
   return next > reached * 1.3 ? Math.round((reached * 1.2) / 4) * 4 : next;
 }
 
-/** The speed to begin with today. */
+/** The speed to begin with today. What was played once counts more than the number of changes. */
 export function tempoToday(song: Song, entry: StepSong, marks: string | undefined, progress: Progress): number {
   const reached = lastOf(progress.tempos[songKey(entry, entry.view === 'tune' ? undefined : marks)]);
   const wanted = nextTempo(entry, reached);
-  if (entry.view === 'tune' || entry.mine || !marks) return wanted;
+  if (reached !== null || entry.view === 'tune' || entry.mine || entry.full || !marks) return wanted;
   const limit = limitOf(simplified(song, entry), marks, progress);
-  return limit === null ? wanted : Math.max(40, reached ?? 0, Math.min(wanted, Math.round(limit / 4) * 4));
+  if (limit === null) return wanted;
+  // A fuller strum comes when the song is known, so it need not begin slower than two thirds of the first speed.
+  const least = marks === rungsTo(song.beats, entry.strum)[0] ? 0 : Math.round(entry.tempos[0] / 6) * 4;
+  return Math.max(song.beats === 6 ? 80 : 40, least, Math.min(wanted, Math.round(limit / 4) * 4));
 }
 
 /** How many bars the hard place of a song has when nobody has named one. */
@@ -149,13 +163,15 @@ export function hardBars(song: Song, entry: StepSong): { a: number; b: number } 
 /** Can this song be played the way the entry wants it? */
 export const fits = (song: Song, entry: StepSong) => entry.view === 'chords' || !isChartOnly(song);
 
-/** Carols come first from November to early January, and last for the rest of the year. */
+/** The time of the carols: from November to early January. */
 export const isWinter = (now: number): boolean => {
   const day = new Date(now);
   return day.getMonth() >= 10 || (day.getMonth() === 0 && day.getDate() <= 6);
 };
-export function inSeason<T extends { id: string }>(list: T[], songs: Pick<Song, 'id' | 'shelf'>[], now: number): T[] {
-  const carol = (entry: T) => songs.find((song) => song.id === entry.id)?.shelf === 'xmas';
+
+/** The songs of a step with the carols in front, or behind the others. One that has to wait, or has no changes in it, stays where it is. */
+export function inSeason(list: StepSong[], songs: Pick<Song, 'id' | 'shelf'>[], first: boolean): StepSong[] {
+  const carol = (entry: StepSong) => !entry.last && !entry.mine && songs.find((song) => song.id === entry.id)?.shelf === 'xmas';
   const [carols, others] = [list.filter(carol), list.filter((entry) => !carol(entry))];
-  return isWinter(now) ? [...carols, ...others] : [...others, ...carols];
+  return first ? [...carols, ...others] : [...others, ...carols];
 }
