@@ -138,6 +138,41 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
   return { wrong: [...wrong, `${name}: the session does not end`] };
 }
 
+/** The hand on the screen while a song runs: a double tap, a tap in the count, a tap in the first round. */
+async function taps({ page }) {
+  const wrong = [];
+  const read = () => page.evaluate(readPage);
+  const tap = async () => { await page.mouse.click(500, 300); await pass(page, 1100); return read(); };
+  await page.locator('[data-do=start]').click();
+  await pass(page, 1100);
+  let at = await read();
+  for (let i = 0; i < 12 && at.kind !== 'song'; i++) {
+    const skip = page.locator('[data-do=side]', { hasText: 'Skip' });
+    await (await skip.count() ? skip : main(page)).click();
+    await pass(page, 1100);
+    at = await read();
+  }
+  const { title } = at;
+  // The clock may only be turned when the page shows that the music runs, or the first tap counts as one too many.
+  const begin = async () => { await main(page).click(); await page.locator('.bp-look.running').waitFor(); };
+  await begin();
+  await page.mouse.click(500, 300);
+  await pass(page, 1100);
+  if (!(await read()).running) wrong.push('a double tap on Play stops the music');
+  at = await tap();
+  if (at.running || at.title !== title || at.main !== 'Play') wrong.push(`a tap in the count leads to "${at.title}", "${at.main}"`);
+  await begin();
+  await pass(page, 15000);
+  at = await tap();
+  if (at.title !== 'Where did your hand stop?') wrong.push(`a tap in the first round leads to "${at.title}"`);
+  await begin();
+  for (let k = 0; k < 40 && (await read()).running; k++) await pass(page, 8000);
+  await pass(page, 1100);
+  at = await read();
+  if (at.main !== 'Play' || !at.say.startsWith('Now play it from the start')) wrong.push(`after five rounds comes "${at.title}", "${at.say}"`);
+  return wrong;
+}
+
 // First evenings, then players on the road.
 const walks = [
   { name: 'new', start: '[data-do=new]', back: [2, 9] },
@@ -167,4 +202,9 @@ module.exports = async (part) => {
     ok(!wrong.length, `${how.name}: the whole session${short ? ' of five minutes' : ''}`, wrong.join('\n     '));
     await tools.context.close();
   }
+  if (only && !only.includes('taps')) return;
+  const tools = await openAt(part, PLAYERS.strum);
+  const wrong = await taps(tools);
+  ok(!wrong.length, 'taps while a song runs', wrong.join('\n     '));
+  await tools.context.close();
 };

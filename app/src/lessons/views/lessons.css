@@ -65,7 +65,7 @@
 .ls-under .count-in { gap: 48px; }
 .ls-under .count-in b, .ls-under .count-in b.on { width: auto; background: none; font-size: var(--count); color: var(--line2); }
 .ls-under .count-in b.on { color: var(--ink); } .ls-under .count-in.last b.on { background: none; color: var(--accent-text); }
-.bp-peek + .ls-under { height: 64px; }
+.bp-peek + .ls-under { height: 64px; } .ls-under p { text-align: center; text-wrap: balance; line-height: 1.25; }
 
 .ls-beats { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 28px; }
 .ls-beats b { display: grid; place-items: center; width: min(240px, 20vw); aspect-ratio: 1; border-radius: 50%; background: var(--raised); color: var(--faint); font: 700 130px/1 var(--display); }
@@ -116,4 +116,5 @@
   .ls-choice { flex-direction: column; justify-content: center; } .ls-choice button { width: 100%; max-height: 240px; }
   .ls-strings { grid-template-columns: 1fr; justify-items: center; } .ls-six { width: 100%; }
   .ls-questions button { min-width: 128px; }
+  .bp-peek + .ls-under { height: 76px; }
 }
