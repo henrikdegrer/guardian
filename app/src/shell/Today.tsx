@@ -1,6 +1,6 @@
 // The start screen: one card that says what today is about, one amber button, and below it three songs that start at once.
 import { useMemo } from 'react';
-import { currentStep, type Block } from '../lessons/plan';
+import { currentStep, road, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';
 import { GOAL } from '../lessons/views/Ends';
 import { PARTS } from '../lessons/views/Session';
@@ -11,7 +11,7 @@ import { BeginButton, thisWeek, waiting } from './Begin';
 import { Three } from './Three';
 import { Top, type TopProps } from './Top';
 import { Week, weekWords } from './Week';
-import { goalOf, stepsNow } from './road';
+import { goalOf } from './road';
 import type { Offer } from './songs';
 
 export interface TodayProps {
@@ -56,7 +56,7 @@ export function Today({ top, steps, songs, progress, offers, now, onStart, onSon
   const step = currentStep(steps, progress, now);
   const parts = partsOf(session.blocks);
   const done = thisWeek(steps, progress, now);
-  const onRoad = stepsNow(steps, progress, now);
+  const onRoad = road(steps, now, progress);
   const { title, say } = about(step, session.blocks, progress, now);
   // Five minutes only repeat, so there has to be something to repeat.
   const short = progress.sessions.length > 0 && (!step || (progress.cards[step.id] ?? 0) > 0 || sessionsOn(progress, step.id) > 0);

@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { lastOf, pairName } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
-import { counted, judge, longEnough, stepAfter, toTry } from '../plan';
+import { counted, judge, longEnough, road, stepAfter, toTry } from '../plan';
 import type { CheckItem, Exercise, Show, Step } from '../types';
 import { Choice, Questions } from './answers';
 import { afterwards } from './Ends';
@@ -93,7 +93,7 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
   if (at === -1) {
     const show = (!items && check.show) || pictureOf(step, tools, asks);
     const title = review ? 'Still there?' : items ? 'Once more, a week later' : step.title;
-    const number = stage.steps.indexOf(step) + 1;
+    const number = road(stage.steps, stage.now(), stage.progress).indexOf(step) + 1;
     const say = items
       ? <>This belongs to step {number}, “{step.title}”. {task || `Try it once${tools.length ? '' : ' with your guitar'}.`}</>
       : <>{task}{read && !show && <q className="ls-read">{read}</q>}</>;

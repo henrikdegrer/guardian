@@ -11,6 +11,9 @@ export interface Left {
   level?: number;
   tempo?: number;
   loop?: { a: number; b: number } | null;
+  capo?: number;
+  /** Whether the shapes of the chords stay on the page. */
+  fingers?: boolean;
 }
 export type Played = Record<string, Left>;
 
@@ -28,6 +31,8 @@ export function toPlayed(value: unknown): Played {
     if (isNumber(entry.level)) left.level = entry.level;
     if (isNumber(entry.tempo)) left.tempo = entry.tempo;
     if (entry.loop && isNumber(entry.loop.a) && isNumber(entry.loop.b)) left.loop = { a: entry.loop.a, b: entry.loop.b };
+    if (isNumber(entry.capo)) left.capo = entry.capo;
+    if (typeof entry.fingers === 'boolean') left.fingers = entry.fingers;
     out[id] = left;
   }
   return out;

@@ -42,9 +42,10 @@ const DAY = 86_400_000;
 
 // ---------- the road ----------
 
-/** The steps on the road at this time of the year. With the progress also one that was begun when its time of the year was not over yet. */
+/** The steps on the road at this time of the year. Their order is their number. With the progress also the winter steps that
+ * the player has picked, begun or finished, so that nothing they did goes away. */
 export const road = (steps: Step[], now: number, progress?: Progress): Step[] =>
-  steps.filter((step) => !step.winter || isWinter(now) || (progress && !progress.done[step.id] && sessionsOn(progress, step.id) > 0));
+  steps.filter(({ winter, id }) => !winter || isWinter(now) || (progress && (progress.done[id] || progress.chosen === id || sessionsOn(progress, id) > 0)));
 
 /** The step of today: the one the player chose, one that was begun, or the next. Undefined when all are finished. */
 export function currentStep(steps: Step[], progress: Progress, now: number): Step | undefined {

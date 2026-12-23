@@ -198,8 +198,11 @@ export const BeatLine = (props: BeatProps) => (props.music.piece.instrument === 
 
 /** The strum, as arrows. */
 function Strum({ music, size, width }: BeatProps) {
-  const { level, bar, now } = music;
+  const { level, now } = music;
   const piece = music.piece as GuitarPiece;
+  // Before it starts the line shows what the player will strum, also when the first bars belong to the app.
+  const own = music.playing ? -1 : piece.harmony.findIndex((chords, i) => i >= music.bar && !forApp(piece, chords));
+  const bar = own < 0 ? music.bar : own;
   const pattern = piece.strum(level, bar);
   // Without any chord of their own the player strums quiet strings all the time.
   const marks = piece.mine?.length && forApp(piece, piece.harmony[bar]) ? pattern.marks.replace(/[^-]/g, '-') : pattern.marks;

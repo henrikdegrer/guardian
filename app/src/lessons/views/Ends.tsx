@@ -30,17 +30,17 @@ export function ReadyPart({ then }: { then: string }) {
 /** Where the player begins, after the quick checks of the first evening. */
 export function StartPart({ then }: { then: string }) {
   const stage = useStage();
-  const steps = road(stage.steps, stage.now());
+  const steps = road(stage.steps, stage.now(), stage.progress);
   const step = currentStep(stage.steps, stage.progress, stage.now());
   const known = Object.keys(stage.progress.done).length;
   return (
     <stage.Screen
-      title={step ? `You begin at step ${stage.steps.indexOf(step) + 1}` : 'You know all of it'}
+      title={step ? `You begin at step ${steps.indexOf(step) + 1}` : 'You know all of it'}
       say={step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <ol className="ls-road">
-        {steps.map((s) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={24} strokeWidth={3} /> : stage.steps.indexOf(s) + 1}</i><span>{s.title}</span></li>)}
+        {steps.map((s, i) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={24} strokeWidth={3} /> : i + 1}</i><span>{s.title}</span></li>)}
       </ol>
     </stage.Screen>
   );

@@ -30,7 +30,7 @@ export const steps: Step[] = [
     id: 'sit-and-tune',
     stage: 'Foundations',
     title: 'Sitting, tuning, first notes',
-    goal: 'You can sit so that the guitar stays still, give each string its right note, and play your first notes from tab, the simple way to write guitar music.',
+    goal: 'You can sit so that the guitar stays still, tune it, and play your first notes from tab.',
     cue: 'Let the guitar rest',
     chords: [],
     check: {
@@ -185,7 +185,7 @@ export const steps: Step[] = [
     points: [
       { title: 'Swing, do not push', text: 'Your forearm rests lightly on the edge of the guitar and swings from the elbow. Keep the wrist loose, like a slow, lazy wave. The hand drops through the strings and only brushes them. Do not try to be loud yet.', show: { art: 'strum' } },
       { title: 'Your hand is the clock', text: 'Go down on every beat and back up without touching the strings. Keep swinging even when a chord is late or wrong. A wrong chord is soon forgotten, but everybody notices a stop.', show: { strum: [{ marks: EVERY, beats: 4 }] } },
-      { title: 'Count with the click', text: 'The steady tick is called a click or metronome. It marks the beats and waits for nobody. At 60 there is one beat each second. Count out loud. When you are right on it, you hardly hear it any more.', show: { strum: [{ marks: EVERY, beats: 4, notes: { 0: 'click', 2: 'click', 4: 'click', 6: 'click' } }] } },
+      { title: 'Count with the click', text: 'The steady tick is called a click or metronome. It marks the beats and never slows down. At 60 there is one beat each second. Count out loud. When you are right on it, you hardly hear it any more.', show: { strum: [{ marks: EVERY, beats: 4, notes: { 0: 'click', 2: 'click', 4: 'click', 6: 'click' } }] } },
     ],
     mistakes: [
       { mistake: 'The right hand waits for the left.', notice: 'At a chord change your strum freezes.', fix: 'Strum on 1, 2 and 3. On 4 let the hand swing past the strings while the left hand moves. Add beat 4 later.', show: { strum: [{ marks: 'D-D-D---', beats: 4, notes: { 6: 'change' } }] } },

@@ -1,12 +1,12 @@
 // The song list in an order that helps: first what the player can play now, then what is one small thing away.
-import { judge } from '../lessons/plan';
+import { judge, road } from '../lessons/plan';
 import { inSeason, isWinter } from '../lessons/songs';
 import type { Step } from '../lessons/types';
 import type { Played } from '../lib/played';
 import type { Progress } from '../lib/progress';
 import { chordsOf, guitarPiece, type AnyPiece, type GuitarPiece } from '../music/piece';
 import type { Song } from '../types';
-import { pickedStep, stepsNow } from './road';
+import { pickedStep } from './road';
 
 const made = new WeakMap<Song, GuitarPiece>();
 /** The song as the stand shows it. It is made once. */
@@ -49,7 +49,7 @@ export function skillOf(steps: Step[], progress: Progress, now: number): Skill {
     return !!progress.done[step.id] || (picked?.step === step.id && !!picked.done) || (yes.length > 0 && judge(yes) !== 'lesson');
   };
   const opens = new Map<string, number>();
-  stepsNow(steps, progress, now).forEach((step, i) => {
+  road(steps, now, progress).forEach((step, i) => {
     for (const thing of step.id === TAB_STEP ? [...step.chords, TAB] : step.chords) if (!opens.has(thing)) opens.set(thing, i + 1);
   });
   return {

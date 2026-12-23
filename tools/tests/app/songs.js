@@ -14,7 +14,7 @@ module.exports = async ({ ok, newPage }) => {
     return { name: download.suggestedFilename(), text, data: JSON.parse(text) };
   };
   const kept = (key) => page.evaluate((name) => JSON.parse(localStorage.getItem(name) || 'null'), key);
-  const inList = async (title) => { await goTo('songs'); const n = await page.locator('.bp-list').getByText(title, { exact: true }).count(); await goTo('settings'); return n > 0; };
+  const inList = async (title) => { await goTo('songs'); const n = await page.locator('.bp-list [data-song]', { hasText: title }).count(); await goTo('settings'); return n > 0; };
 
   await open('settings');
   ok(await page.getByRole('button', { name: 'Make a backup' }).isDisabled(), 'Without songs and lessons there is nothing to back up');

@@ -1,7 +1,7 @@
 // The road: every step in its stage, like the stops of a line. A tap on a stop says below what it is about.
 import { useRef, useState, type CSSProperties } from 'react';
 import { entryPiece } from '../lessons/made';
-import { currentStep } from '../lessons/plan';
+import { currentStep, road } from '../lessons/plan';
 import type { Stage, Step, StepSong } from '../lessons/types';
 import type { Progress } from '../lib/progress';
 import { rungsTo } from '../lib/strum';
@@ -11,7 +11,7 @@ import type { Start } from '../music/useMusic';
 import type { Song } from '../types';
 import { BeginButton, waiting } from './Begin';
 import { Top, type TopProps } from './Top';
-import { goalOf, pickedStep, stepsNow } from './road';
+import { goalOf, pickedStep } from './road';
 
 const STAGES: { id: Stage; name: string }[] = [{ id: 'Foundations', name: 'First sounds' }, { id: 'Beginner', name: 'First songs' }, { id: 'Improver', name: 'More songs' }];
 
@@ -47,7 +47,7 @@ export interface RoadProps {
 }
 
 export function Road({ top, steps, songs, progress, now, looked, onLook, onStart, onPick, onUnpick, onSong }: RoadProps) {
-  const onRoad = stepsNow(steps, progress, now);
+  const onRoad = road(steps, now, progress);
   const here = currentStep(steps, progress, now);
   const [chosen, setChosen] = useState(looked || (here?.id ?? onRoad[onRoad.length - 1].id));
   const step = onRoad.find((s) => s.id === chosen) ?? onRoad[0];

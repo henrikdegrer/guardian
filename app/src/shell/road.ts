@@ -1,15 +1,8 @@
 // The road as it lies before the player now, and a step they picked on it.
-import { currentStep, road } from '../lessons/plan';
+import { currentStep } from '../lessons/plan';
 import type { Step } from '../lessons/types';
 import { sessionsOn, type Progress } from '../lib/progress';
 import { read, write } from '../lib/store';
-
-/** The steps of this time of the year. A winter step that the player is in the middle of stays. Their order is their number. */
-export function stepsNow(steps: Step[], progress: Progress, now: number): Step[] {
-  const here = currentStep(steps, progress, now);
-  const season = road(steps, now);
-  return steps.filter((step) => season.includes(step) || step === here);
-}
 
 /** A goal is written as what the player can do afterwards. Before that it is said as a goal, because they can not do it yet. */
 export const goalOf = (step: Step, done: boolean): string => (done ? step.goal : step.goal.replace(/^You can /, 'Goal: '));

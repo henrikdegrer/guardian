@@ -120,8 +120,8 @@ export function App() {
     if (atOnce) flushSync(() => setScreen(next)); else setScreen(next);
   };
   const open = (piece: AnyPiece, atOnce: boolean) => {
-    const last = played[piece.id];
-    show(piece, atOnce, last ? { view: last.view, level: last.level, tempo: last.tempo, loop: last.loop } : startOf(piece), true);
+    const { at: _, times, ...how } = played[piece.id] ?? {};
+    show(piece, atOnce, times === undefined ? startOf(piece) : how, true);
   };
   const begin = (length: 'long' | 'short', goOn: boolean) => {
     wake();
@@ -186,7 +186,7 @@ export function App() {
         <SongStand key={`${piece.id} ${kept}`} piece={piece} atOnce={screen.atOnce} start={screen.start} next={next} onLeave={back} onNext={() => open(next, false)}
           onPlayed={() => note((last) => ({ at: Date.now(), times: Date.now() - last.at > 3_600_000 ? last.times + 1 : last.times }))}
           onKeep={(start) => { if (kept) note(() => start); }}
-          {...(isOwn(piece) ? { onDelete: () => remove(piece.id) } : {})} />
+          onDelete={isOwn(piece) ? () => remove(piece.id) : undefined} />
       );
     }
     switch (place) {

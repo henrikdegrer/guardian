@@ -149,7 +149,7 @@ module.exports = async ({ ok, newPage, site }) => {
     }
     {
       const { text, tap, close } = await openAt(SPRING, { progress: player(16, SPRING) });
-      ok(/All 15 steps are done/.test(await text('.bp-card')), 'After the last step', await text('.bp-card .bp-small'));
+      ok(/All 16 steps are done/.test(await text('.bp-card')), 'After the last step the winter step still counts, because it was finished', await text('.bp-card .bp-small'));
       await tap('[data-do=road]');
       ok(/done/.test(await text('.bp-about')), 'The road is all done and can still be opened');
       await close();
@@ -253,7 +253,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(top > 100 && Math.abs(back - top) < 2, 'After a song the list is where it was', `${top} and ${back}`);
       ok((await page.getByRole('button', { name: 'My songs', exact: true }).count()) === 0, 'An empty shelf is not shown');
       await tap('[data-do=add]');
-      ok((await page.locator('.form.import').count()) === 1, 'Add a song opens the page for it');
+      ok((await page.locator('.import:visible').count()) === 1, 'Add a song opens the page for it');
       await shot('shell-add.png');
       await close();
     }
@@ -270,8 +270,8 @@ module.exports = async ({ ok, newPage, site }) => {
     claude.hold();
     await tap('[data-do=songs]');
     await tap('[data-do=add]');
-    await page.getByLabel('Choose a PDF or pictures').setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: dot });
-    await page.locator('.form.import').getByRole('button', { name: 'Read with Claude' }).click();
+    await page.getByLabel('Choose files').first().setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: dot });
+    await page.locator('.import:visible').getByRole('button', { name: 'Read with Claude' }).click();
     await tap('[data-do=home]');
     const mark = () => page.locator('.bp-top:visible .bp-mark').evaluateAll((list) => list.map((el) => el.getAttribute('aria-label')).join());
     ok((await mark()) === 'Claude is reading', 'While a song is read, the menu has a sign for it', await mark());
@@ -282,7 +282,7 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=songs]');
     ok((await text('[data-do=add]')) === 'Claude has read your song', 'It was read during a session, and the way to it stands in the song list');
     await tap('[data-do=add]');
-    await page.locator('.form.import:visible').getByRole('button', { name: /^Save/ }).first().click();
+    await page.locator('.review:visible').getByRole('button', { name: /^Save/ }).click();
     await page.locator('.bp-stage').waitFor();
     ok((await text('.bp-stage')).includes('Test Waltz'), 'Saved, it opens on the stand');
     await tap('[data-do=leave]');
@@ -306,8 +306,8 @@ module.exports = async ({ ok, newPage, site }) => {
       const { page, text, tap, close } = await openAt(SPRING);
       await tap('[data-do=settings]');
       const backup = { app: 'GuitAIr', version: 1, songs: [own('my-1', 'Test Waltz', 'sn')], lessons: player(8, SPRING), played: { 'my-1': { at: SPRING - DAY, times: 3 } } };
-      await page.locator('.form.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-      await page.getByText(/^Restored: /).waitFor();
+      await page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+      await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
       ok(/Step 9 of 15/.test(await text('.bp-card')) && (await offers(page))[0].id === 'my-1', 'After restoring a backup the start page is the one of the old device', await text('main'));
       await close();

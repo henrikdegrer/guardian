@@ -45,7 +45,7 @@
 .ls-five i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line2); }
 .ls-five .yes { background: var(--ink); border-color: var(--ink); }
 .ls-five .no { background: none; border-color: var(--ink); }
-.ls-five .now { border-color: var(--accent); }
+.ls-five .now { border-color: var(--accent-text); }
 .ls-middle .ls-five { gap: 32px; } .ls-middle .ls-five i { width: 110px; height: 110px; border-width: 6px; } .ls-middle .ls-five .now { border-color: var(--line2); }
 
 /* ---- exercises ---- */
@@ -59,7 +59,7 @@
 
 .ls-strum { flex: 1; min-height: 0; width: 100%; display: flex; gap: 36px; align-items: center; justify-content: center; }
 .ls-strum > div { display: grid; justify-items: center; gap: 20px; padding: 12px 0; border-radius: 26px; border: 3px solid transparent; }
-.ls-strum > .here { border-color: var(--accent); }
+.ls-strum > .here { border-color: var(--accent-text); }
 /* The place below the music keeps its height, so nothing moves when the count is over. */
 .ls-under { flex: none; height: 124px; display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 26px; color: var(--soft); --count: 100px; }
 .ls-under .count-in { gap: 48px; }
@@ -95,7 +95,7 @@
 .ls-cover.many button { font-size: 40px; border-radius: 14px; } .ls-cover.many { gap: 8px; }
 .ls-cover small { position: absolute; left: 12px; top: 8px; font: 500 20px/1 Inter, system-ui, sans-serif; color: var(--faint); }
 .ls-cover .hidden-bar { background: var(--raised); border-style: dashed; border-color: var(--line2); }
-.ls-cover .opened { border-color: var(--ink); } .ls-cover .here { border-color: var(--accent); background: var(--accent-soft); }
+.ls-cover .opened { border-color: var(--ink); } .ls-cover .here { border-color: var(--accent-text); background: var(--accent-soft); }
 
 /* ---- checks, the road and the end ---- */
 .ls-read { display: block; quotes: '“' '”'; font-size: 28px; line-height: 1.35; max-width: 1240px; text-align: center; text-wrap: balance; }

@@ -144,11 +144,6 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .barmap .past i { background: var(--muted); }
 .barmap .looped i { background: var(--right); }
 .barmap .here i { background: var(--accent); }
-.tempo { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 16px; background: var(--raised); }
-.tempo button { flex: none; width: 60px; height: 80px; border-radius: 13px; background: var(--panel); font-size: 28px; line-height: 1; }
-.tempo span { padding: 0 8px; text-align: center; line-height: 1.05; }
-.tempo b { display: block; font: 700 28px/1.05 var(--display); font-variant-numeric: tabular-nums; }
-.tempo small { color: var(--muted); font-size: 20px; }
 
 .chordbox { display: block; }
 

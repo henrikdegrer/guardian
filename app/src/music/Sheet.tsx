@@ -1,7 +1,5 @@
 // How large an element is, so that the music can be made as large as it fits.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BigPage } from '../stand/BigPage';
-import type { Music } from './useMusic';
 
 /** The size of an element, kept up to date. */
 export function useSize<T extends HTMLElement>() {
@@ -18,6 +16,3 @@ export function useSize<T extends HTMLElement>() {
   }, []);
   return [ref, size] as const;
 }
-
-/** Only for the old test page try.tsx. It goes with that page. */
-export const Page = ({ music }: { music: Music; minBars?: number; turner?: boolean; focus?: boolean }) => <BigPage music={music} inView={8} />;

@@ -160,7 +160,8 @@ function BigStrum({ marks, beats, chords, music, dark }: { marks: string; beats:
   // The frame around a bar takes a few pixels of its width.
   const inner = each - 6;
   const widest = (inner / marks.length) * 0.92;
-  const boxes = chords ? Math.min(300, (height - Math.min(100, widest) * 1.9 - 50) / 1.25, each * 0.6) : 0;
+  // On a low page the box keeps a size that can be read, and the arrows give way.
+  const boxes = chords ? Math.max(130, Math.min(300, (height - Math.min(100, widest) * 1.9 - 50) / 1.25, each * 0.6)) : 0;
   const size = Math.min(chords ? 100 : 170, widest, (height - boxes * 1.25 - 50) / 1.9);
   return (
     <div className="ls-strum" ref={ref}>

@@ -34,15 +34,6 @@ export function simplified(song: Song, { part, bars, swap = {}, first = false, w
   return { ...song, chords, parts, tab: song.tab.slice(from, end), pick: from ? [] : song.pick };
 }
 
-/** The bars in which the chart was made easier, from 0, with what is written there. */
-export function easierBars(song: Song, entry: Changed): { bar: number; written: string }[] {
-  const easy = simplified(song, entry);
-  return simplified(song, { part: entry.part, bars: entry.bars, wide: entry.wide }).chords.flatMap((bar, i) => {
-    const written = namesIn(bar).join(' ');
-    return written !== namesIn(easy.chords[i]).join(' ') ? [{ bar: i, written }] : [];
-  });
-}
-
 /** A chord over another bass note, such as D/F#, is played as D. D6/9 is a name of its own. */
 const plain = (name: string) => name.replace(/\/[A-G][#b]?$/, '');
 

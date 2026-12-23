@@ -175,7 +175,7 @@ async function taps({ page }) {
 
 // First evenings, then players on the road.
 const walks = [
-  { name: 'new', start: '[data-do=new]', back: [2, 9] },
+  { name: 'new', start: '[data-do=new]', back: [9] },
   { name: 'plays', start: '[data-do=plays]' },
   { name: 'plays, unsure', start: '[data-do=plays]', no: 2 },
   { name: 'two', no: 4, back: [3, 8] },

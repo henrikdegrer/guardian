@@ -157,7 +157,7 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
   const chords = level > 1;
   return (
     <svg className="tab" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`Tab, bars ${from + 1} to ${to + 1}`}>
-      {STRING_NAMES.map((name, i) => <text key={i} className="stringname" x={gap * 0.3} y={top + i * gap + gap * 0.2} style={{ '--size': `${gap * 0.54}px` } as CSSProperties}>{name}</text>)}
+      {STRING_NAMES.map((name, i) => <text key={i} className="stringname" x={Math.max(8, gap * 0.3)} y={top + i * gap + Math.max(7, gap * 0.2)} style={{ '--size': `${Math.max(20, gap * 0.54)}px` } as CSSProperties}>{name}</text>)}
       {layout.out.map((b) => (
         <g key={b.bar} transform={`translate(${b.x} 0)`} className={barClass(b.bar, here, loop)} role={onBar && b.bar >= 0 ? 'button' : undefined} aria-label={b.bar >= 0 ? `Bar ${b.bar + 1}` : undefined} onClick={onBar && b.bar >= 0 ? () => onBar(b.bar) : undefined}>
           <rect className="paper" x="0" y={gap * 0.1} width={b.width} height={height - gap * 0.2} rx={gap * 0.3} />
