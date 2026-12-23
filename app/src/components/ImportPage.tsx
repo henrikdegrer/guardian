@@ -55,7 +55,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   const [camera] = useState(canTakePhotos);
 
   // A read can take minutes. If the screen went dark in the middle, the device would cut the connection.
-  useScreenOn(stage.name === 'reading' || (active && stage.name === 'review'));
+  useScreenOn(stage.name === 'reading' || (active && stage.name === 'review'), stage.name === 'reading');
 
   useEffect(() => () => abort.current?.abort(), []);
 

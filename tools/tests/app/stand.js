@@ -253,6 +253,18 @@ module.exports = async (part) => {
     await go(300);
     ok(await page.locator('.bp-stage').count() === 1, 'Escape leads back');
     ok((await s.nameless()) === 0, 'Every button has a name');
+
+    // --- the screen ---
+    const awake = () => page.evaluate(() => window.__screenOn);
+    ok(await awake() === 1, 'With a song on the stand the screen stays on');
+    await page.clock.fastForward(31 * 60000);
+    await go(100);
+    ok(await awake() === 0, 'It may go dark when nobody has touched it for half an hour');
+    await s.tap();
+    ok(await awake() === 1, 'And stays on again after a touch');
+    await page.click('[data-do=leave]');
+    await go(300);
+    ok(await awake() === 0, 'Without a song it dims as usual');
     await page.context().close();
   }
 

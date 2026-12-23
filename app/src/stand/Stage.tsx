@@ -1,6 +1,7 @@
 // The stand: a page of music, below it a thin line that shows how far the music is, and nothing else. A tap anywhere
 // pauses. Then the page steps back a little, and the tools lie below it.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useScreenOn } from '../lib/awake';
 import { PlayIcon, CloseIcon, BackIcon, FullIcon } from '../music/icons';
 import { Full } from './Full';
 import { PauseSign, Thread, look } from './Thread';
@@ -51,6 +52,8 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   const [strip, { height: tall }] = useSize<HTMLDivElement>();
   const [panel, setPanel] = useState<Panel>(null);
   const [full, setFull] = useState(false);
+  // Also for the full screen, which lies on top of this.
+  useScreenOn(true, on);
   const counting = on && !!music.now?.counting;
   const [saying, setSaying] = useState(false);
   useEffect(() => { if (counting && !saidOnce) { saidOnce = true; setSaying(true); } else if (!counting) setSaying(false); }, [counting]);

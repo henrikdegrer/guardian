@@ -2,7 +2,6 @@
 // on the right turns the page, a tap on the left goes back, and a page-turner pedal does the same. The app plays along
 // only when it is asked to, on the same page.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { useScreenOn } from '../lib/awake';
 import { CloseIcon, PlayIcon } from '../music/icons';
 import { BigPage } from './BigPage';
 import { PauseSign, Thread } from './Thread';
@@ -24,7 +23,6 @@ export function Full({ player, title, hand, onClose }: { player: Player; title: 
   // When the app stops playing, the page stays as it is until it is turned.
   const [asPlayed, setAsPlayed] = useState(false);
   useEffect(() => { if (on) setAsPlayed(true); }, [on]);
-  useScreenOn();
 
   const first = loop?.a ?? 0;
   const count = loop ? loop.b - loop.a + 1 : piece.bars;
