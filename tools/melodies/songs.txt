@@ -59,8 +59,8 @@ bar 4/4:calm:3
 bar 3/0:all:2 3/0:is:1
 bar 4/0:bright:3
 bar 4/2:Round:2 4/2:yon:1
-bar 3/0:vir-:1.5 4/4:gin:.5 4/2:mo-:1
-bar 4/0:ther:1.5 4/2:-:.5 4/0:and:1
+bar 3/0:vir-:1.5 4/4:-:.5 4/2:gin:1
+bar 4/0:moth-:1.5 4/2:er:.5 4/0:and:1
 bar 5/2:child:3
 bar 4/2:Ho-:2 4/2:ly:1
 bar 3/0:in-:1.5 4/4:fant:.5 4/2:so:1
@@ -238,9 +238,9 @@ pick 3/2:Oh:.5 3/4:I:.5
 bar 2/2:come:1 1/0:from:1 1/0:Al-:1.5 1/2:a-:.5
 bar 1/0:bam-:1 2/2:a:1 3/2:with:1.5 3/4:my:.5
 bar 2/2:ban-:1 2/2:jo:1 3/4:on:1 3/2:my:1
-bar 3/4:knee:3 3/2:I'm:.5 3/4:go-:.5
-bar 2/2:ing:1 1/0:to:1 1/0:Lou-:1.5 1/2:i-:.5
-bar 1/0:si-:1 2/2:an-:1 3/2:a:1.5 3/4:my:.5
+bar 3/4:knee:3 3/2:I'm:.5 3/4:-:.5
+bar 2/2:goin':1 1/0:to:1 1/0:Lou-:1.5 1/2:si-:.5
+bar 1/0:an-:1 2/2:a:1 3/2:my:1.5 3/4:-:.5
 bar 2/2:true:1 2/2:love:1 3/4:for:1 3/4:to:1
 bar 3/2:see:4
 bar 2/3:Oh:2 2/3:Su-:2
@@ -278,18 +278,18 @@ bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house-:1 C#4:top:1
 bar A3:rein-:1 C#4:deer:1 E4:pause:2
 bar F#4:Out:1 F#4:jumps:1 E4:good:1 C#4:old:1
 bar B3:San-:1 E4:ta:1 E4:Claus:2
-bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:1
-bar A3:with:1 C#4:lots:1 E4:of:1 E4:toys:1
-bar F#4:All:1 F#4:for:1 E4:the:1 C#4:lit-:1
-bar B3:tle:1 E4:ones':1 A3:Christ-:.5 A3:mas:.5 A3:joys:1
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:.5 C#4:with:.5
+bar A3:lots:1 C#4:of:1 E4:toys:2
+bar F#4:All:1 F#4:for:.5 F#4:the:.5 E4:lit-:1 C#4:tle:1
+bar B3:ones':1 E4:Christ-:.5 E4:mas:.5 A3:joys:2
 bar D4:Ho:1 D4:ho:1 F#4:ho:2
-bar E4:Who:1 E4:would-:1 C#4:n't:1 C#4:go:1
+bar E4:Who:1 E4:would-:.5 E4:n't:.5 C#4:go:2
 bar B3:Ho:1 B3:ho:1 D4:ho:2
-bar C#4:Who:1 E4:would-:1 A3:n't:1 C#4:go:1
+bar C#4:Who:1 E4:would-:.5 E4:n't:.5 A3:go:1 C#4:-:1
 bar E4:Up:1 E4:on:.5 F#4:the:.5 E4:house-:1 C#4:top:1
 bar D4:click:1 E4:click:1 F#4:click:1 r:1
-bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:1
-bar B3:with:1 E4:good:1 A3:Saint:1 A3:Nick:1
+bar E4:Down:1 E4:through:.5 F#4:the:.5 E4:chim-:1 C#4:ney:.5 C#4:with:.5
+bar B3:good:1 E4:Saint:1 A3:Nick:2
 
 song am | Away in a Manger | James R. Murray, 1887 · G major · 3/4
 shelf xmas
@@ -524,7 +524,7 @@ chords G | D7 | G | C | G | D7 | C D7 | G | G | D7 | G | C | G | D7 | C D7 | G
 pick D3:Should:1
 bar G3:auld:1.5 G3:ac-:0.5 G3:quain-:1 B3:tance:1
 bar A3:be:1.5 G3:for-:0.5 A3:got:1 B3:and:1
-bar G3:ne-:1.5 G3:ver:0.5 B3:brought:1 D4:to:1
+bar G3:nev-:1.5 G3:er:0.5 B3:brought:1 D4:to:1
 bar E4:mind:3 E4:Should:1
 bar D4:auld:1.5 B3:ac-:0.5 B3:quain-:1 G3:tance:1
 bar A3:be:1.5 G3:for-:0.5 A3:got:1 B3:and:1
