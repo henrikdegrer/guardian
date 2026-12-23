@@ -1,30 +1,31 @@
 // The app: three places with one bar on top, and the stand, which fills the screen as soon as there is music.
-import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ImportPage, type ImportStatus } from './components/ImportPage';
 import { SettingsPage } from './components/SettingsPage';
-import { cleaned, keptDay, settle } from './lessons/day';
+import { cleaned, keepDay, keptDay, settle, type Day } from './lessons/day';
 import { steps } from './lessons/guitar';
 import { Session } from './lessons/views/Session';
 import { library } from './lib/library';
 import { loadPlayed, mergePlayed, savePlayed, type Left, type Played } from './lib/played';
 import { loadProgress, mergeProgress, noProgress, saveProgress, type Progress } from './lib/progress';
-import { clearSongs, keepStorage, loadSettings, loadSongs, saveSettings, saveSong, saveSongs, type Settings } from './lib/store';
+import { canWrite, clearSongs, deleteSong, keepStorage, loadSettings, loadSongs, saveSettings, saveSong, saveSongs, type Settings } from './lib/store';
 import { wake } from './music/band';
 import type { AnyPiece } from './music/piece';
 import type { Start } from './music/useMusic';
 import { First } from './shell/First';
 import { Frame, Sheet } from './shell/Frame';
 import { Road } from './shell/Road';
-import { Songs } from './shell/Songs';
+import { Songs, inShelf, type ListLeft } from './shell/Songs';
 import { Today } from './shell/Today';
-import { Top, type Place } from './shell/Top';
-import { groupsOf, knownChords, pieceOf } from './shell/songs';
+import { Top, type Place, type TopProps } from './shell/Top';
+import { forgetPicked, pick, unpick } from './shell/road';
+import { groupsOf, isOwn, pieceOf, skillOf, threeSongs } from './shell/songs';
 import { SongStand, startOf } from './stand/SongStand';
 import type { Song } from './types';
 
-/** If a screen breaks, the others stay usable. */
-class Guard extends Component<{ onBack: () => void; children: ReactNode }, { failed: boolean }> {
+/** If a screen breaks, the others stay usable: the bar on top is still there. */
+class Guard extends Component<{ top: TopProps; hidden?: boolean; onBack: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -33,12 +34,15 @@ class Guard extends Component<{ onBack: () => void; children: ReactNode }, { fai
 
   render() {
     if (!this.state.failed) return this.props.children;
+    const { top, hidden, onBack } = this.props;
+    const leave = (go: () => void) => () => { onBack(); go(); this.setState({ failed: false }); };
     return (
-      <main className="bp-place bp-broken" role="alert">
+      <main className="bp-place bp-broken" role="alert" hidden={hidden}>
+        <Top {...top} onPlace={(place) => leave(() => top.onPlace(place))()} />
         <div className="bp-card">
-          <h1>This screen ran into a problem</h1>
+          <h1>This page has a problem</h1>
           <p className="bp-say">Your songs and your progress are safe.</p>
-          <button type="button" className="bp-main" data-do="back" onClick={() => { this.setState({ failed: false }); this.props.onBack(); }}>Back to the start</button>
+          <button type="button" className="bp-main" data-do="back" onClick={leave(() => top.onPlace('home'))}>Back to the start page</button>
         </div>
       </main>
     );
@@ -46,9 +50,20 @@ class Guard extends Component<{ onBack: () => void; children: ReactNode }, { fai
 }
 
 const STORE_TROUBLE = 'This device would not store the song. Check that the browser is not in private mode and has free space, then try again.';
+const READ_TROUBLE = 'Your own songs could not be read from this device. The songs that come with the app still work.';
+const DELETE_TROUBLE = 'The song could not be deleted. Please try again.';
+const WRITE_TROUBLE = 'This device keeps nothing for the app at the moment, so your progress is lost when you close it. Check that the browser is not in private mode and has free space.';
 const MARKS: Record<ImportStatus, string | undefined> = { idle: undefined, reading: 'Claude is reading', ready: 'Claude has read your song', failed: 'The reading failed' };
 
-type Screen = null | { name: 'session'; length: 'long' | 'short'; goOn: boolean } | { name: 'song'; piece: AnyPiece; atOnce: boolean; start: Start };
+const COURSE = { steps, songs: library.songs };
+
+type Screen = null
+  | { name: 'session'; length: 'long' | 'short'; day: Day | null }
+  /** `kept`: how the song is left counts for the next time. A song the way a step plays it changes nothing in the list. */
+  | { name: 'song'; piece: AnyPiece; atOnce: boolean; start: Start; kept: boolean };
+
+/** How the places were left when a song was opened from them. */
+const nothingLeft = (): { list: ListLeft; step: string } => ({ list: { top: 0, shelf: '', text: '' }, step: '' });
 
 export function App() {
   const [place, setPlace] = useState<Place>('home');
@@ -56,20 +71,22 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [own, setOwn] = useState<Song[]>([]);
   // A session that was left and is not picked up any more counts from here on.
-  const [progress, setProgress] = useState<Progress>(() => settle({ steps, songs: library.songs }, cleaned(steps, loadProgress()), Date.now()));
+  const [progress, setProgress] = useState<Progress>(() => settle(COURSE, cleaned(steps, loadProgress()), Date.now()));
   const [played, setPlayed] = useState<Played>(loadPlayed);
   const [importStatus, setImportStatus] = useState<ImportStatus>('idle');
-  const [trouble, setTrouble] = useState('');
+  const [trouble, setTrouble] = useState(() => (canWrite() ? '' : WRITE_TROUBLE));
   // The time is taken when a place is opened, so that nothing on it changes while one looks at it.
   const [now, setNow] = useState(Date.now);
+  const left = useRef(nothingLeft());
   const songs = useMemo(() => [...own, ...library.songs], [own]);
+  const skill = useMemo(() => skillOf(steps, progress, now), [progress, now]);
 
   const refresh = useCallback(async () => {
     try {
       setOwn(await loadSongs());
-      setTrouble('');
+      setTrouble((before) => (before === READ_TROUBLE ? '' : before));
     } catch {
-      setTrouble('Your own songs could not be read from this device. The songs that come with the app still work.');
+      setTrouble((before) => before || READ_TROUBLE);
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -77,21 +94,41 @@ export function App() {
   const changeProgress = useCallback((next: Progress) => { saveProgress(next); setProgress(next); }, []);
   const changePlayed = (how: (played: Played) => Played) => setPlayed((before) => { const next = how(before); savePlayed(next); return next; });
   const changeSettings = (next: Settings) => { saveSettings(next); setSettings(next); };
-  const goTo = (next: Place) => { setNow(Date.now()); setPlace(next); };
-  const back = () => { setNow(Date.now()); setScreen(null); };
+  /** Writes down the session that was left, when it can not go on any more, or with `all` in any case. */
+  const settled = (all = false): Progress => {
+    const after = settle(COURSE, progress, Date.now(), all);
+    if (after !== progress) setProgress(after);
+    return after;
+  };
+  const arrive = () => { settled(); setNow(Date.now()); };
+  const goTo = (next: Place) => { left.current = nothingLeft(); arrive(); setPlace(next); };
+  const back = () => { arrive(); setScreen(null); };
 
-  const open = (piece: AnyPiece, atOnce: boolean, start?: Start) => {
+  // On the Home Screen the app stays open for days. When it comes back, the page shows the day it is now.
+  const awake = useRef(() => {});
+  awake.current = () => { if (!screen) arrive(); };
+  useEffect(() => {
+    const onChange = () => { if (document.visibilityState === 'visible') awake.current(); };
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  const show = (piece: AnyPiece, atOnce: boolean, start: Start, kept: boolean) => {
     wake();
-    const left = played[piece.id];
-    const next: Screen = { name: 'song', piece, atOnce, start: start ?? (left ? { view: left.view, level: left.level, tempo: left.tempo, loop: left.loop } : startOf(piece)) };
+    const next: Screen = { name: 'song', piece, atOnce, start, kept };
     // A song that starts at once has to start within the tap, or the iPad gives no sound.
     if (atOnce) flushSync(() => setScreen(next)); else setScreen(next);
+  };
+  const open = (piece: AnyPiece, atOnce: boolean) => {
+    const last = played[piece.id];
+    show(piece, atOnce, last ? { view: last.view, level: last.level, tempo: last.tempo, loop: last.loop } : startOf(piece), true);
   };
   const begin = (length: 'long' | 'short', goOn: boolean) => {
     wake();
     void keepStorage();
-    if (!goOn) setProgress((before) => settle({ steps, songs }, before, Date.now(), true));
-    setScreen({ name: 'session', length, goOn });
+    const day = goOn ? keptDay(steps, Date.now()) : null;
+    if (!day) settled(true);
+    setScreen({ name: 'session', length, day });
   };
 
   const save = async (song: Song) => {
@@ -102,8 +139,21 @@ export function App() {
     }
     void keepStorage();
     await refresh();
+    left.current = nothingLeft();
     setPlace('songs');
     open(pieceOf(song), false);
+  };
+  const remove = async (id: string) => {
+    try {
+      await deleteSong(id);
+    } catch {
+      setTrouble(DELETE_TROUBLE);
+      back();
+      return;
+    }
+    changePlayed(({ [id]: _, ...rest }) => rest);
+    await refresh();
+    back();
   };
   const restore = async (some: Song[], lessons: Progress | null, stand: Played | null) => {
     await saveSongs(some);
@@ -113,40 +163,50 @@ export function App() {
     await refresh();
   };
   const deleteAll = async () => { await clearSongs(); await refresh(); };
+  const startOver = () => { keepDay(null); forgetPicked(); changeProgress(noProgress()); };
 
   const top = { place, onPlace: goTo, mark: MARKS[importStatus] };
-  const fresh = !progress.start && progress.sessions.length === 0;
+  // Until something has been played or answered, both doors stay open, also after a wrong tap on one of them.
+  const fresh = !progress.sessions.length && !progress.chosen && ![progress.done, progress.checks, progress.cards].some((some) => Object.keys(some).length) && !keptDay(steps, now);
+  const offers = useMemo(() => threeSongs(songs, skill, progress, played, now), [songs, skill, progress, played, now]);
 
   const inside = () => {
     if (screen?.name === 'session') {
-      return <Session steps={steps} songs={songs} progress={progress} onProgress={changeProgress} length={screen.length} resume={screen.goOn ? keptDay(steps, Date.now()) : null} onLeave={back} Frame={Frame} Sheet={Sheet} />;
+      return <Session steps={steps} songs={songs} progress={progress} onProgress={changeProgress} length={screen.length} resume={screen.day} onLeave={back} Frame={Frame} Sheet={Sheet} />;
     }
     if (screen?.name === 'song') {
-      const { piece } = screen;
-      const all = groupsOf(songs.map(pieceOf), knownChords(steps, progress)).flatMap((group) => group.songs);
+      const { piece, kept } = screen;
+      // The next song is the next one of the list the player looks at.
+      const pieces = songs.map(pieceOf);
+      const listed = inShelf(pieces, left.current.list.shelf);
+      const all = groupsOf(listed.length > 1 ? listed : pieces, skill).flatMap((group) => group.songs);
       const next = all[(all.findIndex((p) => p.id === piece.id) + 1) % all.length];
-      const note = (what: (left: Left) => Partial<Left>) => changePlayed((before) => { const left = before[piece.id] ?? { at: 0, times: 0 }; return { ...before, [piece.id]: { ...left, ...what(left) } }; });
+      const note = (what: (left: Left) => Partial<Left>) => changePlayed((before) => { const last = before[piece.id] ?? { at: 0, times: 0 }; return { ...before, [piece.id]: { ...last, ...what(last) } }; });
       return (
-        <SongStand key={piece.id} piece={piece} atOnce={screen.atOnce} start={screen.start} next={next} onLeave={back} onNext={() => open(next, false)}
-          onPlayed={() => note((left) => ({ at: Date.now(), times: Date.now() - left.at > 3_600_000 ? left.times + 1 : left.times }))}
-          onKeep={(start) => note(() => start)} />
+        <SongStand key={`${piece.id} ${kept}`} piece={piece} atOnce={screen.atOnce} start={screen.start} next={next} onLeave={back} onNext={() => open(next, false)}
+          onPlayed={() => note((last) => ({ at: Date.now(), times: Date.now() - last.at > 3_600_000 ? last.times + 1 : last.times }))}
+          onKeep={(start) => { if (kept) note(() => start); }}
+          {...(isOwn(piece) ? { onDelete: () => remove(piece.id) } : {})} />
       );
     }
     switch (place) {
       case 'home':
         return fresh
-          ? <First top={top} onStart={(start) => { changeProgress({ ...progress, start }); begin('long', false); }} />
-          : <Today top={top} steps={steps} songs={songs} progress={progress} played={played} now={now} onStart={begin} onSong={(piece) => open(piece, true)} />;
+          ? <First top={top} own={own.length} offers={offers} onStart={(start) => { changeProgress({ ...progress, start }); begin('long', false); }} onSong={(piece) => open(piece, true)} />
+          : <Today top={top} steps={steps} songs={songs} progress={progress} offers={offers} now={now} onStart={begin} onSong={(piece) => open(piece, true)} />;
       case 'road':
-        return <Road top={top} steps={steps} songs={songs} progress={progress} now={now} onStart={(goOn) => begin('long', goOn)} onSong={(piece, start) => open(piece, false, start)}
-          onChoose={(step) => { changeProgress({ ...progress, start: progress.start ?? 'found', chosen: step.id }); goTo('home'); }} />;
+        return (
+          <Road top={top} steps={steps} songs={songs} progress={progress} now={now} looked={left.current.step} onLook={(step) => { left.current.step = step; }}
+            onStart={(goOn) => begin('long', goOn)} onSong={(piece, start) => show(piece, false, start, false)}
+            onPick={(step) => changeProgress(pick(steps, settled(true), step, Date.now()))} onUnpick={() => changeProgress(unpick(settled(true)))} />
+        );
       case 'songs':
-        return <Songs top={top} steps={steps} songs={songs} progress={progress} onOpen={(piece) => open(piece, false)} onAdd={() => goTo('add')} />;
+        return <Songs top={top} songs={songs} skill={skill} left={left.current.list} onLeft={(list) => { left.current.list = list; }} onOpen={(piece) => open(piece, false)} onAdd={() => goTo('add')} />;
       case 'settings':
         return (
           <main className="bp-place">
             <Top {...top} />
-            <SettingsPage settings={settings} onChange={changeSettings} imported={own} progress={progress} played={played} onRestore={restore} onDeleteAll={deleteAll} onStartOver={() => changeProgress(noProgress())} />
+            <SettingsPage settings={settings} onChange={changeSettings} imported={own} progress={progress} played={played} onRestore={restore} onDeleteAll={deleteAll} onStartOver={startOver} />
           </main>
         );
       case 'add':
@@ -154,15 +214,25 @@ export function App() {
     }
   };
 
+  const adding = !screen && place === 'add';
   return (
     <div className="app">
-      {trouble && !screen && <div className="notice bad banner" role="alert">{trouble}</div>}
-      <Guard onBack={() => { setPlace('home'); back(); }}>{inside()}</Guard>
+      {trouble && !screen && (
+        <div className="bp-trouble" role="alert">
+          <p>{trouble}</p>
+          {trouble === READ_TROUBLE && <button type="button" onClick={() => void refresh()}>Try again</button>}
+          <button type="button" onClick={() => setTrouble('')}>Close</button>
+        </div>
+      )}
+      {/* What broke a session may break it again, so it does not go on. What was done in it counts. */}
+      <Guard key={`${place} ${screen?.name ?? ''}`} top={top} onBack={() => { if (screen?.name === 'session') settled(true); setScreen(null); }}>{inside()}</Guard>
       {/* This page keeps its work while another one is open, so that a reading that has started is not lost. */}
-      <main className="bp-place" hidden={!!screen || place !== 'add'}>
-        <Top {...top} />
-        <ImportPage active={!screen && place === 'add'} settings={settings} onSave={save} onSettings={() => goTo('settings')} onStatus={setImportStatus} />
-      </main>
+      <Guard top={top} hidden={!adding} onBack={() => {}}>
+        <main className="bp-place" hidden={!adding}>
+          <Top {...top} />
+          <ImportPage active={adding} settings={settings} onSave={save} onSettings={() => goTo('settings')} onStatus={setImportStatus} />
+        </main>
+      </Guard>
     </div>
   );
 }

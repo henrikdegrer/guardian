@@ -1,67 +1,90 @@
 // All songs, like the index of a songbook: three columns of names, first the ones that can be played now.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Step } from '../lessons/types';
-import type { Progress } from '../lib/progress';
+import { CloseIcon } from '../music/icons';
 import type { AnyPiece } from '../music/piece';
 import type { Song } from '../types';
 import { Top, type TopProps } from './Top';
-import { groupsOf, knownChords, newChords, pieceOf, search, type Group } from './songs';
+import { groupsOf, isOwn, missing, opensAt, pieceOf, search, type Group, type Skill } from './songs';
 
-const SHELVES: Record<AnyPiece['shelf'], string> = { christmas: 'Christmas', famous: 'Famous', folk: 'Folk', mine: 'My songs' };
-/** Where the list was left, so that one comes back to the same place after a song. */
-let left = { top: 0, shelf: '', text: '' };
+export type Shelf = 'mine' | 'christmas' | 'famous' | 'folk';
+const SHELVES: Record<Shelf, string> = { mine: 'My songs', christmas: 'Christmas', famous: 'Famous', folk: 'Traditional' };
+/** Only the player's own songs are "mine". What came with the app under that name is older music. */
+const shelfOf = (piece: AnyPiece): Shelf => (isOwn(piece) ? 'mine' : piece.shelf === 'mine' ? 'folk' : piece.shelf);
+export const inShelf = (pieces: AnyPiece[], shelf: Shelf | ''): AnyPiece[] => (shelf ? pieces.filter((p) => shelfOf(p) === shelf) : pieces);
+
+/** How the list was left, so that one comes back to the same place after a song. */
+export interface ListLeft { top: number; shelf: Shelf | ''; text: string }
 
 export interface SongsProps {
   top: TopProps;
-  steps: Step[];
   songs: Song[];
-  progress: Progress;
+  skill: Skill;
+  left: ListLeft;
+  onLeft: (left: ListLeft) => void;
   onOpen: (piece: AnyPiece) => void;
   onAdd: () => void;
 }
 
-export function Songs({ top, steps, songs, progress, onOpen, onAdd }: SongsProps) {
+/** What is new in a song, and the step that brings it. Two names are enough to see how far it is. */
+function Missing({ piece, skill, step }: { piece: AnyPiece; skill: Skill; step: boolean }) {
+  const names = missing(piece, skill);
+  const at = step ? opensAt(piece, skill) : 0;
+  if (!names.length) return null;
+  return <span><b>{names.slice(0, 2).join(' ')}{names.length > 2 && ` +${names.length - 2}`}</b>{at > 0 && <small>step {at}</small>}</span>;
+}
+
+export function Songs({ top, songs, skill, left, onLeft, onOpen, onAdd }: SongsProps) {
   const [text, setText] = useState(left.text);
   const [shelf, setShelf] = useState(left.shelf);
   const list = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => { if (list.current) list.current.scrollTop = left.top; }, []);
-  const keep = () => { left = { top: list.current?.scrollTop ?? 0, shelf, text }; };
+  /** Shows other songs, from the top. */
+  const show = (next: { text: string; shelf: Shelf | '' }) => { setText(next.text); setShelf(next.shelf); if (list.current) list.current.scrollTop = 0; };
 
   const pieces = useMemo(() => songs.map(pieceOf), [songs]);
-  const known = useMemo(() => knownChords(steps, progress), [steps, progress]);
-  const shelves = (Object.keys(SHELVES) as AnyPiece['shelf'][]).filter((s) => pieces.some((p) => p.shelf === s));
-  const inShelf = (some: AnyPiece[]) => some.filter((p) => !shelf || p.shelf === shelf);
-  const found: Group[] = text.trim() ? [{ id: 'now', name: 'Found', why: '', songs: search(pieces, text) }] : groupsOf(inShelf(pieces), known);
-  const groups = found.filter((g) => g.songs.length);
+  const shelves = (Object.keys(SHELVES) as Shelf[]).filter((s) => inShelf(pieces, s).length);
+  const searching = text.trim() !== '';
+  const groups = useMemo((): Group[] => {
+    if (!searching) return groupsOf(inShelf(pieces, shelf), skill);
+    const found = search(pieces, text);
+    return found.length ? [{ id: 'now', name: 'Found', why: found.length === 1 ? 'One song' : `${found.length} songs`, songs: found }] : [];
+  }, [pieces, skill, shelf, text]);
 
   return (
     <main className="bp-place bp-songs">
       <Top {...top} />
       <div className="bp-find">
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search" aria-label="Search the songs" />
-        <div className="bp-shelves" role="group" aria-label="Show">
-          <button type="button" aria-pressed={!shelf} onClick={() => setShelf('')}>All</button>
-          {shelves.map((s) => <button type="button" key={s} aria-pressed={shelf === s} onClick={() => setShelf(s)}>{SHELVES[s]}</button>)}
+        <div className="bp-search">
+          <input type="search" value={text} onChange={(e) => show({ text: e.target.value, shelf: '' })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} placeholder="Search all songs" aria-label="Search all songs" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+          {text && <button type="button" aria-label="Clear the search" onClick={() => show({ text: '', shelf: '' })}><CloseIcon size={26} /></button>}
         </div>
-        <button type="button" className="bp-add" data-do="add" onClick={onAdd}>Add a song</button>
+        <div className="bp-shelves" role="group" aria-label="Show">
+          {(['', ...shelves] as const).map((s) => <button type="button" key={s} aria-pressed={!searching && shelf === s} onClick={() => show({ text: '', shelf: s })}>{s ? SHELVES[s] : 'All'}</button>)}
+        </div>
+        <button type="button" className="bp-add" data-do="add" onClick={onAdd}>{top.mark && <i className="bp-mark" />}{top.mark ?? 'Add a song'}</button>
       </div>
-      <div className="bp-list" ref={list} onScroll={keep}>
+      <div className="bp-list" ref={list}>
         {groups.map((g) => (
           <section key={g.id} className={g.id}>
             <header><h2>{g.name}</h2><p>{g.why}</p></header>
             <ul>
               {g.songs.map((p) => (
                 <li key={p.id}>
-                  <button type="button" data-song={p.id} onClick={() => { keep(); onOpen(p); }}>
-                    <b>{p.title}</b>
-                    {g.id === 'near' && <span>{newChords(p, known)[0]}</span>}
+                  <button type="button" data-song={p.id} onClick={() => { onLeft({ top: list.current?.scrollTop ?? 0, shelf, text }); onOpen(p); }}>
+                    <b>{p.title}{isOwn(p) && shelf !== 'mine' && <em>yours</em>}</b>
+                    <Missing piece={p} skill={skill} step={g.id === 'near' || g.id === 'later'} />
                   </button>
                 </li>
               ))}
             </ul>
           </section>
         ))}
-        {!groups.length && <div className="bp-none"><p>No song with this name.</p><button type="button" className="bp-quiet outline" onClick={onAdd}>Add a song</button></div>}
+        {!groups.length && (
+          <div className="bp-none">
+            <p>There is no song with this name. You can add it from a photo or a PDF.</p>
+            <button type="button" className="bp-quiet outline" onClick={onAdd}>Add a song</button>
+          </div>
+        )}
       </div>
     </main>
   );

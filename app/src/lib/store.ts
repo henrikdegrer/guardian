@@ -1,5 +1,5 @@
 // Everything the user owns stays on this device: imported songs in IndexedDB, settings in localStorage.
-import type { Shelf, Song } from '../types';
+import type { Song } from '../types';
 import { table } from './db';
 import { toSong } from './sheet';
 
@@ -63,36 +63,20 @@ export function write(key: string, value: string) {
   }
 }
 
+/** Whether what is written stays. A browser in private mode or a full device may say no. */
+export function canWrite(): boolean {
+  try {
+    window.localStorage.setItem('guitair.test', '1');
+    window.localStorage.removeItem('guitair.test');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const loadSettings = (): Settings => ({ apiKey: read('guitair.apiKey'), model: read('guitair.model') });
 
 export function saveSettings(settings: Settings) {
   write('guitair.apiKey', settings.apiKey);
   write('guitair.model', settings.model);
 }
-
-/** Where the player was on the Songs screen: the list and the song chosen on each list. */
-export interface Place {
-  shelf: Shelf;
-  chosen: Partial<Record<Shelf, string>>;
-}
-
-const SHELF_IDS: Shelf[] = ['mine', 'xmas', 'famous'];
-
-export function loadPlace(): Place {
-  // In November and December the app opens on the Christmas songs.
-  const fallback: Place = { shelf: new Date().getMonth() >= 10 ? 'xmas' : 'mine', chosen: {} };
-  try {
-    const stored = JSON.parse(read('guitair.place') || 'null') as Partial<Place> | null;
-    if (!stored || !SHELF_IDS.includes(stored.shelf as Shelf)) return fallback;
-    const chosen: Place['chosen'] = {};
-    for (const shelf of SHELF_IDS) {
-      const id = stored.chosen?.[shelf];
-      if (typeof id === 'string') chosen[shelf] = id;
-    }
-    return { shelf: stored.shelf as Shelf, chosen };
-  } catch {
-    return fallback;
-  }
-}
-
-export const savePlace = (place: Place) => write('guitair.place', JSON.stringify(place));
