@@ -6,7 +6,7 @@ import { drawStaff, type Drawn } from '../music/Staves';
 import { Arrows, TabRow } from '../music/Tab';
 import { chordKeys, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
 import type { Music } from '../music/useMusic';
-import { PAD, partsOfName, type Fit } from './fit';
+import { APART, PAD, partsOfName, type Fit } from './fit';
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -58,8 +58,8 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
   const host = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => moveApart(host.current!, '.word', fit.size * 0.3, (el) => Number(/translate\(([-\d.]+)/.exec(el.closest('.bar')?.getAttribute('transform') ?? '')?.[1] ?? 0)), [piece, level, from, to, width, fit]);
   return (
-    <div className="bp-tab" ref={host}>
-      <TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} words={fit.word} chordSize={fit.name} numbers={false} lit={now?.lit ?? NONE} here={here} onBar={onBar} />
+    <div className={`bp-tab${fit.size < APART ? ' close' : ''}`} ref={host}>
+      <TabRow piece={piece as GuitarPiece} level={level} from={from} to={to} perRow={fit.perRow} width={width} gap={fit.size} words={fit.word} chordSize={fit.name} numbers={false} edge={String(from + 1).length * 15 + 10} lit={now?.lit ?? NONE} here={here} onBar={onBar} />
       <span className="bp-number" style={{ top: fit.size * 1.13 }}>{from + 1}</span>
     </div>
   );
@@ -152,7 +152,7 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
   const guitar = piece.instrument === 'guitar';
   const range = useMemo(() => (guitar ? null : keysOf(piece as PianoPiece, level)), [guitar, piece, level]);
   return (
-    <div className={`chart bp-chords${fit.beside ? ' beside' : ''}${fit.picture ? ' pictures' : ''}`} role="group" aria-label={`Chords, bars ${from + 1} to ${to + 1}`} style={{ width, height: fit.row }}>
+    <div className={`chart bp-chords${fit.beside ? ' beside' : ''}${fit.picture ? ' pictures' : ''}${fit.tight ? ' tight' : ''}`} role="group" aria-label={`Chords, bars ${from + 1} to ${to + 1}`} style={{ width, height: fit.row }}>
       {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((bar) => {
         const chords = piece.harmony[bar];
         const before = bar > from ? piece.harmony[bar - 1].at(-1) : null;

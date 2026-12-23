@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { CountIn } from '../music/Bits';
 import { useSize } from '../music/Sheet';
 import type { Music } from '../music/useMusic';
-import { differ, fitMusic, fitShapes, fitWhole, type Fit } from './fit';
+import { differ, fitMusic, fitShapes, fitSmaller, fitWhole, type Fit } from './fit';
 import { BeatLine, Row } from './rows';
 
 export interface BigPageProps {
@@ -27,7 +27,12 @@ export interface BigPageProps {
   taps?: boolean;
   /** Tells how the music was laid out, and whether the other size would look different. */
   onFit?: (fit: Fit, other: boolean) => void;
+  /** So many steps smaller than the largest music, to see more bars at once. */
+  smaller?: number;
+  /** Tells which step it is, which can be fewer than was asked for, and whether it is the smallest one. */
+  onSize?: (size: Size) => void;
 }
+export interface Size { step: number; last: boolean }
 
 const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter'];
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -42,7 +47,7 @@ function arrange(before: number[] | null, at: { rows: number; places: number; cu
   return base.map((row, s) => (row >= current || (row === current - 1 && !settled) ? row : current + mod(s - current, places)));
 }
 
-export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, leaf = false, taps = true, onFit }: BigPageProps) {
+export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, leaf = false, taps = true, onFit, smaller = 0, onSize }: BigPageProps) {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
   // Names and words are measured, so their letters have to be there first.
   const [letters, setLetters] = useState(() => LETTERS.every((font) => document.fonts.check(font)));
@@ -55,7 +60,12 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const box = { width, height };
   const range = { first, count };
   const lay = (all: boolean) => (all ? fitWhole(music, box, range) : (shapes && fitShapes(music, box, range)) || fitMusic(music, box, range, inView));
-  const fit = useMemo(() => (ready ? lay(whole) : null), [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, letters]);
+  const { fit, step, last } = useMemo(() => {
+    if (!ready) return { fit: null, step: 0, last: true };
+    // The shapes of the chords have a size of their own.
+    return whole || shapes || !onSize ? { fit: lay(whole), step: 0, last: true } : fitSmaller(music, box, range, inView, smaller);
+  }, [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, letters, smaller]);
+  useLayoutEffect(() => { if (fit) onSize?.({ step, last }); }, [fit]);
   useLayoutEffect(() => {
     if (!fit || !onFit) return;
     onFit(fit, !whole);

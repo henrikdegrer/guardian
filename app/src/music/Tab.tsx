@@ -127,6 +127,8 @@ export interface RowProps {
   chordSize?: number;
   /** Whether every bar has its number. */
   numbers?: boolean;
+  /** The room that a number at the left edge takes, so that the first chord name stands clear of it. */
+  edge?: number;
   lit?: ReadonlySet<string>;
   /** The bar that sounds or where the music starts. */
   here?: number;
@@ -137,7 +139,7 @@ export interface RowProps {
 const barClass = (bar: number, here?: number, loop?: { a: number; b: number } | null) => `bar${here === bar ? ' here' : ''}${loop && bar >= loop.a && bar <= loop.b ? ' looped' : ''}`;
 
 /** One row of tab with chord names above and words below. */
-export function TabRow({ piece, level, from, to, perRow, width, gap, words = true, chordSize = gap * 0.84, numbers = true, lit, here, loop, onBar }: RowProps) {
+export function TabRow({ piece, level, from, to, perRow, width, gap, words = true, chordSize = gap * 0.84, numbers = true, edge = 0, lit, here, loop, onBar }: RowProps) {
   const { bars, pick } = piece.tab(level);
   const names = gap * 0.95;
   const lead = from === 0 && pick.some((n) => n.shown) ? piece.lead : 0;
@@ -155,15 +157,18 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
   const top = TOP * gap;
   // With only the first note of each bar the hand holds no chord, and a large G over a note on the B string would only confuse.
   const chords = level > 1;
+  // The line over the marked bar stays above the chord names, which are large where the strings are close.
+  const line = Math.max(4, gap * 0.14);
+  const over = Math.min(gap * 0.1, chords ? (TOP - 0.92) * gap - chordSize * 0.72 - line - 1 : gap);
   return (
     <svg className="tab" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`Tab, bars ${from + 1} to ${to + 1}`}>
-      {STRING_NAMES.map((name, i) => <text key={i} className="stringname" x={Math.max(8, gap * 0.3)} y={top + i * gap + Math.max(7, gap * 0.2)} style={{ '--size': `${Math.max(20, gap * 0.54)}px` } as CSSProperties}>{name}</text>)}
+      {STRING_NAMES.map((name, i) => <text key={i} className="stringname" x={Math.max(8, gap * 0.3)} y={top + i * gap + Math.max(7, gap * 0.2)} style={{ '--size': `${Math.max(20, gap * 0.54)}px`, '--most': `${gap * 0.86}px` } as CSSProperties}>{name}</text>)}
       {layout.out.map((b) => (
         <g key={b.bar} transform={`translate(${b.x} 0)`} className={barClass(b.bar, here, loop)} role={onBar && b.bar >= 0 ? 'button' : undefined} aria-label={b.bar >= 0 ? `Bar ${b.bar + 1}` : undefined} onClick={onBar && b.bar >= 0 ? () => onBar(b.bar) : undefined}>
-          <rect className="paper" x="0" y={gap * 0.1} width={b.width} height={height - gap * 0.2} rx={gap * 0.3} />
-          <rect className="topline" x={gap * 0.3} y={gap * 0.1} width={b.width - gap * 0.6} height={Math.max(4, gap * 0.14)} rx={2} />
+          <rect className="paper" x="0" y={over} width={b.width} height={height - gap * 0.1 - over} rx={gap * 0.3} />
+          <rect className="topline" x={gap * 0.3} y={over} width={b.width - gap * 0.6} height={line} rx={2} />
           <line className="barline" x1="0" x2="0" y1={top} y2={top + 5 * gap} strokeWidth={Math.max(1.5, gap * 0.07)} />
-          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beats={piece.beats} width={b.width} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : 0.85 * gap} />}
+          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beats={piece.beats} width={b.width} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : Math.max(0.85 * gap, b.bar === from ? edge - b.x : 0)} />}
           <TabBar notes={b.notes} xs={b.xs} width={b.width} gap={gap} bar={b.bar} words={words} lit={litIn(lit, 'n', b.bar)} number={numbers} />
         </g>
       ))}

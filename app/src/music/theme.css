@@ -81,7 +81,8 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .arrow path { fill: none; stroke: var(--soft); stroke-linecap: round; stroke-linejoin: round; }
 .arrow .bass { fill: var(--soft); }
 /* Small signs have a size of their own. On a page that has stepped back it may not fall below --least. */
-:is(.tab .word, .tab .stringname, .arrow .count) { font-size: max(var(--size), var(--least, 0px)); }
+:is(.tab .word, .arrow .count) { font-size: max(var(--size), var(--least, 0px)); }
+.tab .stringname { font-size: min(var(--most), max(var(--size), var(--least, 0px))); }
 .arrow .count { fill: var(--faint); text-anchor: middle; font-weight: 600; }
 .arrow.soft path { opacity: 0.55; }
 .arrow.miss path { opacity: 0.2; stroke-dasharray: 3 5; }

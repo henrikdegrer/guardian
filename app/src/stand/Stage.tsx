@@ -2,16 +2,17 @@
 // pauses. Then the page steps back a little, and the tools lie below it.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useScreenOn } from '../lib/awake';
-import { PlayIcon, CloseIcon, BackIcon, FullIcon } from '../music/icons';
+import { PlayIcon, CloseIcon, BackIcon, FullIcon, NoteIcon } from '../music/icons';
 import { Full } from './Full';
 import { PauseSign, Thread, look } from './Thread';
 import { useSize } from '../music/Sheet';
 import { partsOf, type Music } from '../music/useMusic';
 import { About } from './About';
-import { BigPage } from './BigPage';
+import { BigPage, type Size } from './BigPage';
 import { Fingers } from './Fingers';
 import type { Fit } from './fit';
 import type { Player } from './player';
+import { loadSize, saveSize } from './size';
 
 export type Tool = 'repeat' | 'level' | 'view' | 'hands' | 'fingers' | 'about';
 type Panel = null | Exclude<Tool, 'view'>;
@@ -52,6 +53,11 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   const [strip, { height: tall }] = useSize<HTMLDivElement>();
   const [panel, setPanel] = useState<Panel>(null);
   const [full, setFull] = useState(false);
+  /** The size the player wants for every song, and the one that this page has. */
+  const { instrument } = music.piece;
+  const [smaller, setSmaller] = useState(() => loadSize(instrument));
+  const [size, setSize] = useState<Size>({ step: 0, last: true });
+  const resize = (steps: number) => { saveSize(instrument, steps); setSmaller(steps); };
   // Also for the full screen, which lies on top of this.
   useScreenOn(true, on);
   const counting = on && !!music.now?.counting;
@@ -102,7 +108,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   return (
     <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onClick={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
-      <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} /></div>
+      <div className="bp-paper"><BigPage music={music} numbers taps={!on} hand={hand} shapes={shapes && long} onFit={(now) => { fit.current = now; }} smaller={smaller} onSize={setSize} /></div>
       {fingers && <div className={`bp-help${hand ? ` only-${hand}` : ''}`}><Fingers music={music} hand={hand} /></div>}
       {about && <div className="bp-help"><About music={music} onBar={(at) => { music.tapBar(at); setPanel(null); }} onDelete={onDelete} /></div>}
 
@@ -110,7 +116,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
       {on && <PauseSign onPause={player.pause} />}
 
       <div className="bp-desk" inert={on}>
-        <Ledge music={music} title={title} onFull={() => setFull(true)} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
+        <Ledge music={music} title={title} onFull={() => setFull(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
         <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
           {ended ? (
             <>
@@ -133,18 +139,25 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 }
 
 /** On pause: what is on the stand, and the line of bars, now high enough for a finger. A tap on it goes to another place. */
-function Ledge({ music, title, onFull, about, onAbout }: { music: Music; title: string; onFull: () => void; about?: boolean; onAbout: () => void }) {
+interface LedgeProps { music: Music; title: string; onFull: () => void; size: Size; onSize: (steps: number) => void; about?: boolean; onAbout: () => void }
+function Ledge({ music, title, onFull, size, onSize, about, onAbout }: LedgeProps) {
   const { piece, bar } = music;
   return (
     <div className="bp-ledge" onClick={(e) => e.stopPropagation()}>
-      <b className="bp-what">{title}{music.capo > 0 && <span>capo on fret {music.capo}</span>}</b>
+      <b className="bp-what"><i>{title}</i>{music.capo > 0 && <span>capo on fret {music.capo}</span>}</b>
       {about !== undefined && <button type="button" className="bp-more about" data-do="about" aria-pressed={about} onClick={onAbout}>About</button>}
       <div className={`barmap bp-bars${piece.bars > 40 ? ' many' : ''}`} role="group" aria-label={`Bar ${bar + 1} of ${piece.bars}`}>
         {piece.harmony.map((_, i) => (
           <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
         ))}
       </div>
-      <button type="button" className="bp-more" data-do="full" onClick={onFull}><FullIcon size={24} />Full screen</button>
+      {(size.step > 0 || !size.last) && (
+        <div className="bp-size" role="group" aria-label="Size of the music">
+          <button type="button" data-do="smaller" aria-label="Smaller, more bars" disabled={size.last} onClick={() => onSize(size.step + 1)}><NoteIcon size={20} /></button>
+          <button type="button" data-do="larger" aria-label="Larger" disabled={size.step === 0} onClick={() => onSize(size.step - 1)}><NoteIcon size={34} /></button>
+        </div>
+      )}
+      <button type="button" className="bp-more" data-do="full" aria-label="Full screen" onClick={onFull}><FullIcon size={24} /><span>Full screen</span></button>
     </div>
   );
 }

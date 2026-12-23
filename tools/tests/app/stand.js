@@ -57,12 +57,13 @@ function pageFaults(least) {
     }
     for (const bar of row.matches('.bp-chords') ? row.querySelectorAll('.bar') : []) {
       const inside = bar.getBoundingClientRect();
-      const parts = [...bar.querySelectorAll('.bp-chord')].map((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); });
+      // The boxes of the names and pictures. The letters themselves have empty space below them.
+      const parts = [...bar.querySelectorAll('.bp-chord')].map((el) => { const all = [...el.children].map((child) => child.getBoundingClientRect()); return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...all.map((b) => b.bottom)) }; });
       const number = bar.querySelector('.barnum');
       if (parts.some((p) => p.right > inside.right + 1 || p.bottom > inside.bottom + 1 || p.top < inside.top - 1)) faults.add('a chord sticks out of its bar');
       if (parts.length > 1 && parts[1].left < parts[0].right - 1) faults.add('two chords touch');
       const name = bar.querySelector('.chordbig');
-      if (number && name && number.getBoundingClientRect().bottom > name.getBoundingClientRect().top + parseFloat(name.style.fontSize) * 0.4) faults.add('a chord lies on the number of its bar');
+      if (number && name && number.getBoundingClientRect().bottom > name.getBoundingClientRect().top + 3) faults.add('a chord lies on the number of its bar');
       if (size(bar.querySelector('.chordbig') ?? bar) < 32) faults.add('a chord name is small');
     }
   }
@@ -239,6 +240,29 @@ module.exports = async (part) => {
     ok(!(await s.playing()), 'Forward pauses while it plays');
     await go(800);
 
+    // --- the size of the music ---
+    const inView = () => page.locator('.bp-slot .bar').count();
+    const press = async (name) => { while (await page.locator(`[data-do=${name}]:enabled`).count()) { await page.click(`[data-do=${name}]`); await go(60); steps.push(await inView()); } };
+    const steps = [];
+    await s.song('sn');
+    steps.push(await inView());
+    await press('smaller');
+    ok(steps.length > 2 && steps.every((n, i) => !i || n > steps[i - 1]) && steps.at(-1) === 24, 'Every tap on the small note shows more bars, at last the whole song', steps.join(' '));
+    await s.play();
+    await s.begun();
+    ok(await inView() === 24, 'It stays so while it plays');
+    await s.tap();
+    await go(800);
+    await s.song('jb');
+    ok(await inView() === 16 && await page.locator('[data-do=smaller]').isDisabled(), 'The next song has the same size');
+    await page.reload();
+    await go(300);
+    await s.song('sn');
+    ok(await inView() === 24, 'Also when the app is opened again');
+    await press('larger');
+    ok(await inView() === steps[0] && await page.locator('[data-do=larger]').isDisabled(), 'The large note leads back', steps.join(' '));
+    await s.song('jb');
+
     // --- the full screen ---
     await page.click('[data-do=full]');
     await go(300);
@@ -365,13 +389,17 @@ module.exports = async (part) => {
     await page.context().close();
   }
 
-  /** Every song in every view and size: its first page and its last one. */
-  async function pages() {
+  /** Every song in every view, on every screen and in every size: its first page and its last one. */
+  async function pages(songs) {
     const s = await stand();
     const { page, go } = s;
     const faults = [];
     let slow = 0;
-    for (const { id } of library.songs) {
+    const look = async (where, least) => {
+      const found = await page.evaluate(pageFaults, least);
+      if (found.length) faults.push(`${where}: ${found.join(', ')}`);
+    };
+    for (const { id } of songs) {
       const took = Date.now();
       await s.song(id);
       slow = Math.max(slow, Date.now() - took);
@@ -381,19 +409,31 @@ module.exports = async (part) => {
         for (const [width, height] of SIZES) {
           await page.setViewportSize({ width, height });
           await go(100);
+          const where = `${id} ${width}x${height}${view ? ' chords' : ''}`;
           for (const end of [false, true]) {
             await page.locator('.bp-bars button').nth(end ? -1 : 0).click();
-            const found = await page.evaluate(pageFaults, { '.word': 24, '.chordname': 32, '.fret': 25 });
-            if (found.length) faults.push(`${id} ${width}x${height}${view ? ' chords' : ''}: ${found.join(', ')}`);
+            await look(where, { '.word': 24, '.chordname': 32, '.fret': 25 });
           }
+          if (height === 1032) continue;
+          let step = 0;
+          for (; await page.locator('[data-do=smaller]:enabled').count(); step++) {
+            await page.click('[data-do=smaller]');
+            await go(20);
+            await look(`${where}, ${step + 1} smaller`, { '.word': 16, '.chordname': 25, '.fret': 14.8 });
+          }
+          const missing = await page.evaluate(() => document.querySelectorAll('.bp-bars button').length - document.querySelectorAll('.bp-slot .bar:not([aria-label="Bar 0"])').length);
+          if (missing > 0) faults.push(`${where}: ${missing} bars are not in view in the smallest size`);
+          for (; step; step--) await page.click('[data-do=larger]');
+          await go(20);
         }
       }
       if (id === library.songs[0].id) ok((await s.layoutFaults()).length === 0, 'The tools fit upright', (await s.layoutFaults()).join(', '));
     }
-    ok(faults.length === 0, `All ${library.songs.length} songs fit in three sizes, with large letters and nothing on top of another`, faults.join('; '));
+    ok(faults.length === 0, `${songs.length} songs fit on three screens and in every size, with nothing on top of another, and in the smallest size as a whole`, faults.join('; '));
     ok(slow < 1500, 'Every song opens quickly', `${slow} ms`);
     await page.context().close();
   }
 
-  await Promise.all([playing(), sounding(), pages()]);
+  const half = Math.ceil(library.songs.length / 2);
+  await Promise.all([playing(), sounding(), pages(library.songs.slice(0, half)), pages(library.songs.slice(half))]);
 };

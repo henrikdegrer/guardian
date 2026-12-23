@@ -17,6 +17,8 @@
 .bp-page .tab { overflow: visible; }
 /* One number for each row, at its left edge. */
 .bp-tab { position: relative; }
+/* Where the player wants the music small, its words stay as they were measured. */
+.bp-tab.close .tab { --least: 0px; }
 :is(.bp-page, .bp-now) .tab .chordname.same { opacity: var(--pale); }
 .bp-stage .tab .bar.here .chordname { opacity: 1; }
 .bp-number { position: absolute; left: 0; top: 8px; font-size: max(20px, var(--least, 0px)); line-height: 1; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -33,6 +35,7 @@
 .bp-chords .bar.last { border-right-width: 6px; }
 .bp-chords .bar.here { background: var(--accent-soft); box-shadow: inset 0 5px 0 var(--accent); }
 .bp-chords .barnum { position: absolute; left: 8px; top: 10px; font-size: max(20px, var(--least, 0px)); line-height: 1; color: var(--muted); white-space: nowrap; }
+.bp-chords.tight .bar { align-items: flex-end; padding-bottom: 8px; } .bp-chords.tight .barnum { top: 5px; }
 .bp-chords .barnum b { margin-left: 10px; font-weight: 650; color: var(--soft); }
 .bp-chords .forapp .chordbig { color: var(--faint); } .bp-chords .forapp .chordbox { opacity: 0.55; }
 .bp-chord { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
@@ -78,8 +81,12 @@
 .bp-more { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; width: 216px; height: 56px; margin: -8px 0; font-size: 20px; font-weight: 600; white-space: nowrap; }
 .bp-more svg { color: var(--soft); }
 .bp-more.about { width: auto; padding: 0 18px; margin-left: -18px; margin-right: -12px; border-radius: 16px; color: var(--soft); } .bp-more[aria-pressed='true'] { background: var(--raised); color: var(--ink); }
-.bp-what { flex: 0 1 auto; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 26px/1.3 var(--display); letter-spacing: -0.01em; }
-.bp-what span { margin-left: 16px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
+.bp-size { flex: none; display: flex; margin: -8px -12px; }
+.bp-size button { display: grid; place-items: center; width: 60px; height: 56px; color: var(--soft); }
+.bp-size button:disabled { opacity: 0.3; }
+.bp-what { flex: 0 1 auto; max-width: 44%; display: flex; align-items: baseline; white-space: nowrap; font: 600 26px/1.3 var(--display); letter-spacing: -0.01em; }
+.bp-what i { overflow: hidden; text-overflow: ellipsis; font-style: normal; }
+.bp-what span { flex: none; margin-left: 16px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
 .bp-bars { flex: 1; gap: 3px; }
 .bp-bars > * { padding: 25px 0; margin: -8px 0; }
 .bp-bars .four:not(:last-child) { margin-right: 6px; }
@@ -159,6 +166,7 @@
 
 /* ---- upright ---- */
 @media (max-width: 1100px) {
+  .bp-ledge { gap: 22px; } .bp-more[data-do='full'] { width: 64px; margin-right: -14px; } .bp-more[data-do='full'] span { display: none; }
   .bp-strip { flex-wrap: wrap; justify-content: flex-end; }
   .bp-tools, .bp-tools.full { flex: 1 0 100%; min-height: 104px; }
   .bp-tool { padding: 0 14px; } .bp-tool.leave { width: 76px; min-width: 76px; } .bp-tool.back { padding: 0 12px 0 10px; }
