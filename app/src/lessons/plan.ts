@@ -496,7 +496,9 @@ export function toTry(step: Step, items?: number[]): { task: string; read?: stri
   const { check } = step;
   const asks = items?.flatMap((i) => check.items[i] ?? []);
   if (!asks?.length) return { task: check.task, read: check.read, tools: check.tools };
-  return asks[0].alone ?? { task: '', tools: toolFor(asks[0].ask, check.tools) };
+  const tools = toolFor(asks[0].ask, check.tools);
+  const pairs = tools.flatMap((tool) => (tool.kind === 'changes' ? tool.pairs : [])).map((pair) => pair.join(' and '));
+  return asks[0].alone ?? { task: pairs.length ? `Change between ${pairs.join(' for one minute, then between ')} for one minute, and count the changes.` : '', tools };
 }
 
 /**

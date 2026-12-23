@@ -174,9 +174,10 @@ export const steps: Step[] = [
     chords: [],
     check: {
       task: 'Take two chords you know well. Strum down on every beat, four times in each bar, for one minute, and change in every bar. The click falls silent for two bars out of four. Keep going until it comes back.',
+      show: { strum: [{ marks: EVERY, beats: 4 }] },
       tools: [{ kind: 'click', beats: 4, tempo: 82, click: 'drop' }],
       items: [
-        { ask: 'Did your right hand keep going, also at every chord change?', fix: 0, alone: EVERY_BEAT },
+        { ask: 'Did your right hand keep going, also at every chord change?', card: 1, alone: EVERY_BEAT },
         { ask: 'Were you still together when the click came back, at least four times out of five?', card: 2, alone: EVERY_BEAT },
         { ask: 'Does your right forearm still feel soft?', fix: 1, alone: EVERY_BEAT },
       ],
@@ -250,7 +251,7 @@ export const steps: Step[] = [
       { name: 'Hover and land', how: 'Hold the shape of D a centimetre above the strings. Put all the fingers down at the same moment and strum. Five times D, five times A, five times E.', goal: 'Four of five land together', kind: 'tries', show: { sketch: 'land' } },
     ],
     songs: [
-      { id: 'wt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 88, 104], how: 'One finger keeps its string in every change and leads the way. First one strum in each bar, then three, then four.' },
+      { id: 'wt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 88, 104], how: 'One finger keeps its string in every change and leads the way. The full strum is four strokes down in each bar.' },
       { id: 'tb', view: 'chords', wide: true, strum: EVERY, tempos: [74], how: 'Each chord lasts at least two bars, so there is time. Think of the next shape before its bar comes.' },
       { id: 'wt', view: 'chords', wide: true, strum: EVERY, swap: { A: 'A5', E: 'E5' }, electric: true, tempos: [80, 104], how: 'The same song on the electric: A5 for A, E5 for E, and D as you know it.' },
       { id: 'uh', view: 'chords', last: true, swap: { E7: 'E' }, tempos: [52, 66, 80], how: 'One strum for each chord. Bars 3, 7, 8 and 16 have two chords, so there you change in the middle of the bar.' },
@@ -258,7 +259,7 @@ export const steps: Step[] = [
       { id: 'jb', view: 'tune', level: 2, bars: [1, 8], tempos: [72, 84], how: 'The first eight bars, every note.' },
     ],
     enough: ['Did you count 20 or more changes with both pairs?', 'Did you play one song for two minutes without losing the count?'],
-    note: 'Still below 20 after three weeks? Go on anyway. The next songs keep training these changes.',
+    note: 'Still below 20 after three weeks? Go on anyway.',
     sessions: 8,
     begin: 2,
     from: [
@@ -275,7 +276,8 @@ export const steps: Step[] = [
     cue: 'Eyes ahead, fingers down',
     chords: [],
     check: {
-      task: 'Look at the first eight bars of Ode to Joy for one minute without playing. Then play them once at 72.',
+      task: 'Say string and fret of these four bars of Ode to Joy without playing. Bars 5 to 8 are the same, only the end is different. Then play all eight once at 72.',
+      show: { tab: 'oj', bars: [1, 4], under: 'counts' },
       tools: [{ kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [72], how: '' }, bars: 8, within: [1, 8], from: 72, target: 72 }],
       items: [
         { ask: 'Did you reach bar 8 without stopping?', fix: 0, alone: ODE },
@@ -353,7 +355,7 @@ export const steps: Step[] = [
       { id: 'hn', view: 'chords', strum: EVEN, full: true, tempos: [60, 80, 100], how: 'Light strums, down and up. If a chord comes late, let your hand keep swinging.' },
       { id: 'lc', view: 'chords', strum: EVEN, swap: { Bm: 'D' }, mine: ['D'], tempos: [74, 90], how: 'Play only D: four bars of even strums, down and up. In the four bars of Em and A keep swinging above the strings. The app plays the grey chords.' },
       { id: 'tb', view: 'chords', strum: EASY, tempos: [74], how: 'The full strum here is down, down-up, down, down-up.' },
-      { id: 'lc', view: 'chords', last: true, strum: EVEN, swap: { Bm: 'D' }, tempos: [74, 90, 108], how: 'Now all the chords. First one strum for each of them, later even strums down and up.' },
+      { id: 'lc', view: 'chords', last: true, strum: EVEN, swap: { Bm: 'D' }, tempos: [74, 90, 108], how: 'Now you play all the chords, Em and A as well. The full strum is even, down and up.' },
       { id: 'oj', view: 'tune', level: 2, tempos: [72, 80], how: 'The whole tune, every note.' },
       { id: 'rf', view: 'tune', level: 2, electric: true, tempos: [84, 100, 112], how: 'The riff, a little faster. Every note is a stroke down.' },
     ],
@@ -464,7 +466,7 @@ export const steps: Step[] = [
     songs: [
       { id: 'rt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 86, 100], how: 'Am, G and C, round and round. C lasts two bars, so you have more time there.' },
       { id: 'ld', view: 'chords', strum: EVERY, tempos: [72, 84], how: 'Now with the real chords, G and C: four strums down in each bar, like a slow march.' },
-      { id: 'ag', view: 'chords', strum: WALTZ, tempos: [48, 60, 72], how: 'It counts to three. First one strum on each 1, later the strum for three.' },
+      { id: 'ag', view: 'chords', strum: WALTZ, tempos: [48, 60, 72], how: 'It counts to three. The full strum is D-DU-DU.' },
       { id: 'kh', view: 'chords', wide: true, strum: EVERY, tempos: [70], how: 'A slow song with many changes. In the bars where D goes to Am or C no finger stays: lift them all and land together.' },
       { id: 'lb', view: 'chords', part: 'Verse', wide: true, swap: { F: 'Fmaj7' }, tempos: [60, 70], how: 'The verse, one strum on each first beat. The easy F comes in bars 4 and 7, and again in 12 and 15.' },
       { id: 'sf', view: 'tune', level: 2, tempos: [60, 78], how: 'In bars 5 to 10 your hand sits one fret towards the body: finger 1 plays fret 2, finger 2 fret 3 and finger 4 fret 5. In bar 11 it goes back.' },
@@ -716,8 +718,8 @@ export const steps: Step[] = [
       { name: 'The two bars that matter', how: 'Bars 5 and 6 of We Wish You a Merry Christmas, from B7 to Em, round and round.', goal: 'Five clean rounds at 80', kind: 'loop', song: { id: 'ww', view: 'chords', swap: { 'C D7': 'D7' }, tempos: [56, 80], how: '' }, bars: 2, within: [5, 6], from: 56, target: 80 },
     ],
     songs: [
-      { id: 'ww', view: 'chords', strum: WALTZ, swap: { 'C D7': 'D7' }, loop: [4, 6], tempos: [60, 80, 100], how: 'First one strum on each first beat, later the strum for three. Bars 4 to 6 first: D, B7, Em.' },
-      { id: 'wk', view: 'chords', strum: WALTZ, first: true, tempos: [60, 84], how: 'It counts to three. First one strum on each 1, later the strum for three.' },
+      { id: 'ww', view: 'chords', strum: WALTZ, swap: { 'C D7': 'D7' }, loop: [4, 6], tempos: [60, 80, 100], how: 'It counts to three. Bars 4 to 6 first: D, B7, Em. The full strum is D-DU-DU.' },
+      { id: 'wk', view: 'chords', strum: WALTZ, first: true, tempos: [60, 84], how: 'It counts to three. B7 comes in bars 3 and 7. The full strum is D-DU-DU.' },
       { id: 'gr', view: 'chords', tempos: [48, 60], how: 'Many bars have two chords, so there is more to do here. One strum for each chord.' },
       { id: 'zo', view: 'chords', strum: GAP, full: true, tempos: [66, 84], how: 'Something else between the carols: Em, C, G and D go round and round.' },
       { id: 'gr', view: 'tune', level: 2, tempos: [72, 90], how: 'The tune, steady and not too slow.' },
