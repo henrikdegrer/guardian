@@ -1,6 +1,8 @@
 // The sound of both instruments and the clock that the screen follows. The guitar is a plucked string made in the
 // browser, the piano is recorded notes. `position()` gives the exact place in the music at any moment, in beats.
 import { OPEN } from '../lib/engine';
+import { repeatedIn } from '../piano/stand';
+import { heldFor, loadRecordings, loudOf, moves, output, strike } from '../piano/voice';
 import type { Instrument, Sound } from './piece';
 
 export interface Request {
@@ -98,23 +100,6 @@ function stringTone(c: AudioContext, midi: number) {
   const tone = { buffer, speed: (period - 0.5) / exact };
   strings.set(midi, tone);
   return tone;
-}
-
-// ---------- the recorded piano ----------
-
-const RECORDED = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
-const keys = new Map<number, AudioBuffer>();
-let loading: Promise<void> | null = null;
-function loadPiano(c: AudioContext): Promise<void> {
-  loading ??= Promise.all(
-    RECORDED.map(async (midi) => {
-      const reply = await fetch(`sound/${midi}.mp3`);
-      if (!reply.ok) throw new Error(`sound ${midi}`);
-      const data = await reply.arrayBuffer();
-      keys.set(midi, await new Promise<AudioBuffer>((done, fail) => void c.decodeAudioData(data, done, fail)));
-    }),
-  ).then(() => undefined, (error) => { loading = null; throw error; });
-  return loading;
 }
 
 const LEAD_IN = 0.12;
@@ -237,22 +222,13 @@ export class Band {
     });
   }
 
-  private piano(c: AudioContext, sound: Sound, at: number, beat: number) {
-    for (const midi of sound.pitches) {
-      const from = RECORDED.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
-      const buffer = keys.get(from);
-      if (!buffer) continue;
-      const source = c.createBufferSource();
-      const gain = c.createGain();
-      source.buffer = buffer;
-      source.playbackRate.value = 2 ** ((midi - from) / 12);
-      const end = at + Math.max(0.14, sound.beats * beat * 0.96);
-      const loud = sound.hand === 'l' ? 0.4 : 0.85;
-      gain.gain.setValueAtTime(loud, at);
-      gain.gain.setValueAtTime(loud, end);
-      gain.gain.exponentialRampToValueAtTime(0.001, end + 0.25);
-      source.connect(gain).connect(this.out!);
-      this.start(source, at, end + 0.5);
+  /** `again`: one of these keys comes again right after this, so it has to be let go in time. */
+  private piano(c: AudioContext, sound: Sound, at: number, beat: number, again = false) {
+    for (const key of sound.pitches) {
+      const struck = strike(c, this.out!, key, at, heldFor(sound.beats * beat, again), loudOf(sound.hand ?? 'r', sound.pitches.length));
+      if (!struck) continue;
+      this.live.set(struck.source, { at, lead: this.lead });
+      struck.source.onended = () => this.live.delete(struck.source);
     }
   }
 
@@ -260,7 +236,7 @@ export class Band {
   async tap(instrument: Instrument, pitches: number[]) {
     const c = wake();
     if (!c) return;
-    if (instrument === 'piano') await loadPiano(c).catch(() => {});
+    if (instrument === 'piano') await loadRecordings(c).catch(() => {});
     if (this.out?.context !== c) { this.out = c.createGain(); this.out.connect(c.destination); }
     const sound: Sound = { id: 'tap', at: 0, beats: 2, bar: 0, pitches, strum: instrument === 'guitar' && pitches.length > 1 };
     if (instrument === 'piano') this.piano(c, sound, c.currentTime + 0.01, 0.5);
@@ -293,15 +269,15 @@ export class Band {
     if (!c) return false;
     this.stop();
     const mine = this.run;
-    if (request.instrument === 'piano') {
-      try { await loadPiano(c); } catch { return false; }
-      if (mine !== this.run) return true; // stopped or started anew while the sound was loading
-    }
+    // After a phone call Safari can leave the clock standing, and the music would never begin. So the clock has to move first.
+    const [there] = await Promise.all([request.instrument === 'piano' ? loadRecordings(c).then(() => true, () => false) : true, moves(c, () => mine === this.run)]);
+    if (mine !== this.run) return true; // stopped or started anew while the sound was loading
+    if (!there) return false;
     const { sounds, beats, from, to, lead, rounds = 1, countIn = true, mute = {}, click, quiet = false, capo = 0 } = request;
     const start = Math.max(from, Math.min(to, request.start ?? from));
     const beat = 60 / request.tempo;
     this.out = c.createGain();
-    this.out.connect(c.destination);
+    this.out.connect(request.instrument === 'piano' ? output(c) : c.destination);
 
     const withLead = start === 0 && lead > 0;
     const first = from * beats;
@@ -343,6 +319,9 @@ export class Band {
     const total = () => (Math.min(times, this.last + 1) * length - skipped) * beat;
     this.last = Infinity;
 
+    const again = request.instrument === 'piano' ? repeatedIn(sounds) : new Set<string>();
+    /** The hand that the player plays does not light up, so that the eyes read the notes and do not follow a light. */
+    const lights = (sound: Sound) => !(sound.hand && mute[sound.hand]);
     const lit = new Set<string>();
     let now: Now = { counting: counted > 0, count: 1, left: counted, bar: start, round: 0, lit: new Set() };
     let sent = 0;
@@ -358,7 +337,7 @@ export class Band {
         this.lead = m.lead ?? 0;
         if (m.click) this.click(c, at, m.click);
         if (m.sound && !quiet && !m.sound.silent && !(m.sound.hand && mute[m.sound.hand])) {
-          if (request.instrument === 'piano') this.piano(c, m.sound, at, beat);
+          if (request.instrument === 'piano') this.piano(c, m.sound, at, beat, again.has(m.sound.id));
           else this.guitar(c, m.sound, at, beat, capo);
         } else if (m.sound?.silent && m.sound.strum) this.change(m.sound.chord, at);
       }
@@ -368,7 +347,7 @@ export class Band {
         const m = marks[shown++];
         if ((m.lead ?? 0) > this.last) continue;
         if (m.off) changed = lit.delete(m.off) || changed;
-        if (m.sound) { lit.add(m.sound.id); changed = true; }
+        if (m.sound && lights(m.sound)) { lit.add(m.sound.id); changed = true; }
         if (m.count !== undefined) { now = { ...now, count: m.count, left: m.left ?? 0, counting: m.bar === undefined, bar: m.bar ?? now.bar, round: m.round ?? now.round }; changed = true; }
       }
       if (changed) { now = { ...now, lit: new Set(lit) }; this.onNow(now); }

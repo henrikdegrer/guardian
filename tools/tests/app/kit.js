@@ -62,7 +62,27 @@ const SHEET = {
   ],
   remarks: 'The last line of the page was cut off.',
 };
+/** At the piano: `keys` sound together, and those in `held` are not struck again. */
+const keys = (keys, beats, { held = '', fingers = '', text = '' } = {}) => ({ keys, held, beats, fingers, text });
+const pianoBar = (chords, right, left, why = '') => ({ chords, right, left, why, unsure: !!why });
+// A made-up waltz for two hands. The tie goes from bar 3 to bar 4, bar 5 is marked unsure, and in bar 6 the left hand has a beat too little.
+const PIANO = {
+  found: true, title: 'Test Waltz for Two Hands', composer: 'Nobody', key: 'G major', beats_per_bar: 3, beat_unit: 'quarter', tempo: 96,
+  pickup_right: [keys('D5', 1, { fingers: '5', text: 'Oh' })], pickup_left: [],
+  bars: [
+    pianoBar('G', [keys('B4', 2, { text: 'one' }), keys('G4', 1, { text: 'two' })], [keys('G2', 1), keys('B2 D3', 1), keys('B2 D3', 1)]),
+    pianoBar('D7', [keys('A4', 1, { fingers: '2' }), keys('C5', 1), keys('E5', 1)], [keys('F#2', 1), keys('C3 D3', 1), keys('C3 D3', 1)]),
+    pianoBar('G', [keys('D5', 3)], [keys('G2', 1), keys('B2 D3', 1), keys('B2 D3', 1)]),
+    pianoBar('A7', [keys('D5', 2, { held: 'D5' }), keys('C#5', 1)], [keys('A2', 1), keys('C#3 G3', 1), keys('C#3 G3', 1)]),
+    pianoBar('D7', [keys('C5', 1.5), keys('B4', 0.5), keys('A4', 1)], [keys('D3', 1), keys('F#3 C4', 2)], 'smudged notes'),
+    pianoBar('G', [keys('G4 B4', 3)], [keys('G2', 1), keys('D3', 1)]),
+    pianoBar('D7', [keys('F#4', 1), keys('A4', 1), keys('C5', 1)], [keys('D3', 3)]),
+    pianoBar('G', [keys('G4', 2)], [keys('G2 D3', 2)]),
+  ],
+  remarks: 'The last line of the page was cut off.',
+};
 const ANSWERS = {
+  piano: PIANO,
   ok: SHEET,
   chords: { ...SHEET, title: 'Chord Sheet Song', has_tab: false, pickup: [], beats_per_bar: 4, bars: ['G', 'C', 'D', 'G', 'Em', 'C', 'D7', 'G'].map((chords) => ({ chords, notes: [], why: '', unsure: false })), remarks: '' },
   // Printed notes without chord names, as in a book of melodies.

@@ -2,33 +2,43 @@
 import { useMemo, useState } from 'react';
 import type { ReadResult } from '../lib/claude';
 import type { SheetPage } from '../lib/files';
+import { isForPiano, type OwnSong } from '../lib/own';
 import { clampTempo } from '../lib/sheet';
 import { BackIcon, NextIcon, PlayIcon, StopIcon } from '../music/icons';
-import { guitarPiece } from '../music/piece';
+import { guitarPiece, pianoPiece } from '../music/piece';
 import { useMusic } from '../music/useMusic';
+import type { PianoSong } from '../piano';
+import { opening } from '../piano/stand';
 import { BigPage } from '../stand/BigPage';
 import type { Song } from '../types';
 import { PageViewer } from './PageStrip';
 
+/** What the player can correct. */
+export type Correction = Partial<Pick<Song, 'title' | 'meta' | 'tempo'> & Pick<PianoSong, 'by' | 'learn'>>;
+
 interface Props {
-  song: Song;
+  song: OwnSong;
   /** What does not add up in the answer. A line about a bar begins with "Bar" and its number. */
   problems: string[];
   result: ReadResult;
   pages: SheetPage[];
   saveError: string;
-  onEdit: (patch: Partial<Song>) => void;
-  onSave: (song: Song) => void;
+  onEdit: (patch: Correction) => void;
+  onSave: (song: OwnSong) => void;
   onDiscard: () => void;
 }
 
-function foundText(song: Song): string {
+function foundText(song: OwnSong): string {
+  if (isForPiano(song)) {
+    if (!song.tune.length) return 'Claude found the chords. The sheet has no notes.';
+    return song.left ? 'Claude found the notes for both hands.' : 'Claude found the tune. The app makes a left hand from the chords.';
+  }
   if (!song.tab.length) return 'Claude found the chords. The sheet has no melody.';
   return song.chords.some(Boolean) ? 'Claude found the chords and the melody.' : 'Claude found the melody. The sheet has no chord names.';
 }
 
 /** The bars Claude was not sure about, one line for bars that follow each other for the same reason. */
-function unclear(song: Song): string[] {
+function unclear(song: OwnSong): string[] {
   const runs: { from: number; to: number; why: string }[] = [];
   for (const { bar, why } of song.unsure ?? []) {
     const last = runs.at(-1);
@@ -40,8 +50,9 @@ function unclear(song: Song): string[] {
 
 export function Review({ song, problems, result, pages, saveError, onEdit, onSave, onDiscard }: Props) {
   // The name and the details do not change the music.
-  const piece = useMemo(() => guitarPiece(song), [song.id]);
-  const music = useMusic(piece);
+  const piece = useMemo(() => (isForPiano(song) ? pianoPiece(song) : guitarPiece(song)), [song.id]);
+  // At the piano the sheet is compared as it is printed, not in one of its easier forms.
+  const music = useMusic(piece, isForPiano(song) ? { level: opening(song).level } : {});
   const [tempo, setTempo] = useState(String(song.tempo));
   const [asking, setAsking] = useState(false);
   const [large, setLarge] = useState<number | null>(null);
@@ -65,7 +76,7 @@ export function Review({ song, problems, result, pages, saveError, onEdit, onSav
     setTempo(String(next));
     if (next === song.tempo) return;
     music.setTempo(next);
-    onEdit({ tempo: next });
+    onEdit(isForPiano(song) ? { tempo: next, learn: Math.min(next, song.learn) } : { tempo: next });
   };
   const onLarge = pages.find((page) => page.id === large);
 
@@ -95,7 +106,9 @@ export function Review({ song, problems, result, pages, saveError, onEdit, onSav
       <div className="rv-song">
         <div className="rv-fields">
           <label>Title<input value={song.title} onChange={(e) => onEdit({ title: e.target.value })} /></label>
-          <label className="wide">Details<input value={song.meta} onChange={(e) => onEdit({ meta: e.target.value })} /></label>
+          {isForPiano(song)
+            ? <label className="wide">Composer<input value={song.by} onChange={(e) => onEdit({ by: e.target.value })} /></label>
+            : <label className="wide">Details<input value={song.meta} onChange={(e) => onEdit({ meta: e.target.value })} /></label>}
           <label>Beats a minute<input inputMode="numeric" value={tempo} onChange={(e) => setTempo(e.target.value)} onBlur={commitTempo} onKeyDown={(e) => { if (e.key === 'Enter') commitTempo(); }} /></label>
         </div>
         <div className="rv-music" data-playing={music.playing}><BigPage music={music} numbers inView={8} leaf={!music.playing} onFit={(fit) => setShown(fit.perRow * fit.rows)} /></div>

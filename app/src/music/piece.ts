@@ -4,8 +4,9 @@ import { arrange, barChords, findShape, melodyEvents, type Arranged } from '../l
 import { fingering, shapesNow } from '../lib/fingers';
 import { library, partOf } from '../lib/library';
 import { downOn, secondChordAt, strumBar, strumsOf, type Pattern } from '../lib/strum';
+import { pianoSongs, type PianoSong } from '../piano';
+import { standPiece } from '../piano/stand';
 import type { Shape, Song } from '../types';
-import * as Piano from './piano/music.js';
 
 export type Instrument = 'guitar' | 'piano';
 /** 'notes' is the melody: tab on the guitar, staves on the piano. 'chords' is the chart. */
@@ -84,25 +85,6 @@ export interface PianoPiece extends Piece {
 }
 
 export type AnyPiece = GuitarPiece | PianoPiece;
-
-/** What the drawing of the staves needs to know of a piano song. */
-export interface PianoSong {
-  id: string;
-  title: string;
-  by: string;
-  shelf: string;
-  stage: number;
-  beats: number;
-  unit: 4 | 8;
-  tempo: number;
-  key: string;
-  chart?: boolean;
-  reach: string;
-  harmony: string[][];
-  tune: { at: number; beats: number; rest?: boolean; midi?: number; finger?: number | null; word?: string; left?: boolean }[][];
-  lead: { at: number; beats: number }[];
-  leadBeats: number;
-}
 
 /** A chord over another bass note, such as D/F#, is played as D. D6/9 is a name of its own. */
 export const plainChord = (name: string) => name.replace(/\/[A-G][#b]?$/, '');
@@ -197,50 +179,12 @@ export const guitarPieces: GuitarPiece[] = library.songs.map((song) => guitarPie
 
 // ---------- piano ----------
 
-interface PianoEvent { at: number; beats: number; midi: number; hand: 'l' | 'r'; finger: number | null; bar: number }
-const events = Piano.events as unknown as (song: PianoSong, level: number) => PianoEvent[];
-
-function pianoPiece(song: PianoSong): PianoPiece {
-  const levels = (song.chart ? Piano.CHART_LEVELS : Piano.LEVELS).map((l: { n: number; name: string; left: string }): Level => ({ n: l.n, name: l.name, text: l.left }));
-  const only: View = song.chart ? 'chords' : 'notes';
-  return {
-    id: song.id,
-    instrument: 'piano',
-    song,
-    title: song.title,
-    by: song.by,
-    shelf: song.shelf as Piece['shelf'],
-    beats: song.beats,
-    unit: song.unit,
-    tempo: song.tempo,
-    bars: song.harmony.length,
-    lead: song.leadBeats,
-    harmony: song.harmony,
-    hard: song.harmony.map(() => false),
-    parts: {},
-    views: [only],
-    levels: { notes: levels, chords: levels },
-    sounds: (_view, level) => {
-      const out = new Map<string, Sound>();
-      // Notes that start together in one hand are one sign on the page.
-      for (const e of events(song, level)) {
-        const at = e.at - song.leadBeats;
-        const id = `${e.hand}${Math.round(at * 48)}`;
-        const same = out.get(id);
-        if (same) { same.pitches.push(e.midi); same.fingers!.push(e.finger); }
-        else out.set(id, { id, at, beats: e.beats, bar: e.bar, pitches: [e.midi], hand: e.hand, finger: e.finger, fingers: [e.finger] });
-      }
-      return [...out.values()].sort((a, b) => a.at - b.at);
-    },
-  };
-}
-
-export const pianoPieces: PianoPiece[] = (Piano.songs as unknown as PianoSong[]).map(pianoPiece);
+/** A song of the piano, ready to be shown and played. The songs, their levels and fingers are in ../piano. */
+export const pianoPiece = (song: PianoSong): PianoPiece => standPiece(song);
+export const pianoPieces: PianoPiece[] = pianoSongs.map(pianoPiece);
 
 export const piecesOf = (instrument: Instrument): AnyPiece[] => (instrument === 'guitar' ? guitarPieces : pianoPieces);
 export const pieceById = (instrument: Instrument, id: string): AnyPiece => piecesOf(instrument).find((p) => p.id === id) ?? piecesOf(instrument)[0];
-export const toAbc = Piano.toAbc as unknown as (song: PianoSong, level: number, options?: { first?: number; last?: number; perLine?: number; fingers?: 'some' | 'none'; words?: boolean; chords?: boolean }) => string;
 
 /** The notes of a chord on the keyboard, for the piano's chord charts. */
-export const chordKeys = (piece: PianoPiece, bar: number, index: number): { left: number[]; right: number[]; deep: number } =>
-  (piece.song as unknown as { shapes: { left: number[]; right: number[]; deep: number }[][] }).shapes[bar][index];
+export { chordKeys } from '../piano/stand';

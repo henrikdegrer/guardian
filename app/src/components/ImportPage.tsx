@@ -2,17 +2,19 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useScreenOn } from '../lib/awake';
 import { DEFAULT_MODEL, ReadFailure, explain, readSheet, type ReadResult } from '../lib/claude';
-import { keepAnswer, keepHint, loadAnswer, loadHint, type Waiting } from '../lib/draft';
+import { keepAnswer, keepHint, keepInstrument, loadAnswer, loadHint, loadInstrument, type Waiting } from '../lib/draft';
 import { barChords, findShape } from '../lib/engine';
 import { MAX_PAGES, canTakePhotos } from '../lib/files';
 import { library } from '../lib/library';
+import { isForPiano, type OwnSong } from '../lib/own';
 import { useSheetPages } from '../lib/pages';
 import { sheetToSong } from '../lib/sheet';
 import type { Settings } from '../lib/store';
 import { CameraIcon } from '../music/icons';
-import type { Song } from '../types';
+import type { Instrument } from '../music/piece';
+import { pianoSheetToSong } from '../piano/sheet';
 import { PageStrip } from './PageStrip';
-import { Review } from './Review';
+import { Review, type Correction } from './Review';
 
 /** What the Add a song screen is doing, for the mark on its menu button. */
 export type ImportStatus = 'idle' | 'reading' | 'ready' | 'failed';
@@ -20,9 +22,11 @@ export type ImportStatus = 'idle' | 'reading' | 'ready' | 'failed';
 interface Props {
   /** The screen keeps its work while another screen is open, so a read that has started is not lost. */
   active: boolean;
+  /** Who plays from the next sheet. The player can say otherwise on the page. */
+  instrument: Instrument;
   settings: Settings;
   /** Saves the song on this device. Rejects with a message for the player if that fails. */
-  onSave: (song: Song) => Promise<void>;
+  onSave: (song: OwnSong) => Promise<void>;
   onSettings: () => void;
   onStatus: (status: ImportStatus) => void;
 }
@@ -30,14 +34,15 @@ interface Props {
 type Stage =
   | { name: 'choose' }
   | { name: 'reading'; since: number; characters: number }
-  | { name: 'review'; song: Song; problems: string[]; result: ReadResult; saveError: string }
+  | { name: 'review'; song: OwnSong; problems: string[]; result: ReadResult; saveError: string }
   | { name: 'failed'; message: string; needsKey: boolean; seen: boolean };
 
 /** Builds the song from Claude's answer and lists what the player should check. What the player has corrected already is kept. */
 function reviewOf({ song: kept, ...result }: Waiting): Stage {
-  const { song: made, problems } = sheetToSong(result.sheet, `my-${Date.now().toString(36)}`);
+  const id = `my-${Date.now().toString(36)}`;
+  const { song: made, problems } = result.instrument === 'piano' ? pianoSheetToSong(result.sheet, id) : sheetToSong(result.sheet, id);
   const song = kept ?? made;
-  const missing = [...new Set(barChords(song).flatMap((bar) => bar.split(' ').filter(Boolean)))].filter((name) => !findShape(library.shapes, name));
+  const missing = isForPiano(song) ? [] : [...new Set(barChords(song).flatMap((bar) => bar.split(' ').filter(Boolean)))].filter((name) => !findShape(library.shapes, name));
   if (missing.length) {
     const many = missing.length > 1;
     problems.push(`The app has no picture and no sound for ${missing.join(', ')}. The name${many ? 's' : ''} still stand${many ? '' : 's'} in the song.`);
@@ -45,9 +50,18 @@ function reviewOf({ song: kept, ...result }: Waiting): Stage {
   return { name: 'review', song, problems, result, saveError: '' };
 }
 
-export function ImportPage({ active, settings, onSave, onSettings, onStatus }: Props) {
+/** What the page says about the two ways to read a sheet. */
+const WORDS = {
+  guitar: { name: 'Guitar', into: 'chords and tab', from: 'sheet music, tab, or words with chord names' },
+  piano: { name: 'Piano', into: 'notes for both hands', from: 'piano music, a tune, or words with chord names' },
+};
+const INSTRUMENTS: Instrument[] = ['guitar', 'piano'];
+
+export function ImportPage({ active, instrument, settings, onSave, onSettings, onStatus }: Props) {
   const { pages, busy, troubles, add, turn, moveUp, remove, clear } = useSheetPages();
   const [hint, setHint] = useState('');
+  const [chosen, setChosen] = useState<Instrument | null>(null);
+  const reader = chosen ?? instrument;
   const [stage, setStage] = useState<Stage>({ name: 'choose' });
   const [seconds, setSeconds] = useState(0);
   const abort = useRef<AbortController | null>(null);
@@ -62,6 +76,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
   // An answer that was not saved before the app was closed waits here to be checked.
   useEffect(() => {
     void loadHint().then((stored) => setHint((typed) => typed || stored));
+    void loadInstrument().then((stored) => setChosen((now) => now ?? stored));
     void loadAnswer().then((answer) => {
       if (answer) setStage((s) => (s.name === 'choose' ? reviewOf(answer) : s));
     });
@@ -112,6 +127,11 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     void keepHint(text);
   };
 
+  const choose = (next: Instrument) => {
+    setChosen(next);
+    void keepInstrument(next);
+  };
+
   const read = async () => {
     if (!pages.length) return;
     const controller = new AbortController();
@@ -120,6 +140,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     setStage({ name: 'reading', since: Date.now(), characters: 0 });
     try {
       const result = await readSheet({
+        instrument: reader,
         apiKey: settings.apiKey,
         model: settings.model || DEFAULT_MODEL,
         pages,
@@ -137,7 +158,7 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     }
   };
 
-  const edit = (patch: Partial<Song>) => setStage((s) => (s.name === 'review' ? { ...s, song: { ...s.song, ...patch } } : s));
+  const edit = (patch: Correction) => setStage((s) => (s.name === 'review' ? { ...s, song: { ...s.song, ...patch } } : s));
 
   /** Leaves the review. The pages stay, so they can be read again. */
   const backToPages = () => {
@@ -145,11 +166,13 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
     setStage({ name: 'choose' });
   };
 
-  const save = async (song: Song) => {
+  const save = async (song: OwnSong) => {
     try {
       await onSave(song);
       clear();
       changeHint('');
+      setChosen(null);
+      void keepInstrument(null);
       backToPages();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The song could not be saved on this device.';
@@ -170,14 +193,15 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
 
   // The camera where there is one, otherwise the files.
   const photo = <input type="file" accept="image/*" capture="environment" aria-label={none ? 'Take a photo' : 'Photograph the next page'} onChange={addFiles} />;
+  const { into, from } = WORDS[reader];
   const files = <input type="file" accept="application/pdf,image/*" multiple aria-label="Choose files" onChange={addFiles} />;
 
   const [title, say] =
     reading ? ['Claude is reading', `${pages.length > 1 ? 'Several pages can take some minutes.' : 'A page can take a minute or two.'} You can use the rest of the app meanwhile. Keep it open, and do not lock the iPad.`]
     : stage.name === 'failed' ? ['That did not work', stage.message]
     : !none ? ['Your pages', camera ? 'Tap a page to see it large. Is the small print sharp?' : 'Tap a page to see it large.']
-    : !settings.apiKey ? ['Add a song', 'Claude reads your sheet into chords and tab. For this you need your own Claude API key.']
-    : ['Add a song', 'Claude reads your sheet into chords and tab. It can be sheet music, tab, or words with chord names.'];
+    : !settings.apiKey ? ['Add a song', `Claude reads your sheet into ${into}. For this you need your own Claude API key.`]
+    : ['Add a song', `Claude reads your sheet into ${into}. It can be ${from}.`];
 
   return (
     <section className="bp-card im-card import" aria-label="Add a song">
@@ -198,10 +222,15 @@ export function ImportPage({ active, settings, onSave, onSettings, onStatus }: P
 
       {troubles.length > 0 && <div className="im-trouble" role="alert">{troubles.map((text) => <p key={text}>{text}</p>)}</div>}
       {!none && !reading && (
-        <label className="im-hint">
-          Anything Claude should know?
-          <input value={hint} placeholder="For example: only the second song" onChange={(e) => changeHint(e.target.value)} />
-        </label>
+        <div className="im-ask">
+          <div className="choice" role="group" aria-label="Who plays from it">
+            {INSTRUMENTS.map((id) => <button type="button" key={id} aria-pressed={reader === id} onClick={() => choose(id)}>{WORDS[id].name}</button>)}
+          </div>
+          <label className="im-hint">
+            Anything Claude should know?
+            <input value={hint} placeholder="For example: only the second song" onChange={(e) => changeHint(e.target.value)} />
+          </label>
+        </div>
       )}
 
       <footer className="im-foot">

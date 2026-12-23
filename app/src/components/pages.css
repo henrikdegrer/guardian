@@ -23,6 +23,7 @@
 .im-steps { margin: auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .im-steps li { padding-top: 22px; border-top: 6px solid var(--line2); font-size: 22px; line-height: 1.45; color: var(--soft); text-wrap: pretty; }
 .im-steps b { display: block; margin-bottom: 10px; font: 700 32px/1.15 var(--display); color: var(--ink); }
+.im-ask { display: flex; align-items: center; gap: 32px; } .im-ask .im-hint { flex: 1; min-width: 0; }
 .im-hint { display: flex; align-items: center; gap: 20px; font-size: 22px; font-weight: 600; white-space: nowrap; } .im-hint input { flex: 1; }
 .im-trouble { font-size: 21px; line-height: 1.4; color: var(--bad); }
 .im-foot { display: flex; align-items: center; gap: 16px; font-size: 20px; line-height: 1.35; color: var(--muted); }

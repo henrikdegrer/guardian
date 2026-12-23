@@ -57,7 +57,9 @@ function notices(): Plugin {
         const texts = readdirSync(folder).filter((file) => /^licen[cs]e/i.test(file)).sort().map((file) => readFileSync(resolve(folder, file), 'utf8').trim());
         return `${'='.repeat(40)}\n${name} ${info.version} (${info.license ?? 'see below'})\n${'='.repeat(40)}\n\n${texts.join('\n\n')}\n`;
       });
-      const source = `MusicAI is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}`;
+      // The piano's recordings and the typeface of its words have a text of their own.
+      const piano = readFileSync(resolve(root, 'src/piano/NOTICE.txt'), 'utf8');
+      const source = `MusicAI is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}\n${piano}`;
       this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source });
     },
   };
@@ -89,6 +91,6 @@ export default defineConfig({
   base: './',
   plugins: [react(), contentPolicy(), notices(), stampServiceWorker()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  // One file of about 1.4 MB (350 kB zipped), most of it the Claude SDK and the drawings. The service worker stores it after the first visit.
-  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1600 },
+  // One file of about 2 MB (530 kB zipped), most of it the Claude SDK, the library that draws notes and the drawings. The service worker stores it after the first visit.
+  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 2200 },
 });

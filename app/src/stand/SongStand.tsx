@@ -2,13 +2,17 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AnyPiece } from '../music/piece';
 import type { Start } from '../music/useMusic';
+import { opening } from '../piano/stand';
 import { Stage, type Tool } from './Stage';
 import { usePlayer } from './player';
 
-/** How a song opens the first time. The chords of a short song go round, because a song is longer than its chords. */
+/** How a song opens the first time. The chords of a short song go round, because a song is longer than its chords. At the
+ * piano it opens slowly: with the tune or the bass alone, and a song from the player's own sheet as it is printed. */
 export function startOf(piece: AnyPiece): Start {
   const chart = piece.views[0] === 'chords';
-  return { level: chart ? 2 : undefined, loop: chart && piece.bars <= 8 ? { a: 0, b: piece.bars - 1 } : null };
+  const loop = chart && piece.bars <= 8 ? { a: 0, b: piece.bars - 1 } : null;
+  if (piece.instrument === 'piano') return { ...opening(piece.song), loop };
+  return { level: chart ? 2 : undefined, loop };
 }
 
 /** A song that goes round ends with the round in which so many seconds are over. */
@@ -54,7 +58,7 @@ export function SongStand({ piece, atOnce, start, next, onLeave, onNext, onPlaye
   useEffect(() => { if (finished) seconds.current = 0; }, [finished]);
 
   const guitar = piece.instrument === 'guitar';
-  const tools: Tool[] = guitar ? ['repeat', 'level', 'view', 'fingers', 'about'] : view === 'notes' ? ['repeat', 'level', 'hands', 'fingers'] : ['repeat', 'level', 'fingers'];
+  const tools: Tool[] = guitar ? ['repeat', 'level', 'view', 'fingers', 'about'] : view === 'notes' ? ['repeat', 'level', 'hands', 'fingers', 'about'] : ['repeat', 'level', 'fingers', 'about'];
   return (
     <Stage player={player} title={piece.title} tools={tools} onLeave={onLeave} next={{ kind: 'Next song', name: next.title, go: onNext }} nextOnPause={goesRound}
       shapes={fingers} onShapes={guitar ? setFingers : undefined} onDelete={onDelete} />

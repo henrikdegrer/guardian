@@ -2,6 +2,8 @@
 // a page leaves it only when the user presses "Read with Claude".
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import type { Instrument } from '../music/piece';
+import { PIANO_INSTRUCTIONS, PianoSheet, type PianoSheetData } from '../piano/sheet';
 import type { StoredPage } from './draft';
 import { Sheet, type SheetData } from './sheet';
 
@@ -35,11 +37,16 @@ How to fill in the answer:
 - remarks: one to three plain sentences for the player about anything to check against the sheet, or an empty string. If there are several pages, say which page you mean.
 - found: false if there is no sheet music, tab or chord sheet to see, or if a whole page is too unclear to read, even when the other pages are fine. Then say in remarks which page it is and what is wrong, and leave the other fields empty.`;
 
-export interface ReadResult {
-  sheet: SheetData;
+/** What Claude is asked for each instrument, and the form of its answer. */
+const READING = {
+  guitar: { system: SYSTEM, format: betaZodOutputFormat(Sheet), wants: 'sheet music, a tab or a chord sheet' },
+  piano: { system: PIANO_INSTRUCTIONS, format: betaZodOutputFormat(PianoSheet), wants: 'sheet music or a chord sheet' },
+};
+
+export type ReadResult = {
   usage: { input: number; output: number };
   model: string;
-}
+} & ({ instrument: 'guitar'; sheet: SheetData } | { instrument: 'piano'; sheet: PianoSheetData });
 
 export type FailureKind = 'key' | 'refused' | 'too-long' | 'not-music' | 'unreadable' | 'too-big' | 'busy' | 'offline' | 'stopped' | 'other';
 
@@ -110,6 +117,8 @@ export async function listModels(apiKey: string): Promise<ModelChoice[]> {
 }
 
 export interface ReadRequest {
+  /** Who plays from this sheet. */
+  instrument: Instrument;
   apiKey: string;
   model: string;
   /** The pages in reading order. */
@@ -128,6 +137,8 @@ const contentBlock = ({ mediaType, data }: StoredPage) =>
 
 /** Sends the pages of one song to Claude and returns the song it read. */
 export async function readSheet(request: ReadRequest): Promise<ReadResult> {
+  const { instrument } = request;
+  const { system, format, wants } = READING[instrument];
   const count = request.pages.length;
   // Several pages are numbered, so Claude can keep them in order and name one in its remarks. A PDF can hold more than one page.
   const word = request.pages.some((page) => page.kind === 'pdf') ? 'part' : 'page';
@@ -144,8 +155,8 @@ export async function readSheet(request: ReadRequest): Promise<ReadResult> {
         betas: [FALLBACK_BETA],
         fallbacks: 'default',
         thinking: { type: 'adaptive' },
-        output_config: { effort: 'high', format: betaZodOutputFormat(Sheet) },
-        system: SYSTEM,
+        output_config: { effort: 'high', format },
+        system,
         messages: [{ role: 'user', content: [...pages, { type: 'text', text: ask }] }],
       },
       { signal: request.signal },
@@ -175,9 +186,9 @@ export async function readSheet(request: ReadRequest): Promise<ReadResult> {
     if (!sheet) throw unreadable();
     if (!sheet.found) {
       const reason = sheet.remarks.trim();
-      throw new ReadFailure(`Claude did not find sheet music, a tab or a chord sheet it could read.${reason ? ` It says: ${reason}` : ''}`, 'not-music');
+      throw new ReadFailure(`Claude did not find ${wants} it could read.${reason ? ` It says: ${reason}` : ''}`, 'not-music');
     }
-    return { sheet, usage: { input: message.usage.input_tokens, output: message.usage.output_tokens }, model: message.model };
+    return { instrument, sheet, usage: { input: message.usage.input_tokens, output: message.usage.output_tokens }, model: message.model } as ReadResult;
   } catch (error) {
     throw explain(error);
   }

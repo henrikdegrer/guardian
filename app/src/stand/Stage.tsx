@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useScreenOn } from '../lib/awake';
 import { PlayIcon, CloseIcon, BackIcon, FullIcon, NoteIcon } from '../music/icons';
+import { FixStand } from '../piano/FixStand';
+import { canFix } from '../piano/stand';
 import { Full } from './Full';
 import { PauseSign, Thread, look } from './Thread';
 import { useSize } from '../music/Sheet';
@@ -58,6 +60,8 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   const [smaller, setSmaller] = useState(() => loadSize(instrument));
   const [size, setSize] = useState<Size>({ step: 0, last: true });
   const resize = (steps: number) => { saveSize(instrument, steps); setSmaller(steps); };
+  /** Piano: one bar is being repaired on a page of its own. */
+  const [fixing, setFixing] = useState(false);
   // Also for the full screen, which lies on top of this.
   useScreenOn(true, on);
   const counting = on && !!music.now?.counting;
@@ -108,6 +112,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
   }, [full]);
 
   if (full) return <Full player={player} title={title} hand={hand} onClose={() => setFull(false)} />;
+  if (fixing && piece.instrument === 'piano') return <FixStand song={piece.song} level={music.level} bar={music.bar} tempo={music.tempo} onClose={() => setFixing(false)} />;
   return (
     <section className={`bp-stage${on ? ' on' : ' off'}${fingers || about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onPointerUp={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
@@ -119,7 +124,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
       {on && <PauseSign onPause={player.pause} />}
 
       <div className="bp-desk" inert={on}>
-        <Ledge music={music} title={title} onFull={() => setFull(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
+        <Ledge music={music} title={title} onFull={() => setFull(true)} onFix={() => setFixing(true)} size={size} onSize={resize} about={tools.includes('about') ? about : undefined} onAbout={() => setPanel(about ? null : 'about')} />
         <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip}>
           {ended ? (
             <>
@@ -142,8 +147,8 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
 }
 
 /** On pause: what is on the stand, and the line of bars, now high enough for a finger. A tap on it goes to another place. */
-interface LedgeProps { music: Music; title: string; onFull: () => void; size: Size; onSize: (steps: number) => void; about?: boolean; onAbout: () => void }
-function Ledge({ music, title, onFull, size, onSize, about, onAbout }: LedgeProps) {
+interface LedgeProps { music: Music; title: string; onFull: () => void; onFix: () => void; size: Size; onSize: (steps: number) => void; about?: boolean; onAbout: () => void }
+function Ledge({ music, title, onFull, onFix, size, onSize, about, onAbout }: LedgeProps) {
   const { piece, bar } = music;
   return (
     <div className="bp-ledge">
@@ -154,6 +159,7 @@ function Ledge({ music, title, onFull, size, onSize, about, onAbout }: LedgeProp
           <button type="button" key={i} aria-label={`Go to bar ${i + 1}`} onClick={() => music.tapBar(i)} className={`${look(music, i)}${i % 4 === 3 ? ' four' : ''}`}><i /></button>
         ))}
       </div>
+      {piece.instrument === 'piano' && canFix(piece.song, music.level, bar) && <button type="button" className="bp-more p-fix" data-do="fix" onClick={onFix}>Fix bar {bar + 1}</button>}
       {(size.step > 0 || !size.last) && (
         <div className="bp-size" role="group" aria-label="Size of the music">
           <button type="button" data-do="smaller" aria-label="Smaller, more bars" disabled={size.last} onClick={() => onSize(size.step + 1)}><NoteIcon size={20} /></button>

@@ -67,21 +67,8 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
 
 // ---------- staves ----------
 
-/** The size of the words and of the finger numbers before a staff is enlarged. */
+/** The size of the words before a staff is enlarged. */
 const WORDS = 17;
-const FINGERS = 13;
-
-/** The finger numbers of the left hand stand as one group above the notes. The library sets them far apart and at a fixed
- * height, where the lowest one lies on a high note. */
-function groupFingers(host: Element) {
-  for (const note of host.querySelectorAll('.abcjs-note.abcjs-v1')) {
-    const numbers = [...note.querySelectorAll<SVGTextElement>('.abcjs-annotation')].map((el) => ({ el, y: Number(el.getAttribute('y')) })).sort((a, b) => b.y - a.y);
-    const parts = [...note.querySelectorAll<SVGGraphicsElement>('.abcjs-notehead, .abcjs-stem')];
-    if (!numbers.length || !parts.length) continue;
-    let y = Math.min(numbers[0].y, Math.min(...parts.map((el) => el.getBBox().y)) - FINGERS * 0.35);
-    for (const { el } of numbers) { el.setAttribute('y', y.toFixed(1)); y -= FINGERS * 1.15; }
-  }
-}
 
 interface StaffProps { piece: PianoPiece; level: number; sounds: Sound[]; from: number; to: number; width: number; scale: number; lit: ReadonlySet<string>; here?: number; onBar?: (bar: number) => void }
 
@@ -97,7 +84,6 @@ function Staff({ piece, level, sounds, from, to, width, scale, lit, here, onBar 
     const result = drawStaff(el, piece, level, sounds, from, to, { width, scale });
     // The word that is on is bold and a little wider.
     moveApart(el, '.abcjs-lyric', WORDS * 0.36);
-    groupFingers(el);
     // The bars are measured on the screen, where a page that has stepped back is smaller.
     const box = el.getBoundingClientRect();
     const share = box.width / el.offsetWidth || 1;

@@ -16,7 +16,7 @@ export function pieceOf(song: Song): GuitarPiece {
   return piece;
 }
 
-export const isOwn = (piece: AnyPiece): boolean => piece.instrument === 'guitar' && !!piece.song.imported;
+export const isOwn = (piece: AnyPiece): boolean => (piece.instrument === 'guitar' ? !!piece.song.imported : !!piece.song.addedAt);
 
 /** What the player can do already, and where on the road the rest comes. */
 export interface Skill {

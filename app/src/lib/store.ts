@@ -1,25 +1,24 @@
 // Everything the user owns stays on this device: imported songs in IndexedDB, settings in localStorage.
-import type { Song } from '../types';
 import { table } from './db';
-import { toSong } from './sheet';
+import { toOwnSong, type OwnSong } from './own';
 
 const run = table('guitair', 'songs', { keyPath: 'id' });
 
 /** The stored songs, newest first. Anything in the store that is not a song is left out. */
-export async function loadSongs(): Promise<Song[]> {
+export async function loadSongs(): Promise<OwnSong[]> {
   const stored = (await run<unknown[]>('readonly', (store) => store.getAll())) ?? [];
-  const songs = stored.map(toSong).filter((song): song is Song => song !== null);
+  const songs = stored.map(toOwnSong).filter((song) => song !== null);
   return songs.sort((a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0));
 }
 
 /** Saves songs; one that is already stored under the same id is replaced. */
-export const saveSongs = (songs: Song[]) =>
+export const saveSongs = (songs: OwnSong[]) =>
   run('readwrite', (store) => {
     songs.forEach((song) => store.put(song));
     return null;
   }).then(() => undefined);
 
-export const saveSong = (song: Song) => saveSongs([song]);
+export const saveSong = (song: OwnSong) => saveSongs([song]);
 export const deleteSong = (id: string) => run('readwrite', (store) => store.delete(id)).then(() => undefined);
 export const clearSongs = () => run('readwrite', (store) => store.clear()).then(() => undefined);
 

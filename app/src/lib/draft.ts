@@ -1,8 +1,10 @@
 // The sheet that is being added: its pages, and Claude's answer until the song is saved. Both are kept on this device,
 // because the browser may restart the app in the background: a photo taken here is not in Photos, and a read costs money.
-import type { Song } from '../types';
+import type { Instrument } from '../music/piece';
+import { PianoSheet, toPianoSong } from '../piano/sheet';
 import type { ReadResult } from './claude';
 import { table } from './db';
+import type { OwnSong } from './own';
 import { Sheet, toSong } from './sheet';
 
 /** A page as it is stored: what is sent to Claude, and its name. */
@@ -39,15 +41,29 @@ export async function loadHint(): Promise<string> {
   return typeof stored === 'string' ? stored : '';
 }
 
+/** Keeps the instrument these pages are for; null when the player has not chosen one. */
+export const keepInstrument = (instrument: Instrument | null) => put('instrument', instrument);
+
+export async function loadInstrument(): Promise<Instrument | null> {
+  const stored = await get('instrument');
+  return stored === 'guitar' || stored === 'piano' ? stored : null;
+}
+
 /** An answer that waits to be checked, with the song made from it as the player has corrected it so far. */
-export type Waiting = ReadResult & { song?: Song };
+export type Waiting = ReadResult & { song?: OwnSong };
 
 /** Keeps an answer that waits to be checked; null when it was saved or thrown away. */
 export const keepAnswer = (answer: Waiting | null) => put('answer', answer);
 
 export async function loadAnswer(): Promise<Waiting | null> {
   const stored = (await get('answer')) as Partial<Waiting> | null | undefined;
-  const sheet = Sheet.safeParse(stored?.sheet);
-  if (!stored || !sheet.success || typeof stored.model !== 'string' || typeof stored.usage?.input !== 'number' || typeof stored.usage.output !== 'number') return null;
-  return { sheet: sheet.data, model: stored.model, usage: stored.usage, song: toSong(stored.song) ?? undefined };
+  if (!stored || typeof stored.model !== 'string' || typeof stored.usage?.input !== 'number' || typeof stored.usage.output !== 'number') return null;
+  const { model, usage } = stored;
+  if (stored.instrument === 'piano') {
+    const sheet = PianoSheet.safeParse(stored.sheet);
+    return sheet.success ? { instrument: 'piano', sheet: sheet.data, model, usage, song: toPianoSong(stored.song) ?? undefined } : null;
+  }
+  // An answer without an instrument is from the time when there was only the guitar.
+  const sheet = Sheet.safeParse(stored.sheet);
+  return sheet.success ? { instrument: 'guitar', sheet: sheet.data, model, usage, song: toSong(stored.song) ?? undefined } : null;
 }

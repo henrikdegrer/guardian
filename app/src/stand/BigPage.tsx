@@ -34,7 +34,7 @@ export interface BigPageProps {
 }
 export interface Size { step: number; last: boolean }
 
-const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter'];
+const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter', '400 18px "Piano Words"'];
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /** Which row stands in each place. Rows of later rounds of a loop count on, so every row has a number of its own. */

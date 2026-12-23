@@ -7,19 +7,18 @@ import { library } from '../lib/library';
 import { loadLook, saveLook, type Look } from '../lib/look';
 import { toPlayed, type Played } from '../lib/played';
 import { toProgress, type Progress } from '../lib/progress';
-import { toSong } from '../lib/sheet';
+import { toOwnSong, type OwnSong } from '../lib/own';
 import { storageIsKept, type Settings } from '../lib/store';
-import type { Song } from '../types';
 
 interface Props {
   settings: Settings;
   onChange: (settings: Settings) => void;
-  imported: Song[];
+  imported: OwnSong[];
   progress: Progress;
   /** How the songs were left on the stand. */
   played: Played;
   /** Adds the songs and the progress of a backup to what is on this device. Rejects if the device will not store them. */
-  onRestore: (songs: Song[], progress: Progress | null, played: Played | null) => Promise<void>;
+  onRestore: (songs: OwnSong[], progress: Progress | null, played: Played | null) => Promise<void>;
   onDeleteAll: () => Promise<void>;
   /** Forgets the progress in the lessons. */
   onStartOver: () => void;
@@ -74,7 +73,7 @@ export function SettingsPage({ settings, onChange, imported, progress, played, o
       // not a backup
     }
     if (!Array.isArray(data.songs)) return setSongsNote('That file is not a backup of this app.');
-    const songs = data.songs.map(toSong).filter((song): song is Song => song !== null);
+    const songs = data.songs.map(toOwnSong).filter((song) => song !== null);
     const lessons = data.lessons ? toProgress(data.lessons) : null;
     const left = data.songs.length - songs.length;
     if (!songs.length && !lessons) return setSongsNote('That backup is empty.');

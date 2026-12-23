@@ -1,0 +1,75 @@
+// The piano: a sheet that is read for both hands, the check of it, and the song on the stand, in the storage and in a backup.
+module.exports = async ({ ok, newPage }) => {
+  const { page, claude, open, seen, goTo, layoutFaults, nameless, violations, useKey, shot } = await newPage();
+  const faultsOf = async (label) => { const faults = [...(await layoutFaults()), ...((await nameless()) ? ['a control without a name'] : [])]; ok(faults.length === 0, label, faults.join(', ')); };
+  const text = (selector) => page.locator(selector).first().innerText();
+  const picture = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; c.getContext('2d').fillRect(100, 100, 700, 3); return c.toDataURL('image/png').split(',')[1]; }), 'base64');
+  const choosePage = () => page.getByLabel('Choose files').first().setInputFiles({ name: 'page.png', mimeType: 'image/png', buffer: picture });
+
+  await open();
+  await useKey();
+  await goTo('add');
+  await choosePage();
+  const forPiano = page.getByRole('button', { name: 'Piano', exact: true });
+  await forPiano.waitFor();
+  ok((await page.getByRole('button', { name: 'Guitar', exact: true }).getAttribute('aria-pressed')) === 'true', 'A sheet is for the guitar unless the player says otherwise');
+  await forPiano.click();
+  await faultsOf('The page with the choice fits');
+  await shot('piano-choose.png');
+  await page.reload();
+  await goTo('add');
+  ok(await page.locator('[aria-pressed=true]', { hasText: 'Piano' }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'The choice is still there when the browser had to start the app again');
+
+  claude.messages = 'piano';
+  await page.getByRole('button', { name: 'Read with Claude' }).click();
+  ok(await seen('Check the song'), 'The answer opens the check');
+  const { body } = claude.lastRead();
+  const asked = ((body.output_config || {}).format || {}).schema || { properties: {} };
+  ok(/piano practice app/.test(body.system) && !!asked.properties.pickup_left && !asked.properties.capo, 'Claude is asked for both hands, in the form of the piano');
+  ok(await seen('Claude found the notes for both hands'), 'It says what was found');
+  ok((await page.locator('.rv-music .abcjs-note.abcjs-v0').count()) > 5 && (await page.locator('.rv-music .abcjs-note.abcjs-v1').count()) > 5, 'The check shows both staves');
+  const toCheck = await text('.rv-check');
+  ok(/cut off/.test(toCheck) && /Bar 5: smudged notes/.test(toCheck) && /Bar 6: 2 beats in the left hand/.test(toCheck), 'The list has the remark, the bar Claude was not sure about and the one that does not add up', toCheck.replace(/\n/g, ' | '));
+  await page.locator('.rv-check button', { hasText: 'Bar 5' }).click();
+  ok((await page.locator('.rv-music .here').getAttribute('aria-label')) === 'Bar 5', 'A tap on it shows the bar', await page.locator('.rv-music .here').getAttribute('aria-label'));
+  await faultsOf('The check can be read and tapped');
+  await shot('piano-review.png');
+  await page.locator('.rv-tools').getByRole('button', { name: 'Play', exact: true }).click();
+  ok(await page.locator('.rv-music[data-playing=true]').waitFor().then(() => true, () => false), 'It can be heard before it is saved');
+  await page.locator('.rv-tools').getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.locator('.rv-fields input').nth(0).fill('My Waltz');
+  await page.locator('.rv-fields input').nth(1).fill('Me');
+  await page.locator('.rv-fields input').nth(2).fill('88');
+  await page.locator('.rv-fields input').nth(2).blur();
+  await page.reload();
+  await goTo('add');
+  await page.locator('.rv-fields').waitFor();
+  ok((await page.locator('.rv-fields input').nth(0).inputValue()) === 'My Waltz' && (await page.locator('.rv-fields input').nth(2).inputValue()) === '88', 'What was corrected stays when the app starts again');
+  await page.getByRole('button', { name: 'Save to My songs' }).click();
+  await page.locator('.bp-stage').waitFor();
+  ok(/My Waltz/.test(await text('.bp-what')), 'The saved song opens on the stand');
+  ok(/Level 5/.test(await text('.bp-tools')) && /72/.test(await text('.bp-tempo')), 'It opens as printed and slowly', `${await text('.bp-tools')}`);
+  await page.locator('[data-do=about]').click();
+  ok(/Me · G major · 3\/4/.test(await text('.bp-facts')) && /smudged notes/.test(await text('.bp-facts')) && !/capo/i.test(await text('.bp-facts')), 'About has its facts and the bars to compare, and nothing of the guitar', (await text('.bp-facts')).replace(/\n/g, ' | '));
+  await faultsOf('About fits');
+  await shot('piano-about.png');
+  await page.locator('[data-do=about]').click();
+  await page.locator('[data-do=play]').click();
+  ok(await page.locator('.bp-stage[data-playing=true]').waitFor().then(() => true, () => false), 'It plays');
+  await shot('piano-stand.png');
+  await page.locator('.bp-stage').click({ position: { x: 600, y: 300 } });
+  await page.locator('[data-do=leave]').click();
+
+  // The storage and the backup hold both kinds of song.
+  await goTo('settings');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Make a backup' }).click()]);
+  const path = await file.path();
+  const kept = JSON.parse(require('fs').readFileSync(path, 'utf8')).songs;
+  ok(kept.length === 1 && kept[0].title === 'My Waltz' && kept[0].left.length === 8 && kept[0].learn === 72, 'The backup holds the song with both hands');
+  await page.getByRole('button', { name: 'Delete my own songs' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await seen('Your own songs were deleted');
+  await page.getByLabel('Restore a backup').setInputFiles(path);
+  ok(await seen('Added from the backup: 1 song'), 'It comes back from the backup');
+  ok((await violations()).length === 0, 'The content policy allowed everything the piano needs', (await violations()).join(', '));
+};

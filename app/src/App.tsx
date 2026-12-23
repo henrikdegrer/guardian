@@ -7,11 +7,12 @@ import { cleaned, isStale, keepDay, keptDay, settle, type Day } from './lessons/
 import { steps } from './lessons/guitar';
 import { Session } from './lessons/views/Session';
 import { library } from './lib/library';
+import { isForPiano, type OwnSong } from './lib/own';
 import { loadPlayed, mergePlayed, savePlayed, type Left, type Played } from './lib/played';
 import { loadProgress, mergeProgress, noProgress, saveProgress, type Progress } from './lib/progress';
 import { canWrite, clearSongs, deleteSong, keepStorage, loadSettings, loadSongs, saveSettings, saveSong, saveSongs, type Settings } from './lib/store';
 import { wake } from './music/band';
-import type { AnyPiece } from './music/piece';
+import { pianoPiece, type AnyPiece } from './music/piece';
 import type { Start } from './music/useMusic';
 import { First } from './shell/First';
 import { Frame, Sheet } from './shell/Frame';
@@ -69,7 +70,7 @@ export function App() {
   const [place, setPlace] = useState<Place>('home');
   const [screen, setScreen] = useState<Screen>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [own, setOwn] = useState<Song[]>([]);
+  const [own, setOwn] = useState<OwnSong[]>([]);
   // A session that was left and is not picked up any more counts from here on.
   const [progress, setProgress] = useState<Progress>(() => settle(COURSE, cleaned(steps, loadProgress()), Date.now()));
   const [played, setPlayed] = useState<Played>(loadPlayed);
@@ -78,7 +79,7 @@ export function App() {
   // The time is taken when a place is opened, so that nothing on it changes while one looks at it.
   const [now, setNow] = useState(Date.now);
   const left = useRef(nothingLeft());
-  const songs = useMemo(() => [...own, ...library.songs], [own]);
+  const songs = useMemo(() => [...own.filter((song): song is Song => !isForPiano(song)), ...library.songs], [own]);
   const skill = useMemo(() => skillOf(steps, progress, now), [progress, now]);
 
   const refresh = useCallback(async () => {
@@ -132,7 +133,7 @@ export function App() {
     setScreen({ name: 'session', length, day });
   };
 
-  const save = async (song: Song) => {
+  const save = async (song: OwnSong) => {
     try {
       await saveSong(song);
     } catch {
@@ -142,7 +143,7 @@ export function App() {
     await refresh();
     left.current = nothingLeft();
     setPlace('songs');
-    open(pieceOf(song), false);
+    open(isForPiano(song) ? pianoPiece(song) : pieceOf(song), false);
   };
   const remove = async (id: string) => {
     try {
@@ -156,7 +157,7 @@ export function App() {
     await refresh();
     back();
   };
-  const restore = async (some: Song[], lessons: Progress | null, stand: Played | null) => {
+  const restore = async (some: OwnSong[], lessons: Progress | null, stand: Played | null) => {
     await saveSongs(some);
     if (lessons) changeProgress(mergeProgress(progress, cleaned(steps, lessons)));
     if (stand) changePlayed((before) => mergePlayed(before, stand));
@@ -231,7 +232,7 @@ export function App() {
       <Guard top={top} hidden={!adding} onBack={() => {}}>
         <main className="bp-place" hidden={!adding}>
           <Top {...top} />
-          <ImportPage active={adding} settings={settings} onSave={save} onSettings={() => goTo('settings')} onStatus={setImportStatus} />
+          <ImportPage active={adding} instrument="guitar" settings={settings} onSave={save} onSettings={() => goTo('settings')} onStatus={setImportStatus} />
         </main>
       </Guard>
     </div>
