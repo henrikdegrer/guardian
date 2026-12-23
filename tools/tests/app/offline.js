@@ -15,6 +15,10 @@ const stored = (page, not = '') => page.evaluate(async (other) => {
   }
   return 0;
 }, not);
+/** A build by the title and the script of its page: the one in a folder, and the one that is open. */
+const SCRIPT = String.raw`assets/index-[\w-]+\.js`;
+const buildIn = (folder) => { const html = fs.readFileSync(path.join(folder, 'index.html'), 'utf8'); return `${/<title>(.*?)<\/title>/.exec(html)[1]} ${new RegExp(SCRIPT).exec(html)[0]}`; };
+const opened = (page) => page.evaluate((script) => `${document.title} ${new RegExp(script).exec(document.head.innerHTML)?.[0]}`, SCRIPT);
 const cacheName = (page) => page.evaluate(async () => (await caches.keys()).join());
 
 module.exports = async ({ ok, newPage, site }) => {
@@ -37,20 +41,20 @@ module.exports = async ({ ok, newPage, site }) => {
   site.use(built);
   await site.pause();
   await page.reload();
-  ok((await page.title()) !== 'MusicAI' && (await page.locator('#root > *').count()) > 0, 'With a new version out and no connection, the earlier one still opens');
+  ok((await opened(page)) === buildIn(old) && (await page.locator('#root > *').count()) > 0, 'With a new version out and no connection, the earlier one still opens');
 
   // --- the new one takes its place ---
   await site.resume();
   await page.reload();
   await page.locator('.bp-top:visible').waitFor();
-  ok((await page.title()) === 'MusicAI', 'With a connection the new version opens at once');
+  ok((await opened(page)) === buildIn(built), 'With a connection the new version opens at once', await opened(page));
   ok((await stored(page, before)) >= 8 && (await cacheName(page)) !== before, 'It is stored, and the earlier one is cleared away');
   await site.pause();
   // The look is there before the app itself has started.
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { window.__ground = getComputedStyle(document.documentElement).backgroundColor; }));
   await page.reload();
   await page.locator('.bp-top:visible').waitFor({ timeout: 10000 });
-  ok((await page.title()) === 'MusicAI', 'With the server gone, the new one opens');
+  ok((await opened(page)) === buildIn(built), 'With the server gone, the new one opens', await opened(page));
   ok((await page.evaluate(() => window.__ground)) === 'rgb(251, 250, 247)', 'It starts in the look that was chosen, not in the dark', await page.evaluate(() => window.__ground));
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('guitair.lessons')).sessions.length === 1) && (await page.locator('.bp-first').count()) === 0, 'The player keeps their place in the lessons');
   await page.evaluate(() => document.fonts.ready);
