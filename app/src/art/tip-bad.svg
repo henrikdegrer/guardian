@@ -20,7 +20,7 @@
 <circle class="f-metal s-line" cx="159" cy="130.7" r="3.4" stroke-width="1.4"/>
 <circle class="f-metal s-line" cx="159" cy="154.1" r="2.9" stroke-width="1.4"/>
 <circle class="f-metal" cx="159" cy="177.4" r="2.5"/>
-<circle class="s-bad" cx="159" cy="130.7" r="9" fill="none" stroke-width="2.6"/>
+<circle class="s-dark" cx="159" cy="130.7" r="9" fill="none" stroke-width="6.1"/><circle class="s-dark" cx="159" cy="154.1" r="9" fill="none" stroke-width="6.1"/><circle class="s-bad" cx="159" cy="130.7" r="9" fill="none" stroke-width="2.6"/>
 <circle class="s-bad" cx="159" cy="154.1" r="9" fill="none" stroke-width="2.6"/>
 <text class="f-metal-dark" x="146" y="60" font-size="21" font-weight="500" text-anchor="end">string 6</text>
 <text class="f-bad" x="155" y="218" font-size="21" font-weight="600">muted</text>

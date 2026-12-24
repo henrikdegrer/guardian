@@ -1,4 +1,4 @@
-// One song on the stand. From the list it lies still until the amber button is pressed; from the start screen it plays at once.
+// One song on the stand. From the list it lies still until the brass button is pressed; from the start screen it plays at once.
 import { useEffect, useRef, useState } from 'react';
 import type { AnyPiece } from '../music/piece';
 import type { Start } from '../music/useMusic';

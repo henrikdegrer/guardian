@@ -19,7 +19,7 @@
 <circle class="f-metal s-line" cx="159" cy="130.7" r="3.4" stroke-width="1.4"/>
 <circle class="f-metal s-line" cx="159" cy="154.1" r="2.9" stroke-width="1.4"/>
 <circle class="f-metal" cx="159" cy="177.4" r="2.5"/>
-<circle class="s-bad" cx="159" cy="130.7" r="9" fill="none" stroke-width="2.6"/>
+<circle class="s-dark" cx="159" cy="130.7" r="9" fill="none" stroke-width="6.1"/><circle class="s-dark" cx="159" cy="154.1" r="9" fill="none" stroke-width="6.1"/><path class="s-dark" d="M169.4 189.1c6.8 .1 13.7 .1 20.3-2c27.9-8.9 31.9-40.8 34.2-65.8" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.5"/><path class="s-dark" d="M214.7 165L291.4 200.3" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.7"/><circle class="s-bad" cx="159" cy="130.7" r="9" fill="none" stroke-width="2.6"/>
 <circle class="s-bad" cx="159" cy="154.1" r="9" fill="none" stroke-width="2.6"/>
 <path class="s-bad" d="M169.4 189.1c6.8 .1 13.7 .1 20.3-2c27.9-8.9 31.9-40.8 34.2-65.8" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <path class="s-bad" d="M214.7 165L291.4 200.3" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>

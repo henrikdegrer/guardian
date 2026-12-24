@@ -1,23 +1,24 @@
-/* The piano parts. They take their colours and typeface from the app around them. Two sets of names are known: those of
-   the guitar app (--bg --text --muted --line-strong --blue --orange) and those of the layout drafts (--bg --ink --muted
-   --line2 --right --left). Colour always means a hand: --right and --left, or else blue and orange. */
+/* The piano parts. They take every colour and the typeface from the look of the app (../music/theme.css) and hold none
+   of their own. Colour always means a hand: --right and --left. */
 
 /* The keyboard also stands alone, outside a player. */
 .piano,
 .piano-keys {
-  --p-paper: var(--bg, light-dark(#fff, #000));
-  --p-ink: var(--ink, var(--text, light-dark(#17171a, #ebe7dd)));
-  --p-soft: var(--muted, light-dark(#5d5b55, #aba89f));
-  --p-line: var(--line2, var(--line-strong, light-dark(#d3d0c8, #3a393f)));
-  --p-right: var(--right, var(--blue, light-dark(#1c5fd4, #6ea4ff)));
-  --p-left: var(--left, var(--orange, light-dark(#bd520d, #ff9a55)));
+  --p-paper: var(--bg);
+  --p-ink: var(--ink);
+  --p-soft: var(--muted);
+  --p-line: var(--line2);
+  --p-right: var(--right);
+  --p-left: var(--left);
   /* The ground under the bar that sounds, and under the chosen bars. */
   --p-here: color-mix(in srgb, var(--p-ink) 13%, transparent);
   --p-chosen: color-mix(in srgb, var(--p-ink) 6%, transparent);
   /* The room for the home indicator. An app that leaves this room itself sets --piano-bottom to 0px. */
   --p-bottom: var(--piano-bottom, env(safe-area-inset-bottom, 0px));
-  --p-key: light-dark(#fff, #cbc7bd);
-  --p-key-edge: light-dark(#bdbab2, #8a877f);
+  --p-key: var(--board-key);
+  --p-key-edge: var(--board-edge);
+  --p-on-right: var(--on-right);
+  --p-on-left: var(--on-left);
 }
 
 .piano {
@@ -493,11 +494,11 @@
 }
 
 .piano-black rect {
-  fill: #1b1b1f;
+  fill: var(--board-black);
 }
 
 .piano-black .p-shine {
-  fill: #38383f;
+  fill: var(--board-shine);
 }
 
 .piano-keys .p-on.p-r rect {
@@ -511,35 +512,43 @@
 }
 
 .piano-keys .p-on.p-r .p-shine {
-  fill: color-mix(in srgb, var(--p-right) 86%, #fff);
+  fill: color-mix(in srgb, var(--p-right) 86%, var(--glint));
 }
 
 .piano-keys .p-on.p-l .p-shine {
-  fill: color-mix(in srgb, var(--p-left) 86%, #fff);
+  fill: color-mix(in srgb, var(--p-left) 86%, var(--glint));
 }
 
 .piano-keys text {
-  fill: #17171a;
+  fill: var(--key-ink);
   font-size: 44px;
   font-weight: 650;
   text-anchor: middle;
 }
 
 .piano-keys .p-name {
-  fill: #6b6861;
+  fill: var(--board-name);
 }
 
 .piano-keys .p-on .p-name {
-  fill: #fff;
+  fill: var(--glint);
+}
+
+.piano-keys .p-on.p-r .p-name {
+  fill: var(--p-on-right);
+}
+
+.piano-keys .p-on.p-l .p-name {
+  fill: var(--p-on-left);
 }
 
 .piano-keys circle {
-  fill: #fff;
+  fill: var(--board-disc);
 }
 
 .piano-keys .p-felt {
-  fill: #000;
-  opacity: 0.2;
+  fill: var(--felt);
+  opacity: 1;
 }
 
 /* ---------- chords ---------- */

@@ -9,6 +9,11 @@
 // Run it after adding a drawing by hand. The drawings of the piano road pass through it on their own (see art.mjs).
 // Two drawings of one thing, <name>-bad.svg and <name>-good.svg, are shown as one drawing that moves: after this, run
 // node tools/lessons/moves.mjs, which makes their movement.
+//
+// It also lays a dark edge under every green or red arrow, ring, line and patch of a drawing (see `edged`). Green and red
+// are easy to see on the felt behind a drawing, but they nearly vanish on the pale top of a guitar, on skin and on a
+// shirt. The edge has the colour of the felt (--art-dark is --art-bg), so on the felt nothing of it is seen. Green and
+// red words get the same edge from theme.css. Running this file again changes nothing.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +54,11 @@ export const PAINTS = [
   ['hair-shade', '#4E3019', 'hair in the shade'],
   ['good', '#5CB8FF', 'arrows, rings and words on the right way'],
   ['bad', '#FF7A59', 'arrows, rings and words on the wrong way'],
+  // At the piano an arrow is ivory in the right and in the wrong picture alike. Which of the two it is say the tick and
+  // the cross under the pictures and the words beside them. Green and red mark right and wrong at the guitar only.
   ['mark', '#F6F4EF', 'arrows and lines at the piano'],
   ['mark-edge', '#171C22', 'the dark edge round those arrows'],
-  ['dark', '#14171C', 'the dark edge round arrows at the guitar'],
+  ['dark', '#14171C', 'the edge round green and red marks at the guitar. It has the colour of the felt'],
   ['pick', '#F5A524', 'the pick'],
   ['pick-edge', '#7A4D08', 'outline of the pick'],
   ['shirt', '#3A4352', 'shirt'],
@@ -87,6 +94,62 @@ export function classed(svg, where = 'a drawing') {
   });
 }
 
+const SHAPES = 'path|circle|ellipse|rect|line|polyline|polygon';
+/** What a shape is, apart from its colours and the width of its line: two shapes with the same answer lie on each other. */
+const placeOf = (tag, attrs) => [tag, ...['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'points', 'transform'].map((name) => new RegExp(`\\s${name}="([^"]*)"`).exec(attrs)?.[1] ?? '')].join('|');
+const classesOf = (attrs) => /\sclass="([^"]*)"/.exec(attrs)?.[1].split(/\s+/) ?? [];
+const WIDER = { line: 3.5, shape: 2.5 };
+
+/** The dark shape that lies under a green or red one: the same shape with a wider line. */
+function under(tag, attrs) {
+  const classes = classesOf(attrs);
+  const [line, face] = [classes.some((one) => /^s-(good|bad)$/.test(one)), classes.some((one) => /^f-(good|bad)$/.test(one))];
+  // A patch that lets the drawing shine through gets a ring round it and no dark face under it.
+  const sheer = /\sfill-opacity="/.test(attrs);
+  const width = Number(/\sstroke-width="([^"]*)"/.exec(attrs)?.[1] ?? (line ? 1 : 0));
+  const wider = Math.round((width + (line && !face ? WIDER.line : WIDER.shape)) * 100) / 100;
+  let rest = attrs.replace(/\s(class|stroke-width|fill-opacity|stroke)="[^"]*"/g, '');
+  if (sheer && !/\sfill="none"/.test(rest)) rest += ' fill="none"';
+  return `<${tag} class="${face && !sheer ? 'f-dark s-dark' : 's-dark'}"${rest} stroke-width="${wider}"/>`;
+}
+
+/**
+ * Marks that get no edge, by drawing: the ring around the string that just touches the fret wire. The string must be seen
+ * whole there, and the ring stands on felt, where it is clear without an edge.
+ */
+const BARE = { 'press-good': ['circle'] };
+
+/**
+ * The same drawing with a dark edge under every green or red mark that is not a word. Marks that follow each other get
+ * their edges together, below the first of them, so that no edge lies on a mark. A mark that has its edge is left alone,
+ * and so is one that BARE names.
+ */
+export function edged(svg, where = 'a drawing') {
+  const parts = svg.split(/(<[^>]+>)/);
+  const shape = (part) => new RegExp(`^<(${SHAPES})((?:\\s+[\\w:-]+="[^"]*")*)\\s*/>$`).exec(part);
+  const has = new Set();
+  let run = -1;
+  let inWord = false;
+  const added = new Map();
+  parts.forEach((part, i) => {
+    if (!part.startsWith('<')) { if (part.trim() && !inWord) run = -1; return; }
+    if (/^<text\b/.test(part)) { inWord = true; if (!/\sclass="[^"]*\bf-(good|bad)\b/.test(part)) run = -1; else if (run < 0) run = i; return; }
+    if (part === '</text>') { inWord = false; return; }
+    const found = shape(part);
+    const classes = found ? classesOf(found[2]) : [];
+    if (found && classes.length && classes.every((one) => /^[fs]-(dark|mark-edge)$/.test(one))) { has.add(placeOf(found[1], found[2])); if (run < 0) run = i; return; }
+    if (!found || !classes.some((one) => /^[fs]-(good|bad)$/.test(one))) { run = -1; return; }
+    if (BARE[where.replace(/\.svg$/, '')]?.includes(found[1])) { if (run < 0) run = i; return; }
+    if (classes.some((one) => !/^[fs]-(good|bad)$/.test(one))) throw new Error(`${where}: a green or red mark has another colour too (${classes.join(' ')})`);
+    if (run < 0) run = i;
+    const place = placeOf(found[1], found[2]);
+    if (has.has(place)) return;
+    has.add(place);
+    added.set(run, [...(added.get(run) ?? []), under(found[1], found[2])]);
+  });
+  return parts.map((part, i) => (added.has(i) ? added.get(i).join('') + part : part)).join('');
+}
+
 /** The rules between the classes and the names of the look. */
 export function rules() {
   const names = [...new Set(PAINTS.map(([name]) => name))];
@@ -103,7 +166,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let changed = 0;
   for (const file of readdirSync(ART).filter((f) => f.endsWith('.svg'))) {
     const before = readFileSync(join(ART, file), 'utf8');
-    const after = classed(before, file);
+    const after = edged(classed(before, file), file);
     if (after !== before) { writeFileSync(join(ART, file), after); changed++; }
   }
   writeFileSync(RULES, rules());

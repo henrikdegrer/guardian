@@ -42,7 +42,7 @@
 <path class="s-metal-shade" d="M258.6 151.2h0M252 160.5h0M266 151.1h0M259.4 160.4h0M273.4 151h0M266.8 160.3h0" stroke-width="2.4"/>
 <path class="s-metal" d="M252.2 150L244.2 161.2" stroke-width="1.6" stroke-linecap="butt"/>
 <path class="s-metal-dark" d="M261 89.5l-19.6 69.5" stroke-dasharray="5 5" stroke-width="2"/>
-<path class="s-bad" d="M268 203.6l-46.4-6-.2-22.6" stroke-width="3"/>
+<path class="s-dark" d="M268 203.6l-46.4-6-.2-22.6" stroke-width="6.5"/><circle class="f-dark s-dark" cx="221.6" cy="197.6" r="4" stroke-width="2.5"/><path class="s-dark" d="M172 206l38-54" stroke-width="6.5"/><path class="s-dark" d="M156 217l59.6-17.6" stroke-width="5.5"/><path class="s-bad" d="M268 203.6l-46.4-6-.2-22.6" stroke-width="3"/>
 <circle class="f-bad" cx="221.6" cy="197.6" r="4" stroke="none"/>
 <path class="s-bad" d="M172 206l38-54" stroke-width="3"/>
 <path class="s-bad" d="M156 217l59.6-17.6" stroke-width="2"/>

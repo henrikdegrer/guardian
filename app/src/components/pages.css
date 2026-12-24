@@ -1,12 +1,17 @@
 /* Adding a song, checking it, and the settings. */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--line2); font-size: 21px; font-weight: 600; white-space: nowrap; }
-.app .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+/* The main button of a page of settings is ink. Brass is kept for "start" and "now". */
+.app .button.primary { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 700; }
 .app .danger { border-color: var(--bad); color: var(--bad); }
-.button:disabled, .bp-main:disabled { opacity: 0.4; }
+/* Switched off: without its own ground and in quiet letters, but still to be read. That is the way of every button that
+   is a plate with words. A bare sign without a ground (the minus and plus of the speed, of the size and of the capo, the
+   round tools at the piano) has no ground to lose: it fades instead. Play (.bp-go) is never switched off. */
+.app .button:disabled { border-color: var(--line); color: var(--faint); } .app .button.primary:disabled { border-color: var(--line2); background: var(--raised); color: var(--muted); }
+.app .bp-main:disabled { background: var(--raised); box-shadow: none; color: var(--muted); }
 /* A label that opens the file chooser. The real input is kept for the keyboard and for screen readers. */
 .file, .page-next { position: relative; cursor: pointer; touch-action: manipulation; }
 :is(.file, .page-next) input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-:is(.file, .page-next):focus-within { outline: 3px solid var(--right); outline-offset: 2px; }
+:is(.file, .page-next):focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .choice { display: inline-flex; gap: 4px; padding: 4px; border-radius: 20px; background: var(--raised); }
 .choice button { min-height: 56px; padding: 0 24px; border-radius: 16px; font-size: 21px; font-weight: 600; color: var(--muted); }
 .choice button[aria-pressed='true'] { background: var(--bg); color: var(--ink); }
@@ -56,7 +61,7 @@
 .rv-sheet h1 { font-size: 44px; letter-spacing: -0.02em; } .rv-sheet header p { margin-top: 8px; font-size: 21px; line-height: 1.35; color: var(--soft); }
 .rv-check { flex: 0 0 auto; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; font-size: 20px; line-height: 1.35; }
 .rv-check li { border-top: 1px solid var(--line2); } .rv-check p { padding: 12px 0; }
-.rv-check button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 10px 0; text-align: left; } .rv-check small { flex: none; font-size: 20px; font-weight: 600; color: var(--muted); }
+.rv-check button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 60px; padding: 10px 0; border-radius: 10px; text-align: left; } .rv-check small { flex: none; font-size: 20px; font-weight: 600; color: var(--muted); }
 .rv-pages { flex: 1 1 200px; min-height: 160px; overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; }
 .rv-pages:empty { display: none; } .rv-pages li + li { margin-top: 12px; } .rv-pages p { font-size: 20px; color: var(--muted); overflow-wrap: anywhere; }
 .rv-pages button, .rv-pages img { display: block; width: 100%; } .rv-pages img { border-radius: 16px; }
@@ -80,7 +85,8 @@
 .licences { width: min(900px, calc(100vw - 48px)); height: calc(100dvh - 96px); padding: 28px 32px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); color: var(--ink); }
 .licences[open] { display: flex; flex-direction: column; align-items: flex-end; gap: 20px; }
 .licences pre { flex: 1; min-height: 0; width: 100%; margin: 0; overflow: auto; white-space: pre-wrap; font: 20px/1.4 Inter, sans-serif; -webkit-user-select: text; user-select: text; }
-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+/* The one colour outside theme.css: on an older iPad what lies behind a window cannot read the names of the look. */
+dialog::backdrop { background: rgba(24, 16, 8, 0.55); }
 
 /* ---- lower and upright ---- */
 @media (max-height: 980px) {

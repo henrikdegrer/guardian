@@ -2,7 +2,7 @@
 // The clock of the page is turned forward, so nothing here waits for music.
 const fs = require('fs');
 const path = require('path');
-const { library, KEY } = require('./kit');
+const { library, KEY, brassy } = require('./kit');
 
 const guitar = fs.readFileSync(path.resolve(__dirname, '../../../app/src/lessons/guitar.ts'), 'utf8');
 const STEPS = [...guitar.matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id);
@@ -411,16 +411,16 @@ module.exports = async ({ ok, newPage, site }) => {
   const whole = (progress) => sorted(Object.fromEntries(Object.entries(progress ?? {}).filter(([, value]) => !(value && typeof value === 'object' && !Object.keys(value).length))));
   const twice = async (page, selector) => { await page.locator(selector).first().dblclick(); await page.clock.runFor(700); };
   const noSession = async (page) => (await page.locator('main.bp-look').count()) === 0 && (await page.locator('.bp-stage').count()) === 0;
-  const colours = (page, selector) => page.locator(selector).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color]; });
+  const colours = (page, selector) => page.locator(selector).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color, look.backgroundImage]; });
 
   /** Skip ahead: the pill on Today, the page before the skip, what is stored, the Road, and the way back. */
   async function skipping() {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
-      const amber = (await colours(page, '.bp-begin [data-do=start]'))[0];
+      ok(brassy(await colours(page, '.bp-begin [data-do=start]')), 'The button that starts is of brass, so this test can tell brass from the rest');
       const pill = await page.locator('.bp-card .bp-small [data-do=skip]').evaluate((el) => ({ text: el.innerText, before: el.previousElementSibling.innerText, height: el.getBoundingClientRect().height, line: el.parentElement.getBoundingClientRect().height }));
       ok(pill.text === 'Skip ahead' && pill.before === 'Step 9 of 15' && pill.height >= 44 && pill.line < 30, 'Today has the pill "Skip ahead" directly after the number of the step, and its line is no higher for it', JSON.stringify(pill));
-      ok(!(await colours(page, '.bp-card [data-do=skip]')).includes(amber) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && (await page.locator('.bp-begin button').count()) === 2, 'It is not amber, the row of the amber button is as it was, and there is nothing to take back', (await colours(page, '.bp-card [data-do=skip]')).join());
+      ok(!brassy(await colours(page, '.bp-card [data-do=skip]')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && (await page.locator('.bp-begin button').count()) === 2, 'It is not brass, the row of the brass button is as it was, and there is nothing to take back', (await colours(page, '.bp-card [data-do=skip]')).join());
       const before = await read('guitair.lessons');
       await twice(page, '.bp-card [data-do=skip]');
       ok((await text('.bp-move h1')) === 'Skip to step 10?', 'It opens the page before the skip, and a double tap skips nothing', await text('main'));
@@ -428,7 +428,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(/You leave out Step 9 · C and Am New chords: Am, C, Fmaj7 /.test(said) && /You did 2 of about 12 sessions/.test(said) && /You land on Step 10 · Never a late beat Goal: get through a whole song/.test(said), 'The page says what is left out and where the player lands', said);
       ok(/Songs: Riptide, Little Drummer Boy, Amazing Grace and 3 more You did/.test(said) && (await page.locator('.bp-move .chordbox').count()) === 3, 'With its chord boxes and its songs, of which three are named and the rest are counted', said);
       ok(said.includes('A step you leave out is not lost. It comes back once as a short check, after a week. On the Road you can take it after all.'), 'And that a step that is left out is not lost');
-      ok(!(await colours(page, '.bp-move [data-do=skip]')).includes(amber) && (await text('.bp-move [data-do=skip]')) === 'Skip to step 10' && (await page.locator('.bp-move .bp-main').count()) === 0, 'The button that skips names the step and is not amber', (await colours(page, '.bp-move [data-do=skip]')).join());
+      ok(!brassy(await colours(page, '.bp-move [data-do=skip]')) && (await text('.bp-move [data-do=skip]')) === 'Skip to step 10' && (await page.locator('.bp-move .bp-main').count()) === 0, 'The button that skips names the step and is not brass', (await colours(page, '.bp-move [data-do=skip]')).join());
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')), 'Nothing is stored before the button that skips');
       await shot('shell-skip.png');
       await page.reload();
@@ -450,7 +450,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(left.every((entry) => entry?.how === 'skipped' && entry.at === left[0].at) && Object.keys(after.done).length === 11 && whole({ ...after, done: before.done }) === whole(before), 'The steps before it are stored as left out, all at the same moment, and nothing else has changed', JSON.stringify(after.done));
       const moved = await read('guitair.moved');
       ok(moved?.from === STEPS[8] && Object.keys(moved.done).length === 3 && (await text('.bp-card [data-do=unmove]')) === 'Back to step 9' && (await text('.bp-card [data-do=skip]')) === 'Skip ahead', 'What the skip changed is kept, and Today offers the way back beside the pill', JSON.stringify(moved));
-      ok(!(await colours(page, '.bp-card [data-do=unmove]')).includes(amber), 'The way back is not amber either');
+      ok(!brassy(await colours(page, '.bp-card [data-do=unmove]')), 'The way back is not brass either');
       await shot('shell-skipped.png');
       await page.reload();
       await page.locator('.bp-top').first().waitFor();
@@ -462,7 +462,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await page.locator('.bp-stages li.out').count()) === 3 && (await page.locator('.bp-stages li.done').count()) === 8 && (await stop.getAttribute('aria-label')) === 'Step 9, C and Am, left out', 'On the Road the steps are "left out", and are read out so', await stop.getAttribute('aria-label'));
       const signs = await page.evaluate(() => ['out', 'done'].map((state) => document.querySelector(`.bp-stages li.${state} svg path`).getAttribute('d')));
       const circle = await page.locator('.bp-stages li.out i').first().evaluate((el) => { const look = getComputedStyle(el); return [look.borderTopStyle, look.borderTopColor, look.backgroundColor, look.color]; });
-      ok(signs[0] !== signs[1] && circle[0] === 'dashed' && !circle.includes(amber), 'A step that was left out has a dashed circle with two arrows, no tick and no amber', `${signs} ${circle}`);
+      ok(signs[0] !== signs[1] && circle[0] === 'dashed' && !brassy(circle), 'A step that was left out has a dashed circle with two arrows, no tick and no brass', `${signs} ${circle}`);
       await stop.click();
       await page.clock.runFor(700);
       const box = await text('.bp-about');
@@ -857,9 +857,26 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(after[0] === 'You can play these now Every chord is behind you, some in steps you left out.' && !after.some((head) => /know/i.test(head)), 'And the song list says that chords are from steps that were left out, not that the player knows them', after.join(' | '));
     ok(wrong.length === 0, 'The longer words beside the three songs have their place', wrong.join('; '));
     await close();
+    // The page of a song in the lesson says the same: Zombie has C, D and G beside the Em of step 4, and those come in steps 5 to 9.
+    for (const [how, said] of [['lesson', 'Now you know all the chords of this song.'], ['skipped', 'Every chord of this song is behind you, some in steps you left out.']]) {
+      const progress = player(9, SPRING);
+      for (const id of STEPS.slice(4, 9)) { progress.done[id].how = how; if (how === 'skipped') delete progress.cards[id]; }
+      progress.songs = { zo: { at: SPRING - 9 * DAY, times: 2 } };
+      const s = await openAt(SPRING, { progress });
+      await s.tap('[data-do=start]');
+      await s.tap('[data-do=leave]');
+      await goAlong(s.page, (day) => { day.blocks = [day.blocks[0], { part: 'song', kind: 'old', minutes: 10 }, day.blocks.at(-1)]; day.index = 1; });
+      await s.tap('[data-do=home]');
+      await s.tap('[data-do=start]');
+      await s.page.locator('main.bp-look button', { hasText: 'Zombie' }).first().click();
+      await s.page.clock.runFor(700);
+      const says = await s.text('main.bp-look');
+      ok(says.includes(said) && (how === 'lesson' || !/you know/i.test(says)), `In the lesson a song whose chords are ${how === 'lesson' ? 'learned says "you know"' : 'in left-out steps does not say "you know"'}`, says.slice(0, 300));
+      await s.close();
+    }
   }
 
-  /** The new pages on the smaller iPad. The Road itself is not looked at here: at this size it was too high before. */
+  /** The new pages on the smaller iPad. The Road has a test of its own at this size: lowRoad(). */
   async function small() {
     const wrong = [];
     for (const look of ['dark', 'light']) {
@@ -948,7 +965,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await answer('nnyy');
       ok((await text('main.bp-look h1')) === 'This step is for you' && (await text('main.bp-look .bp-say')).endsWith('It takes about 2 sessions. Back on the road, it comes after step 11, “Chords that lead home”.'), 'Half is missing: the page says what the step is for and when it would come', await text('main.bp-look .bp-say'));
       const choice = await page.locator('main.bp-look footer button').evaluateAll((list) => list.map((el) => `${el.dataset.do} ${el.innerText} ${getComputedStyle(el).backgroundColor === getComputedStyle(list[0]).backgroundColor}`));
-      ok(sorted(choice) === sorted(['side Leave it out true', 'side Put it back on the road true']) && sorted(await first()) === sorted({ at: SPRING - 30 * DAY, how: 'skipped' }), 'The player decides between two equal, quiet buttons, neither of them amber, and nothing is stored before that', choice.join());
+      ok(sorted(choice) === sorted(['side Leave it out true', 'side Put it back on the road true']) && sorted(await first()) === sorted({ at: SPRING - 30 * DAY, how: 'skipped' }), 'The player decides between two equal, quiet buttons, neither of them brass, and nothing is stored before that', choice.join());
       await shot('shell-left-out-decide.png');
       await page.reload();
       await page.locator('.bp-top').first().waitFor();
@@ -1019,11 +1036,11 @@ module.exports = async ({ ok, newPage, site }) => {
   async function placing() {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
-      const amber = (await colours(page, '.bp-begin [data-do=start]'))[0];
+      ok(brassy(await colours(page, '.bp-begin [data-do=start]')), 'The button that starts is of brass, so this test can tell brass from the rest');
       const before = await read('guitair.lessons');
       await tap('[data-do=road]');
       const quiet = await page.locator('.bp-stages [data-do=place]').evaluate((el) => ({ text: el.innerText, right: innerWidth - el.getBoundingClientRect().right, top: el.getBoundingClientRect().top, stops: document.querySelector('.bp-stages ol').getBoundingClientRect().top }));
-      ok(quiet.text === 'Place me again' && quiet.right < 40 && quiet.top < quiet.stops + 10 && !(await colours(page, '.bp-stages [data-do=place]')).includes(amber), 'The Road has a quiet "Place me again" at its top right', JSON.stringify(quiet));
+      ok(quiet.text === 'Place me again' && quiet.right < 40 && quiet.top < quiet.stops + 10 && !brassy(await colours(page, '.bp-stages [data-do=place]')), 'The Road has a quiet "Place me again" at its top right', JSON.stringify(quiet));
       await twice(page, '.bp-stages [data-do=place]');
       ok((await text('.bp-tiles h1')) === 'What can you play already?' && (await text('.bp-tiles .bp-say')) === 'Tap what works nearly every time. Have your guitar with you and try it if you are not sure. Leave the rest: it gets a short check, so you lose nothing.', 'It opens the tiles', await text('.bp-tiles .lead'));
       const tiles = await page.locator('.tiles button').evaluateAll((list) => list.map((el) => ({ on: el.getAttribute('aria-pressed') === 'true', off: el.disabled, known: /done in the app/.test(el.innerText) })));
@@ -1038,13 +1055,13 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await page.locator('[data-tile="7"]').getAttribute('aria-pressed')) === 'false', 'A second tap takes the tick away');
       await tap('[data-tile="7"]');
       await tap('[data-tile="8"]');
-      ok(!(await colours(page, '[data-tile="8"]')).includes(amber) && !(await colours(page, '[data-tile="8"] i')).includes(amber) && !(await colours(page, '[data-do=show]')).includes(amber), 'Neither a tick nor the button is amber');
+      ok(!brassy(await colours(page, '[data-tile="8"]')) && !brassy(await colours(page, '[data-tile="8"] i')) && !brassy(await colours(page, '[data-do=show]')), 'Neither a tick nor the button is brass');
       await shot('shell-tiles.png');
       await twice(page, '[data-do=show]');
       ok((await text('.bp-tiles h1')) === 'You begin at step 11: Chords that lead home' && (await text('.bp-tiles .bp-say')) === '2 steps are left out. Each comes back once as a short check: the first after a week, then at most one in two sessions, the earliest step first. Step 11 begins with a quick check as well.', 'The second page names the place and what is left out', await text('.bp-tiles .lead'));
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')) && (await page.locator('.bp-tiles.found').count()) === 1, 'Nothing is stored before "Use this place", also after a double tap on "Show my place"');
       const drawn = await page.locator('.bp-tiles .ls-road li').evaluateAll((list) => list.map((el) => el.className).join(' '));
-      ok(drawn === 'done done done done done done done done out out at    ' && !(await colours(page, '.ls-road .at')).includes(amber) && !(await colours(page, '.ls-road .at i')).includes(amber), 'The road below shows the steps that are left out as on the Road, and the place without amber', drawn);
+      ok(drawn === 'done done done done done done done done out out at    ' && !brassy(await colours(page, '.ls-road .at')) && !brassy(await colours(page, '.ls-road .at i')), 'The road below shows the steps that are left out as on the Road, and the place without brass', drawn);
       await shot('shell-place.png');
       await twice(page, '[data-do=change]');
       ok((await page.locator('.tiles button[aria-pressed=true]:not(:disabled)').count()) === 2 && (await page.locator('.bp-tiles.found').count()) === 0, '"Change my answers" leads back to the tiles as they were ticked, and a double tap changes none');
@@ -1171,7 +1188,20 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=road]');
     await page.locator('.bp-about [data-do=start] span').evaluate(longest);
     await check('road, go on');
-    for (const id of STEPS) { await page.locator(`[data-step=${id}]`).click(); await check(`road, ${id}`); }
+    // On the iPad of 13 inches the whole Road is seen at once, for every step, on its side and upright, also with the bars of
+    // a browser. The card does not move from step to step (on a low page by a line at most).
+    const tops = [];
+    for (const id of STEPS) {
+      await page.locator(`[data-step=${id}]`).click();
+      await check(`road, ${id}`);
+      const fit = await roadFit(page);
+      tops.push(fit.top);
+      if (fit.over > 0) wrong.push(`road, ${id}: the steps lie ${fit.over} px on the card`);
+      if (fit.out > 0) wrong.push(`road, ${id}: the card is ${fit.out} px too short for what stands in it`);
+      if (fit.scroll > 0) wrong.push(`road, ${id}: the page has to be moved by ${fit.scroll} px`);
+      if (fit.pill < 8) wrong.push(`road, ${id}: "Place me again" is ${fit.pill} px from the bar above it`);
+    }
+    if (Math.max(...tops) - Math.min(...tops) > (height > 1000 ? 0 : 16)) wrong.push(`road: the card stands at ${[...new Set(tops)].join(', ')} px`);
     await tap('[data-do=songs]');
     await check('songs');
     if (await page.locator('.bp-list').evaluate((el) => el.scrollWidth > el.clientWidth + 1)) wrong.push('the list scrolls sideways');
@@ -1200,10 +1230,55 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(wrong.length === 0, `Everything has its place at ${width}x${height}`, wrong.slice(0, 6).join('; '));
   }
 
+  /** How the steps of the Road and the card below them lie: how far the lowest step reaches into the card, how far the
+      page has to be moved to see all of it, whether anything reaches out of the card, where the card begins, and how far
+      "Place me again" is from the bar above it. */
+  const roadFit = (page) => page.evaluate(() => {
+    const road = document.querySelector('.bp-road');
+    const card = document.querySelector('.bp-about');
+    const box = card.getBoundingClientRect();
+    const low = Math.max(...[...document.querySelectorAll('.bp-stages li button')].map((el) => el.getBoundingClientRect().bottom));
+    const inside = Math.max(...[...card.querySelectorAll('*')].map((el) => el.getBoundingClientRect().bottom));
+    const pill = document.querySelector('.bp-stages .bp-pill').getBoundingClientRect().top - road.querySelector('.bp-top').getBoundingClientRect().bottom;
+    return { over: Math.round(low - box.top), scroll: road.scrollHeight - road.clientHeight, out: Math.round(inside - box.bottom), top: Math.round(box.top), pill: Math.round(pill) };
+  });
+
+  /** The smaller iPad on its side, 1194 by 834. The Road is the fullest page: no step may lie on the card below it. The
+      step the player is on is seen without moving the page, and no other step needs more than a small move. */
+  async function lowRoad() {
+    const [width, height] = [1194, 834];
+    const wrong = [];
+    const { page, tap, close } = await openAt(WINTER, { progress: player(8, WINTER), viewport: { width, height } });
+    wrong.push(...(await faults(page)).map((fault) => `today: ${fault}`));
+    await tap('[data-do=road]');
+    wrong.push(...(await faults(page)).map((fault) => `road, as it opens: ${fault}`));
+    let most = 0;
+    for (const id of STEPS) {
+      await page.locator(`[data-step=${id}]`).click();
+      const fit = await roadFit(page);
+      most = Math.max(most, fit.scroll);
+      if (fit.over > 0) wrong.push(`road, ${id}: the steps lie ${fit.over} px on the card`);
+      if (fit.out > 0) wrong.push(`road, ${id}: the card is ${fit.out} px too short for what stands in it`);
+      if (fit.scroll > 64) wrong.push(`road, ${id}: the page has to be moved by ${fit.scroll} px`);
+      wrong.push(...(await faults(page)).filter((fault) => !(fit.scroll > 0 && / is outside$/.test(fault))).map((fault) => `road, ${id}: ${fault}`));
+    }
+    // The last step, chosen: then the card holds two buttons.
+    await page.clock.runFor(700);
+    await page.locator('.bp-about [data-do=pick]').click();
+    await page.clock.runFor(700);
+    const picked = await roadFit(page);
+    if (picked.over > 0 || picked.out > 0 || picked.scroll > 64) wrong.push(`road, the last step chosen: ${JSON.stringify(picked)}`);
+    await tap('[data-do=songs]');
+    wrong.push(...(await faults(page)).map((fault) => `songs: ${fault}`));
+    await close();
+    ok(wrong.length === 0, `Everything has its place at ${width}x${height}, and no step of the Road lies on the card (the page moves by ${most} px at most)`, [...new Set(wrong)].slice(0, 6).join('; '));
+  }
+
   await Promise.all([
     firstEvening().then(threeSongs).then(skipping).then(songsAfterSkip),
+    size(1032, 1238),
     today().then(troubles).then(reading).then(leftOut),
     road().then(songList).then(placing).then(small).then(topLine),
-    size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)).then(pickedAndMoved),
+    size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)).then(pickedAndMoved).then(lowRoad),
   ]);
 };

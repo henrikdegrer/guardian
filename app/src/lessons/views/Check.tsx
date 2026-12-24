@@ -205,7 +205,7 @@ function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnsw
     else [title, say] = ['This step is for you', `${afterwards(step.goal)} It takes about ${step.sessions} sessions.`];
   }
   return (
-    // The two answers of the decision are equal and quiet: the amber button means "go on", and here the player chooses.
+    // The two answers of the decision are equal and quiet: the brass button means "go on", and here the player chooses.
     <stage.Screen title={title} say={say} main={decide ? undefined : { text: then, sign: 'next', go: () => onAnswers(yes) }} side={decide ? [{ text: 'Leave it out', go: () => onAnswers(yes, false) }, { text: 'Put it back on the road', go: () => onAnswers(yes, true) }] : undefined}>
       {/* When the numbers of a review have answered its questions, they say it all. */}
       {asks.length > 0 && <ul className="ls-verdict">{asks.map(({ ask }, i) => <li key={i} className={yes[i] ? 'yes' : ''}><i aria-hidden="true">{yes[i] && <CheckIcon size={26} strokeWidth={3} />}</i>{ask}<span className="hidden">{yes[i] ? ' Yes' : ' Not yet'}</span></li>)}</ul>}

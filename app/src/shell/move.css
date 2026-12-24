@@ -1,5 +1,5 @@
 /* The two pages that move the player on the road without playing it: "Skip ahead" and "Place me again". Nothing here is
-   amber, because amber means "start" and "now". The button that makes the move is the light one. */
+   brass, because brass means "start" and "now". The button that makes the move is the light one. */
 .bp-firm { flex: none; display: flex; align-items: center; justify-content: center; height: 96px; padding: 0 48px; border-radius: 28px; background: var(--ink); font: 700 34px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; }
 .app .bp-firm { color: var(--bg); }
 .bp-move .bp-quiet, .bp-tiles .bp-quiet { height: 96px; padding: 0 32px; }
@@ -32,7 +32,7 @@
 .bp-move .stops li:last-child::before { display: none; }
 .bp-move .stops li.done::before { background: var(--muted); }
 .bp-move .stops li.leave::before, .bp-move .stops li.out::before { background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 11px); }
-.bp-move .stops button { position: relative; display: block; width: 100%; height: 56px; padding: 6px 0; text-align: left; }
+.bp-move .stops button { position: relative; display: block; width: 100%; height: 56px; padding: 6px 0; text-align: left; border-radius: 16px; }
 .bp-move .stops i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--line2); background: var(--panel); font: 600 20px/1 var(--display); }
 .bp-move .stops .done i { background: var(--muted); border-color: var(--muted); color: var(--panel); }
 .bp-move .stops .out i { border-style: dashed; border-color: var(--muted); color: var(--muted); }
@@ -54,12 +54,12 @@
 .bp-tiles .tiles li b { font: 600 26px/1.15 var(--display); letter-spacing: -0.01em; }
 .bp-tiles .tiles li small { margin-left: 14px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
 .bp-tiles .tiles li span { grid-column: 2; font-size: 20px; line-height: 1.28; color: var(--soft); text-wrap: pretty; }
-/* The tick is the one of the Road: neither amber nor the colour of a hand. */
+/* The tick is the one of the Road: neither brass nor the colour of a hand. */
 .bp-tiles .tiles [aria-pressed='true'] { border-color: var(--muted); background: var(--panel); }
 .bp-tiles .tiles [aria-pressed='true'] i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
 .bp-tiles .tiles li button:disabled { border-style: dashed; }
 .bp-tiles .ls-road { height: auto; min-height: 0; align-content: center; }
-/* The place the tiles lead to: the ring of the chosen stop, and no amber. */
+/* The place the tiles lead to: the ring of the chosen stop, and no brass. */
 .ls-road .at { color: var(--ink); font-weight: 600; background: var(--raised); } .ls-road .at i { border: 3px solid var(--ink); }
 
 /* A low page, as in Safari with its bars. */

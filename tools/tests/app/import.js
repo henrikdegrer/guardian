@@ -19,7 +19,7 @@ module.exports = async ({ ok, newPage }) => {
   await open('add');
   ok(await seen('For this you need your own Claude API key'), 'Without a key the page says what is missing');
   ok((await page.evaluate(() => window.__screenOn)) === 0, 'Away from the songs the screen may dim again');
-  ok((await page.locator('.bp-main:visible').innerText()) === 'Add your key', 'The one amber button leads to it');
+  ok((await page.locator('.bp-main:visible').innerText()) === 'Add your key', 'The one brass button leads to it');
   await faultsOf('The page fits');
   await page.getByRole('button', { name: 'Add your key' }).click();
   claude.models = '401';
@@ -89,6 +89,28 @@ module.exports = async ({ ok, newPage }) => {
   await page.locator('.rv-music .bar').nth(1).click();
   await faultsOf('The review is readable');
   await shot('import-review.png');
+  {
+    // The small page beside the song is a picture: the quiet fill of other buttons would lie under it and not be seen.
+    // So it darkens under the finger, like the pictures on "Your pages".
+    const small = page.locator('.rv-pages button').first();
+    const filter = () => small.evaluate((el) => getComputedStyle(el).filter);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.rv-pages button' });
+    const rest = await filter();
+    await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
+    await page.waitForTimeout(250);
+    const held = await filter();
+    await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+    await page.waitForTimeout(250);
+    const after = await filter();
+    await cdp.detach();
+    ok(rest === 'none' && /^brightness\(0\.[0-9]+\)$/.test(held) && Number(held.slice(11, -1)) <= 0.92 && after === 'none', 'The small page beside the song answers the finger: it darkens and comes back', `${rest} | ${held} | ${after}`);
+    // A row of the list of things to check takes the quiet fill. Its corners are round, or the fill is a bare box.
+    const corners = await page.locator('.rv-check button').first().evaluate((el) => { const c = getComputedStyle(el); return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map(parseFloat); });
+    ok(corners.every((corner) => corner >= 6), 'A row of the things to check has round corners under a finger', corners.join(' '));
+  }
   await page.locator('.rv-tools').getByRole('button', { name: 'Play', exact: true }).click();
   ok(await page.locator('.rv-music[data-playing=true] .bar.here').waitFor().then(() => true, () => false), 'The song can be played before it is saved');
   await page.locator('.rv-tools').getByRole('button', { name: 'Stop', exact: true }).click();
@@ -154,7 +176,7 @@ module.exports = async ({ ok, newPage }) => {
   await tryRead('odd-end', 'not in a form the app can use', 'An answer that ended in an unusual way is not trusted');
   await tryRead('offline', 'Claude could not be reached', 'No connection is reported');
   await tryRead('401', 'Claude did not accept the API key', 'A rejected key is reported, with a way to Settings');
-  ok((await page.locator('.bp-main:visible').innerText()) === 'Open the settings' && await page.getByRole('button', { name: 'Read again' }).isVisible(), 'The amber button leads there, and one can read again');
+  ok((await page.locator('.bp-main:visible').innerText()) === 'Open the settings' && await page.getByRole('button', { name: 'Read again' }).isVisible(), 'The brass button leads there, and one can read again');
   ok((await page.locator('.rv-fields').count()) === 0 && (await mark()) === '', 'A failed read leaves nothing to save');
   await faultsOf('The page after a failed read fits');
   await shot('import-failed.png');

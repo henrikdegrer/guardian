@@ -239,7 +239,7 @@ function Repeat({ music, onBack }: { music: Music; onBack: () => void }) {
     <Choice name="Repeat" onBack={onBack}>
       <button type="button" aria-pressed={!loop} onClick={() => music.setLoop(null)}><b className="words">Off</b></button>
       <button type="button" aria-pressed={is(0, last)} onClick={() => music.setLoop({ a: 0, b: last })}><b className="words">All</b></button>
-      {parts.length > 1 && parts.map((p) => <button type="button" key={p.a} className="blue" aria-pressed={is(p.a, p.b)} aria-label={p.name} onClick={() => music.setLoop({ a: p.a, b: p.b })}><b className="words">{p.a === p.b ? p.a + 1 : `${p.a + 1}–${p.b + 1}`}</b></button>)}
+      {parts.length > 1 && parts.map((p) => <button type="button" key={p.a} aria-pressed={is(p.a, p.b)} aria-label={p.name} onClick={() => music.setLoop({ a: p.a, b: p.b })}><b className="words">{p.a === p.b ? p.a + 1 : `${p.a + 1}–${p.b + 1}`}</b></button>)}
     </Choice>
   );
 }

@@ -1,4 +1,4 @@
-/* A session: one page after the other, each with its amber button at the lower right. */
+/* A session: one page after the other, each with its brass button at the lower right. */
 .bp-look { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px var(--edge) var(--foot); }
 .bp-look b { font-weight: 650; }
 
@@ -9,10 +9,12 @@
 .bp-way i { display: block; height: 6px; border-radius: 3px; background: var(--line2); }
 .bp-way .past i { background: var(--muted); }
 .bp-way .now i { height: 10px; border-radius: 5px; background: var(--ink); }
-.bp-close { display: grid; place-items: center; width: 56px; height: 56px; margin-right: -13px; color: var(--soft); }
+.bp-close { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; margin-right: -13px; color: var(--soft); }
 
 /* ---- the words ---- */
-.bp-head { flex: none; margin-top: 16px; padding-bottom: 8px; }
+/* The book face keeps more room under its line than the face before it. The head holds that room itself (16 pixels
+   where it had 8) and gives the 8 back below, so nothing on the page moves and nothing hangs out of the head. */
+.bp-head { flex: none; margin-top: 16px; padding-bottom: 16px; margin-bottom: -8px; }
 .bp-head .bp-small { font-size: 24px; }
 .bp-head h1 { margin-top: 4px; font-size: 76px; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
 .bp-head h1.long { font-size: 60px; }
@@ -31,7 +33,7 @@
 .bp-look.running { touch-action: none; padding-top: 12px; padding-bottom: 56px; } .bp-look.running .bp-part { margin: 0; }
 .bp-look .bp-thread { gap: 6px; }
 
-/* ---- the buttons: small tools on the left, then the quiet ones, and the amber one at the lower right ---- */
+/* ---- the buttons: small tools on the left, then the quiet ones, and the brass one at the lower right ---- */
 .bp-foot { flex: none; display: flex; align-items: stretch; gap: 16px; }
 .bp-foot > * { flex: none; }
 .bp-foot .bp-room { flex: 1 1 0; }
@@ -39,8 +41,7 @@
 .bp-foot .bp-main { flex: 0 1 720px; min-width: 216px; padding: 0 32px; white-space: normal; text-wrap: balance; }
 .bp-main svg { flex: none; }
 .bp-foot .bp-main .long { font-size: 36px; line-height: 1.1; }
-.bp-foot .bp-main:disabled { background: var(--raised); color: var(--muted); }
-.app .bp-main.done { background: var(--raised); color: var(--ink); }
+.app .bp-main.done { background: var(--raised); box-shadow: none; color: var(--ink); }
 .bp-foot .bp-hint { align-self: center; flex: 0 1 520px; font-size: 24px; line-height: 1.35; color: var(--muted); }
 .bp-hint b { display: block; font: 700 34px/1.15 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
 .bp-foot .bp-tools { margin: 0; }

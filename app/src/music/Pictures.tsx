@@ -73,7 +73,7 @@ const LETTERS = ['C', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'];
 
 export interface Lit { hand: 'l' | 'r'; finger?: number | null; soft?: boolean }
 
-/** Keys from one white key to another. `lit` colours keys by hand: blue is right, amber is left. */
+/** Keys from one white key to another. `lit` colours keys by hand: blue is right, rose is left. */
 export function Keys({ from = 48, to = 79, lit, width, height, names = 'c', onKey }: { from?: number; to?: number; lit?: ReadonlyMap<number, Lit>; width: number; height: number; names?: 'c' | 'all' | 'none'; onKey?: (midi: number) => void }) {
   const whites = Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((m) => !BLACK.has(m % 12));
   const w = width / whites.length;

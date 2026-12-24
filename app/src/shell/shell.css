@@ -1,4 +1,4 @@
-/* The three places of the app: today, the road and the songs. The amber button always stands at the right edge. */
+/* The three places of the app: today, the road and the songs. The brass button always stands at the right edge. */
 .app { position: relative; height: 100vh; height: 100dvh; min-width: 0; overflow: hidden; background: var(--bg); --edge: max(32px, env(safe-area-inset-left)); --foot: max(24px, calc(env(safe-area-inset-bottom) + 4px)); --turn: 0.2s cubic-bezier(0.3, 0.1, 0.2, 1); }
 .app button { color: inherit; }
 
@@ -6,7 +6,7 @@
 .bp-place { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 20px var(--edge) var(--foot); }
 .bp-top { display: grid; grid-template-columns: 312px 1fr 312px; align-items: center; height: 56px; }
 .bp-menu { display: flex; justify-content: center; gap: 8px; }
-.bp-menu button { width: 136px; height: 56px; font-size: 22px; font-weight: 600; color: var(--muted); }
+.bp-menu button { width: 136px; height: 56px; border-radius: 16px; font-size: 22px; font-weight: 600; color: var(--muted); }
 .bp-menu span { display: inline-block; padding: 6px 2px; border-bottom: 3px solid transparent; }
 .bp-menu [aria-current] { color: var(--ink); }
 .bp-menu [aria-current] span { border-color: var(--ink); }
@@ -14,13 +14,14 @@
 .bp-ends { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .bp-switch { display: flex; border-radius: 18px; box-shadow: inset 0 0 0 2px var(--line2); }
 .bp-switch button { height: 56px; padding: 0 18px; border-radius: 18px; font-size: 21px; font-weight: 600; color: var(--muted); }
-.bp-switch [aria-pressed='true'] { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line2); }
-.bp-gear { flex: none; display: grid; place-items: center; width: 56px; height: 56px; margin-right: -14px; color: var(--muted); }
+.bp-switch [aria-pressed='true'] { background: var(--raised); color: var(--ink); --ring: inset 0 0 0 2px var(--line2); box-shadow: var(--ring); }
+.bp-gear { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; margin-right: -14px; color: var(--muted); }
 
 /* ---- words and buttons that come back ---- */
 .bp-small { font-size: 22px; line-height: 1.3; color: var(--muted); }
 .bp-say { font-size: 30px; line-height: 1.3; color: var(--soft); text-wrap: pretty; }
-.bp-main { display: flex; align-items: center; justify-content: center; gap: 18px; width: 720px; height: 120px; border-radius: 28px; background: var(--accent); font: 700 44px/1 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
+/* --plate is the corner of a plate of brass. The rule for a pressed plate in theme.css cuts its foot with the same corner. */
+.bp-main { display: flex; align-items: center; justify-content: center; gap: 18px; width: 720px; height: 120px; --plate: 28px; border-radius: var(--plate); background: var(--brass); box-shadow: var(--brass-edge); font: 700 44px/1 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
 .bp-main > svg, .bp-main > small { flex: none; white-space: nowrap; }
 .bp-main.long { padding: 0 32px; font-size: 34px; line-height: 1.12; text-align: left; }
 .app .bp-main, .app .bp-go { color: var(--on-accent); }
@@ -41,7 +42,7 @@
    shown, and the dots stay: they say the same, also when read out. */
 .bp-card .week { flex: 1 1 0; min-width: 0; display: flex; flex-flow: row-reverse wrap; align-items: center; column-gap: 16px; height: 1.3em; overflow: hidden; }
 .bp-card .week .bp-week { order: -1; align-items: center; height: 1.3em; }
-/* A small quiet button in a line of small words: as high as a finger needs, while the line keeps its height. Never amber. */
+/* A small quiet button in a line of small words: as high as a finger needs, while the line keeps its height. Never brass. */
 .bp-pill { flex: none; height: 56px; margin: -14px 0; padding: 0 22px; border-radius: 28px; border: 2px solid var(--line2); font-size: 22px; font-weight: 600; white-space: nowrap; }
 .bp-small .bp-pill, .bp-stages .bp-pill { color: var(--soft); }
 .bp-card h1 { margin-top: auto; font-size: 92px; line-height: 1.04; letter-spacing: -0.03em; }
@@ -69,7 +70,7 @@
 .bp-doors b { font: 700 40px/1.1 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
 .bp-doors span { grid-column: 1; font-size: 24px; line-height: 1.35; color: var(--soft); } .bp-doors svg { grid-column: 2; grid-row: 1; color: var(--soft); }
 .bp-top .wordmark { font-size: 28px; }
-.bp-mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.bp-mark { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
 .bp-menu span { position: relative; } .bp-menu .bp-mark { position: absolute; right: -14px; top: 6px; }
 .bp-gear[aria-current] { color: var(--ink); }
 .bp-broken { gap: 24px; } .bp-broken .bp-main { margin: auto 0 0 auto; }
@@ -82,7 +83,8 @@
 .bp-search { position: relative; flex: 0 1 400px; min-width: 0; }
 .bp-search input { width: 100%; height: 60px; padding: 0 64px 0 22px; border-radius: 18px; border: 2px solid var(--line2); background: none; font: 400 22px/1 Inter, sans-serif; color: var(--ink); -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
 .bp-search input::placeholder { color: var(--muted); } .bp-search input::-webkit-search-cancel-button { display: none; }
-.bp-search button { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 56px; height: 56px; color: var(--muted); }
+/* The corner of the cross is the inner corner of the field (18 - 2), so its fill under a finger stays inside the line. */
+.bp-search button { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; color: var(--muted); }
 .bp-shelves { display: flex; gap: 4px; }
 .bp-shelves button { height: 60px; padding: 0 18px; border-radius: 18px; font-size: 21px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .bp-shelves button[aria-pressed='true'] { background: var(--raised); color: var(--ink); }
@@ -102,8 +104,10 @@
 .bp-none { padding-top: 60px; display: grid; justify-items: start; gap: 28px; font-size: 30px; text-wrap: balance; }
 
 /* ---- the road ---- */
-.bp-road { grid-template-rows: auto minmax(0, 1fr) auto; }
-.bp-stages { display: grid; align-content: space-evenly; min-height: 0; padding: 8px 0; }
+/* The steps are never shorter than what stands in them, so they cannot run into the card below them. Where the page is
+   too low for both, the page is moved with the finger instead (see the low page further down). */
+.bp-road { grid-template-rows: auto minmax(min-content, 1fr) auto; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .bp-road::-webkit-scrollbar { display: none; }
+.bp-stages { display: grid; align-content: space-evenly; padding: 8px 0; }
 .bp-stages section { display: grid; grid-template-columns: 156px minmax(0, 1fr); }
 .bp-stages h2 { font-size: 24px; line-height: 48px; letter-spacing: -0.01em; font-weight: 600; }
 .bp-stages ol { display: grid; grid-template-columns: repeat(var(--most), minmax(0, 1fr)); }
@@ -143,13 +147,23 @@
 .bp-about .songs small { margin-left: 10px; font-size: 20px; color: var(--muted); }
 .bp-about a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 6px; }
 
-/* A low page, as in Safari with its bars. */
+/* A low page, as in Safari with its bars or on the smaller iPad (1194 by 834). The Road is the fullest page: here the
+   steps and the card move closer together, and nothing gets smaller than a finger or the eye needs. With that the Road
+   fits wherever a step has up to two rows of songs. A step with three rows is a little too high for the smaller iPad:
+   then the page can be moved. */
 @media (max-height: 920px) {
-  /* On a low page the last row of stops reaches into the box. Its buttons stand at the bottom of their column, below
-     the names of the stops, and above them where they still meet: a tap on a button never chooses another step. */
-  .bp-about .do { justify-content: flex-end; } .bp-about .do > * { position: relative; z-index: 1; }
-  .long .bp-stages { padding: 6px 0 4px; }
-  .long .bp-about { padding: 18px 40px 6px; } .long .bp-about .bp-say { margin-top: 4px; } .long .bp-about dl { padding-top: 8px; }
+  /* The buttons of the card stand above the stops: where they should ever meet, a tap on a button never chooses another step. */
+  .bp-about .do > * { position: relative; z-index: 1; }
+  .bp-road .bp-stages { padding: 2px 0; }
+  .bp-stages h2 { line-height: 44px; }
+  .bp-stages i { width: 44px; height: 44px; font-size: 20px; } .bp-stages li::before { left: 22px; right: -22px; top: 21px; }
+  .bp-stages span { min-height: 0; margin-top: 4px; line-height: 1.15; }
+  .bp-stages .bp-pill { top: 4px; }
+  .bp-road .bp-about { gap: 10px 40px; padding: 14px 40px 0; }
+  .bp-about h1 { font-size: 42px; } .bp-road .bp-about .bp-say { margin-top: 4px; font-size: 24px; }
+  .bp-about .bp-main, .bp-about .do .tall { height: 96px; }
+  .bp-road .bp-about dl { padding-top: 6px; }
+  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about .songs button { padding: 0 14px; margin-bottom: 4px; font-size: 20px; }
 }
 
 /* ---- upright ---- */
@@ -163,11 +177,26 @@
   .bp-begin .bp-main.kept svg { grid-row: 1 / 3; } .bp-begin .bp-main.kept small { grid-column: 2; margin: 0; }
   .bp-list ul { column-count: 2; }
   .bp-find { flex-wrap: wrap; gap: 16px; } .bp-search { flex: 1 1 400px; } .bp-shelves { order: 3; width: 100%; }
+  /* The Road upright: the name of a stage stands above its steps, and every stage is one row. So the whole page is seen at
+     once, also in a browser, whose bars take 140 of the 1376 pixels. The buttons of the card stand side by side, so the card
+     is equally high for every step. */
+  .bp-road .bp-stages { padding: 4px 0; }
   .bp-stages section { grid-template-columns: minmax(0, 1fr); }
-  .bp-stages ol { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; } .bp-stages li:nth-child(6n)::before { right: 0; }
-  .bp-stages .bp-pill { top: -8px; }
+  .bp-stages h2 { line-height: 40px; } .bp-stages span { min-height: 0; margin-top: 4px; }
+  .bp-stages .bp-pill { top: 8px; }
+  .bp-about .do { flex-direction: row; gap: 14px; } .bp-about .do > * { flex: 1 1 0; } .bp-about .do > .bp-main { flex-grow: 2; }
+  .bp-about .do > .bp-quiet, .bp-about .do > .bp-main.kept ~ .bp-quiet { height: 112px; border-radius: 28px; } .bp-about .bp-main.kept { height: 112px; }
   .bp-card .bp-small { flex-wrap: wrap; row-gap: 22px; } .bp-card .week { flex: none; margin-left: auto; height: auto; overflow: visible; }
-  .bp-about .songs { min-height: 192px; }
+  /* Two rows of songs and two of names, or three and one: the card is equally high. */
+  .bp-about dl { grid-template-rows: 1fr auto; min-height: 250px; font-size: 20px; } .bp-about dd { column-gap: 24px; }
+  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about .songs button { padding: 0 14px; margin-bottom: 4px; font-size: 20px; }
   .bp-three { gap: 24px; } .bp-three b { font-size: 26px; }
   .bp-about { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) and (max-height: 1300px) { .bp-road .bp-about { gap: 16px 40px; padding: 24px 40px 12px; } }
+/* The smaller iPads upright: a name needs more than a ninth of that width. So a long stage goes on in a second row, "Place me
+   again" stands above the stops, and the page can be moved. */
+@media (max-width: 1000px) {
+  .bp-stages ol { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; } .bp-stages li:nth-child(7n)::before { right: 0; }
+  .bp-stages section:first-child h2 { line-height: 72px; } .bp-stages .bp-pill { top: 4px; }
 }

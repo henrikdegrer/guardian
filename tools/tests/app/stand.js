@@ -173,7 +173,7 @@ module.exports = async (part) => {
     const after = await s.sounds();
     ok(after.coming === 0, 'Nothing sounds after the end');
     await go(800);
-    ok(/^Next song\s+\S/.test(await page.locator('[data-do=next]').innerText()), 'The amber button names the next song');
+    ok(/^Next song\s+\S/.test(await page.locator('[data-do=next]').innerText()), 'The brass button names the next song');
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
       await go(100);

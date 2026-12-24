@@ -1,4 +1,4 @@
-/** A hand. Colour always means a hand: blue is the right one, orange the left one. */
+/** A hand. Colour always means a hand: blue is the right one, rose the left one. */
 export type Hand = 'r' | 'l';
 
 /**

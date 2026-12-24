@@ -1,4 +1,4 @@
-// A drawing of the keyboard. Colour means a hand: blue is the right one, orange the left one.
+// A drawing of the keyboard. Colour means a hand: blue is the right one, rose the left one (--right and --left in the look).
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { isBlack, keyName, whiteKeys } from './music/keys';
 import type { Hand } from './types';

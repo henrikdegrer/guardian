@@ -316,7 +316,7 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
         <path className="wire" d="M10 130H320" strokeWidth="4" />
         {[90, 230].map((x, i) => {
           const h = good ? 17 : 68;
-          return <path key={x} className={good ? 'pointer strong' : 'pointer strong bad'} d={i === 0 ? `M${x} ${130 - h}V${130 + h}M${x - 9} ${130 + h - 10}L${x} ${130 + h + 1}L${x + 9} ${130 + h - 10}` : `M${x} ${130 + h}V${130 - h}M${x - 9} ${130 - h + 10}L${x} ${130 - h - 1}L${x + 9} ${130 - h + 10}`} />;
+          return <path key={x} className={good ? 'pointer strong good' : 'pointer strong bad'} d={i === 0 ? `M${x} ${130 - h}V${130 + h}M${x - 9} ${130 + h - 10}L${x} ${130 + h + 1}L${x + 9} ${130 + h - 10}` : `M${x} ${130 + h}V${130 - h}M${x - 9} ${130 - h + 10}L${x} ${130 - h - 1}L${x + 9} ${130 - h + 10}`} />;
         })}
       </g>
     )),
