@@ -36,7 +36,7 @@ export const part3: Step[] = [
     },
     points: [
       { title: 'Eight keys, five fingers', text: 'From one C to the next there are eight white keys, and you have five fingers. So after finger 3 the thumb passes under the hand and plays F. Then there are enough fingers for the rest: 2, 3, 4, 5.', show: EIGHT },
-      { title: 'The thumb sets off early', text: 'When finger 2 plays D, the thumb lets go of C and starts to move under the hand. When finger 3 plays E, the thumb is already waiting above F. Then it only has to go down.', show: { art: 'piano-thumb' } },
+      { title: 'The thumb sets off early', text: 'When finger 2 plays D, the thumb lets go of C and starts to move under the hand. When finger 3 plays E, the thumb is already waiting above F. Then it only has to go down.', show: { art: 'piano-thumb-good' } },
       { title: 'Going down: over the thumb', text: 'On the way down the thumb stays on its key until a finger has reached over it. In Happy Birthday it is finger 2: bar 5 ends on C with the thumb, and bar 6 begins on B with finger 2.', show: { staff: { r: 'G5:1,5 E5:1,3 C5:1,1 | B4:1,2 A4:1,1 F5:0.75,5 F5:0.25', beats: 3 } } },
       { title: 'From G to the high G', text: 'In bar 4 of Happy Birthday the thumb plays “hap-py” on G. The next note is the G above it, with finger 5. Open your hand while the thumb is still playing. Is that too far? Then let the whole hand jump.', show: { keys: { r: [[67, 1], [79, 5]] }, from: 60, to: 84 } },
       { title: 'A carol that is a scale', text: 'A scale is a row of keys, one after the other. Joy to the World begins with a whole one, from C down to C: 5 4 3 2 1, and then finger 3 goes over the thumb to E, on the word “Lord”.', show: { staff: { r: 'C5:1,5 B4:0.75 A4:0.25 | G4:1.5,2 F4:0.5,1 | E4:1,3 D4:1 | C4:1.5,1 G4:0.5,2', beats: 2 } } },
@@ -44,8 +44,8 @@ export const part3: Step[] = [
     ],
     mistakes: [
       { mistake: '“Hap-py” takes two beats.', notice: 'Count along: “birth-” should come on the next 1, but it comes one beat late.', fix: 'Both notes belong to beat 3, the first one long and the second one very short. Say “one, two, hap-py” in time a few times. Then play it just as you said it.' },
-      { mistake: 'There is a gap before the thumb.', notice: 'C, D and E are connected, and then it is silent for a moment before F.', fix: 'Play only E and F, back and forth, with 3 and 1. Hold E until F sounds. After ten times put C and D in front again.', show: { art: 'piano-thumb' } },
-      { mistake: 'The elbow swings out to help the thumb.', notice: 'Your upper arm moves away from your side, and the note with the thumb is louder than the others.', fix: 'Send the thumb off one note earlier and let the forearm glide sideways. Play the four notes very slowly and look only at your elbow.' },
+      { mistake: 'There is a gap before the thumb.', notice: 'C, D and E are connected, and then it is silent for a moment before F.', fix: 'Play only E and F, back and forth, with 3 and 1. Hold E until F sounds. After ten times put C and D in front again.', show: { art: 'piano-thumb-good' } },
+      { mistake: 'The elbow swings out to help the thumb.', notice: 'Your upper arm moves away from your side, and the note with the thumb is louder than the others.', fix: 'Send the thumb off one note earlier and let the forearm glide sideways. Play the four notes very slowly and look only at your elbow.', show: { art: 'piano-thumb' } },
     ],
     drills: [
       { name: 'Four notes, then eight', how: 'Right hand: C D E F with 1 2 3 1, and back with 3 2 1. Hold every note until the next one sounds. When this is smooth, go on after F: G A B C with 2 3 4 5, and all the way back.', goal: 'Four of five without a gap at the thumb', kind: 'tries', show: EIGHT },

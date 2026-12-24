@@ -42,7 +42,7 @@ export const part1: Step[] = [
       { title: 'The thumb is 1', text: 'In both hands the thumb is 1 and the little finger is 5. On some other instruments the index finger is 1, here it is 2. For both songs today, put your right thumb on middle C and one finger on each white key up to G.', show: { hands: true } },
     ],
     mistakes: [
-      { mistake: 'You sit too low.', notice: 'Your wrist hangs below the keys, or your shoulders creep up after a few minutes.', fix: 'Raise the bench by two or three centimetres, or add a cushion. Then play five notes and look again: from the elbow to the back of the hand it is almost one straight line.', show: { art: 'piano-wrist' } },
+      { mistake: 'You sit too low.', notice: 'Your wrist hangs below the keys, or your shoulders creep up after a few minutes.', fix: 'Raise the bench by two or three centimetres, or add a cushion. Then play five notes and look again: from the elbow to the back of the hand it is almost one straight line.', show: { art: 'piano-seat' } },
       { mistake: 'You go on pushing after the note has sounded.', notice: 'Your fingertip turns white, and the forearm stays hard while the note rings.', fix: 'Pushing cannot change a note that already sounds. Keep only the little weight that holds the key down. Test it: take your wrist with the other hand and move it up and down. It should follow easily.', show: { art: 'piano-rest' } },
       { mistake: 'The last joint of the finger gives way.', notice: 'It bends inwards when the key goes down.', fix: 'Press thumb and finger 3 together so that they make a round O. That is how firm the fingertip should be. Keep that feeling and play five soft notes.', show: { art: 'piano-tip' } },
     ],

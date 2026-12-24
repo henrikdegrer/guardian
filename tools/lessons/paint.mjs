@@ -7,6 +7,8 @@
 // are written by this file into app/src/music/art.css.
 //
 // Run it after adding a drawing by hand. The drawings of the piano road pass through it on their own (see art.mjs).
+// Two drawings of one thing, <name>-bad.svg and <name>-good.svg, are shown as one drawing that moves: after this, run
+// node tools/lessons/moves.mjs, which makes their movement.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -12,6 +12,7 @@ import { CardPart, WatchPart } from './Card';
 import { CheckPart, EnoughPart } from './Check';
 import { EndPart, ReadyPart, StartPart } from './Ends';
 import { Heart } from './Heart';
+import { movesIn, wantMoves } from './Moving';
 import { LikedPart, OldPart, SongPart, SongPlay, SpotPart } from './Song';
 import { StageProvider, stepOf, useStage, type ScreenProps, type Stage } from './stage';
 import { Tool } from './tools';
@@ -74,6 +75,11 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
   useEffect(() => setSpent(0), [day.index]);
   // Every quarter of a minute is enough, so that little is lost when the iPad closes the app.
   useEffect(() => keepDay(day, instrument), [day.index, day.blocks, Math.floor(day.seconds / 15)]);
+  // A drawing that moves shall move from its first moment: the movements of what this part and the next one show are
+  // fetched now, a page ahead. (Fetched only after its page is there, the two still drawings show for a blink.)
+  useEffect(() => {
+    wantMoves(movesIn([block, day.blocks[day.index + 1]].map((one) => one && shownBy(one, steps))));
+  }, [day.index, day.blocks, steps]);
   // The player has no hand free, so the screen stays on for the whole session.
   useScreenOn(!isOver(day));
   const left = Math.max(0, block.minutes * 60 - spent);
@@ -115,6 +121,22 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
     }
   };
   return <PartGuard key={day.index} Screen={Screen} then={then} next={next}><StageProvider value={stage}>{part()}</StageProvider></PartGuard>;
+}
+
+/**
+ * What the pages of a part take their pictures from: the cards, the mistake, the exercise or the check it is made of.
+ * Only for fetching ahead what those pictures need (wantMoves); a part without pictures of its step gives nothing.
+ */
+export function shownBy(block: Block, steps: Step[]): unknown[] {
+  const step = 'step' in block ? steps.find((one) => one.id === block.step) : undefined;
+  if (!step) return [];
+  switch (block.kind) {
+    case 'card': return block.points.map((n) => step.points[n]?.show);
+    case 'watch': return [(step.mistakes[block.mistake] ?? step.mistakes[0])?.show];
+    case 'cold': case 'drill': case 'again': return [step.drills[block.form] ?? step.drills[0]];
+    case 'check': return [step.check];
+    default: return [];
+  }
 }
 
 /** When something in one part breaks, the session goes on with the next one. */
