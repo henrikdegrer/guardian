@@ -4,7 +4,7 @@ import { inSeason, isWinter } from '../lessons/songs';
 import type { Course } from '../lessons/day';
 import type { Step } from '../lessons/types';
 import type { Played } from '../lib/played';
-import type { Progress } from '../lib/progress';
+import { isLeftOut, type Progress } from '../lib/progress';
 import { chordsOf, guitarPiece, pianoPiece, type AnyPiece } from '../music/piece';
 import type { Song } from '../types';
 import { besidePiano, comesWith, levelNow, pianoGroups, pianoSkill, saidPiano, type PianoSkill } from './pianoSongs';
@@ -27,8 +27,15 @@ export type Skill = GuitarSkill | PianoSkill;
 interface GuitarSkill {
   instrument: 'guitar';
   chords: ReadonlySet<string>;
+  /**
+   * Chords that only count because their step was left out. Their songs can be played, but nobody has shown these chords
+   * and nobody has asked about them, so no page may say that the player knows them.
+   */
+  out: ReadonlySet<string>;
   /** Can read a tune from tab. */
   tab: boolean;
+  /** The step about tab was only left out: nobody has shown how tab is read. */
+  tabOut: boolean;
   /** The number of the step that brings a chord, or the reading of tab. */
   opens: ReadonlyMap<string, number>;
 }
@@ -59,10 +66,15 @@ export function skillOf({ instrument, steps }: Pick<Course, 'instrument' | 'step
   road(steps, now, progress).forEach((step, i) => {
     for (const thing of step.id === TAB_STEP ? [...step.chords, TAB] : step.chords) if (!opens.has(thing)) opens.set(thing, i + 1);
   });
+  // A step that is left out is behind the player, but only what was finished or shown on a card is known.
+  const earned = (step: Step) => finished(step) && !(isLeftOut(progress, step.id) || (picked?.step === step.id && picked.done?.how === 'skipped' && !progress.done[step.id]));
+  const known = new Set(steps.flatMap((step) => (earned(step) ? step.chords : metIn(step, progress.cards[step.id] ?? 0))));
   return {
     instrument,
+    out: new Set(steps.flatMap((step) => (finished(step) ? step.chords : [])).filter((name) => !known.has(name))),
     chords: new Set(steps.flatMap((step) => (finished(step) ? step.chords : metIn(step, progress.cards[step.id] ?? 0)))),
     tab: steps.some((step) => step.id === TAB_STEP && finished(step)),
+    tabOut: steps.some((step) => step.id === TAB_STEP && finished(step) && !earned(step) && !(progress.cards[step.id] ?? 0)),
     opens,
   };
 }
@@ -78,6 +90,11 @@ function opensAt(piece: AnyPiece, skill: GuitarSkill): number {
   const at = missing(piece, skill).map((name) => skill.opens.get(name) ?? 0);
   return at.includes(0) ? 0 : Math.max(0, ...at);
 }
+
+/** The chords of a song that only count because their step was left out. */
+const leftOutIn = (piece: AnyPiece, skill: GuitarSkill): string[] => chordsOf(piece).filter((name) => skill.out.has(name));
+/** "G", "G and C", "G and 2 more". */
+const few = (names: string[]): string => (names.length < 3 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`);
 
 /** What stands beside a song in the list: what is new in it, or how it begins, and the step that brings it. */
 export function beside(piece: AnyPiece, skill: Skill, group: Group['id']): { text: string; step: number } {
@@ -108,10 +125,12 @@ export function groupsOf(pieces: AnyPiece[], skill: Skill): Group[] {
   };
   const all = pieces.map((piece) => ({ piece, place: placeOf(piece) })).sort((a, b) => a.piece.title.localeCompare(b.piece.title, 'en'));
   const pick = (id: Group['id']) => all.filter((x) => x.place === id).map((x) => x.piece);
+  // "You know" is only said of what was finished or shown. Where a group leans on steps that were left out, it says so.
+  const leans = (id: Group['id']) => pick(id).some((piece) => leftOutIn(piece, skill).length > 0);
   const groups: Group[] = [
-    { id: 'now', name: 'You can play these now', why: 'You know every chord.', songs: pick('now') },
-    { id: 'tune', name: 'You can play the tune', why: 'From tab. These chords are still new.', songs: pick('tune') },
-    { id: 'near', name: 'One new chord', why: 'You know all the others.', songs: pick('near') },
+    { id: 'now', name: 'You can play these now', why: leans('now') ? 'Every chord is behind you, some in steps you left out.' : 'You know every chord.', songs: pick('now') },
+    { id: 'tune', name: 'You can play the tune', why: skill.tabOut ? 'From tab, in a step you left out. These chords are still new.' : 'From tab. These chords are still new.', songs: pick('tune') },
+    { id: 'near', name: 'One new chord', why: leans('near') ? 'The others are behind you, some in steps you left out.' : 'You know all the others.', songs: pick('near') },
     { id: 'later', name: 'Later', why: 'Two or more things are new.', songs: pick('later') },
   ];
   return groups.filter((group) => group.songs.length);
@@ -168,7 +187,10 @@ export function threeSongs(songs: Song[], skill: Skill, progress: Progress, play
     if (skill.instrument === 'piano') return saidPiano(piece, skill);
     const chords = missing(piece, skill);
     const id = groups.find((g) => g.songs.includes(piece))?.id;
-    return id === 'now' ? 'You know its chords' : id === 'tune' ? 'You can play its tune' : id === 'near' ? `One new chord, ${chords[0]}` : 'To listen to';
+    const out = leftOutIn(piece, skill);
+    if (id === 'now') return out.length ? `You left out ${few(out)}` : 'You know its chords';
+    if (id === 'near') return out.length ? `${chords[0]} is new. You left out ${few(out)}` : `One new chord, ${chords[0]}`;
+    return id === 'tune' ? (skill.tabOut ? 'In tab, which you left out' : 'You can play its tune') : 'To listen to';
   };
   const out: Offer[] = [];
   const add = (piece: AnyPiece | undefined, label: string) => { if (piece && !out.some((offer) => offer.piece === piece)) out.push({ label, piece }); };

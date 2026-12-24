@@ -2,7 +2,7 @@
 // it gets a little harder, or the bars where the hand stopped get five rounds. The app never says that it heard anything.
 import { useEffect, useMemo, useState } from 'react';
 import { useAway } from '../../lib/awake';
-import { addScore, playedWhole, sessionsOn, type Progress } from '../../lib/progress';
+import { addScore, isFinished, playedWhole, sessionsOn, type Progress } from '../../lib/progress';
 import { rungsTo } from '../../lib/strum';
 import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
@@ -286,7 +286,7 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
     // Someone who knows a whole tune does not get only the bars that are new.
     const whole = known.filter(({ bars, part, hand }) => !bars && !part && !hand);
     // And nobody meets a new version of a song here: it is the last one that went through already, or that a check was about.
-    const checked = new Set(reached.filter((s) => progress.done[s.id] && progress.done[s.id].how !== 'lesson').flatMap((s) => s.songs));
+    const checked = new Set(reached.filter((s) => ['check', 'nearly'].includes(progress.done[s.id]?.how)).flatMap((s) => s.songs));
     const went = (list: StepSong[]) => list.filter((entry) => checked.has(entry) || progress.tempos[songKey(entry)]?.length).at(-1);
     if (known.length && !asOpened) return went(whole) ?? went(known) ?? whole[0] ?? known[0];
     // On the level it opens with on the stand: the tune or the low notes alone, and a song from a sheet as it is printed.
@@ -303,7 +303,12 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   if (entry.mine) {
     const met = reached.filter((s) => progress.done[s.id] || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
     const whole = { ...entry, mine: undefined };
-    if (chordsNeeded(song, whole).every((name) => met.includes(name))) return { ...whole, how: 'Now you know all the chords of this song.' };
+    if (chordsNeeded(song, whole).every((name) => met.includes(name))) {
+      // The chords of a step that was left out were never shown here: the song comes whole, but the page does not say "know".
+      const shown = reached.filter((s) => isFinished(progress, s.id) || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
+      const all = chordsNeeded(song, whole).every((name) => shown.includes(name));
+      return { ...whole, how: all ? 'Now you know all the chords of this song.' : 'Every chord of this song is behind you, some in steps you left out.' };
+    }
   }
   return entry;
 };

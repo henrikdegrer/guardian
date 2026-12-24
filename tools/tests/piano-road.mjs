@@ -163,6 +163,95 @@ for (const step of steps) {
   need(step.from.length >= 2 && step.from.every(([name, page]) => name && /^https:\/\//.test(page)), 'the sources');
   need(!GUITAR.test(JSON.stringify([step.title, step.goal, step.cue, step.points, step.mistakes, step.drills.map((d) => [d.name, d.how, d.goal]), step.songs.map((s) => s.how), step.enough, step.fun, step.check.task, step.check.items])), `a word of the guitar: ${JSON.stringify(step).match(GUITAR)?.[0]}`);
 }
+
+// ---------- leaving steps out on this road: the tiles of "Place me again", the carols, and the first step ----------
+if (!wanted.length) {
+  const [{ TILES }, plan, move, store] = await Promise.all(['lessons/tiles.ts', 'lessons/plan.ts', 'shell/move.ts', 'lib/progress.ts'].map(load));
+  const course = { instrument: 'piano', steps };
+  const place = (id) => steps.findIndex((step) => step.id === id);
+  const number = (step) => steps.indexOf(step) + 1;
+  const DAY = 86_400_000;
+  const SPRING = new Date(2027, 2, 1, 18).getTime();
+  const YULE = new Date(2026, 11, 24, 18).getTime();
+  const tiles = TILES.piano;
+  where = 'the tiles of the piano';
+  need(tiles.length === 10, `${tiles.length} tiles`);
+  for (const tile of tiles) {
+    need(tile.steps.length > 0 && tile.steps.every((id) => place(id) >= 0), `"${tile.name}" names a step that does not exist`);
+    need(tile.steps.every((id, i) => !i || place(id) > place(tile.steps[i - 1])), `"${tile.name}" has its steps not in the order of the road`);
+    need(!tile.steps.some((id) => steps[place(id)]?.winter), `"${tile.name}" stands for the carols, which are only on the road in winter`);
+    need(!GUITAR.test(`${tile.name} ${tile.say}`), `"${tile.name}" has a word of the guitar`);
+    short(`"${tile.name}"`, tile.say, 34);
+    // What a tile counts is what the checks of its steps count: the same number with the same two chords, and none left out.
+    const counts = tile.steps.flatMap((id) => steps[place(id)]?.check.items ?? []).flatMap(({ ask }) => [...ask.matchAll(/(\d+) or more changes with (\S+) and ([^\s,?.]+)/g)].map(([, n, a, b]) => ({ n, pair: `${a} and ${b}` })));
+    for (const [, n] of tile.say.matchAll(/(\d+) or more/g)) need(counts.some((count) => count.n === n), `"${tile.name}" says ${n} or more, and no check of its steps asks for that`);
+    // A tile whose steps count changes carries every count. Without it, it would be the easiest tile to tick.
+    for (const { n, pair } of counts) need(tile.say.includes(pair) && tile.say.includes(`${n} or more`), `"${tile.name}" stands for a check that counts ${n} or more changes with ${pair} and does not say so`);
+  }
+  const inTiles = tiles.flatMap((tile) => tile.steps);
+  need(new Set(inTiles).size === inTiles.length, `a step stands in two tiles: ${inTiles.filter((id, i) => inTiles.indexOf(id) !== i)}`);
+  need(steps.length - inTiles.length === 7, `${steps.length - inTiles.length} steps have no tile`);
+
+  where = 'placed on the piano road';
+  const ticks = (...on) => tiles.map((_, i) => on.includes(i + 1));
+  const today = (progress, now = SPRING) => plan.currentStep(steps, progress, now);
+  // Two notes for each chord are known, both hands together are not: the place is "both hands", and the road walks past the chords later.
+  const some = move.placed(course, store.noProgress(), ticks(1, 2, 3, 6), SPRING);
+  need(some.start === 'finding' && today(some)?.id === 'both-hands' && ['sit-and-sound', 'tune-by-ear', 'read-by-step', 'c-and-g7', 'f-chord'].every((id) => some.done[id]?.how === 'skipped') && Object.keys(some.done).length === 5, `the tiles 1, 2, 3 and 6 lead to step ${number(today(some))}`);
+  const on = { ...some, done: { ...some.done, ...Object.fromEntries(['both-hands', 'two-whole-songs', 'connected-notes', 'moving-hand'].map((id) => [id, { at: SPRING, how: 'lesson' }])) } };
+  need(today(on)?.id === 'three-beats', `after "The hand moves" the road goes to step ${number(today(on))}, not past the two chord steps`);
+  // Steps without a tile are never touched. On this road one of them, "The thumb passes under", lies between two tiles.
+  const without = steps.filter((step) => !inTiles.includes(step.id));
+  need(place('thumb-under') > place('three-beats') && place('thumb-under') < place('read-jumps') && without.some((step) => step.id === 'thumb-under'), 'the step about the thumb does not lie between two tiles any more: choose another one for this check');
+  const all = move.placed(course, store.noProgress(), ticks(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), SPRING);
+  need(Object.keys(all.done).sort().join() === [...inTiles].sort().join() && without.every((step) => !all.done[step.id]) && today(all)?.id === 'thumb-under', `with every tile ticked ${Object.keys(all.done).length} steps are left out, and the place is step ${number(today(all))}`);
+  const jumps = move.placed(course, store.noProgress(), ticks(8), SPRING);
+  need(Object.keys(jumps.done).join() === 'read-jumps' && today(jumps) === steps[0], `the tile "Reading jumps" alone leaves out: ${Object.keys(jumps.done)}`);
+  const left = move.placed(course, { ...all, done: { ...all.done, 'thumb-under': { at: SPRING - DAY, how: 'skipped' }, pedal: { at: SPRING - DAY, how: 'skipped' } } }, ticks(1, 2, 3), SPRING + DAY);
+  need(left.done['thumb-under']?.at === SPRING - DAY && left.done.pedal?.at === SPRING - DAY && !left.done['read-jumps'] && !left.done['both-hands'], 'a step without a tile that was left out is opened by the tiles');
+  // A skip leaves out one of the two steps of a tile. Then the tile stands without a tick, and when the player leaves it
+  // as it stands, nothing is opened: nobody asked for that.
+  const four = { ...store.noProgress(), start: 'nothing', done: Object.fromEntries(steps.slice(0, 3).map((step) => [step.id, { at: SPRING - DAY, how: 'lesson' }])) };
+  const [past] = move.skipsFrom(course, four, SPRING);
+  const stood = move.ticksOf('piano', past.after);
+  need(past.to.id === 'two-whole-songs' && past.out.map((step) => step.id).join() === 'both-hands' && move.tileState(tiles[3], past.after) === 'open' && !stood[3], `the first skip from step 4 leads to ${past.to.id}`);
+  const untouched = move.placed(course, past.after, stood, SPRING + DAY);
+  need(JSON.stringify(untouched.done) === JSON.stringify(past.after.done) && today(untouched)?.id === 'two-whole-songs', `the tiles as they stood open ${Object.keys(past.after.done).filter((id) => !untouched.done[id])} and lead to step ${number(today(untouched))}`);
+  const further = move.placed(course, past.after, stood.map((tick, i) => tick || i === 7), SPRING + DAY);
+  need(further.done['both-hands']?.at === SPRING && further.done['read-jumps']?.how === 'skipped' && today(further)?.id === 'two-whole-songs', 'a tick on a later tile opens a step that was skipped in another tile');
+  // The tile ticked leaves the other step out as well. The tick taken away again opens both.
+  const both = move.placed(course, past.after, stood.map((tick, i) => tick || i === 3), SPRING + DAY);
+  need(both.done['both-hands']?.at === SPRING && both.done['two-whole-songs']?.at === SPRING + DAY && move.tileState(tiles[3], both) === 'ticked', 'a tick on a tile of which one step was skipped does not leave the other one out');
+  const neither = move.placed(course, both, move.ticksOf('piano', both).map((tick, i) => tick && i !== 3), SPRING + 2 * DAY);
+  need(!neither.done['both-hands'] && !neither.done['two-whole-songs'] && today(neither)?.id === 'both-hands', 'a tick that is taken away does not open the steps of its tile');
+  // The first step never comes back with one question on this road. Left out, it comes back once with its whole check.
+  const week = { ...some, cards: { 'both-hands': 1 }, checks: { 'both-hands': { at: SPRING + DAY, yes: [false, false, false, false] } }, sessions: [1, 3].map((days) => ({ at: SPRING + days * DAY, step: 'both-hands', minutes: 15, long: true })) };
+  const first = plan.planSession(steps, pianoLibrary, week, SPRING + 7 * DAY, 'long', 'piano').find((block) => block.kind === 'check');
+  need(first?.step === steps[0].id && first.leftOut && !first.items, `a week after the placement the session brings ${JSON.stringify(first)}`);
+  need(!plan.planSession(steps, pianoLibrary, week, SPRING + 6 * DAY, 'long', 'piano').some((block) => block.leftOut), 'a step that was left out comes back before a week is over');
+
+  where = 'the carols';
+  const carols = steps.find((step) => step.winter);
+  const before = steps.slice(0, place(carols.id));
+  const far = { ...store.noProgress(), start: 'nothing', done: Object.fromEntries(before.slice(0, -1).map((step) => [step.id, { at: YULE - DAY, how: 'lesson' }])) };
+  // In winter the carols are a step like any other: one can land on them and one can leave them out.
+  const inWinter = move.skipsFrom(course, far, YULE);
+  need(inWinter[0]?.to === carols && inWinter[1]?.to === steps.at(-1) && inWinter[1].out.includes(carols), `in winter the skips from step ${number(today(far, YULE))} lead to ${inWinter.map((skip) => number(skip.to))}`);
+  need(inWinter.every((skip) => today(skip.after, YULE) === skip.to), 'a skip promises a step that Today does not show afterwards');
+  const out = inWinter[1].after;
+  need(out.done[carols.id]?.how === 'skipped' && plan.road(steps, YULE, out).includes(carols), 'the carols that were left out in winter are not on the road in winter');
+  // In spring they are gone again: being left out is nothing the player did. A step that was really begun or finished stays.
+  need(!plan.road(steps, SPRING, out).includes(carols) && plan.road(steps, SPRING, out).length === steps.length - 1, 'the carols stay on the road in spring only because they were left out');
+  need(plan.road(steps, SPRING, { ...out, sessions: [{ at: YULE, step: carols.id, minutes: 15, long: true }] }).includes(carols) && plan.road(steps, SPRING, { ...out, done: { ...out.done, [carols.id]: { at: YULE, how: 'check' } } }).includes(carols), 'the carols that were begun or finished are gone in spring');
+  // A skip in spring does not touch them, and they are no place to land on.
+  const inSpring = move.skipsFrom(course, far, SPRING);
+  need(inSpring.length === 1 && inSpring[0].to === steps.at(-1) && !inSpring[0].after.done[carols.id], `in spring the skips lead to ${inSpring.map((skip) => number(skip.to))}`);
+  // Left out, they come back with their check in winter only.
+  const later = (now) => ({ ...out, done: Object.fromEntries(Object.entries(out.done).map(([id, entry]) => [id, id === carols.id ? entry : { ...entry, at: now - DAY }])), cards: { [steps.at(-1).id]: 1 }, sessions: [3, 2].map((days) => ({ at: now - days * DAY, step: steps.at(-1).id, minutes: 15, long: true })) });
+  const back = (now) => plan.planSession(steps, pianoLibrary, later(now), now, 'long', 'piano').find((block) => block.leftOut);
+  need(back(YULE + 8 * DAY)?.step === carols.id && !back(SPRING + 90 * DAY), 'the carols that were left out come back in summer, or do not come back in winter');
+}
+
 const shown = steps.filter((step) => !wanted.length || wanted.includes(step.id));
 console.log(`${shown.length} steps, chords ${[...taught].join(' ')}, ${new Set(shown.flatMap((step) => step.songs.map((song) => song.id))).size} songs, ${shown.reduce((sum, step) => sum + step.sessions, 0)} sessions`);
 for (const problem of [...new Set(problems)]) console.log(`  ${problem}`);

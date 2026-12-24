@@ -11,7 +11,10 @@ export interface FirstProps {
   /** How many songs of their own the player has. */
   own: number;
   offers: Offer[];
-  onStart: (start: 'nothing' | 'finding') => void;
+  /** The door for someone who is new: the first session begins. */
+  onStart: () => void;
+  /** The door for someone who plays already: the tiles come first, and then the first session. */
+  onPlace: () => void;
   onSong: (piece: AnyPiece) => void;
 }
 
@@ -21,7 +24,7 @@ const WORDS = {
   piano: { need: 'You need a bench or a firm chair. Your elbows should be as high as the keys.', fresh: 'You learn to sit, find the keys and play. The first evening ends with a tune.' },
 };
 
-export function First({ instrument, top, own, offers, onStart, onSong }: FirstProps) {
+export function First({ instrument, top, own, offers, onStart, onPlace, onSong }: FirstProps) {
   return (
     <main className="bp-place bp-first">
       <Top {...top} />
@@ -29,8 +32,8 @@ export function First({ instrument, top, own, offers, onStart, onSong }: FirstPr
         <h1>Where do you begin?</h1>
         <p className="bp-say">{own > 0 && <>{instrument === 'guitar' && 'There are lessons now. '}{own === 1 ? 'Your own song is' : `Your ${own} own songs are`}{instrument === 'guitar' && ' still here,'} under Songs.<br /></>}{WORDS[instrument].need}</p>
         <div className="bp-doors">
-          <button type="button" data-do="new" onClick={() => onStart('nothing')}><b>I am new</b><span>{WORDS[instrument].fresh}</span><NextIcon size={34} /></button>
-          <button type="button" data-do="plays" onClick={() => onStart('finding')}><b>I already play a little</b><span>A few quick checks find your place on the road. What you know is skipped.</span><NextIcon size={34} /></button>
+          <button type="button" data-do="new" onClick={onStart}><b>I am new</b><span>{WORDS[instrument].fresh}</span><NextIcon size={34} /></button>
+          <button type="button" data-do="plays" onClick={onPlace}><b>I already play a little</b><span>You say what you can play already, and a few quick checks find your place on the road.</span><NextIcon size={34} /></button>
         </div>
       </section>
       {own > 0 && <Three offers={offers} onSong={onSong} />}

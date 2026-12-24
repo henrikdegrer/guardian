@@ -3,7 +3,7 @@ import { keyFor } from '../lib/instrument';
 import { read, write } from '../lib/store';
 import { saveProgress, toProgress, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
-import { afterAnswers, answered, closed, currentStep, enoughAnswered, gapAnswered, planSession, reviewed, shown, taught, turned, type Block, type SongFacts } from './plan';
+import { afterAnswers, afterLeftOut, answered, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, type Block, type SongFacts } from './plan';
 import type { Step } from './types';
 
 export interface Day {
@@ -38,11 +38,28 @@ function planRest(day: Day, { instrument, steps, songs }: Course, progress: Prog
   return { ...day, blocks: [...past, ...afterAnswers(steps, songs, progress, now, minutesOf(past), asked, instrument)] };
 }
 
-/** The answers to a quick check, to the question of a gap, or to a step that came back. */
-export function checked(day: Day, course: Course, progress: Progress, yes: boolean[], now: number): Next {
+/**
+ * The answers to the whole check of a step that was left out. With `back` the player puts it back on the road. A gap that
+ * was just found gets its card and its exercise today, and a step that is back on the road may be the step of today, so
+ * then the rest of the session is planned anew.
+ */
+function leftOutChecked(day: Day, { instrument, steps, songs }: Course, progress: Progress, step: Step, yes: boolean[], back: boolean, now: number): Next {
+  const next = leftOutAnswered(progress, step, yes, back, now);
+  const verdict = judge(yes);
+  if (verdict === 'known' || (verdict === 'lesson' && !back)) return { day, progress: next };
+  const past = day.blocks.slice(0, day.index + 1);
+  return { day: { ...day, blocks: [...past, ...afterLeftOut(steps, songs, next, now, minutesOf(past), instrument)] }, progress: next };
+}
+
+/** "Not today" on the check of a step that was left out. */
+export const notToday = (day: Day, _: Course, progress: Progress, now: number): Next => ({ day, progress: putOff(progress, now) });
+
+/** The answers to a quick check, to the question of a gap, or to a step that came back. `back` belongs to a step that was left out. */
+export function checked(day: Day, course: Course, progress: Progress, yes: boolean[], now: number, back = false): Next {
   const block = blockOf(day);
   const step = block.kind === 'check' ? course.steps.find((s) => s.id === block.step) : undefined;
   if (block.kind !== 'check' || !step) return { day, progress };
+  if (block.leftOut) return leftOutChecked(day, course, progress, step, yes, back, now);
   if (block.review) return { day, progress: reviewed(progress, step, yes.every(Boolean), now) };
   if (block.items) return { day, progress: gapAnswered(progress, step, yes, now) };
   const next = answered(progress, step, yes, now);

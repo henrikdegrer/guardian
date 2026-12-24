@@ -202,7 +202,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- sessions ----------
 
   /** One session from its first page to its last. What the exercises look like is up to their own test. */
-  async function walk({ page, layoutFaults, shot, tap }, name, start, no = 0) {
+  async function walk({ page, layoutFaults, shot, tap }, name, start, no = 0, ticks = []) {
     const wrong = [];
     const seen = new Map();
     const kinds = [];
@@ -217,6 +217,17 @@ module.exports = async ({ ok, newPage, site }) => {
       return { kind: look.dataset.kind, index: look.dataset.index, running: look.classList.contains('running'), title: text('h1'), main: text('[data-do=main]'), off: !!look.querySelector('[data-do=main]')?.disabled, all: look.innerText + n('.on, .now, .yes'), choice: n('.ls-choice button'), numbers: n('.ls-numbers button'), questions: n('.ls-questions li'), cards: n('.ls-cards button') };
     });
     await tap(start);
+    // The door for someone who plays already opens the tiles first. What is ticked there is left out.
+    if (await page.locator('.bp-tiles').count()) {
+      for (const n of ticks) await tap(`[data-tile="${n}"]`);
+      for (const next of ['show', 'use']) {
+        const word = await wordsOf(page);
+        if (word) wrong.push(`piano-${name}-tiles: speaks of the guitar, "${word}"`);
+        wrong.push(...(await layoutFaults()).map((fault) => `piano-${name}-tiles: ${fault}`));
+        await shot(`piano-${name}-00-${next}.png`);
+        await tap(`[data-do=${next}]`);
+      }
+    }
     for (let i = 0; i < 220; i++) {
       const now = await read();
       if (!now) return { wrong: [...wrong, `the session is gone after ${i} pages`], kinds };
@@ -292,6 +303,227 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(!wrong.length, 'The first evening of someone who plays a little', wrong.join('\n     '));
     ok(kinds[0] === 'ready' && kinds.includes('check') && kinds.includes('start'), 'It gets ready, asks, and says where the player begins', kinds.join(' '));
     await tools.close();
+    // The same door with three tiles ticked: their steps are left out, and the checks begin behind them.
+    const placed = await openAt(SPRING);
+    const ticked = await walk(placed, 'placed', '[data-do=plays]', 3, [1, 2, 3]);
+    await placed.tap('[data-do=main]');
+    const lessons = JSON.parse((await placed.stored())['guitair.lessons.piano']);
+    ok(!ticked.wrong.length && ticked.kinds[0] === 'ready' && ticked.kinds.includes('check'), 'The first evening of someone who has ticked three tiles', [...ticked.wrong, ticked.kinds.join(' ')].join('\n     '));
+    ok(STEPS.slice(0, 3).every((id) => lessons.done[id]) && lessons.sessions.length === 1 && !lessons.checks[STEPS[0]] && !!lessons.checks[STEPS[3]], 'Their steps were not asked about, and the first check was the one of the step behind them', JSON.stringify({ done: lessons.done, checks: Object.keys(lessons.checks) }));
+    await placed.close();
+  }
+
+  // ---------- skip ahead and place me again ----------
+
+  /** The same things, in whatever order they were written. */
+  const sorted = (thing) => JSON.stringify(thing, (_, value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value));
+  /** What is stored, without the parts that are empty: the app writes all of them down, a player of this test has only some. */
+  const whole = (progress) => sorted(Object.fromEntries(Object.entries(progress ?? {}).filter(([, value]) => !(value && typeof value === 'object' && !Object.keys(value).length))));
+  const LESSONS = 'guitair.lessons.piano';
+  const MOVED = 'guitair.moved.piano';
+
+  async function moving() {
+    {
+      const { page, text, tap, goTo, stored, shot, close } = await openAt(SPRING, { stored: { [LESSONS]: player(4, SPRING), 'guitair.lessons': guitarist } });
+      const twice = async (selector) => { await page.locator(`${selector}:visible`).first().dblclick(); await page.clock.runFor(700); };
+      const lessons = async () => JSON.parse((await stored())[LESSONS]);
+      const noSession = async () => (await page.locator('main.bp-look').count()) === 0 && (await page.locator('.bp-stage').count()) === 0;
+      const colours = (selector) => page.locator(`${selector}:visible`).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color]; });
+      const amber = (await colours('.bp-begin [data-do=start]'))[0];
+      const before = await stored();
+      const pill = await page.locator('.bp-card .bp-small [data-do=skip]').evaluate((el) => ({ text: el.innerText, before: el.previousElementSibling.innerText, height: el.getBoundingClientRect().height }));
+      ok(pill.text === 'Skip ahead' && pill.before === 'Step 5 of 20' && pill.height >= 44 && !(await colours('.bp-card [data-do=skip]')).includes(amber), 'Today of the piano has the pill "Skip ahead" after the number of the step, and it is not amber', JSON.stringify(pill));
+
+      // The page before the skip.
+      await twice('.bp-card [data-do=skip]');
+      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Jingle Bells, Ode to Joy, Let It Be You did 2 of about 8 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
+      ok(!(await wordsOf(page)) && (await page.locator('.bp-move .chordbox').count()) === 0, 'The page has no word and no picture of the guitar', await wordsOf(page));
+      await tap(`[data-stop=${STEPS[7]}]`);
+      ok((await text('.bp-move h1')) === 'Skip to step 8?' && /You leave out 5 · Two whole songs 6 · Notes without a gap 7 · The hand moves You land on Step 8 · Two notes: C and G7 Goal: .* New chords: C, G7 Tap a later stop/.test(await text('.bp-move .bp-card')), 'A later stop moves the landing place, and the new chords of the step are named', await text('.bp-move .bp-card'));
+      ok(sorted(await stored()) === sorted(before), 'Nothing is stored before the button that skips');
+      await shot('piano-skip.png');
+      await page.reload();
+      await page.locator('.bp-top:visible').waitFor();
+      ok(/Step 5 of 20/.test(await text('.bp-card')) && sorted(await stored()) === sorted(before), 'A reload in the middle leaves everything as it was');
+      await tap('.bp-card [data-do=skip]');
+      await tap(`[data-stop=${STEPS[7]}]`);
+      await twice('.bp-move [data-do=skip]');
+      const after = await stored();
+      const skipped = JSON.parse(after[LESSONS]);
+      ok(/Step 8 of 20/.test(await text('.bp-card')) && (await text('.bp-card h1')) === 'Two notes: C and G7' && await noSession(), 'Today shows the step the page named, and a double tap starts nothing', await text('.bp-card'));
+      ok([4, 5, 6].every((n) => skipped.done[STEPS[n]]?.how === 'skipped') && Object.keys(skipped.done).length === 7 && whole({ ...skipped, done: player(4, SPRING).done }) === whole(player(4, SPRING)), 'The three steps are stored as left out, and nothing else has changed', JSON.stringify(skipped.done));
+      ok(MOVED in after && !('guitair.moved' in after) && after['guitair.lessons'] === before['guitair.lessons'] && JSON.parse(after[MOVED]).from === STEPS[4], 'What the skip changed is kept for the piano alone, and the guitar is as it was', Object.keys(after).join());
+      ok((await text('.bp-card [data-do=unmove]')) === 'Back to step 5' && !(await colours('.bp-card [data-do=unmove]')).includes(amber), 'Today offers the way back, and it is not amber', await text('.bp-card .bp-small'));
+
+      // The Road of the piano.
+      await goTo('road');
+      const stop = page.locator(`[data-step=${STEPS[4]}]`);
+      ok((await page.locator('.bp-stages li.out').count()) === 3 && (await stop.getAttribute('aria-label')) === 'Step 5, Two whole songs, left out', 'On the Road the three steps are "left out"', await stop.getAttribute('aria-label'));
+      await stop.click();
+      await page.clock.runFor(700);
+      ok(/^Step 5, left out on 8 April Two whole songs Goal: /.test(await text('.bp-about')) && (await text('.bp-about .do')) === 'Take this step after all' && !(await wordsOf(page)), 'Its box says when it was left out and shows the goal as a goal', await text('.bp-about'));
+      await shot('piano-road-out.png');
+      await twice('.bp-about [data-do=pick]');
+      ok(/Step 5, you are here/.test(await text('.bp-about')) && await noSession() && !(await lessons()).done[STEPS[4]] && 'guitair.picked.piano' in (await stored()), '"Take this step after all" makes it the step of today, and a double tap starts nothing', await text('.bp-about'));
+      await tap('[data-do=unpick]');
+      await tap(`[data-step=${STEPS[9]}]`);
+      ok((await text('.bp-about .do')) === 'Try this step the steps before it wait Skip to this step leaves out 2 steps', 'A later step can be tried or skipped to', await text('.bp-about .do'));
+      await twice('.bp-about [data-do=skip]');
+      ok((await text('.bp-move h1')) === 'Skip to step 10?' && (await lessons()).done[STEPS[7]] === undefined, '"Skip to this step" opens the page with this step to land on, and a double tap skips nothing', await text('.bp-move h1'));
+      await twice('.bp-move [data-do=back]');
+      ok(/^Step 10 Three beats in a bar /.test(await text('.bp-about')) && await noSession(), '"Back" leads to the Road again', await text('.bp-about'));
+
+      // The way back, also after a step was tried on the Road and given back.
+      await goTo('home');
+      await page.reload();
+      await page.locator('.bp-top:visible').waitFor();
+      ok((await text('.bp-card [data-do=unmove]')) === 'Back to step 5', 'The way back is still there when the app starts again', await text('.bp-card .bp-small'));
+      await twice('.bp-card [data-do=unmove]');
+      const back = await stored();
+      ok(/Step 5 of 20/.test(await text('.bp-card')) && await noSession() && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, '"Back to step 5" leads back and is gone then, and a double tap starts nothing', await text('.bp-card'));
+      ok(whole(JSON.parse(back[LESSONS])) === whole(player(4, SPRING)) && !back[MOVED] && back['guitair.lessons'] === before['guitair.lessons'], 'Everything is stored as it was before the skip, and the record of it is dropped', back[LESSONS]);
+
+      // The tiles of the piano.
+      await goTo('road');
+      await twice('.bp-stages [data-do=place]');
+      ok((await text('.bp-tiles h1')) === 'What can you play already?' && (await text('.bp-tiles .bp-say')) === 'Tap what works nearly every time. Sit at the piano and try it if you are not sure. Leave the rest: it gets a short check, so you lose nothing.' && !(await wordsOf(page)), '"Place me again" on the Road opens the tiles of the piano, without a word of the guitar', `${await text('.bp-tiles .lead')} ${await wordsOf(page)}`);
+      const tiles = await page.locator('.tiles button').evaluateAll((list) => list.map((el) => `${el.getAttribute('aria-pressed') === 'true' ? 'on' : 'off'}${el.disabled ? ' fixed' : ''}`));
+      ok(tiles.length === 10 && tiles.slice(0, 3).every((tile) => tile === 'on fixed') && tiles.slice(3).every((tile) => tile === 'off'), 'Ten tiles: three are known to the app, the rest is open, and a double tap ticked none', tiles.join());
+      await twice('[data-tile="4"]');
+      await tap('[data-tile="5"]');
+      ok((await page.locator('.tiles button[aria-pressed=true]:not(:disabled)').count()) === 2 && !(await colours('[data-tile="4"] i')).includes(amber), 'A double tap ticks a tile once, and a tick is not amber');
+      await shot('piano-tiles.png');
+      await twice('[data-do=show]');
+      ok((await text('.bp-tiles h1')) === 'You begin at step 8: Two notes: C and G7' && (await text('.bp-tiles .bp-say')) === '3 steps are left out. Each comes back once as a short check: the first after a week, then at most one in two sessions, the earliest step first. Step 8 begins with a quick check as well.' && !(await wordsOf(page)), 'The second page names the place and what is left out', await text('.bp-tiles .lead'));
+      ok(whole(await lessons()) === whole(player(4, SPRING)) && !(await stored())[MOVED], 'Nothing is stored before "Use this place"');
+      await shot('piano-place.png');
+      await twice('[data-do=change]');
+      ok((await page.locator('.tiles button[aria-pressed=true]:not(:disabled)').count()) === 2, '"Change my answers" leads back to the tiles as they were ticked');
+      await page.reload();
+      await page.locator('.bp-top:visible').waitFor();
+      ok(whole(await lessons()) === whole(player(4, SPRING)) && /Step 5 of 20/.test(await text('.bp-card')), 'A reload in the middle leaves everything as it was');
+      await goTo('road');
+      await tap('.bp-stages [data-do=place]');
+      await tap('[data-tile="4"]');
+      await tap('[data-tile="5"]');
+      await tap('[data-do=show]');
+      await twice('[data-do=keep]');
+      ok(/Step 5, you are here/.test(await text('.bp-about')) && await noSession() && whole(await lessons()) === whole(player(4, SPRING)), '"Leave it as it was" leads back and stores nothing');
+      await tap('.bp-stages [data-do=place]');
+      await tap('[data-tile="4"]');
+      await tap('[data-tile="5"]');
+      await tap('[data-do=show]');
+      await twice('[data-do=use]');
+      const placed = await lessons();
+      ok((await text('.bp-card h1')) === 'Find your place' && /Step 8 of 20/.test(await text('.bp-card')) && await noSession(), '"Use this place" leads to Today at the new place, and a double tap starts nothing', await text('.bp-card'));
+      ok(placed.start === 'finding' && [4, 5, 6].every((n) => placed.done[STEPS[n]]?.how === 'skipped') && Object.keys(placed.done).length === 7 && MOVED in (await stored()) && !('guitair.moved' in (await stored())), 'The open steps of the ticked tiles are left out, and the record of it belongs to the piano', JSON.stringify(placed.done));
+      ok((await text('.bp-card .bp-small [data-do=place]')) === 'Place me again' && (await text('.bp-card [data-do=unmove]')) === 'Back to step 5' && !(await wordsOf(page)), 'While the checks look for the place the pill says "Place me again", and the way back stands beside it', await text('.bp-card .bp-small'));
+      await shot('piano-placed.png');
+
+      // A backup of the placement, the lessons started over, and the backup restored.
+      await goTo('settings');
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Make a backup' }).click()]);
+      const written = fs.readFileSync(await file.path(), 'utf8');
+      ok(JSON.parse(written).pianoLessons.done[STEPS[4]].how === 'skipped' && !/moved/.test(written), 'A backup holds the steps that were left out as left out');
+      await page.getByRole('button', { name: 'Start the piano lessons over' }).click();
+      await page.getByRole('button', { name: 'Start over', exact: true }).click();
+      ok(!(await stored())[MOVED] && !Object.keys((await lessons()).done).length, 'Starting the piano lessons over leaves no record of the placement behind');
+      await page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(written) });
+      await page.getByText(/^Added from the backup: /).waitFor();
+      await goTo('home');
+      const restored = await lessons();
+      ok(sorted(restored.done) === sorted(placed.done) && restored.start === 'finding' && /Step 8 of 20/.test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, 'Restored, the place is the one of the tiles, and no way back is offered that leads nowhere', await text('.bp-card'));
+      await goTo('road');
+      ok((await page.locator('.bp-stages li.out').count()) === 3, 'The Road shows the three steps as left out again');
+      await close();
+    }
+    {
+      // The carols are a step of the winter. In winter they can be left out like every step.
+      const { page, text, tap, goTo, stored, close } = await openAt(WINTER, { stored: { [LESSONS]: player(18, WINTER) } });
+      ok(/Step 19 of 21/.test(await text('.bp-card')), 'In winter the road of the piano has 21 steps', await text('.bp-card .bp-small'));
+      await tap('.bp-card [data-do=skip]');
+      ok((await text('.bp-move h1')) === 'Skip to step 20?' && /You land on Step 20 · Four carols in a row/.test(await text('.bp-move .bp-card')), 'The nearest place to land on is the step of the carols', await text('.bp-move .bp-card'));
+      await tap(`[data-stop=${STEPS[20]}]`);
+      ok((await text('.bp-move h1')) === 'Skip to step 21?' && /You leave out 19 · Play it to the end 20 · Four carols in a row You land on Step 21 · A song of your own/.test(await text('.bp-move .bp-card')), 'The last step leaves the carols out as well', await text('.bp-move .bp-card'));
+      await tap('.bp-move [data-do=skip]');
+      ok(/Step 21 of 21/.test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=skip]').count()) === 0, 'Today is at the last step, and there is nothing left to skip to', await text('.bp-card .bp-small'));
+      await goTo('road');
+      ok((await page.locator(`[data-step=${STEPS[19]}]`).getAttribute('aria-label')) === 'Step 20, Four carols in a row, left out', 'In winter the Road shows the carols as left out');
+      const kept = JSON.parse((await stored())[LESSONS]);
+      await close();
+      // In spring a step of the winter that was only left out is not on the road, so nothing is promised for it.
+      const spring = await openAt(WINTER + 130 * DAY, { stored: { [LESSONS]: kept } });
+      ok(/Step 20 of 20/.test(await spring.text('.bp-card')), 'In spring the carols that were left out do not count', await spring.text('.bp-card .bp-small'));
+      await spring.goTo('road');
+      ok((await spring.page.locator('.bp-stages li').count()) === 20 && (await spring.page.locator(`[data-step=${STEPS[19]}]`).count()) === 0 && (await spring.page.locator('.bp-stages li.out').count()) === 1, 'And the Road of the spring does not show them');
+      await spring.close();
+    }
+    {
+      // In spring a skip never touches the carols.
+      const { page, text, tap, stored, close } = await openAt(SPRING, { stored: { [LESSONS]: player(18, SPRING) } });
+      await tap('.bp-card [data-do=skip]');
+      ok((await text('.bp-move h1')) === 'Skip to step 20?' && (await page.locator('.stops button:not(:disabled)').count()) === 1 && (await page.locator('.bp-move .hint').count()) === 0, 'In spring there is one place to land on, and no hint to choose another', await text('.bp-move .bp-card'));
+      await tap('.bp-move [data-do=skip]');
+      const done = JSON.parse((await stored())[LESSONS]).done;
+      ok(done[STEPS[18]].how === 'skipped' && !done[STEPS[19]] && /Step 20 of 20/.test(await text('.bp-card')), 'The carols are not left out by it', JSON.stringify(done[STEPS[19]]));
+      await close();
+    }
+    {
+      // The new pages on the smaller iPad, dark and light. The Road itself is not looked at here: at this size it was too high before.
+      const wrong = [];
+      for (const look of ['dark', 'light']) {
+        const { page, tap, layoutFaults, nameless, close } = await openAt(WINTER, { size: [1194, 834], stored: { [LESSONS]: player(8, WINTER), 'guitair.look': look } });
+        const cut = () => page.evaluate(() => [...document.querySelectorAll('.bp-card, .halves > div, .tiles button, .bp-firm, .bp-pill')].filter((el) => el.clientHeight && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)).map((el) => `${el.className || el.tagName} is cut off`));
+        const check = async (name) => {
+          wrong.push(...[...(await layoutFaults()), ...(await cut())].map((fault) => `${look}, ${name}: ${fault}`));
+          if (await nameless()) wrong.push(`${look}, ${name}: a control without a name`);
+          const word = await wordsOf(page);
+          if (word) wrong.push(`${look}, ${name}: speaks of the guitar, "${word}"`);
+        };
+        await check('today');
+        await tap('.bp-card [data-do=skip]');
+        await check('skip');
+        for (const n of [20, 14, 9]) { await tap(`[data-stop=${STEPS[n]}]`); await check(`skip to ${n + 1}`); }
+        await tap('.bp-move [data-do=skip]');
+        await check('today, after a skip');
+        await tap('.bp-card [data-do=skip]');
+        await tap('.bp-move [data-do=place]');
+        await check('tiles');
+        for (const n of [8, 9, 10]) await tap(`[data-tile="${n}"]`);
+        await check('tiles, ticked');
+        await tap('[data-do=show]');
+        await check('place');
+        await tap('[data-do=use]');
+        await check('today, placed');
+        await close();
+      }
+      ok(!wrong.length, 'The pages that move the player have their place at 1194x834, dark and light', [...new Set(wrong)].slice(0, 6).join('\n     '));
+    }
+    // A step that was left out comes back in a session, with its whole quick check.
+    const progress = player(10, SPRING);
+    progress.done[STEPS[0]] = { at: SPRING - 30 * DAY, how: 'skipped' };
+    const { page, text, tap, goTo, stored, layoutFaults, shot, close } = await openAt(SPRING, { stored: { [LESSONS]: progress } });
+    await tap('[data-do=start]');
+    await tap('[data-do=leave]');
+    await page.evaluate(() => { const day = JSON.parse(localStorage.getItem('guitair.session.piano')); day.index = day.blocks.findIndex((block) => block.leftOut); localStorage.setItem('guitair.session.piano', JSON.stringify(day)); });
+    await goTo('home');
+    await tap('[data-do=start]');
+    const part = () => page.locator('main.bp-look').evaluate((el) => `${el.dataset.kind} ${el.dataset.index}`);
+    ok((await part()) === 'check 1' && (await text('main.bp-look h1')) === 'Left out: Sitting and one good sound' && (await text('main.bp-look .bp-say')).startsWith('You left this step out on 9 March. A short check shows whether that was right. '), 'A step of the piano that was left out comes back with its check, and the page says when it was left out', await text('main.bp-look'));
+    ok((await text('[data-do=side]')) === 'Not today' && !(await wordsOf(page)) && !(await layoutFaults()).length, 'Beside it stands "Not today", and the page fits and has no word of the guitar', [await wordsOf(page), ...(await layoutFaults())].join(' · '));
+    await shot('piano-left-out.png');
+    await tap('[data-do=main]');
+    for (const [i, yes] of [false, false, true, false].entries()) { await page.locator('.ls-questions li').nth(i).locator('button').nth(yes ? 0 : 1).click(); await page.clock.runFor(300); }
+    await tap('[data-do=main]');
+    ok((await text('main.bp-look h1')) === 'This step is for you' && (await text('main.bp-look .bp-say')).endsWith('It takes about 2 sessions. Back on the road, it comes after step 11, “The thumb passes under”.') && (await page.locator('main.bp-look footer button').allInnerTexts()).join() === 'Leave it out,Put it back on the road' && (await page.locator('[data-do=main]').count()) === 0, 'With half of it missing the player decides between two quiet buttons, and the page says when the step would come', await text('main.bp-look'));
+    ok(!(await layoutFaults()).length && JSON.parse((await stored())[LESSONS]).done[STEPS[0]].how === 'skipped', 'That page fits, and nothing is stored before the decision', (await layoutFaults()).join(' · '));
+    await page.locator('[data-do=side]', { hasText: 'Put it back on the road' }).dblclick();
+    await page.clock.runFor(700);
+    const after = JSON.parse((await stored())[LESSONS]);
+    ok((await part()) === 'card 2' && !after.done[STEPS[0]] && !!after.checks[STEPS[0]], '"Put it back on the road" opens the step again, and a double tap goes on by one part only', `${await part()} ${JSON.stringify(after.done[STEPS[0]])}`);
+    await tap('[data-do=leave]');
+    ok(/Step 11 of 20/.test(await text('.bp-card')) && (await text('.bp-card h1')) === 'The thumb passes under', 'As the page said, the step of today comes first', await text('.bp-card'));
+    await close();
   }
 
   async function sessions() {
@@ -448,6 +680,64 @@ module.exports = async ({ ok, newPage, site }) => {
 
   // ---------- does everything fit ----------
 
+  /**
+   * The Road of the piano on the small iPad. The last row of stops reaches into the box there, which is an old fault of that
+   * size. Whatever it reaches, a tap on a button of the box presses that button, and a tap on the circle of a stop chooses it.
+   */
+  async function roadButtons() {
+    const progress = player(7, SPRING);
+    for (const n of [4, 5, 6]) progress.done[STEPS[n]] = { at: SPRING - 3 * DAY, how: 'skipped' };
+    const { page, goTo, text, shot, close } = await openAt(SPRING, { size: [1194, 834], stored: { [LESSONS]: progress } });
+    await goTo('road');
+    const lost = [];
+    const under = [];
+    const kinds = new Set();
+    // The stops that stand on the road in spring: the step of winter is not one of them.
+    const stops = await page.locator('.bp-stages [data-step]').evaluateAll((list) => list.map((stop) => stop.dataset.step));
+    for (const id of stops) {
+      await page.locator(`[data-step=${id}] i`).click();
+      const seen = await page.evaluate(() => {
+        const inside = (button, x, y) => document.elementFromPoint(x, y)?.closest('button') === button;
+        const stops = [...document.querySelectorAll('.bp-stages [data-step]')];
+        const names = stops.map((stop) => ({ id: stop.dataset.step, box: stop.querySelector('span').getBoundingClientRect() }));
+        return {
+          buttons: [...document.querySelectorAll('.bp-about .do button')].map((button) => {
+            const r = button.getBoundingClientRect();
+            return {
+              name: button.innerText.replace(/\s+/g, ' '),
+              missed: [0.05, 0.5, 0.95].flatMap((x) => [4, r.height / 2, r.height - 4].map((y) => inside(button, r.left + r.width * x, r.top + y))).filter((hit) => !hit).length,
+              over: names.filter(({ box }) => box.left < r.right && box.right > r.left && box.top < r.bottom && box.bottom > r.top).map((name) => name.id),
+            };
+          }),
+          circles: stops.filter((stop) => { const r = stop.querySelector('i').getBoundingClientRect(); return !inside(stop, r.left + r.width / 2, r.top + r.height / 2); }).map((stop) => stop.dataset.step),
+        };
+      });
+      for (const button of seen.buttons) {
+        kinds.add(button.name.replace(/\d+ steps?/, 'N steps'));
+        if (button.missed) lost.push(`${id}: "${button.name}" loses ${button.missed} of 9 taps`);
+        if (button.over.length) under.push(`${id}: "${button.name}" over ${button.over.join(', ')}`);
+      }
+      if (seen.circles.length) lost.push(`${id}: the circle of ${seen.circles.join(', ')} is covered`);
+      if (id === 'thumb-under') await shot('piano-834-road-pair.png');
+    }
+    ok(stops.length === 20 && [...kinds].sort().join(' | ') === 'Skip to this step leaves out N steps | Start 15 minutes | Take this step after all | Try this step the steps before it wait | Work on it again', 'The Road of the piano on the small iPad was walked with every kind of button in its box', `${stops.length} stops: ${[...kinds].sort().join(' | ')}`);
+    ok(lost.length === 0, 'On the small iPad a tap anywhere on a button of the box presses that button, and every circle can be tapped', lost.slice(0, 6).join('; '));
+    // "Play it to the end" has the highest box of the road. There the old fault of this size still puts the upper button over names.
+    ok(under.filter((line) => !line.startsWith('play-through: "Try this step')).length === 0, 'No button of the box lies over the name of a stop, but for the highest box of the road', under.join('; '));
+    // The tap that went wrong: just below the top edge of the upper button of the pair.
+    for (const id of ['thumb-under', 'songs-from-chords', 'play-through']) {
+      await page.locator(`[data-step=${id}] i`).click();
+      const box = await page.locator('.bp-about [data-do=pick]').boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + 20);
+      await page.clock.runFor(700);
+      const chosen = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), LESSONS)).chosen;
+      ok(chosen === id && new RegExp(`^Step ${stops.indexOf(id) + 1}, you are here`).test(await text('.bp-about')), `A tap 20 px below the top edge of "Try this step" tries that step: ${id}`, `chosen ${chosen}, ${(await text('.bp-about')).slice(0, 60)}`);
+      await page.locator('.bp-about [data-do=unpick]').click();
+      await page.clock.runFor(700);
+    }
+    await close();
+  }
+
   async function fits() {
     for (const size of SIZES) {
       const wrong = [];
@@ -474,7 +764,24 @@ module.exports = async ({ ok, newPage, site }) => {
       await check('add');
       await goTo('settings');
       await check('settings');
+      // The pages that move the player: the skip with one step and with many, Today with both pills, and the tiles.
       await goTo('home');
+      await tap('.bp-card [data-do=skip]');
+      await check('skip');
+      await tap(`[data-stop=${STEPS[20]}]`);
+      await check('skip, to the end');
+      await tap(`[data-stop=${STEPS[12]}]`);
+      await tap('.bp-move [data-do=skip]');
+      await check('today, after a skip');
+      await goTo('road');
+      for (const id of [STEPS[9], STEPS[15]]) { await page.locator(`[data-step=${id}]`).click(); await check(`road after a skip, ${id}`); }
+      await tap('.bp-stages [data-do=place]');
+      await check('tiles');
+      await tap('[data-tile="10"]');
+      await tap('[data-do=show]');
+      await check('place');
+      await tap('[data-do=use]');
+      await check('today, placed');
       await switchTo('guitar');
       wrong.push(...(await layoutFaults()).map((fault) => `guitar, today: ${fault}`));
       await close();
@@ -511,5 +818,5 @@ module.exports = async ({ ok, newPage, site }) => {
     }
     return;
   }
-  await Promise.all([bothSides().then(reading), evenings(), sessions(), songList().then(backup), fits(), halfSheets().then(fullDevice)]);
+  await Promise.all([bothSides().then(reading), evenings(), sessions(), songList().then(backup), fits().then(roadButtons), halfSheets().then(fullDevice).then(moving)]);
 };

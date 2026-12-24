@@ -7,6 +7,7 @@ import './stand/stand.css';
 import './lessons/views/lessons.css';
 import './shell/shell.css';
 import './shell/session.css';
+import './shell/move.css';
 import './components/pages.css';
 
 showLook();

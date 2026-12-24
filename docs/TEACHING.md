@@ -52,6 +52,19 @@ Pauses do no harm. Whoever plays every other week walks the same road as everybo
 
 There is no daily streak. In seven studies people were less likely to carry on after a broken one. The app counts sessions a week, out of three.
 
+## Leaving steps out
+
+Two ways lead past steps you do not need. They work the same for the guitar and the piano.
+
+- **Skip ahead**, on Today and on the Road. You choose a later step to land on. A page shows what you leave out and where you land, and nothing changes before you say so.
+- **Place me again**, on the Road, behind "I already play a little", and on Today while the quick checks look for your place. Ten sentences say what a player can do, each with something to count, see or feel. Where a sentence has a number, it is the number of the quick check, and where that check counts changes, the sentence has the same count with the same chords. You tick what works nearly every time. The open steps of a ticked sentence are left out. A tick you take away opens the steps of its sentence again if they were only left out. A sentence you leave as it stands changes nothing: when a skip has left out one of its two steps it stands without a tick, and that step stays left out. What you finished is never touched. From there the open step begins with its quick check, so a tick too few costs one short check. A tick too many costs more. The step is left out, and its check comes back after a week at the earliest, in the order of the road and in every second session at most. After many ticks the last ones wait for weeks, and they are the ones most likely to be wrong. Until then you work on steps that build on them. The pages say when the checks come before you decide.
+
+A step that is left out is not finished, and the app never says it is. On the Road it has a dashed circle and no tick, with the day you left it out, and you can take it after all. For the road and the song list it lies behind you. Its songs can be played, but the list does not say that you know their chords: it says that they are from steps you left out. A week later at the earliest it comes back once, as its whole quick check, which takes two or three minutes of playing. Such looks back come one at a time, in every second session at most, the earliest step of the road first. All of it works: the step is finished. One thing is missing: finished, with that one question open for a week, as after any check. Half or more is missing: the page says what the step is for and when it would come, and you decide whether it goes back on the road. If you leave it out, it stays left out, with the day you first left it out, and later comes back with one thing to try. Those pages have words of their own: nothing says that it is still there, because it never was. "Not today" puts the check off. The 5-minute version never repeats a step that was only left out.
+
+Until the first session at the new place is over, Today offers the way back. It puts back exactly what the move changed, and a step you had picked on the Road is picked again. What you earned since stays.
+
+What a step would have taught is not caught up. Its cards are not shown, and a song may name a chord whose card you never saw.
+
 ## What is my own idea and has not been tested
 
 - Testing first in order to skip a step. Teachers test at the end.
@@ -59,6 +72,7 @@ There is no daily streak. In seven studies people were less likely to carry on a
 - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
 - The first speed of a song, worked out from your own count of changes.
 - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+- Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
 - The whole road takes about 125 sessions from nothing, or 42 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
 
 I found no study about chord changes on the guitar, about three times 20 minutes a week, or about how well adults judge their own guitar playing.
