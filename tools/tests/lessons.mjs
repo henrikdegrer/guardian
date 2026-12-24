@@ -516,6 +516,25 @@ where = 'a backup';
   need(counted(40, 31) === true && counted(40, 9) === false && counted(40) === null && counted(24, 21) === false && counted(24, 21, true) === true && counted(24, 19, true) === false, 'the count of two pairs answers the question wrongly');
 }
 
+// The drawings take their colours from the look: none has a colour of its own, and every class they use has a rule and a name
+// in both looks.
+{
+  where = 'the colours of the drawings';
+  const read = (file) => fs.readFileSync(path.join(app, file), 'utf8');
+  const [theme, rules] = [read('src/music/theme.css'), read('src/music/art.css')];
+  const used = new Set();
+  for (const name of art) {
+    const svg = read(`src/art/${name}.svg`);
+    need(!/(fill|stroke|stop-color)="#/.test(svg) && !/style="/.test(svg), `${name}.svg has a colour of its own: run node tools/lessons/paint.mjs`);
+    for (const [, list] of svg.matchAll(/class="([^"]*)"/g)) for (const one of list.split(' ')) used.add(one);
+  }
+  for (const one of used) {
+    need(/^[fs]-[a-z-]+$/.test(one) && rules.includes(`.art .${one} {`), `the class ${one} has no rule in art.css`);
+    need(new RegExp(`--art-${one.slice(2)}:\\s*#[0-9a-f]{6};`).test(theme), `--art-${one.slice(2)} has no colour in theme.css`);
+  }
+  need(/--art-bg:\s*#[0-9a-f]{6};/.test(theme), 'the ground of a drawing has no colour');
+}
+
 console.log(`guitar: ${steps.length} steps, ${taught.size} chords, ${new Set(steps.flatMap((s) => s.songs.map((x) => x.id))).size} songs, ${steps.reduce((sum, s) => sum + s.sessions, 0)} sessions`);
 for (const problem of [...new Set(problems)]) console.log(`  ${problem}`);
 console.log(problems.length ? `${new Set(problems).size} problems` : 'no problems');

@@ -9,6 +9,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classed } from './paint.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../app/src/art');
 
@@ -831,5 +832,6 @@ mkdirSync(OUT, { recursive: true });
 for (const [name, { label, make }] of Object.entries(pictures)) {
   if (wanted.length && !wanted.includes(name)) continue;
   now = name;
-  writeFileSync(join(OUT, `${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}">\n${make().replaceAll('/><', '/>\n<')}\n</svg>\n`);
+  // The colours become classes, so that the look of the app decides them (see paint.mjs).
+  writeFileSync(join(OUT, `${name}.svg`), classed(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}">\n${make().replaceAll('/><', '/>\n<')}\n</svg>\n`, name));
 }
