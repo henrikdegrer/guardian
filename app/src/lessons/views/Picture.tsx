@@ -9,6 +9,7 @@ import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
 import { PianoPicture, isPianoShow } from '../piano/Pictures';
 import type { Point, Show } from '../types';
+import { Moving, useCalm, useMove } from './Moving';
 import { useStage } from './stage';
 import { Strings } from './Strings';
 
@@ -31,9 +32,12 @@ const panelsOf = (name: string): Panel[] => {
 /** These hands at the piano are drawn as the music stand sees them, because only from there every fingertip shows. */
 const FACING = /^piano-(chord|ghost|thumb|walk)/;
 
-/** Drawings side by side, all of the same height. */
+/** Drawings side by side, all of the same height. A pair that stands alone is one drawing that moves, once its movement has come. */
 function Drawings({ names, width, height }: { names: string[]; width: number; height: number }) {
   const panels = names.flatMap(panelsOf);
+  const alone = names.length === 1 && panels.length === 2;
+  // With "Reduce Motion" on the device the two drawings stay as they are.
+  const move = useMove(useCalm() || !alone ? undefined : names[0]);
   const gap = 24;
   const label = panels.some((p) => p.good !== undefined) ? 48 : 0;
   const facing = names.some((name) => FACING.test(name));
@@ -41,7 +45,7 @@ function Drawings({ names, width, height }: { names: string[]; width: number; he
   const each = Math.min((width - gap * (panels.length - 1)) / panels.length, ((height - label - (facing ? 40 : 0)) * 4) / 3);
   const drawings = (
     <div className="ls-drawings" style={{ gap }}>
-      {panels.map(({ svg, good }, i) => (
+      {move ? <Moving key={move.name} move={move} width={each} /> : panels.map(({ svg, good }, i) => (
         <figure key={i} className={good === undefined ? '' : good ? 'good' : 'bad'} style={{ width: each }}>
           <div className="art guitar-art" role="img" aria-label={labelOf(svg)} dangerouslySetInnerHTML={{ __html: svg }} />
           {good !== undefined && <figcaption>{good ? <><CheckIcon size={26} strokeWidth={2.8} />Like this</> : <><CloseIcon size={26} strokeWidth={2.8} />Not like this</>}</figcaption>}

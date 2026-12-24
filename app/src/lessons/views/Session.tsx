@@ -12,6 +12,7 @@ import { CardPart, WatchPart } from './Card';
 import { CheckPart, EnoughPart } from './Check';
 import { EndPart, ReadyPart, StartPart } from './Ends';
 import { Heart } from './Heart';
+import { wantMoves } from './Moving';
 import { LikedPart, OldPart, SongPart, SongPlay, SpotPart } from './Song';
 import { StageProvider, stepOf, useStage, type ScreenProps, type Stage } from './stage';
 import { Tool } from './tools';
@@ -74,6 +75,11 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
   useEffect(() => setSpent(0), [day.index]);
   // Every quarter of a minute is enough, so that little is lost when the iPad closes the app.
   useEffect(() => keepDay(day, instrument), [day.index, day.blocks, Math.floor(day.seconds / 15)]);
+  // A drawing that moves shall move from its first moment: the movements of what this part and the next one show are
+  // fetched now, a page ahead. (Fetched only after its page is there, the two still drawings show for a blink.)
+  useEffect(() => {
+    for (const one of [block, day.blocks[day.index + 1]]) if (one && 'step' in one) wantMoves(steps.find((step) => step.id === one.step));
+  }, [day.index, day.blocks, steps]);
   // The player has no hand free, so the screen stays on for the whole session.
   useScreenOn(!isOver(day));
   const left = Math.max(0, block.minutes * 60 - spent);

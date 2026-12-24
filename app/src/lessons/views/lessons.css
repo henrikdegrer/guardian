@@ -8,6 +8,27 @@
 .ls-drawings figure { margin: 0; }
 .ls-drawings figcaption { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; font-size: 24px; font-weight: 600; }
 .ls-drawings .good figcaption svg { color: var(--good); } .ls-drawings .bad figcaption { color: var(--muted); } .ls-drawings .bad figcaption svg { color: var(--bad); }
+/* A pair as one drawing that moves (Moving.tsx). Both captions stay where the captions of two drawings are; the one that is
+   true at the moment is in full ink with its sign in colour. The other one is faint, but in the colour the look has for
+   faint words, which can still be read from the music stand (not ink made thin: that was 2.3 to 1 on the light ground).
+   They are buttons, a little higher than their row so that a finger finds them. On a page of the piano the buttons of
+   the piano would lend them a frame, so everything a button can have is named here. */
+/* The room is the place of one still drawing. The drawing lies in it on whole pixels of the screen (usePlace in Moving.tsx). */
+.ls-drawings figure.moving .room { position: relative; }
+.ls-drawings figure.moving .art { position: absolute; left: 0; top: 0; width: 100%; cursor: pointer; }
+/* The drawing is sheets that lie on each other, what stands still apart from what changes. Each is kept as a picture of
+   its own, so that a still one is painted once and never again. */
+.ls-drawings figure.moving .art svg { will-change: transform; } .ls-drawings figure.moving .art svg + svg { position: absolute; left: 0; top: 0; }
+/* Where the two ways draw something differently, the page adds the right way to the wrong way while both are there
+   (data-mix): with the strengths that the player gives them (seenAt in ../moving.ts) every point goes straight from its
+   colour in the wrong drawing to its colour in the right one. The group stands alone, so that nothing under it is added in. */
+.ls-drawings figure.moving .art [data-mix] { isolation: isolate; } .ls-drawings figure.moving .art [data-mix] > [data-m='good'] { mix-blend-mode: plus-lighter; }
+.ls-drawings figure.moving figcaption { gap: 0; }
+.ls-drawings figure.moving button { flex: 1 1 0; min-width: 0; height: 56px; min-height: 0; margin-top: -8px; padding: 8px 0 0; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--faint); }
+.ls-drawings figure.moving button.now { color: var(--ink); }
+.ls-drawings figure.moving button span { display: flex; align-items: center; gap: 10px; height: 40px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.ls-drawings figure.moving button[aria-pressed='true'] span { border-bottom-color: currentColor; }
+.ls-drawings figure.moving .good.now svg { color: var(--good); } .ls-drawings figure.moving .bad.now svg { color: var(--bad); }
 
 .ls-facing p { margin: 0; height: 40px; line-height: 40px; text-align: center; font-size: 21px; color: var(--muted); }
 
