@@ -40,7 +40,7 @@ function pianoPraise(before: Progress, entry: StepSong, tempo: number): string {
   return `To the end without a stop. That is your ${NUMBERS[n] ? `${NUMBERS[n]} whole song` : `whole song number ${n}`}.`;
 }
 
-const PICKUP = 'This tune starts before the 1. Its first note already sounds at the end of the last count, the amber one.';
+const PICKUP = 'This tune starts before the 1. Its first note already sounds at the end of the last count, the bright one.';
 /** The left hand alone has no pickup of its own. */
 const PICKUP_LEFT = 'The tune starts before the 1. Your left hand comes in on the 1.';
 const PICKUP_CHORDS = 'If you sing along, start before the 1 and strum on the 1.';
@@ -196,7 +196,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   if (phase === 'chords') {
     const deep = entry.hand === 'l' || entry.level === 1;
     return (
-      <stage.Screen title="The chords" say={!song.piano ? song.title : `${song.title}. ${deep ? 'These are the deep notes for your left hand.' : (entry.level ?? 2) < 3 ? 'All of them are for the right hand.' : 'Blue is the right hand. The deep note of the left hand stands in violet.'}`} main={{ text: 'Back to the song', sign: 'next', go: () => setPhase('look') }}>
+      <stage.Screen title="The chords" say={!song.piano ? song.title : `${song.title}. ${deep ? 'These are the deep notes for your left hand.' : (entry.level ?? 2) < 3 ? 'All of them are for the right hand.' : 'Blue is the right hand. The deep note of the left hand stands in rose-red.'}`} main={{ text: 'Back to the song', sign: 'next', go: () => setPhase('look') }}>
         {song.piano ? <PianoChords names={[...new Set(piece.harmony.flat())]} hands={deep ? 'l' : (entry.level ?? 2) < 3 ? 'r' : 'both'} /> : <Chords names={[...new Set(piece.harmony.flat())]} />}
       </stage.Screen>
     );

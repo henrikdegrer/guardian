@@ -77,7 +77,7 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
   const most = Math.max(...stages.map((stage) => stage.steps.length));
   // Only the road of the piano is that long. The one of the guitar keeps its columns.
   const long = instrument === 'piano' && most > ROOMY;
-  // The amber button comes where the finger has just been, so a second quick tap must not press it.
+  // The brass button comes where the finger has just been, so a second quick tap must not press it.
   const changed = useRef(-1000);
   const change = (how: () => void) => () => { if (performance.now() - changed.current < 650) return; changed.current = performance.now(); how(); };
   const calm = (how: () => void) => () => { if (performance.now() - changed.current > 650) how(); };

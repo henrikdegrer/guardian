@@ -1,30 +1,116 @@
 /* The look of the whole app: colours for dark and light, letters, buttons and the music itself.
-   Amber is "start" and "now", nothing else. On the piano, blue is always the right hand and violet the left. */
+   "Spruce and felt": by day cream paper and pale spruce with ink of walnut. In the evening the same workshop: the bench is
+   dark smoked wood, and green felt lies only where things lie, under the drawings and behind the keys.
+   Brass is "start" and "now", nothing else (the one exception is the "AI" of the wordmark, which is part of the name).
+   On the piano, felt blue is always the right hand and felt rose the left. Right is green and wrong is brick red, and
+   neither is ever the colour of a key or a note: they are a tick or a cross, an arrow, a border or a word.
+   Every colour has a name in one of the two lists below. No other stylesheet and no code holds a colour of its own
+   (tools/tests/look.mjs checks that). */
 @font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2'); }
+/* Headlines, chord names and large numbers: a book face with an optical size. Left to itself it turns thin when large,
+   with hairlines in C, G, m and #. So its cut is set by hand: --cut-title for headlines, buttons and numbers, and
+   --cut-music, the sturdy cut for small print, for chord names. */
+@font-face { font-family: 'Literata'; font-weight: 200 900; font-display: swap; src: url('@fontsource-variable/literata/files/literata-latin-opsz-normal.woff2') format('woff2'); }
 
 :root {
   color-scheme: dark;
-  --bg: #0f1115; --side: #14171c; --panel: #1a1e24; --raised: #262b34; --line: #2a3039; --line2: #3e4653;
-  --ink: #f6f4ef; --soft: #cfd5dd; --muted: #a4adb9; --faint: #959eab;
-  --accent: #f5a524; --on-accent: #1a1300; --accent-soft: rgba(245, 165, 36, 0.17); --accent-text: #f9b84a;
-  --right: #5cb8ff; --on-right: #06121d; --right-soft: rgba(92, 184, 255, 0.14);
-  --left: #b89cff; --on-left: #150a2c;
-  --good: #4ade80; --bad: #ff8a78;
-  --string: #6f7884; --staff: #8d95a1;
-  --key: #eceae4; --key-edge: #a9a59b; --key-black: #17191d; --wood: #2b2119;
-  --display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  --bg: #16120b; --side: #1b160e; --panel: #231c12; --raised: #342a1b; --line: #3a2f1f; --line2: #5a4c36;
+  --ink: #f6eedd; --soft: #e4dac4; --muted: #c4b99f; --faint: #b0a58b;
+  --accent: #e3ae45; --on-accent: #1d1305; --accent-soft: rgba(227, 174, 69, 0.2); --accent-text: #ecbe62; --accent-top: #edc063; --accent-edge: #a87a1f;
+  /* Brass with a face: what carries a digit or a word. In the dark look it is the accent itself and needs no rim. */
+  --accent-face: #e3ae45; --accent-rim: transparent; --accent-wood: #e3ae45;
+  --right: #7ab0ee; --on-right: #0a1622; --right-soft: rgba(122, 176, 238, 0.15);
+  --left: #eb8eb0; --on-left: #260813;
+  --good: #9adfc0; --bad: #f0785f;
+  --string: #7f7761; --staff: #9c937c;
+  --key: #ebe2cc; --key-edge: #a59b84; --key-black: #17130f; --key-letter: #7b705e; --key-ink: #241a13;
+  --wood: #4d3024; --on-wood: #efe6d0; --nut: #efe6d0; --nut-edge: transparent; --fretwire: #b9ae98; --felt: #2f5a47; --grain: rgba(255, 214, 150, 0.014);
+  /* The large keyboard of the piano. In the dark look its white keys are a step dimmer than a key in a small picture,
+     because there are so many of them. */
+  --board-key: #d9d0bb; --board-edge: #8c8068; --board-black: #1f1813; --board-shine: #3d3229; --board-name: #6f6352; --board-disc: #fffcf3; --glint: #fff;
+  /* Things in the small pictures the app draws itself: a capo, and skin where no felt lies under it. */
+  --capo: #4d4034; --capo-edge: #d4c8b0; --skin: #e8b48a;
+  /* The ground under the bar of a staff that is played. It is quieter than --accent-soft, so that the notes lit in the
+     colours of the hands stand out on it (6.5 and 6.4 to 1; with --accent-soft it was 5.6 and 5.4). */
+  --here: rgba(227, 174, 69, 0.13);
+  /* The ring round what the keyboard has chosen. It is ink: not the colour of a hand and not brass. */
+  --focus: #f6eedd;
+  /* A finger on a button: a thin layer in a middle tone over whatever the button is made of. It lightens what is dark
+     and darkens what is light, so it shows on paper, on wood and on a button of ink alike. --down and --up are how
+     fast it comes and goes. */
+  --press: rgba(150, 130, 100, 0.22); --down: 80ms; --up: 120ms;
+  --display: 'Literata', Georgia, 'Times New Roman', serif;
+  --cut-title: 'opsz' 24; --cut-music: 'opsz' 12; --cut: var(--cut-title);
+  /* The large buttons are a plate of brass: lighter where the lamp falls, with an edge below. */
+  --brass: linear-gradient(180deg, var(--accent-top), var(--accent) 58%); --brass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -3px 0 var(--accent-edge);
+
+  /* The drawings of hands and people (app/src/art). Each of their colours has a name here, so a look can change them.
+     In both looks a drawing lies on green felt, as an instrument lies in its case. */
+  --art-bg: #1d3a2d; /* the ground a drawing lies on */
+  --art-line: #ada28a; /* outlines of hands, people, strings and frets */
+  --art-skin: #ecdcc9; /* skin */
+  --art-skin-shade: #d9c5ac; /* skin in the shade */
+  --art-skin-far: #dfccb5; /* skin of the far arm */
+  --art-skin-far-shade: #c9b399; /* skin of the far arm in the shade */
+  --art-nail: #f8efe3; /* fingernails */
+  --art-metal: #ddd7c8; /* strings, fret wires, pedals */
+  --art-metal-shade: #cbc4b2; /* metal in the shade */
+  --art-metal-dark: #aaa28f; /* metal seen from below */
+  --art-key: #f4eede; /* white keys from above, paper */
+  --art-key-front: #ddd5c1; /* front of a white key */
+  --art-key-side: #cdc4ae; /* side of a white key */
+  --art-key-edge: #a99f88; /* lines between white keys */
+  --art-black-key: #221c17; /* black keys from above */
+  --art-black-key-side: #100d0a; /* sides of a black key */
+  --art-black-key-edge: #6f6555; /* outline of a black key */
+  --art-black-key-far: #1a1511; /* black keys seen from far away */
+  --art-wood: #754828; /* wood in the light: walnut, darker and redder than brass */
+  --art-wood-shade: #5d391f; /* wood in the shade */
+  --art-wood-dark: #432a17; /* wood from below, and its outline at the piano */
+  --art-wood-line: #4f3019; /* grain and outline of wood at the guitar, hair */
+  --art-wood-mid: #6a4124; /* the side of a guitar */
+  --art-wood-pale: #d6b57a; /* the top of a guitar: spruce */
+  --art-fretboard: #3a2a20; /* the fretboard */
+  --art-hole: #1a1410; /* the sound hole and deep shade on wood */
+  --art-hair-line: #7a5232; /* outline of hair */
+  --art-hair-shade: #4e3019; /* hair in the shade */
+  --art-good: #9adfc0; /* arrows, rings and words on the right way: the green of --good, never the blue of a hand */
+  --art-bad: #ffa88e; /* arrows, rings and words on the wrong way */
+  --art-mark: #f6f0e2; /* arrows and lines at the piano */
+  --art-mark-edge: #17281f; /* the dark edge round those arrows */
+  --art-dark: #17281f; /* the dark edge round arrows at the guitar */
+  --art-pick: #e3ae45; /* the pick */
+  --art-pick-edge: #7a4d08; /* outline of the pick */
+  --art-shirt: #cfbd96; /* shirt: unbleached linen, a clear step darker than skin */
+  --art-shirt-shade: #bdab84; /* shirt in the shade */
+  --art-shirt-fold: #ab9a74; /* the far sleeve */
+  --art-trousers: #2b2019; /* trousers, chair */
+  --art-trousers-shade: #221914; /* trousers in the shade */
+  --art-trousers-far: #1d1611; /* the far leg */
+  --art-shoe: #6b4a30; /* shoes */
+  --art-shoe-shade: #543823; /* shoes in the shade */
+  --art-wall: #1d3a2d; /* the wall behind a person at the piano */
+  --art-floor: #193026; /* the floor under the pedals */
+  --art-shadow: #12241c; /* shadow on the floor */
 }
 :root[data-look='light'] {
   color-scheme: light;
-  --bg: #fbfaf7; --side: #f3f1eb; --panel: #ffffff; --raised: #eae7df; --line: #dfdbd1; --line2: #c3bdaf;
-  --ink: #17181b; --soft: #34373d; --muted: #5c6068; --faint: #656972;
-  --accent: #f2a01e; --on-accent: #1a1300; --accent-soft: rgba(242, 160, 30, 0.2); --accent-text: #9a5b00;
-  --right: #1c66d1; --on-right: #fff; --right-soft: rgba(28, 102, 209, 0.1);
-  --left: #7a45d6; --on-left: #fff;
-  --good: #15803d; --bad: #c2321f;
-  --string: #a6a295; --staff: #77746c;
-  --key: #ffffff; --key-edge: #bdb8ac; --key-black: #1c1d21; --wood: #c9a77c;
+  --bg: #f5eedf; --side: #efe6d3; --panel: #f0e3c8; --raised: #dccfb3; --line: #e1d4b8; --line2: #bfab84;
+  --ink: #271b11; --soft: #3b2d20; --muted: #594934; --faint: #625139;
+  /* On pale paper brass has two parts: a bright face, and a dark rim that makes it stand out. Thin marks (the line over
+     the bar that is played, the step you are on) are the darker --accent, brass in the shade. */
+  --accent: #a4781a; --on-accent: #1d1305; --accent-soft: rgba(207, 166, 67, 0.34); --accent-text: #7a5510; --accent-top: #dcb95f; --accent-edge: #6f4c0d;
+  --accent-face: #cfa643; --accent-rim: #6f4c0d;
+  --brass: linear-gradient(180deg, var(--accent-top), var(--accent-face) 55%, #c0972f); --brass-edge: inset 0 0 0 1.5px var(--accent-rim), inset 0 2.5px 0 rgba(255, 250, 230, 0.45), inset 0 -4px 0 var(--accent-edge);
+  --right: #2a5aa6; --on-right: #fffaf0; --right-soft: rgba(42, 90, 166, 0.12);
+  --left: #a12c60; --on-left: #fffaf0;
+  --good: #2f6553; --bad: #8a2a0d;
+  --string: #a08c66; --staff: #7d6b49;
+  --key: #fffcf3; --key-edge: #94825f; --key-black: #241a13; --key-letter: #7b705e;
+  --wood: #4f3726; --nut: #efe6d0; --nut-edge: #94825f; --felt: #2c5645; --grain: rgba(150, 110, 50, 0.045);
+  --board-key: #fffcf3; --board-edge: #94825f;
+  --here: rgba(207, 166, 67, 0.24); --focus: #271b11; --press: rgba(120, 100, 72, 0.2);
+  --art-bg: #214234; --art-wall: #214234; --art-floor: #1b382c; --art-shadow: #152c22; --art-mark-edge: #17281f; --art-dark: #17281f;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -40,9 +126,18 @@ body {
 h1, h2, h3, p, ol, ul { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.12; letter-spacing: -0.01em; }
+/* The cut of the display face. 35 rules use the short form "font", and the short form always gives the cut back to the
+   browser. So the cut is set here once for every sign, and only its value changes: chord names take the sturdy cut.
+   Inter has no such cuts and ignores it. This is the one "!important" of the look, and it has to stay: without it the
+   rule loses against every short form that stands on an element itself; setting the cut on body is not handed down
+   through a short form; the same line in the font file's own description (@font-face) is not read by Safari; and the
+   file without optical sizes only has the cut for small print, which makes every headline heavier.
+   tools/tests/look.mjs and the part "shell" of the app test check that the cut arrives. */
+* { font-variation-settings: var(--cut) !important; }
+.tab .chordname, .chordbig, .chordbox .name, .staves .p-staff .abcjs-chord { --cut: var(--cut-music); }
 button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; background: none; border: 0; padding: 0; }
 button:disabled { cursor: default; }
-:focus-visible { outline: 3px solid var(--right); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .muted { color: var(--muted); }
 
 .wordmark { font-family: var(--display); font-weight: 500; letter-spacing: -0.02em; }
@@ -61,9 +156,9 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .tab .word { fill: var(--soft); text-anchor: middle; }
 .tab .stringname, .barnum { fill: var(--faint); font-weight: 500; text-anchor: middle; }
 .barnum { text-anchor: start; font-variant-numeric: tabular-nums; } .barnum .part { fill: var(--muted); font-weight: 650; }
-.tab .chordname { fill: var(--ink); font-family: var(--display); font-weight: 700; }
+.tab .chordname { fill: var(--ink); font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
 .tab .chordname.same { opacity: 0.6; }
-.tab .disc { fill: var(--accent); }
+.tab .disc { fill: var(--accent-face); stroke: var(--accent-rim); stroke-width: 1.5; }
 .tab .lit .fret { fill: var(--on-accent); }
 .tab .lit .extra .fret { fill: var(--on-accent); }
 .tab .lit .word { fill: var(--accent-text); font-weight: 700; }
@@ -76,7 +171,7 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .chart .paper.box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
 .chart .bar.here > .paper.box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
 .chart .bar.looped:not(.here) > .paper.box { stroke: var(--right); }
-.chart .chordbig { fill: var(--ink); font-family: var(--display); font-weight: 700; text-anchor: middle; letter-spacing: -0.02em; }
+.chart .chordbig { fill: var(--ink); font-family: var(--display); font-weight: 700; text-anchor: middle; letter-spacing: -0.03em; }
 .chart .chordbig.left { text-anchor: start; }
 .chart .forapp .chordbig { fill: var(--faint); }
 .arrow path { fill: none; stroke: var(--soft); stroke-linecap: round; stroke-linejoin: round; }
@@ -95,15 +190,19 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .staves .ink { position: relative; pointer-events: none; }
 .staves svg { display: block; overflow: visible; }
 .staves .abcjs-staff path, .staves path.abcjs-staff, .staves .abcjs-staff { fill: var(--staff); }
-.staves .abcjs-chord { fill: var(--ink); }
+/* A chord name over the staff takes the display face only once the picture has its class p-staff. That class is set after
+   the picture has been measured and cut to size, with the names still in Inter as before, so the staff keeps its place. */
+.staves .abcjs-chord { fill: var(--ink); } .staves .p-staff .abcjs-chord, .staves .p-staff .abcjs-chord tspan { font-family: var(--display); }
 .staves .abcjs-lyric { fill: var(--soft); }
 .staves .lit { color: var(--right); }
-.staves .lit path, .staves .lit ellipse { fill: var(--right); }
-.staves .lit.left path, .staves .lit.left text, .staves .lit.left tspan { fill: var(--left); }
+/* A note that sounds is drawn in the colour of its hand and a little heavier, so that a thin stem or an open head can be
+   picked out from the stand. */
+.staves .lit path, .staves .lit ellipse { fill: var(--right); stroke: var(--right); stroke-width: 0.9px; stroke-linejoin: round; }
+.staves .lit.left path, .staves .lit.left text, .staves .lit.left tspan { fill: var(--left); } .staves .lit.left path, .staves .lit.left ellipse { stroke: var(--left); }
 .staves .lit .abcjs-lyric, .staves .lit .abcjs-lyric tspan { fill: var(--right); font-weight: 700; }
 .staffbar:disabled { pointer-events: none; }
 .staffbar { position: absolute; top: 0; bottom: 0; border-radius: 12px; }
-.staffbar.here { background: var(--accent-soft); box-shadow: inset 0 5px 0 var(--accent); }
+.staffbar.here { background: var(--here); box-shadow: inset 0 5px 0 var(--accent); }
 .staffbar.looped:not(.here) { background: var(--right-soft); }
 
 .chordbox .name { fill: var(--ink); font: 700 25px var(--display); text-anchor: middle; }
@@ -114,32 +213,33 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .chordbox .open { fill: none; stroke: var(--ink); stroke-width: 1.8; }
 .chordbox .finger { fill: var(--bg); font-weight: 750; font-size: 15.5px; text-anchor: middle; }
 .chordbox .f1 circle, .chordbox .f2 circle, .chordbox .f3 circle, .chordbox .f4 circle { fill: var(--ink); }
-.chordbox .hot circle { fill: var(--accent); } .chordbox .hot .finger { fill: var(--on-accent); }
+/* Fingers that are pointed out are drawn open: a ring of ink with the number in ink. Brass would say "now". */
+.chordbox .hot circle { fill: var(--bg); stroke: var(--ink); stroke-width: 2.6; } .chordbox .hot .finger { fill: var(--ink); }
 
-.neck { overflow: visible; } .neck .wood { fill: var(--wood); } .neck .nutbar { fill: #e9e3d6; } .neck .wire { stroke: #b9b3a6; stroke-width: 3; } .neck .wirestring { stroke: #d9d4c8; }
-:root[data-look='light'] .neck .wire { stroke: #8f7a5c; } :root[data-look='light'] .neck .wirestring { stroke: #5e5344; }
-.neck .inlay { fill: #e9e3d6; opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: 20px; text-anchor: middle; }
-.neck .dot circle { fill: var(--accent); } .neck .dot text { fill: var(--on-accent); font-weight: 750; text-anchor: middle; }
-.neck .dot.next circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 4; } .neck .dot.next text { fill: #fff; }
+.neck { overflow: visible; } .neck .wood { fill: var(--wood); } .neck .nutbar { fill: var(--nut); stroke: var(--nut-edge); stroke-width: 1; } .neck .wire { stroke: var(--fretwire); stroke-width: 3; } .neck .wirestring { stroke: var(--on-wood); }
+.neck .inlay { fill: var(--nut); opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: 20px; text-anchor: middle; }
+/* On the dark board brass is bright in both looks. The rim is for the open string, whose disc lies on the paper. */
+.neck .dot circle { fill: var(--accent-wood); stroke: var(--accent-rim); stroke-width: 2; } .neck .dot text { fill: var(--on-accent); font-weight: 750; text-anchor: middle; }
+.neck .dot.next circle { fill: none; stroke: var(--accent-wood); stroke-width: 3; stroke-dasharray: 5 4; } .neck .dot.next text { fill: var(--on-wood); }
 
+/* The strip of felt that lies behind the keys of a piano. It is green, because red is the left hand. */
+.keys { box-shadow: 0 -6px 0 var(--felt); }
 .keys .white rect { fill: var(--key); stroke: var(--key-edge); stroke-width: 1.2; } .keys .black rect { fill: var(--key-black); }
-.keys .letter { fill: #7c7870; text-anchor: middle; font-weight: 600; } .keys .finger { fill: #101216; text-anchor: middle; font-weight: 750; }
+.keys .letter { fill: var(--key-letter); text-anchor: middle; font-weight: 600; } .keys .finger { fill: var(--key-ink); text-anchor: middle; font-weight: 750; }
 .keys .on.r text { fill: var(--on-right); } .keys .on.l text { fill: var(--on-left); } .keys .on.r rect { fill: var(--right); } .keys .on.l rect { fill: var(--left); } .keys .on.soft rect { opacity: 0.45; }
 
 
 /* ---- drawings of hands ---- */
 .art svg { display: block; width: 100%; height: auto; }
-.art.guitar-art { background: #171c22; border-radius: 16px; overflow: hidden; }
-.scene .arm.r.low { fill: #2f7fc0; } .scene .arm.r.top { fill: #5cb8ff; } .scene .arm.r.far.low { fill: #285f8c; } .scene .arm.r.far.top { fill: #3f8fc9; }
-.scene .arm.l.low { fill: #7d5fd0; } .scene .arm.l.top { fill: #b89cff; } .scene .arm.l.far.low { fill: #5b45a0; } .scene .arm.l.far.top { fill: #9276dc; }
-.scene .wkey.face { fill: #f4f2ec; stroke: #bdbab2; } .scene .wkey.side { fill: #dcd8cf; stroke: #bdbab2; } .scene .bkey { fill: #23262c; } .scene .bkey.hi { fill: #45454d; } .scene .bed { fill: #2a2a2f; }
-.scene .guide { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 7 7; fill: none; }
+.art.guitar-art { background: var(--art-bg); border-radius: 16px; overflow: hidden; }
 
 /* ---- small parts ---- */
 .count-in { display: flex; gap: 14px; align-items: center; justify-content: center; }
-.count-in b { display: grid; place-items: center; width: var(--count, 92px); height: var(--count, 92px); border-radius: 50%; font: 700 calc(var(--count, 92px) * 0.62)/1 var(--display); color: var(--faint); background: var(--raised); }
+/* The book face keeps more empty room above and below a digit than its line is high. Where the digit is as large as its
+   box that room would stick out and make the page taller than it is, so it is cut away. The digit itself is 0.7 of its line. */
+.count-in b { display: grid; place-items: center; width: var(--count, 92px); height: var(--count, 92px); border-radius: 50%; font: 700 calc(var(--count, 92px) * 0.62)/1 var(--display); color: var(--faint); background: var(--raised); overflow: hidden; }
 .count-in b.on { background: var(--ink); color: var(--bg); }
-.count-in.last b.on { background: var(--accent); color: var(--on-accent); }
+.count-in.last b.on { background: var(--accent-face); box-shadow: inset 0 0 0 2px var(--accent-rim); color: var(--on-accent); } .bp-count .count-in.last b.on, .ls-under .count-in.last b.on { box-shadow: none; }
 .barmap { display: flex; gap: 3px; width: 100%; }
 .barmap > * { flex: 1; min-width: 0; padding: 8px 0; }
 .barmap i { display: block; height: 6px; border-radius: 3px; background: var(--line2); }
@@ -161,14 +261,15 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 /* ---- pictures of the lessons that the app draws itself ---- */
 .linked { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; }
 .linked-part { display: flex; align-items: center; gap: 14px; }
-.link { width: 130px; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--accent-text); font-size: 22px; font-weight: 650; line-height: 1.2; }
-.link path { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+/* What joins two chords, the words to say and the lane of a chord are ink and wood. Brass is only "start" and "now". */
+.link { width: 130px; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--ink); font-size: 22px; font-weight: 650; line-height: 1.2; }
+.link path { fill: none; stroke: var(--soft); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .say span { display: block; }
-.say { font: 700 40px/1.35 var(--display); text-align: center; color: var(--accent-text); }
+.say { font: 700 40px/1.35 var(--display); text-align: center; color: var(--ink); }
 .figlabel { fill: var(--ink); font-size: 20px; font-weight: 600; text-anchor: middle; }
 .figlabel.start { text-anchor: start; } .figlabel.end { text-anchor: end; } .figlabel.dark { fill: var(--bg); }
 .fignote { fill: var(--soft); font-size: 20px; text-anchor: middle; }
-.lane { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.lane { fill: var(--raised); stroke: var(--line2); stroke-width: 2; }
 .lane.wait { fill: none; stroke: var(--line2); stroke-dasharray: 5 6; }
 .lanename { fill: var(--ink); font: 700 26px var(--display); } .lanename.mid { text-anchor: middle; }
 .sketch { display: block; }
@@ -176,14 +277,53 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .sketch .wire { stroke: var(--soft); fill: none; }
 .sketch .tabline { stroke: var(--string); stroke-width: 2; fill: none; } .sketch .tabline.strong { stroke-width: 3.5; }
 .sketch .fretbig { fill: var(--ink); font-size: 29px; font-weight: 700; text-anchor: middle; }
-.sketch .pointer { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; } .sketch .pointer.strong { stroke-width: 5; } .sketch .pointer.bad { stroke: var(--bad, #f87171); }
+.sketch .pointer { stroke: var(--soft); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; } .sketch .pointer.strong { stroke-width: 5; } .sketch .pointer.good { stroke: var(--good); } .sketch .pointer.bad { stroke: var(--bad); }
 .sketch .cross { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; } .sketch .ring { fill: none; stroke: var(--ink); stroke-width: 2.6; }
-.sketch .nutline { stroke: var(--ink); stroke-width: 6; } .sketch .fingertip { fill: var(--ink); } .sketch .fingernum { fill: var(--bg); font-size: 18px; font-weight: 750; text-anchor: middle; } .sketch .fingernum.hot { fill: var(--on-accent); } .sketch .fingernum.dark { fill: #17181b; font-size: 22px; }
-.sketch .board { fill: var(--wood); } .sketch .nutfill { fill: #e9e3d6; } .sketch .fretwire { stroke: #b9b3a6; stroke-width: 4; } .sketch .board ~ .wire { stroke: #d9d4c8; }
-:root[data-look='light'] .sketch .board ~ .wire { stroke: #5e5344; } :root[data-look='light'] .sketch .fretwire { stroke: #8f7a5c; }
-.sketch .hotdot { fill: var(--accent); } .sketch .hotnum { fill: var(--on-accent); font: 700 32px var(--display); text-anchor: middle; }
-.sketch .sign { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .sketch .sign.good { stroke: var(--good); } .sketch .sign.bad { stroke: var(--bad, #f87171); }
-.sketch .block.good { fill: var(--good); } .sketch .block.bad { fill: var(--bad, #f87171); } .sketch .block.off { fill: var(--raised); } .sketch .block.now { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; } .sketch .block.hot { fill: var(--accent); }
-.sketch .capo { fill: #4b5563; stroke: #d1d5db; stroke-width: 2; }
-.sketch .dotstring { fill: var(--soft); } .sketch .pick { fill: var(--right); }
-.sketch .fingershape { fill: #e8b48a; } .sketch .cover { fill: var(--soft); }
+.sketch .nutline { stroke: var(--ink); stroke-width: 6; } .sketch .fingertip { fill: var(--ink); } .sketch .fingernum { fill: var(--bg); font-size: 18px; font-weight: 750; text-anchor: middle; } .sketch .fingernum.hot { fill: var(--key-ink); } .sketch .fingernum.dark { fill: var(--key-ink); font-size: 22px; }
+.sketch .board { fill: var(--wood); } .sketch .nutfill { fill: var(--nut); stroke: var(--nut-edge); stroke-width: 1; } .sketch .fretwire { stroke: var(--fretwire); stroke-width: 4; } .sketch .board ~ .wire { stroke: var(--on-wood); }
+/* A place on the board is a disc of bone, as the nut is. */
+.sketch .hotdot { fill: var(--on-wood); } .sketch .hotnum { fill: var(--key-ink); font: 700 32px var(--display); text-anchor: middle; }
+.sketch .sign { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .sketch .sign.good { stroke: var(--good); } .sketch .sign.bad { stroke: var(--bad); }
+.sketch .block.good { fill: var(--good); } .sketch .block.bad { fill: var(--bad); } .sketch .block.off { fill: var(--raised); }
+/* The bars that are played in a plan: an outline of ink, and full ink for the two that are hard. */
+.sketch .block.now { fill: var(--raised); stroke: var(--ink); stroke-width: 2.5; } .sketch .block.hot { fill: var(--ink); }
+.sketch .capo { fill: var(--capo); stroke: var(--capo-edge); stroke-width: 2; }
+.sketch .dotstring { fill: var(--soft); } .sketch .pick { fill: var(--ink); }
+.sketch .fingershape { fill: var(--skin); } .sketch .cover { fill: var(--soft); }
+
+/* ---- surfaces of this look ---- */
+/* Spruce: fine straight grain. Three rhythms lie over each other, the third wide and uneven, so that no stripe repeats soon
+   and the eye sees wood, not a pattern. Every part made of spruce has it: the large cards and the bar of tools. */
+.app .bp-card, .app .bp-about, .app .bp-tools, .app .bp-tool.alone { background-image: repeating-linear-gradient(90deg, transparent 0 7px, var(--grain) 8px, transparent 9px 17px), repeating-linear-gradient(90deg, transparent 0 10px, var(--grain) 11.5px, transparent 13px 29px), repeating-linear-gradient(90deg, transparent 0 23px, var(--grain) 24px, transparent 26px 61px, var(--grain) 63px, transparent 67px 97px); }
+.app .bp-card, .app .bp-about { box-shadow: inset 0 0 0 1px var(--line); }
+/* The small words on a brass plate are read against brass, not against paper. */
+:root[data-look='light'] .bp-main small, :root[data-look='light'] .bp-go small { opacity: 1; }
+/* The list of songs is the index of a songbook. */
+.bp-list li button > b { font-family: var(--display); }
+/* The book face stands lower in its line than the face before it. A chord name goes back to where it stood: its line is
+   0.174 em lower than the 0.78 em of its box and the rest is room below, so the letters rise by half of that. The box
+   itself stays where it was. Moving the box instead lays it on the number of its bar. */
+:root .bp-chords .chordbig { letter-spacing: -0.03em; line-height: 0.606; padding-bottom: 0.174em; }
+/* The beat that sounds now is a small plate of brass. */
+.ls-beats .on { background: var(--accent-face); box-shadow: inset 0 0 0 1.5px var(--accent-rim); }
+
+/* ---- every button answers the finger ---- */
+/* There are three answers, and each kind of button has one of them. tools/tests/look.mjs holds the list of kinds.
+   None of them moves a neighbour or changes a size, and none waits: the tap itself is never held back.
+   1. A plate of brass (the large button of a page, "Play" on the stand and at the piano) goes down on its lip: the face
+      sinks two pixels, the lip under it gets thinner, and its foot stays where it is. */
+:where(.bp-main, .bp-go, .piano-go) { transition: transform var(--up) ease-out, filter var(--up) ease-out; }
+:is(.bp-main, .bp-go, .piano-go):active:not(:disabled, .done) { transform: translateY(2px); clip-path: inset(0 0 2px round 26px); filter: brightness(0.96); transition-duration: var(--down); }
+/* 2. Everything else that is tapped takes a quiet fill: outline buttons, tools, rows of a list, chips, answers, links.
+      It is a layer over the button, so the chosen one of a group and a button of ink show it too. */
+:where(button, select, a, label) { transition: box-shadow var(--up) ease-out; }
+:is(button, select, a, label:is(.file, .page-next)):active:not(:disabled, .bp-main:not(.done), .bp-go, .piano-go, .staffbar, .piano-bar, .bp-pause, .page-picture) { box-shadow: var(--ring, 0 0 transparent), inset 0 0 0 100vmax var(--press); transition: box-shadow var(--down) ease-out; }
+/* 3. A button that is a picture, and the two bars of "Pause", have no ground to fill: they change their own tone. */
+:where(.page-picture) { transition: filter var(--up) ease-out; } .page-picture:active { filter: brightness(0.9); transition-duration: var(--down); }
+:where(.bp-pause i) { transition: background-color var(--up) ease-out; } .bp-pause:active i { background: var(--ink); transition-duration: var(--down); }
+/* What does not answer: a button that is switched off, and the music itself. A bar of the music is not a button that
+   goes down: while it plays, any touch pauses it. */
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves: the plate only turns a little darker. */
+  :is(.bp-main, .bp-go, .piano-go):active:not(:disabled, .done) { transform: none; clip-path: none; filter: brightness(0.9); }
+}

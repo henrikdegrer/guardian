@@ -75,7 +75,7 @@ function Shapes({ music, width, height }: { music: Music; width: number; height:
   );
 }
 
-/** The keys of one bar as this level plays it: right hand blue, left hand violet, with the fingers where they are written. The
+/** The keys of one bar as this level plays it: right hand blue, left hand rose, with the fingers where they are written. The
  * second chord of a bar is paler than the first. */
 function PianoKeys({ music, hand, width, height }: { music: Music; hand?: 'l' | 'r'; width: number; height: number }) {
   const { piece, sounds, view, bar } = music;

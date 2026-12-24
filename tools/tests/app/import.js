@@ -19,7 +19,7 @@ module.exports = async ({ ok, newPage }) => {
   await open('add');
   ok(await seen('For this you need your own Claude API key'), 'Without a key the page says what is missing');
   ok((await page.evaluate(() => window.__screenOn)) === 0, 'Away from the songs the screen may dim again');
-  ok((await page.locator('.bp-main:visible').innerText()) === 'Add your key', 'The one amber button leads to it');
+  ok((await page.locator('.bp-main:visible').innerText()) === 'Add your key', 'The one brass button leads to it');
   await faultsOf('The page fits');
   await page.getByRole('button', { name: 'Add your key' }).click();
   claude.models = '401';
@@ -154,7 +154,7 @@ module.exports = async ({ ok, newPage }) => {
   await tryRead('odd-end', 'not in a form the app can use', 'An answer that ended in an unusual way is not trusted');
   await tryRead('offline', 'Claude could not be reached', 'No connection is reported');
   await tryRead('401', 'Claude did not accept the API key', 'A rejected key is reported, with a way to Settings');
-  ok((await page.locator('.bp-main:visible').innerText()) === 'Open the settings' && await page.getByRole('button', { name: 'Read again' }).isVisible(), 'The amber button leads there, and one can read again');
+  ok((await page.locator('.bp-main:visible').innerText()) === 'Open the settings' && await page.getByRole('button', { name: 'Read again' }).isVisible(), 'The brass button leads there, and one can read again');
   ok((await page.locator('.rv-fields').count()) === 0 && (await mark()) === '', 'A failed read leaves nothing to save');
   await faultsOf('The page after a failed read fits');
   await shot('import-failed.png');

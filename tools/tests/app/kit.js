@@ -10,6 +10,12 @@ const built = path.resolve(process.env.APP || path.join(root, 'docs/app'));
 const library = JSON.parse(fs.readFileSync(path.join(root, 'app/src/data/library.json'), 'utf8'));
 const DEFAULT_MODEL = /DEFAULT_MODEL = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'app/src/lib/claude.ts'), 'utf8'))[1];
 const KEY = 'test-key-123'; // not a real key
+/** The ground of the page in the dark or the light look, as the browser names a colour. It is --bg in theme.css. */
+const ground = (look) => {
+  const names = (look === 'light' ? /\n:root\[data-look='light'\] \{([\s\S]*?)\n\}/ : /\n:root \{([\s\S]*?)\n\}/).exec(fs.readFileSync(path.join(root, 'app/src/music/theme.css'), 'utf8'))[1];
+  const hex = /--bg:\s*#([0-9a-f]{6})/.exec(names)[1];
+  return `rgb(${[0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+};
 const shots = process.env.SHOTS || '';
 const shotScale = Number(process.env.SHOTS_SCALE) || 1;
 
@@ -284,4 +290,4 @@ async function openPart(browser) {
   return { ok, newPage, site: { ...site, stop }, lines, problems, count: () => count, close: stop };
 }
 
-module.exports = { openPart, library, built, DEFAULT_MODEL, KEY };
+module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground };

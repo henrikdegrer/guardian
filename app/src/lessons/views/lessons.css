@@ -38,7 +38,6 @@
 .ls-choice { display: flex; gap: 24px; align-items: center; height: 100%; }
 .ls-choice button { flex: 1; height: 100%; max-height: 380px; border-radius: 32px; border: 2px solid var(--line2); background: var(--panel); }
 .ls-choice b { font: 700 64px/1.1 var(--display); letter-spacing: -0.02em; }
-.ls-choice button:active, .ls-questions button:active, .ls-numbers button:active, .ls-cards button:active { background: var(--raised); }
 
 .ls-numbers { height: 100%; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 92px); align-content: center; gap: 8px; }
 .ls-numbers button { border-radius: 16px; background: var(--panel); font: 700 34px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -56,7 +55,9 @@
 .ls-two .link { width: 116px; font-size: 22px; }
 .ls-clock { flex: none; height: 190px; display: grid; place-items: center; font-size: 26px; color: var(--muted); }
 .ls-clock.still { height: 60px; }
-.ls-clock b { font: 700 146px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+/* The book face keeps more empty room above and below a digit than a line is high. That room is cut away, or the clock
+   is taller than it says and the page under it can be pushed. A digit itself is never cut: it is 0.7 of its line. */
+.ls-clock b { font: 700 146px/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; overflow: hidden; }
 .ls-clock.soon b { color: var(--accent-text); }
 .ls-number { height: 100%; display: grid; place-content: center; justify-items: center; gap: 20px; }
 .ls-number b { font: 700 280px/0.85 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ls-number span { font-size: 30px; color: var(--muted); }
@@ -67,7 +68,7 @@
 /* The place below the music keeps its height, so nothing moves when the count is over. */
 .ls-under { flex: none; height: 124px; display: flex; align-items: center; justify-content: center; gap: 28px; font-size: 26px; color: var(--soft); --count: 100px; }
 .ls-under .count-in { gap: 48px; }
-.ls-under .count-in b, .ls-under .count-in b.on { width: auto; background: none; font-size: var(--count); color: var(--line2); }
+.ls-under .count-in b, .ls-under .count-in b.on { width: auto; border-radius: 0; background: none; font-size: var(--count); color: var(--line2); }
 .ls-under .count-in b.on { color: var(--ink); } .ls-under .count-in.last b.on { background: none; color: var(--accent-text); }
 .bp-peek + .ls-under { height: 64px; } .ls-under p { text-align: center; text-wrap: balance; line-height: 1.25; }
 

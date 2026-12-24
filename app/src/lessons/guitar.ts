@@ -150,8 +150,8 @@ export const steps: Step[] = [
       { name: 'Buzz and back', how: 'Put finger 1 on string 3, fret 5, and let it ring. Ease off until it buzzes and come back until it is clear, three times. The same with fingers 2, 3 and 4. Then play E and tap the strings that do not ring.', goal: 'All six strings of E in four of five tries', kind: 'strings', chords: ['E'] },
     ],
     songs: [
-      { id: 'wt', view: 'chords', wide: true, mine: ['E'], tempos: [80, 104], how: 'You play only E, one strum when it comes. The app plays the grey chords, A and D. So you have three bars to put E down again.' },
-      { id: 'sb', view: 'chords', mine: ['Em'], tempos: [84, 100], how: 'You play only Em, one strum on the first beat of bars 3 and 4. The app plays the grey chords.' },
+      { id: 'wt', view: 'chords', wide: true, mine: ['E'], tempos: [80, 104], how: 'You play only E, one strum when it comes. The app plays the faint chords, A and D. So you have three bars to put E down again.' },
+      { id: 'sb', view: 'chords', mine: ['Em'], tempos: [84, 100], how: 'You play only Em, one strum on the first beat of bars 3 and 4. The app plays the faint chords.' },
       { id: 'hn', view: 'chords', tempos: [82, 90], how: 'One strum on each first beat. This time listen for all the strings, not for speed.' },
       { id: 'jb', view: 'tune', level: 2, bars: [1, 4], tempos: [60, 72], how: 'Now every note, but only the first four bars, round and round. Follow the tab with your eyes first, then play. Listen to each note: is it clear, does it buzz, or is it dull?' },
       { id: 'au', view: 'tune', level: 1, tempos: [72, 84], how: 'The first note of each bar, on strings 1, 2 and 3. Press each one only as hard as it needs to ring.' },
@@ -196,7 +196,7 @@ export const steps: Step[] = [
     ],
     songs: [
       { id: 'hn', view: 'chords', strum: 'D-D-D---', full: true, tempos: [60, 74, 82], how: 'Strum on 1, 2 and 3 and move on 4. When a chord is late, keep strumming.' },
-      { id: 'zo', view: 'chords', strum: EVERY, mine: ['Em'], tempos: [66, 84], how: 'Play only Em: four strums in the first of every four bars. In the other three keep swinging above the strings. The app plays the grey chords.' },
+      { id: 'zo', view: 'chords', strum: EVERY, mine: ['Em'], tempos: [66, 84], how: 'Play only Em: four strums in the first of every four bars. In the other three keep swinging above the strings. The app plays the faint chords.' },
       { id: 'ld', view: 'chords', strum: EVERY, mine: [], tempos: [66, 84], how: 'You are the drummer: left hand flat on the strings, one strum down on every beat. The app plays the chords, G and C. You learn them in steps 8 and 9.' },
       { id: 'ds', view: 'tune', level: 1, tempos: [84, 96], how: 'The first note of each bar. Count the other three beats out loud.' },
       { id: 'bl', view: 'tune', level: 1, tempos: [82, 90], how: 'The open strings again, this time with the pick, each one right on the 1.' },
@@ -353,7 +353,7 @@ export const steps: Step[] = [
     songs: [
       { id: 'iy', view: 'chords', strum: EVEN, mine: [], tempos: [60, 68, 76], how: 'You are the drummer again: left hand flat on the strings, down and up all the way. The app plays the chords.' },
       { id: 'hn', view: 'chords', strum: EVEN, full: true, tempos: [60, 80, 100], how: 'Light strums, down and up. If a chord comes late, let your hand keep swinging.' },
-      { id: 'lc', view: 'chords', strum: EVEN, swap: { Bm: 'D' }, mine: ['D'], tempos: [74, 90], how: 'Play only D: four bars of even strums, down and up. In the four bars of Em and A keep swinging above the strings. The app plays the grey chords.' },
+      { id: 'lc', view: 'chords', strum: EVEN, swap: { Bm: 'D' }, mine: ['D'], tempos: [74, 90], how: 'Play only D: four bars of even strums, down and up. In the four bars of Em and A keep swinging above the strings. The app plays the faint chords.' },
       { id: 'tb', view: 'chords', strum: EASY, tempos: [74], how: 'The full strum here is down, down-up, down, down-up.' },
       { id: 'lc', view: 'chords', last: true, strum: EVEN, swap: { Bm: 'D' }, tempos: [74, 90, 108], how: 'Now you play all the chords, Em and A as well. The full strum is even, down and up.' },
       { id: 'oj', view: 'tune', level: 2, tempos: [72, 80], how: 'The whole tune, every note.' },
@@ -620,7 +620,7 @@ export const steps: Step[] = [
       { name: 'Talk over it', how: 'Hold Em, strum, and tell the room what you did today. The click falls silent for two bars out of four.', goal: 'Together again four times out of five, at 84', kind: 'strum', marks: GAP, beats: 4, chords: ['Em'], from: 64, target: 84, click: 'drop' },
     ],
     songs: [
-      { id: 'sh', view: 'chords', wide: true, strum: GAP, mine: ['G'], tempos: [60, 72, 84], how: 'Play only G: two bars of the new strum. In the bars of D and C keep swinging above the strings. The app plays the grey chords.' },
+      { id: 'sh', view: 'chords', wide: true, strum: GAP, mine: ['G'], tempos: [60, 72, 84], how: 'Play only G: two bars of the new strum. In the bars of D and C keep swinging above the strings. The app plays the faint chords.' },
       { id: 'kh', view: 'chords', wide: true, strum: GAP, full: true, tempos: [60, 70], how: 'Slow enough to hear every part of the strum. If a chord comes late, let your hand keep swinging.' },
       { id: 'sh', view: 'chords', wide: true, strum: GAP, full: true, tempos: [60, 72, 84, 98], how: 'Now all three chords, round and round. If C comes late, let your hand keep swinging.' },
       { id: 'be', view: 'chords', strum: GAP, loop: [17, 20], tempos: [80, 100, 126], how: 'A new chord in every bar. After four rounds of G, C, G and D comes a new line: C, D, G, Em. That line is the hardest.' },

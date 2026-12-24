@@ -32,7 +32,7 @@ interface Props extends OnPaper {
 
 interface Drawn { signs: Map<string, Element>; places: number[]; bottom: number; bars: Map<number, Element[]> }
 
-const FORMAT = { vocalfont: `"${WORDS}" 13`, gchordfont: '"Space Grotesk" 15 bold', annotationfont: 'Inter 11 bold', stretchlast: 1 };
+const FORMAT = { vocalfont: `"${WORDS}" 13`, gchordfont: '"Literata" 15 bold', annotationfont: 'Inter 11 bold', stretchlast: 1 };
 /** Room for the words that come and go: two lines, because "jump down" is wide. */
 const UNDER = 76;
 /** With this scale the words are 20 pixels high, and smaller ones cannot be read from the stand. */

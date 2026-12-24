@@ -1,2 +1,0 @@
-/* Only in the preview: a word beside the name, so that it is not mistaken for the real app. */
-.wordmark::after { content: 'preview'; margin-left: 0.5em; padding: 0.12em 0.5em 0.16em; border: 1.5px solid currentColor; border-radius: 999px; font: 600 0.5em/1 Inter, system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 0.28em; opacity: 0.72; }
