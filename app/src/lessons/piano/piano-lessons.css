@@ -27,7 +27,7 @@
 .pl-hands .edge { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 7; stroke-linejoin: round; }
 .pl-hands .skin { fill: color-mix(in srgb, var(--hand) 88%, var(--bg)); }
 .pl-hands .fold { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 2.6; stroke-linecap: round; }
-.pl-hands .nail { fill: color-mix(in srgb, var(--hand) 50%, #fff); }
+.pl-hands .nail { fill: color-mix(in srgb, var(--hand) 50%, #fffcf3); }
 .pl-hands text { fill: var(--ink); font: 700 38px/1 var(--display); text-anchor: middle; }
 .pl-hands .side { fill: var(--muted); font-size: 30px; }
 

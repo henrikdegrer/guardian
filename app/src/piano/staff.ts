@@ -63,7 +63,7 @@ export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }:
     paddingtop: 0,
     paddingbottom: 0,
     foregroundColor: 'currentColor',
-    format: { vocalfont: `"${WORDS}" 13`, gchordfont: '"Space Grotesk" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1 },
+    format: { vocalfont: `"${WORDS}" 13`, gchordfont: '"Literata" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1 },
   });
   group(host);
   const svg = host.querySelector('svg')!;

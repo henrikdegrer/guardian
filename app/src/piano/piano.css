@@ -16,8 +16,10 @@
   --p-chosen: color-mix(in srgb, var(--p-ink) 6%, transparent);
   /* The room for the home indicator. An app that leaves this room itself sets --piano-bottom to 0px. */
   --p-bottom: var(--piano-bottom, env(safe-area-inset-bottom, 0px));
-  --p-key: light-dark(#fff, #cbc7bd);
-  --p-key-edge: light-dark(#bdbab2, #8a877f);
+  --p-key: light-dark(#fffcf3, #d9d0bb);
+  --p-key-edge: light-dark(#94825f, #8c8068);
+  --p-on-right: var(--on-right, #fff);
+  --p-on-left: var(--on-left, #fff);
 }
 
 .piano {
@@ -493,11 +495,11 @@
 }
 
 .piano-black rect {
-  fill: #1b1b1f;
+  fill: #1f1813;
 }
 
 .piano-black .p-shine {
-  fill: #38383f;
+  fill: #3d3229;
 }
 
 .piano-keys .p-on.p-r rect {
@@ -519,27 +521,35 @@
 }
 
 .piano-keys text {
-  fill: #17171a;
+  fill: #241a13;
   font-size: 44px;
   font-weight: 650;
   text-anchor: middle;
 }
 
 .piano-keys .p-name {
-  fill: #6b6861;
+  fill: #6f6352;
 }
 
 .piano-keys .p-on .p-name {
   fill: #fff;
 }
 
+.piano-keys .p-on.p-r .p-name {
+  fill: var(--p-on-right);
+}
+
+.piano-keys .p-on.p-l .p-name {
+  fill: var(--p-on-left);
+}
+
 .piano-keys circle {
-  fill: #fff;
+  fill: #fffcf3;
 }
 
 .piano-keys .p-felt {
-  fill: #000;
-  opacity: 0.2;
+  fill: var(--felt, #2f5a47);
+  opacity: 1;
 }
 
 /* ---------- chords ---------- */

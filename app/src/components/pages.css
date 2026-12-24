@@ -80,7 +80,7 @@
 .licences { width: min(900px, calc(100vw - 48px)); height: calc(100dvh - 96px); padding: 28px 32px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); color: var(--ink); }
 .licences[open] { display: flex; flex-direction: column; align-items: flex-end; gap: 20px; }
 .licences pre { flex: 1; min-height: 0; width: 100%; margin: 0; overflow: auto; white-space: pre-wrap; font: 20px/1.4 Inter, sans-serif; -webkit-user-select: text; user-select: text; }
-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog::backdrop { background: rgba(24, 16, 8, 0.55); }
 
 /* ---- lower and upright ---- */
 @media (max-height: 980px) {

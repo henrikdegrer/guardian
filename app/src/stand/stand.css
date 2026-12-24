@@ -68,8 +68,8 @@
 .bp-now { width: 100%; display: grid; align-content: center; }
 .bp-shapes { display: grid; gap: 20px 28px; justify-content: center; align-content: center; flex: 1; }
 .bp-shapes > div { padding: 12px 18px; border-radius: 22px; border: 3px solid transparent; }
-/* The kit writes the next notes in white, which is lost on the light wood and beside it. */
-.bp-fingers .neck .dot.next text { fill: var(--ink); } .bp-fingers .neck .dot.next circle { stroke: var(--accent-text); }
+/* The board is dark wood in both looks, so the next notes are written in the colour of its strings. */
+.bp-fingers .neck .dot.next text { fill: var(--on-wood); } .bp-fingers .neck .dot.next circle { stroke: var(--accent-wood); }
 .bp-shapes .due { border-color: var(--accent); background: var(--accent-soft); }
 
 .bp-thread { position: absolute; left: var(--edge); right: 132px; bottom: 26px; height: 5px; display: flex; gap: 3px; animation: bp-arrive 0.3s; }
@@ -126,7 +126,7 @@
 .bp-side { flex: none; min-width: 168px; padding: 0 26px; border-radius: 24px; border: 2px solid var(--line2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
 .bp-side b { font: 600 26px/1.1 var(--display); } .bp-side small { font-size: 20px; line-height: 1.1; color: var(--muted); }
 .bp-side:has(svg) { flex-direction: row; gap: 10px; }
-.bp-go { flex: none; min-width: 216px; padding: 0 28px; border-radius: 24px; background: var(--accent); display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
+.bp-go { flex: none; min-width: 216px; padding: 0 28px; border-radius: 24px; background: var(--brass); box-shadow: var(--brass-edge); display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
 .bp-go b { font: 700 34px/1 var(--display); letter-spacing: -0.01em; }
 .bp-go:has(small) { flex-direction: column; gap: 8px; align-items: center; }
 .bp-go small { font-size: 20px; font-weight: 600; line-height: 1; opacity: 0.72; }

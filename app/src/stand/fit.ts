@@ -189,7 +189,7 @@ let pen: CanvasRenderingContext2D | null = null;
 /** How wide a chord name is, as a multiple of its size. */
 function wide(name: string): number {
   pen ??= document.createElement('canvas').getContext('2d')!;
-  pen.font = '700 100px "Space Grotesk"';
+  pen.font = '700 100px "Literata"';
   const { main, more } = partsOfName(name);
   return (pen.measureText(main).width + pen.measureText(more).width * MORE) / 100 + (more ? 0.05 : 0);
 }

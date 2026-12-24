@@ -39,8 +39,8 @@
 .bp-foot .bp-main { flex: 0 1 720px; min-width: 216px; padding: 0 32px; white-space: normal; text-wrap: balance; }
 .bp-main svg { flex: none; }
 .bp-foot .bp-main .long { font-size: 36px; line-height: 1.1; }
-.bp-foot .bp-main:disabled { background: var(--raised); color: var(--muted); }
-.app .bp-main.done { background: var(--raised); color: var(--ink); }
+.bp-foot .bp-main:disabled { background: var(--raised); box-shadow: none; color: var(--muted); }
+.app .bp-main.done { background: var(--raised); box-shadow: none; color: var(--ink); }
 .bp-foot .bp-hint { align-self: center; flex: 0 1 520px; font-size: 24px; line-height: 1.35; color: var(--muted); }
 .bp-hint b { display: block; font: 700 34px/1.15 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
 .bp-foot .bp-tools { margin: 0; }

@@ -97,7 +97,8 @@
 .p-stand .piano-foot button.piano-go {
   min-width: 260px;
   border-color: transparent;
-  background: var(--accent, var(--p-ink));
+  background: var(--brass, var(--accent, var(--p-ink)));
+  box-shadow: var(--brass-edge, none);
   color: var(--on-accent, var(--p-paper));
   font-size: 34px;
   font-weight: 700;
