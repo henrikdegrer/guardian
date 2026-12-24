@@ -1,0 +1,89 @@
+/* The two pages that move the player on the road without playing it: "Skip ahead" and "Place me again". Nothing here is
+   amber, because amber means "start" and "now". The button that makes the move is the light one. */
+.bp-firm { flex: none; display: flex; align-items: center; justify-content: center; height: 96px; padding: 0 48px; border-radius: 28px; background: var(--ink); font: 700 34px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; }
+.app .bp-firm { color: var(--bg); }
+.bp-move .bp-quiet, .bp-tiles .bp-quiet { height: 96px; padding: 0 32px; }
+.bp-move .bp-begin, .bp-tiles .bp-begin { align-items: center; justify-content: flex-start; gap: 16px; }
+/* The way out stands beside the button that makes the move, and a quieter one at the left edge. */
+.bp-move .bp-begin .outline, .bp-tiles .bp-begin .outline { margin-left: auto; }
+.bp-move .bp-begin .bp-quiet:not(.outline), .bp-tiles .bp-begin .bp-quiet:not(.outline) { padding: 0 8px; color: var(--soft); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 7px; }
+
+/* ---- skip ahead ---- */
+.bp-move { gap: 24px; }
+.bp-move .bp-card { padding: 36px 48px 40px; gap: 20px; }
+.bp-move .bp-card h1 { margin: 0; font-size: 64px; }
+.bp-move .bp-card .bp-say { margin: 0; font-size: 26px; }
+.bp-move .halves { flex: 1 1 0; min-height: 0; display: flex; gap: 48px; }
+.bp-move .halves > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 24px; line-height: 1.3; color: var(--soft); text-wrap: pretty; }
+.bp-move .halves > .wide { flex-grow: 1.9; }
+.bp-move .halves .bp-small { display: block; font-weight: 500; }
+.bp-move .halves b { color: var(--ink); font-weight: 600; }
+.bp-move .name { font: 600 34px/1.12 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+/* The pictures of the new chords stand in one row beside their names. The names break into lines before a picture leaves the row. */
+.bp-move .chords { display: flex; align-items: center; gap: 4px 16px; } .bp-move .chords p { flex: 0 1 auto; min-width: min-content; margin-right: 8px; } .bp-move .chords b { white-space: nowrap; } .bp-move .chords .chordbox { flex: none; }
+.bp-move .halves ul { display: grid; gap: 6px 32px; margin: 0; padding: 0; list-style: none; font-size: 22px; }
+.bp-move .halves ul.two { display: block; columns: 2; column-gap: 28px; font-size: 20px; } .bp-move .halves ul.two li { break-inside: avoid; padding-bottom: 4px; }
+.bp-move .halves li span { color: var(--muted); }
+.bp-move .hint { margin-bottom: -12px; }
+/* The stops of the road in one row. The one to land on has the ring of the chosen stop on the Road. */
+.bp-move .stops { display: flex; margin: 0; padding: 0; list-style: none; }
+.bp-move .stops li { position: relative; flex: 1 1 0; min-width: 0; }
+.bp-move .stops li::before { content: ''; position: absolute; left: 22px; right: -22px; top: 27px; height: 3px; background: var(--line2); }
+.bp-move .stops li:last-child::before { display: none; }
+.bp-move .stops li.done::before { background: var(--muted); }
+.bp-move .stops li.leave::before, .bp-move .stops li.out::before { background: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 11px); }
+.bp-move .stops button { position: relative; display: block; width: 100%; height: 56px; padding: 6px 0; text-align: left; }
+.bp-move .stops i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--line2); background: var(--panel); font: 600 20px/1 var(--display); }
+.bp-move .stops .done i { background: var(--muted); border-color: var(--muted); color: var(--panel); }
+.bp-move .stops .out i { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.bp-move .stops .leave i { border-style: dashed; border-color: var(--muted); color: var(--soft); }
+.bp-move .stops .open:not(.can) i { color: var(--faint); }
+.bp-move .stops .open.can i { border-color: var(--soft); }
+.bp-move .stops .to i { border-color: var(--ink); outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---- place me again ---- */
+.bp-tiles { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 20px; }
+.bp-tiles .lead { padding-top: 12px; }
+.bp-tiles h1 { font-size: 56px; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+.bp-tiles .bp-say { margin-top: 10px; font-size: 24px; }
+/* Two columns of five. The rows share the height, but a tile with a longer sentence takes what it needs from the others. */
+.bp-tiles .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(min-content, 1fr)); grid-auto-flow: column; gap: 10px 24px; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.bp-tiles .tiles li { display: grid; }
+.bp-tiles .tiles li button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-content: center; column-gap: 20px; row-gap: 0; width: 100%; min-height: 56px; padding: 4px 24px; border-radius: 24px; border: 2px solid var(--line2); text-align: left; }
+.bp-tiles .tiles li i { grid-row: 1 / 3; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--line2); }
+.bp-tiles .tiles li b { font: 600 26px/1.15 var(--display); letter-spacing: -0.01em; }
+.bp-tiles .tiles li small { margin-left: 14px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
+.bp-tiles .tiles li span { grid-column: 2; font-size: 20px; line-height: 1.28; color: var(--soft); text-wrap: pretty; }
+/* The tick is the one of the Road: neither amber nor the colour of a hand. */
+.bp-tiles .tiles [aria-pressed='true'] { border-color: var(--muted); background: var(--panel); }
+.bp-tiles .tiles [aria-pressed='true'] i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
+.bp-tiles .tiles li button:disabled { border-style: dashed; }
+.bp-tiles .ls-road { height: auto; min-height: 0; align-content: center; }
+/* The place the tiles lead to: the ring of the chosen stop, and no amber. */
+.ls-road .at { color: var(--ink); font-weight: 600; background: var(--raised); } .ls-road .at i { border: 3px solid var(--ink); }
+
+/* A low page, as in Safari with its bars. */
+@media (max-height: 960px) {
+  .bp-move .bp-firm, .bp-move .bp-quiet { height: 64px; border-radius: 22px; } .bp-move .bp-firm { font-size: 28px; padding: 0 36px; }
+  .bp-move { gap: 14px; } .bp-move .bp-card { padding: 22px 40px 24px; gap: 12px; }
+  .bp-move .bp-card h1 { font-size: 46px; } .bp-move .name { font-size: 28px; } .bp-move .halves > div { font-size: 21px; gap: 6px; } .bp-move .bp-card .bp-say { font-size: 22px; }
+  .bp-move .chords .chordbox { width: 72px; height: auto; }
+}
+@media (max-height: 920px) {
+  .bp-tiles .bp-firm, .bp-tiles .bp-quiet { height: 64px; border-radius: 22px; } .bp-tiles .bp-firm { font-size: 28px; padding: 0 36px; }
+  .bp-tiles { gap: 10px; } .bp-tiles .lead { padding-top: 4px; } .bp-tiles h1 { font-size: 40px; } .bp-tiles .bp-say { margin-top: 4px; font-size: 21px; line-height: 1.25; }
+  /* The question and what to do stand side by side, and the name of a tile runs into its sentence. Both save lines for the tiles. */
+  .bp-tiles .ask { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 32px; } .bp-tiles .ask h1 { white-space: nowrap; } .bp-tiles .ask .bp-say { margin: 0; }
+  .bp-tiles .tiles { gap: 6px 20px; } .bp-tiles .tiles li button { display: block; padding: 3px 18px 3px 76px; position: relative; }
+  .bp-tiles .tiles li i { position: absolute; left: 18px; top: 50%; margin-top: -20px; width: 40px; height: 40px; }
+  .bp-tiles .tiles li button { font-size: 20px; line-height: 24px; } .bp-tiles .tiles li b { font-size: 21px; line-height: 24px; } .bp-tiles .tiles li b::after { content: '. '; } .bp-tiles .tiles li small { margin: 0 0 0 10px; }
+  .bp-tiles .tiles li span { font-size: 20px; line-height: 24px; }
+}
+
+/* ---- upright ---- */
+@media (max-width: 1100px) {
+  .bp-move .halves { gap: 28px; } .bp-move .bp-card h1 { font-size: 56px; } .bp-move .chords { flex-wrap: wrap; }
+  .bp-move .stops i { width: 38px; height: 38px; border-width: 2px; } .bp-move .stops li::before { left: 19px; right: -19px; top: 24px; }
+  .bp-firm { padding: 0 32px; font-size: 30px; } .bp-move .bp-quiet, .bp-tiles .bp-quiet { padding: 0 22px; font-size: 22px; }
+  .bp-tiles .tiles li button { padding: 6px 18px; column-gap: 14px; }
+}

@@ -16,7 +16,7 @@ globalThis.window = { localStorage: { getItem: (key) => kept.get(key) ?? null, s
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts'].map(load));
+const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store, { TILES }, move, picks, shellSongs] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts', 'lessons/tiles.ts', 'shell/move.ts', 'shell/road.ts', 'shell/songs.ts'].map(load));
 const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json'), 'utf8'));
 const songs = new Map(library.songs.map((song) => [song.id, song]));
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
@@ -277,10 +277,16 @@ function walkerOf(course) {
     let progress = { ...store.noProgress(), start: player.start };
     let now = player.from;
     let count = 0;
-    const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {} };
+    const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {}, out: [] };
     const met = new Set();
+    // A player who ticks tiles before the first session begins where the tiles say.
+    if (player.ticks) progress = move.placed(course, progress, player.ticks, now);
+    let cameBack = -9;
     for (; count < player.limit && plan.currentStep(steps, progress, now); count++) {
       if (player.pause?.at === count) now += player.pause.days * DAY;
+      // A skip in the middle of the road: over the step of today, as "Skip ahead" does it.
+      if (player.skips?.includes(count)) { const [skip] = move.skipsFrom(course, progress, now); if (skip) progress = skip.after; }
+      const earned = Object.keys(progress.done).filter((id) => store.isFinished(progress, id));
       if (player.keep) { const step = plan.currentStep(steps, progress, now); fs.writeFileSync(path.join(player.keep, `${String(steps.indexOf(step) + 1).padStart(2, '0')}-${store.sessionsOn(progress, step.id) + 1}.json`), JSON.stringify({ now, progress })); }
       let day = days.begin(course, progress, now, 'long');
       const planned = day.blocks.reduce((sum, b) => sum + b.minutes, 0);
@@ -306,9 +312,26 @@ function walkerOf(course) {
         if (!piano && block.kind === 'song' && step.songs[block.nth].view === 'chords') { const entry = step.songs[block.nth]; (seen.strums[step.id] ??= []).push(pieces.rungToday(songs.get(entry.id), entry, step.chords.length > 0, progress) === strum.rungsTo(songs.get(entry.id).beats, entry.strum).length - 1); }
         progress = play(block, progress, now, player);
         let next = { day, progress };
-        if (block.kind === 'check') {
+        if (block.kind === 'check' && block.leftOut) {
+          // The whole check of a step that was left out, and all four ways it can end, one after the other.
+          const want = ['known', 'nearly', 'back', 'out'][seen.out.length % 4];
+          need(!block.items && !block.review && store.isLeftOut(progress, step.id) && progress.done[step.id].seen === undefined, `the whole check of ${step.id} comes, and it was not left out or has come before`);
+          need(now - progress.done[step.id].at >= 7 * DAY, `${step.id} comes back ${(now - progress.done[step.id].at) / DAY} days after it was left out`);
+          need(count - cameBack >= 2, `two sessions in a row begin with something that comes back: ${count - 1} and ${count}`);
+          const some = step.check.items.map((_, q) => want === 'known' || (want === 'nearly' ? q > 0 : q >= Math.ceil(step.check.items.length / 2)));
+          // A check of two questions has no "nearly".
+          const yes = want === 'nearly' && plan.judge(some) !== 'nearly' ? some.map(() => true) : some;
+          const verdict = plan.judge(yes);
+          next = days.checked(day, course, progress, yes, now, want === 'back');
+          const entry = next.progress.done[step.id];
+          need(verdict === 'known' ? entry?.how === 'check' : verdict === 'nearly' ? entry?.how === 'nearly' && next.progress.gaps[step.id]?.left === 3 : want === 'back' ? !entry : entry?.how === 'skipped' && entry.seen === 0, `${step.id} after its whole check, ${verdict}: ${JSON.stringify(entry)}`);
+          need(next.day.blocks.reduce((sum, b) => sum + b.minutes, 0) === LONG, `after the whole check of ${step.id} (${want}) the session is ${next.day.blocks.reduce((sum, b) => sum + b.minutes, 0)} minutes long`);
+          seen.out.push(step.id);
+          cameBack = count;
+        } else if (block.kind === 'check') {
           const at = steps.indexOf(step);
           const yes = block.review ? [count % 5 > 0] : block.items ? block.items.map(() => count % 2 === 0) : step.check.items.map((_, q) => at < player.knows && !(at % 3 === 2 && q === 0));
+          if (block.review) { need(count - cameBack >= 2, `two sessions in a row begin with something that comes back: ${count - 1} and ${count}`); cameBack = count; }
           next = days.checked(day, course, progress, yes, now);
         }
         if (block.kind === 'enough') {
@@ -320,6 +343,9 @@ function walkerOf(course) {
         if (!need(day.blocks.length < 40, 'the session does not end')) break;
       }
       const { blocks } = day;
+      // What was earned with the instrument never turns into "left out", and one session brings back one thing at most.
+      need(earned.every((id) => !store.isLeftOut(progress, id)), `a finished step is left out after the session: ${earned.filter((id) => store.isLeftOut(progress, id))}`);
+      need(blocks.filter((b) => b.kind === 'check' && (b.items || b.leftOut)).length <= 1, `two things come back in one session: ${blocks.filter((b) => b.kind === 'check').map((b) => `${b.step} ${b.items ?? 'all'}`).join(', ')}`);
       need(used === LONG && blocks.slice(0, -1).every((b) => b.kind !== 'end'), `lasted ${used} minutes: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
       need(blocks.at(-1).kind === 'end', 'no end');
       // The exercise and the hard bars are never the same bars, and the pair of a rare chord does not come back.
@@ -333,10 +359,12 @@ function walkerOf(course) {
       need(music >= (!piano ? 7 : questions > 1 ? 5 : questions && blocks.some((b) => b.kind === 'card' && b.points.length > 1) ? 6 : 7), `only ${music} minutes of music: ${blocks.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
       const five = plan.planSession(steps, list, progress, now, 'short', instrument);
       five.forEach(checkBlock);
+      // Five minutes repeat. A step that was only left out has nothing to repeat.
+      need(five.every((b) => !['drill', 'song'].includes(b.kind) || !store.isLeftOut(progress, b.step)), `five minutes repeat ${five.find((b) => ['drill', 'song'].includes(b.kind) && store.isLeftOut(progress, b.step))?.step}, which was left out`);
       const metNow = new Set([...met, ...metBy(progress)]);
       for (const block of five) { cardsOf(block).forEach((chord) => metNow.add(chord)); checkMet(block, metNow, five.some((b) => b.kind === 'card' && b.step === block.step) ? { ...progress, cards: { ...progress.cards, [block.step]: 1 } } : progress); }
       need(five.reduce((sum, b) => sum + b.minutes, 0) === 5, 'a short session is not 5 minutes long');
-      if (player.show === count + 1 || player.show === true) console.log(`   ${count + 1}: ${blocks.map((b) => `${b.kind}${b.step ? ` ${steps.findIndex((s) => s.id === b.step) + 1}` : ''}${b.points ? `.${b.points.map((n) => n + 1).join('+')}` : ''}${b.pair ? ` ${b.pair.join('-')}` : ''}${b.items ? (b.review ? ' (still there?)' : ' (the gap again)') : ''} ${b.minutes}'`).join(' · ')}`);
+      if (player.show === count + 1 || player.show === true) console.log(`   ${count + 1}: ${blocks.map((b) => `${b.kind}${b.step ? ` ${steps.findIndex((s) => s.id === b.step) + 1}` : ''}${b.points ? `.${b.points.map((n) => n + 1).join('+')}` : ''}${b.pair ? ` ${b.pair.join('-')}` : ''}${b.leftOut ? ' (left out)' : b.items ? (b.review ? ' (still there?)' : ' (the gap again)') : ''} ${b.minutes}'`).join(' · ')}`);
       const kept = store.toProgress(JSON.parse(JSON.stringify(progress)));
       need(JSON.stringify(Object.entries(kept).sort()) === JSON.stringify(Object.entries(progress).sort()), 'the progress changes when it is saved');
       progress = kept;
@@ -405,6 +433,19 @@ for (const every of [11, 14]) for (const start of ['nothing', 'finding']) {
   need(slow.count < fresh.count * 1.15, `${slow.count} sessions, ${fresh.count} without the long pauses`);
 }
 
+// Someone who ticks tiles before the first session, and someone who skips ahead in the middle of the road. Every step they
+// left out comes back once with its whole check, and the sessions add up as for everybody else.
+{
+  const ticked = walk({ name: 'placed by six tiles, at Christmas', start: 'finding', ticks: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0].map(Boolean), knows: 7, pace: 2, from: YULE, every: 2.4, limit: 300, show });
+  where = 'placed by six tiles, at Christmas';
+  need(new Set(ticked.seen.out).size === 7 && ticked.seen.out.length === 7, `7 steps were left out, and ${ticked.seen.out.length} came back with their whole check: ${ticked.seen.out}`);
+  need(ticked.seen.out[0] === steps[0].id, `the first step that comes back is ${ticked.seen.out[0]}, not the first of the road`);
+  need(ticked.count < fresh.count, 'someone who ticked six tiles needs as long as someone who starts from nothing');
+  const skipped = walk({ name: 'skips ahead three times', start: 'nothing', skips: [4, 30, 31], knows: 0, pace: 1.6, from: SPRING, every: 2.4, limit: 300, show });
+  where = 'skips ahead three times';
+  need(skipped.seen.out.length === 3 && new Set(skipped.seen.out).size === 3, `three steps were skipped, and ${skipped.seen.out.length} came back with their whole check: ${skipped.seen.out}`);
+}
+
 // The first evening of someone who plays: the song of the evening is not the one they have just played.
 where = 'the first evening';
 {
@@ -450,6 +491,12 @@ if (piano.steps.length) {
   need(reads.count < begun.count, 'someone who plays already needs as long as someone who does not');
   play({ name: 'knows everything', start: 'finding', knows: 21, pace: 9, from: YULE, every: 1.6, limit: 60, show });
   play({ name: 'learns very slowly', start: 'nothing', knows: 0, pace: 0.2, from: YULE, every: 5, limit: 500 });
+  const ticked = play({ name: 'placed by four tiles', start: 'finding', ticks: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0].map(Boolean), knows: 5, pace: 2, from: SPRING, every: 1.6, limit: 400, show });
+  where = 'piano, placed by four tiles';
+  need(ticked.seen.out.length === 5 && new Set(ticked.seen.out).size === 5, `5 steps were left out, and ${ticked.seen.out.length} came back with their whole check: ${ticked.seen.out}`);
+  const skipped = play({ name: 'skips ahead in winter', start: 'nothing', skips: [3, 40], knows: 0, pace: 1.6, from: YULE, every: 1.6, limit: 400, show });
+  where = 'piano, skips ahead in winter';
+  need(skipped.seen.out.length === 2, `two steps were skipped, and ${skipped.seen.out.length} came back with their whole check: ${skipped.seen.out}`);
   for (const start of ['nothing', 'finding']) {
     const slow = play({ name: `every 14 days, ${start}`, start, knows: start === 'nothing' ? 0 : 5, pace: 1.6, from: SPRING, every: 14, limit: 400 });
     need(slow.count < begun.count * 1.15, `${slow.count} sessions, ${begun.count} without the long pauses`);
@@ -473,6 +520,475 @@ if (piano.steps.length) {
   const well = { ...store.noProgress(), tempos: Object.fromEntries(two.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING, n: entry.tempos.at(-1) }]])) };
   for (let i = 0, p = well; i < 8; i++) { const entry = plan.songToday(two, two.songs, piano.songs, p, SPRING + i * DAY); need(!entry.bars, `${entry.id} comes back as the bars ${entry.bars} after the whole of it`); p = plan.turned(p, two, entry); }
 } else console.log('piano: there are no steps yet');
+
+// ---------- leaving steps out: skip ahead, place me again, and the way back ----------
+
+/** The tiles of an instrument: every step exists, stands in the order of the road, and belongs to one tile only. */
+function checkTiles({ instrument, steps: all }) {
+  where = `the tiles of the ${instrument}`;
+  const tiles = TILES[instrument];
+  const place = (id) => all.findIndex((s) => s.id === id);
+  need(tiles.length === 10, `${tiles.length} tiles`);
+  for (const tile of tiles) {
+    need(tile.steps.length > 0 && tile.steps.every((id) => place(id) >= 0), `"${tile.name}" names a step that does not exist: ${tile.steps.filter((id) => place(id) < 0)}`);
+    need(tile.steps.every((id, i) => !i || place(id) > place(tile.steps[i - 1])), `"${tile.name}" has its steps not in the order of the road`);
+    need(!tile.steps.some((id) => all[place(id)]?.winter), `"${tile.name}" stands for a winter step`);
+    need(words(tile.name) <= 5 && words(tile.say) <= 34 && tile.say.endsWith('.'), `"${tile.name}" is too long, or its sentence has no end`);
+    // A number of changes in a tile is the number its check asks for, and when a tile counts, it names every pair its checks count.
+    const asks = tile.steps.flatMap((id) => all[place(id)]?.check.items.map((item) => item.ask) ?? []).join(' ');
+    const counts = [...asks.matchAll(/(\d+) or more(?: changes)? with (\S+) and ([^\s,?.]+)/g)].map(([, n, a, b]) => ({ n, pair: `${a} and ${b}` }));
+    for (const [, n] of tile.say.matchAll(/(\d+) or more/g)) need(counts.some((count) => count.n === n), `"${tile.name}" says ${n} or more, and no check of its steps asks for that`);
+    // A tile whose steps count changes carries every count. Without it, it would be the easiest tile to tick.
+    for (const { n, pair } of counts) need(tile.say.includes(pair) && tile.say.includes(`${n} or more`), `"${tile.name}" stands for a check that counts ${n} or more changes with ${pair} and does not say so`);
+  }
+  const ids = tiles.flatMap((tile) => tile.steps);
+  need(new Set(ids).size === ids.length, `a step stands in two tiles: ${ids.filter((id, i) => ids.indexOf(id) !== i)}`);
+  need(new Set(tiles.map((tile) => tile.name)).size === tiles.length, 'two tiles have the same name');
+  const other = instrument === 'piano' ? /guitar|string|strum|fret|\btab\b|pick/i : /piano|\bkeys?\b|pedal|bench/i;
+  for (const tile of tiles) need(!other.test(`${tile.name} ${tile.say}`), `"${tile.name}" has a word of the other instrument`);
+}
+[guitar, piano].forEach(checkTiles);
+need(/the whole time/.test(TILES.guitar[7].say) && !/once at most/.test(TILES.guitar[7].say) && /keep going the whole time/.test(steps.find((s) => s.id === TILES.guitar[7].steps[0]).check.items[0].ask), 'the tile about a whole song allows a stop, and its check does not');
+
+where = 'left out';
+{
+  kept.clear();
+  const id = (n) => steps[n - 1].id;
+  const ids = (list) => list.map((s) => s.id).join(' ');
+  /** Two lots of progress are the same when they hold the same things, in whatever order they were written. */
+  const sorted = (thing) => JSON.stringify(thing, (_, value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value));
+  const today = (progress, now = SPRING) => plan.currentStep(steps, progress, now)?.id;
+  const { checkBlock } = walkerOf(guitar);
+  const lengthOf = (blocks) => blocks.reduce((sum, b) => sum + b.minutes, 0);
+  const OUT = { at: SPRING, how: 'skipped' };
+  /** Steps 1 to 7 are finished by lessons, and step 8 has had one session. */
+  const eight = { ...store.noProgress(), start: 'nothing', done: Object.fromEntries(steps.slice(0, 7).map((s, i) => [s.id, { at: SPRING - (9 - i) * DAY, how: 'lesson' }])), cards: { [id(8)]: 2 }, sessions: [{ at: SPRING - DAY, step: id(8), minutes: 20, long: true }] };
+
+  // --- what is stored ---
+  const read = store.toProgress(JSON.parse(JSON.stringify({ done: { a: OUT, b: { ...OUT, seen: 0 }, c: { at: 7, how: 'strange' } }, back: 9 })));
+  need(read.done.a.how === 'skipped' && read.done.a.seen === undefined && read.done.b.seen === 0 && read.done.c.how === 'lesson' && read.back === 9, `a step that was left out is read as ${JSON.stringify(read.done)}, back ${read.back}`);
+  need(store.isLeftOut(read, 'a') && !store.isFinished(read, 'a') && store.isFinished(read, 'c') && !store.isLeftOut(read, 'none') && !store.isFinished(read, 'none'), 'left out and finished are mixed up');
+  for (const how of ['check', 'nearly', 'lesson']) for (const [earned, left] of [[100, 200], [200, 100]]) {
+    const a = { ...store.noProgress(), done: { x: { at: earned, how } }, ...(how === 'nearly' ? { gaps: { x: { items: [0], left: 2 } } } : {}) };
+    const b = { ...store.noProgress(), done: { x: { at: left, how: 'skipped' } }, back: 7 };
+    for (const both of [store.mergeProgress(a, b), store.mergeProgress(b, a)]) need(both.done.x.how === how && both.done.x.at === earned && !!both.gaps.x === (how === 'nearly') && both.back === 7, `"${how}" of ${earned} joined with "left out" of ${left} gives ${JSON.stringify(both.done.x)}`);
+  }
+  const twice = store.mergeProgress({ ...store.noProgress(), done: { x: { at: 100, how: 'skipped' } }, back: 3 }, { ...store.noProgress(), done: { x: { at: 200, how: 'skipped', seen: 0 } }, back: 9 });
+  need(twice.done.x.at === 200 && twice.done.x.seen === 0 && twice.back === 9, 'of two times a step was left out, the later one is not kept');
+
+  // --- the road walks past, and the songs can be played ---
+  const past = { ...eight, done: { ...eight.done, [id(8)]: OUT } };
+  need(today(past) === id(9) && plan.road(steps, SPRING, past).includes(steps[7]), 'the road does not walk past a step that was left out, or it loses it');
+  need(shellSongs.skillOf(guitar, { ...past, done: { ...past.done, [id(9)]: OUT } }, SPRING).chords.has('Am') && !shellSongs.skillOf(guitar, past, SPRING).chords.has('Am'), 'the songs of a step that was left out can not be played');
+  // The song pages may lean on a step that was left out, but they say "you know" only of what was finished or shown on a card.
+  {
+    const { chordsOf } = await load('music/piece.ts');
+    const pieces = library.songs.map(shellSongs.pieceOf);
+    const pages = (progress) => {
+      const skill = shellSongs.skillOf(guitar, progress, SPRING);
+      const leftOut = (piece) => chordsOf(piece).filter((name) => skill.out.has(name));
+      return { skill, leftOut, groups: shellSongs.groupsOf(pieces, skill), offers: shellSongs.threeSongs(library.songs, skill, { ...progress, songs: {} }, {}, SPRING) };
+    };
+    const honest = (progress, what) => {
+      const { skill, leftOut, groups, offers } = pages(progress);
+      for (const group of groups) {
+        const leans = group.songs.some((piece) => leftOut(piece).length > 0);
+        if (group.id === 'now' || group.id === 'near') need(leans ? /left out/.test(group.why) && !/know/i.test(group.why) : /know/.test(group.why), `${what}: "${group.name}" says "${group.why}"${leans ? ' about chords from steps that were left out' : ''}`);
+      }
+      for (const { label, piece } of offers) need(leftOut(piece).length ? /left out/.test(label) && !/know|One new chord/.test(label) : !/left out/.test(label), `${what}: "${label}" stands beside ${piece.title}, which has ${leftOut(piece).join(', ') || 'no chord'} from steps that were left out`);
+      return { skill, said: [...groups.map((group) => group.why), ...offers.map((offer) => offer.label)].join(' | ') };
+    };
+    const plain = honest(eight, 'nothing left out');
+    need(plain.skill.out.size === 0 && /You know every chord\./.test(plain.said) && /You know its chords|One new chord, /.test(plain.said), `with nothing left out the song pages say: ${plain.said}`);
+    // Step 9 brings C and Am. Left out, with no card shown, nobody has seen the player play them. G was on a card of step 8.
+    const two = { ...eight, done: { ...eight.done, [id(8)]: OUT, [id(9)]: OUT } };
+    const leaning = honest(two, 'steps 8 and 9 left out');
+    need(eight.cards[id(8)] > 0 && !eight.cards[id(9)] && ['C', 'Am'].every((name) => leaning.skill.out.has(name) && leaning.skill.chords.has(name)) && !leaning.skill.out.has('A') && !leaning.skill.out.has('G') && /Every chord is behind you, some in steps you left out\./.test(leaning.said) && /You left out |is new\. You left out /.test(leaning.said), `with steps 8 and 9 left out the song pages say: ${leaning.said}`);
+    // What a card has shown is known, also when the step was left out afterwards. A step that is taken after all is not known yet.
+    const shown = honest({ ...two, cards: { ...two.cards, [id(8)]: steps[7].points.length, [id(9)]: steps[8].points.length } }, 'left out after all cards');
+    need(shown.skill.out.size === 0, `chords that were shown on a card count as never seen: ${[...shown.skill.out]}`);
+    const taken = picks.pick(guitar, two, steps[8], SPRING);
+    need(today(taken) === id(9) && !taken.done[id(9)] && honest(taken, 'taken after all').skill.out.has('Am'), 'a step that was left out and is taken after all counts as known before it is finished');
+    kept.clear();
+    // The same for reading tab: with its step only left out, nobody has shown how tab is read.
+    const noTab = { ...eight, cards: { ...eight.cards, [id(6)]: 0 }, done: { ...eight.done, [id(6)]: OUT } };
+    const tabbed = pages(noTab);
+    const tune = tabbed.groups.find((group) => group.id === 'tune');
+    need(tabbed.skill.tab && tabbed.skill.tabOut && !pages(eight).skill.tabOut && /left out/.test(tune?.why ?? '') && !pages({ ...noTab, cards: { ...noTab.cards, [id(6)]: 2 } }).skill.tabOut, `with the step about tab left out the list says "${tune?.why}"`);
+    need(pages(eight).groups.find((group) => group.id === 'tune')?.why === 'From tab. These chords are still new.', 'with tab learned the list says something else about tunes');
+    // Finished by a check or by lessons it is known, and the words say so again.
+    const earnedNow = honest({ ...two, done: { ...two.done, [id(8)]: { at: SPRING, how: 'check' }, [id(9)]: { at: SPRING, how: 'lesson' } } }, 'both finished');
+    need(earnedNow.skill.out.size === 0 && /You know every chord\./.test(earnedNow.said), 'chords of finished steps count as left out');
+  }
+  const winter = steps.find((s) => s.winter);
+  const far = { ...eight, done: Object.fromEntries(steps.filter((s) => s !== winter).slice(0, 13).map((s) => [s.id, { at: YULE - DAY, how: 'lesson' }])) };
+  const leftAt = (how, more = {}) => ({ ...far, ...more, done: how ? { ...far.done, [winter.id]: { at: YULE, how } } : far.done });
+  need(plan.road(steps, YULE, leftAt('skipped')).includes(winter), 'in winter a winter step that was left out is not on the road');
+  need(!plan.road(steps, SPRING, leftAt('skipped')).includes(winter), 'a winter step stays on the road in spring only because it was left out');
+  {
+    // The winter step is the step of today, and an earlier step is worked on again. After Christmas the Road has no way back
+    // to it: it is not on the road any more.
+    const again = picks.picking(guitar, far, null, steps[10], YULE);
+    need(again.picked?.from === winter.id && picks.stepBefore(guitar, again.progress, again.picked, YULE)?.step === winter, 'in winter the Road does not lead back to the winter step');
+    need(!picks.stepBefore(guitar, again.progress, again.picked, SPRING), 'after Christmas the Road still offers the way back to the winter step');
+  }
+  need(plan.road(steps, SPRING, leftAt('check')).includes(winter) && plan.road(steps, SPRING, leftAt('', { chosen: winter.id })).includes(winter) && plan.road(steps, SPRING, leftAt('skipped', { sessions: [{ at: YULE, step: winter.id, minutes: 20, long: true }] })).includes(winter), 'a winter step that was finished, picked or begun is gone in spring');
+
+  // --- skip ahead ---
+  const skips = move.skipsFrom(guitar, eight, SPRING);
+  need(ids(skips.map((skip) => skip.to)) === [9, 10, 11, 12, 13, 15, 16].map(id).join(' '), `from step 8 in spring one can skip to: ${ids(skips.map((skip) => skip.to))}`);
+  need(skips.every((skip) => today(skip.after) === skip.to.id), 'a skip promises a step that Today does not show afterwards');
+  need(ids(skips[0].out) === id(8) && ids(skips[2].out) === [8, 9, 10].map(id).join(' '), `a skip to the third step ahead leaves out: ${ids(skips[2].out)}`);
+  const one = skips[2].after;
+  need([8, 9, 10].every((n) => one.done[id(n)].how === 'skipped' && one.done[id(n)].at === SPRING && one.done[id(n)].seen === undefined), 'the steps of one skip are not all left out at the same moment');
+  need(Object.keys(one.done).length === 10 && one.cards[id(8)] === 2 && one.sessions.length === 1 && one.start === 'nothing' && sorted({ ...one, done: eight.done }) === sorted(eight), 'a skip changes more than the steps it leaves out');
+  need(move.skipsFrom(guitar, { ...eight, start: undefined }, SPRING)[0].after.start === 'found', 'who skips before the first session has no place');
+  need(ids(move.skipsFrom(guitar, eight, YULE).map((skip) => skip.to)) === [9, 10, 11, 12, 13, 14, 15, 16].map(id).join(' '), 'in winter the winter step is no place to skip to');
+  // Only one open step is left, or none: there is nowhere to skip to.
+  const last = { ...eight, done: Object.fromEntries(steps.slice(0, 15).map((s) => [s.id, { at: 5, how: 'lesson' }])) };
+  need(move.skipsFrom(guitar, last, YULE).length === 0 && move.skipsFrom(guitar, { ...last, done: { ...last.done, [id(16)]: OUT } }, YULE).length === 0, 'with one open step left there is still a skip');
+  // In spring the winter step is not on the road: a skip does not touch it, and it is no place to land on.
+  const noWinter = { ...eight, done: Object.fromEntries(steps.slice(0, 12).map((s) => [s.id, { at: 5, how: 'lesson' }])) };
+  need(ids(move.skipsFrom(guitar, noWinter, SPRING).map((skip) => skip.to)) === [15, 16].map(id).join(' ') && !move.skipsFrom(guitar, noWinter, SPRING)[1].after.done[winter.id], 'a skip in spring touches the winter step');
+  // The week of a gap goes on after a skip.
+  const gap = { ...eight, done: { ...eight.done, [id(5)]: { at: SPRING - 3 * DAY, how: 'nearly' } }, gaps: { [id(5)]: { items: [0], left: 2 } } };
+  const afterGap = move.skipsFrom(guitar, gap, SPRING)[0].after;
+  const planned = plan.planSession(steps, library.songs, afterGap, SPRING, 'long', 'guitar');
+  planned.forEach(checkBlock);
+  need(sorted(afterGap.gaps) === sorted(gap.gaps) && planned.some((b) => b.kind === 'again' && b.step === id(5)) && planned.some((b) => b.kind === 'card' && b.step === id(9)) && lengthOf(planned) === 20, `after a skip in the week of a gap: ${planned.map((b) => `${b.kind} ${b.step ?? ''}`).join(', ')}`);
+  // Five minutes repeat what the player really had, not the step that was just left out.
+  const five = plan.planSession(steps, library.songs, skips[0].after, SPRING, 'short', 'guitar');
+  five.forEach(checkBlock);
+  need(five.filter((b) => b.step).every((b) => b.step === id(7)) && lengthOf(five) === 5, `five minutes after a skip repeat ${five.map((b) => b.step).filter(Boolean)}`);
+  const nothing = move.placed(guitar, store.noProgress(), TILES.guitar.map((_, i) => i < 4), SPRING);
+  need(plan.planSession(steps, library.songs, nothing, SPRING, 'short', 'guitar').filter((b) => b.step).every((b) => b.step === today(nothing)), 'with no step really finished, five minutes are not about the step of today');
+
+  // The step of today was picked on the road, and open steps wait before it: skipping ahead leaves all of them out, and says so.
+  const picked = picks.pick(guitar, eight, steps[11], SPRING);
+  need(today(picked) === id(12) && picks.pickedStep(picked, 'guitar')?.from === id(8), 'a later step can not be picked');
+  const [ahead, ...more] = move.skipsFrom(guitar, picked, SPRING);
+  need(ahead.to.id === id(13) && ids(ahead.out) === [8, 9, 10, 11, 12].map(id).join(' ') && !ahead.after.chosen && today(ahead.after) === id(13), `from a picked step 12 the first skip leads to ${ahead.to.id} and leaves out ${ids(ahead.out)}`);
+  need(more.every((skip) => today(skip.after) === skip.to.id) && !picks.pickedStep(ahead.after, 'guitar'), 'after a skip from a picked step the road still offers to take the pick back');
+  // The way back puts the pick back as it was.
+  move.keepMove(guitar, picked, ahead.after, SPRING);
+  const repicked = move.wayBack(guitar, ahead.after, SPRING);
+  need(!kept.get('guitair.picked'), 'after a skip from a picked step the note of the Road still lies around');
+  need(repicked?.step?.id === id(12) && repicked.number === 12 && sorted(repicked.progress) === sorted(picked) && repicked.picked?.from === id(8), 'the way back after a skip from a picked step does not lead to the picked step');
+  // Taken back, the Road knows the pick again, and nothing of the move is kept.
+  const repickedNow = move.takenBack(guitar, ahead.after, move.lastMove(ahead.after, 'guitar'), SPRING);
+  need(sorted(repickedNow) === sorted(picked) && picks.pickedStep(repickedNow, 'guitar')?.from === id(8) && !kept.get('guitair.moved') && picks.stepBefore(guitar, repickedNow, picks.pickedStep(repickedNow, 'guitar'), SPRING)?.number === 8, 'taking a skip from a picked step back does not give the Road its "Back to step 8" again');
+  kept.clear();
+
+  // A later step was begun earlier: it comes first, as always, and the page must say so.
+  const begun = { ...eight, sessions: [{ at: SPRING - 9 * DAY, step: id(11), minutes: 20, long: true }, ...eight.sessions] };
+  const early = move.skipsFrom(guitar, begun, SPRING);
+  need(today(begun) === id(8) && early[0].to.id === id(11) && ids(early[0].out) === id(8) && early[1].to.id === id(12) && ids(early[1].out) === [8, 9, 10, 11].map(id).join(' '), `with step 11 begun earlier, the skips from step 8 lead to ${ids(early.map((skip) => skip.to))}`);
+  need(early.every((skip) => today(skip.after) === skip.to.id) && !early.some((skip) => [id(9), id(10)].includes(skip.to.id)), 'a skip promises a step that waits behind one that was begun');
+
+  // A finished step that is worked on again was earned: a skip gives it back as it was, and never makes it "left out".
+  const again = picks.pick(guitar, eight, steps[2], SPRING);
+  need(today(again) === id(3) && !again.done[id(3)], 'a finished step can not be worked on again');
+  const [home, next] = move.skipsFrom(guitar, again, SPRING);
+  need(home.to.id === id(8) && sorted(home.after.done) === sorted(eight.done) && next.to.id === id(9) && next.after.done[id(8)].how === 'skipped' && next.after.done[id(3)].how === 'lesson', `a skip from a step that is worked on again leaves it as ${JSON.stringify(home.after.done[id(3)])}`);
+  // The page names as left out what is left out afterwards, and nothing else: the step that is worked on again is given back.
+  need(ids(home.out) === '' && ids(home.given) === id(3) && ids(next.out) === id(8) && ids(next.given) === id(3), `a skip from a step that is worked on again says it leaves out "${ids(home.out)}" and "${ids(next.out)}", and gives back "${ids(home.given)}"`);
+  kept.clear();
+  /** What a skip says it leaves out is exactly what is left out after it and was not before. */
+  const honest = (before, what) => {
+    const all = move.skipsFrom(guitar, before, SPRING);
+    need(all.length > 0, `${what}: there is no skip to look at`);
+    for (const skip of all) need(ids(skip.out) === ids(steps.filter((s) => store.isLeftOut(skip.after, s.id) && !store.isLeftOut(before, s.id))) && skip.given.every((s) => store.isFinished(skip.after, s.id) && !before.done[s.id]) && skip.out.every((s) => !skip.given.includes(s)), `${what}: the skip to ${skip.to.id} says it leaves out "${ids(skip.out)}"`);
+  };
+  honest(eight, 'from step 8');
+  honest(begun, 'with a step begun earlier');
+  honest(picks.pick(guitar, eight, steps[11], SPRING), 'from a picked step');
+  honest(picks.pick(guitar, eight, steps[2], SPRING), 'from a step that is worked on again');
+  honest(picks.pick(guitar, one, steps[7], SPRING), 'from a step that was left out and is taken after all');
+  need(ids(move.skipsFrom(guitar, picks.pick(guitar, one, steps[7], SPRING), SPRING)[0].out) === id(8), 'a step that was taken after all and is skipped again is not named as left out');
+  kept.clear();
+
+  // --- the way back ---
+  move.keepMove(guitar, eight, one, SPRING);
+  need(kept.has('guitair.moved') && kept.size === 1, `the move is kept as ${[...kept.keys()]}`);
+  const back = move.wayBack(guitar, one, SPRING + 5);
+  need(back?.step?.id === id(8) && back.number === 8 && !back.same && sorted(back.progress) === sorted(eight), 'the way back does not put back exactly what the skip changed');
+  // One of the steps was taken after all and finished since, and a song was played: both stay.
+  const since = { ...one, done: { ...one.done, [id(9)]: { at: SPRING + 5, how: 'check' } }, songs: { hn: { at: SPRING + 9, times: 1 } }, checks: { [id(9)]: { at: SPRING + 5, yes: [true] } } };
+  const partly = move.wayBack(guitar, since, SPRING + 10);
+  need(partly?.progress.done[id(9)]?.how === 'check' && !partly.progress.done[id(8)] && !partly.progress.done[id(10)] && partly.progress.songs.hn && partly.progress.checks[id(9)] && partly.step.id === id(8), 'the way back takes away what was earned since');
+  // A step that was left out and has come back with its check since stays as the check left it.
+  const seenSince = { ...one, done: { ...one.done, [id(8)]: { at: SPRING + 8 * DAY, how: 'skipped', seen: 0 } } };
+  need(move.wayBack(guitar, seenSince, SPRING + 9 * DAY)?.progress.done[id(8)]?.seen === 0, 'the way back opens a step again that the player has decided to leave out since');
+  // A step that was left out is tried on the Road and given back. That leaves the place of the skip behind as the chosen
+  // step, and the way back still leads to the step of before. A step that is still picked stays picked.
+  const tried = picks.pick(guitar, one, steps[7], SPRING + 6);
+  const given = picks.unpick(tried, 'guitar');
+  need(today(tried) === id(8) && given.chosen === id(11) && sorted({ ...given, chosen: undefined }) === sorted(one), 'a step that was left out can not be tried and given back');
+  const afterTry = move.wayBack(guitar, given, SPRING + 7);
+  need(afterTry?.step?.id === id(8) && !afterTry.same && sorted(afterTry.progress) === sorted(eight), `after a step was tried and given back the way back leads to ${afterTry?.step?.id}`);
+  const stillPicked = picks.pick(guitar, one, steps[12], SPRING + 6);
+  const withPick = move.wayBack(guitar, stillPicked, SPRING + 7);
+  need(withPick?.progress.chosen === id(13) && withPick.step.id === id(13) && withPick.same && !withPick.progress.done[id(8)], 'the way back takes away a step the player has picked since');
+  // What the Road keeps of that pick goes back with the move: "Back to step N" leads to the step of before the skip,
+  // not to the place the skip had made, with open steps before it.
+  need(picks.pickedStep(stillPicked, 'guitar')?.from === id(11) && withPick.picked?.from === id(8), `after the way back the Road would go back to ${withPick?.picked?.from}`);
+  const stillBack = move.takenBack(guitar, stillPicked, move.lastMove(stillPicked, 'guitar'), SPRING + 7);
+  need(picks.stepBefore(guitar, stillBack, picks.pickedStep(stillBack, 'guitar'), SPRING + 7)?.number === 8 && sorted(picks.unpick(stillBack, 'guitar')) === sorted({ ...eight, chosen: id(8) }), 'after the way back with a step still picked, "Back to step N" does not lead to the step of before the skip');
+  kept.clear();
+  // A step the skip left out is taken after all, and then the skip is taken back. The Road must not keep the note that
+  // says "left out", or its "Back to step N" would leave the step out again, with the date of a skip that is undone.
+  move.keepMove(guitar, eight, one, SPRING);
+  const after = picks.pick(guitar, one, steps[7], SPRING + 6);
+  need(picks.pickedStep(after, 'guitar')?.done?.how === 'skipped' && today(after) === id(8), 'a step that was left out can not be taken after all');
+  const undo = move.wayBack(guitar, after, SPRING + 7);
+  need(undo && sorted(undo.progress) === sorted(eight) && undo.picked === null && undo.same, `the way back after "Take this step after all" leaves ${JSON.stringify(undo?.picked)} for the Road`);
+  const undone = move.takenBack(guitar, after, move.lastMove(after, 'guitar'), SPRING + 7);
+  need(sorted(undone) === sorted(eight) && !kept.get('guitair.picked') && !kept.get('guitair.moved') && !picks.pickedStep(undone, 'guitar') && !picks.stepBefore(guitar, undone, picks.pickedStep(undone, 'guitar'), SPRING + 7), `after that way back the Road still keeps ${kept.get('guitair.picked')}`);
+  kept.clear();
+  move.keepMove(guitar, eight, one, SPRING);
+  // The first session after the move is over: the offer is gone.
+  const later = { ...one, sessions: [...one.sessions, { at: SPRING + 100, step: id(11), minutes: 20, long: true }] };
+  need(!move.lastMove(later, 'guitar') && !move.wayBack(guitar, later, SPRING + 200) && move.isStaleMove(later, 'guitar') && !move.isStaleMove(one, 'guitar'), 'after a session the way back is still offered');
+  // A session that was closed before the move does not end it.
+  need(move.wayBack(guitar, { ...one, sessions: [...one.sessions, { at: SPRING - 5, step: id(8), minutes: 9, long: true }] }, SPRING + 5), 'a session from before the move ends the way back');
+  move.forgetMove('guitar');
+  need(!kept.size && !move.wayBack(guitar, one, SPRING), 'a move that was forgotten is still there');
+  // Who had no place before has none after the way back, and the piano keeps its own move.
+  const placeless = { ...eight, start: undefined };
+  const moved = move.skipsFrom(guitar, placeless, SPRING)[0].after;
+  move.keepMove(guitar, placeless, moved, SPRING);
+  need(move.wayBack(guitar, moved, SPRING)?.progress.start === undefined, 'the way back leaves a place that the skip has made');
+  move.keepMove(guitar, eight, eight, SPRING + 1);
+  need(move.lastMove(moved, 'guitar')?.at === SPRING, 'a move that changes nothing overwrites the one before it');
+  kept.clear();
+  move.keepMove(piano, store.noProgress(), move.placed(piano, store.noProgress(), TILES.piano.map((_, i) => i < 2), SPRING), SPRING);
+  need(kept.has('guitair.moved.piano') && kept.size === 1 && !move.lastMove(store.noProgress(), 'guitar'), `the move of the piano is kept as ${[...kept.keys()]}`);
+  for (const broken of ['{', 'null', '[]', '{"at":"x","done":{}}', '{"at":5}']) { window.localStorage.setItem('guitair.moved', broken); need(!move.lastMove(one, 'guitar') && !move.wayBack(guitar, one, SPRING), `a damaged move does harm: ${broken}`); }
+  kept.clear();
+
+  // --- a move while a step is picked on the Road, and its way back ---
+  const ticks = (...on) => TILES.guitar.map((_, i) => on.includes(i + 1));
+  /** A move as the app makes it: the note of the Road is kept in step with it. */
+  const place = (before, on, now) => { const stand = move.placing(guitar, before, picks.pickedStep(before, 'guitar'), on, now); move.keepMove(guitar, before, stand.progress, now, stand.picked); return stand.progress; };
+  const skipTo = (before, n, now) => { const skip = move.skipsFrom(guitar, before, now).find(({ to }) => to.id === id(n)); move.keepMove(guitar, before, skip.after, now); return skip.after; };
+  const takeBack = (progress, now) => move.takenBack(guitar, progress, move.lastMove(progress, 'guitar'), now);
+  const note = (progress) => picks.pickedStep(progress, 'guitar');
+  const backTo = (progress) => picks.stepBefore(guitar, progress, note(progress), SPRING)?.number;
+  /** Step 3 has cards and was asked about, so that working on it again changes both. */
+  const shown = { ...eight, cards: { ...eight.cards, [id(3)]: 5 }, asked: { [id(3)]: 2 }, sessions: [...[4, 5, 6].map((days) => ({ at: SPRING - days * DAY, step: id(3), minutes: 20, long: true })), ...eight.sessions] };
+  {
+    // "Try this step" on step 11, then the tiles with no answer changed: the move did not touch the pick, so its way back
+    // must not either. It says that the step stays, and the Road still offers "Back to step 8".
+    const tried = picks.pick(guitar, eight, steps[10], SPRING);
+    const pickNote = sorted(note(tried));
+    const same = place(tried, move.ticksOf('guitar', tried), SPRING + 1);
+    need(today(same) === id(11) && same.start === 'finding' && sorted(note(same)) === pickNote, 'a placement that changes no answer drops the step that was picked');
+    const way = move.wayBack(guitar, same, SPRING + 2);
+    need(way?.same && way.step.id === id(11) && sorted(way.progress) === sorted(tried) && sorted(way.picked) === pickNote, `after a placement on a picked step the way back leads to ${way?.step?.id} and leaves ${JSON.stringify(way?.picked)} for the Road`);
+    const back = takeBack(same, SPRING + 2);
+    need(sorted(back) === sorted(tried) && sorted(note(back)) === pickNote && backTo(back) === 8, 'taking a placement on a picked step back drops the pick');
+    kept.clear();
+    // The same with a finished step that is worked on again: taken back, it is still worked on again, and the Road can
+    // still give it back as finished. It never ends up open without that, or left out.
+    const again = picks.pick(guitar, shown, steps[2], SPRING);
+    const againNote = sorted(note(again));
+    need(!again.done[id(3)] && !again.cards[id(3)] && again.asked[id(3)] === 3 && note(again).done.how === 'lesson' && note(again).cards === 5, 'a finished step that is worked on again does not begin anew');
+    const placedAgain = place(again, move.ticksOf('guitar', again), SPRING + 1);
+    const backAgain = takeBack(placedAgain, SPRING + 2);
+    need(sorted(backAgain) === sorted(again) && sorted(note(backAgain)) === againNote && sorted(picks.unpick(backAgain, 'guitar')) === sorted({ ...shown, chosen: id(8) }), 'after a placement and its way back a step that is worked on again can not be given back as finished');
+    kept.clear();
+
+    // A skip from a step that is worked on again gives it back as finished. Its way back puts all of it back: the step is
+    // open, its cards and the count of its sessions are as they were while it was worked on, and the Road has its note.
+    picks.pick(guitar, shown, steps[2], SPRING);
+    const skipped = skipTo(again, 9, SPRING + 1);
+    need(sorted(skipped.done[id(3)]) === sorted(shown.done[id(3)]) && skipped.cards[id(3)] === 5 && skipped.asked[id(3)] === 2 && store.isLeftOut(skipped, id(8)) && !skipped.chosen && !note(skipped) && !kept.get('guitair.picked'), 'a skip from a step that is worked on again does not give it back as it was');
+    const wayAgain = move.wayBack(guitar, skipped, SPRING + 2);
+    need(wayAgain?.step.id === id(3) && wayAgain.number === 3 && !wayAgain.same && sorted(wayAgain.progress) === sorted(again) && sorted(wayAgain.picked) === againNote, `the way back after a skip from a step that is worked on again: cards ${wayAgain?.progress.cards[id(3)]}, asked ${wayAgain?.progress.asked[id(3)]}, note ${JSON.stringify(wayAgain?.picked)}`);
+    // Tried on the Road and given back in between, which overwrites and then drops what the Road kept: the way back is the same.
+    const between = picks.unpick(picks.pick(guitar, skipped, steps[10], SPRING + 2), 'guitar');
+    need(between.chosen === id(9) && !kept.get('guitair.picked'), 'a step that is tried and given back leaves something else behind than the chosen step');
+    const backBetween = takeBack(between, SPRING + 3);
+    need(sorted(backBetween) === sorted(again) && sorted(note(backBetween)) === againNote, 'after a step was tried and given back, the way back loses the step that was worked on again');
+    kept.clear();
+    // Another step is still picked when the skip is taken back. It stays picked, and the step that was worked on again
+    // is finished, as every pick on the Road leaves it. It is never simply open, where the next skip would leave it out.
+    picks.pick(guitar, shown, steps[2], SPRING);
+    const skippedAgain = skipTo(again, 9, SPRING + 1);
+    const other = picks.pick(guitar, skippedAgain, steps[10], SPRING + 2);
+    const wayOther = move.wayBack(guitar, other, SPRING + 3);
+    need(wayOther?.same && wayOther.step.id === id(11) && sorted(wayOther.progress.done) === sorted(shown.done) && wayOther.progress.cards[id(3)] === 5 && wayOther.picked?.step === id(11) && wayOther.picked.from === id(8), `the way back with another step picked leaves step 3 as ${JSON.stringify(wayOther?.progress.done[id(3)])}, and the Road would go back to ${wayOther?.picked?.from}`);
+    const backOther = takeBack(other, SPRING + 3);
+    need(store.isFinished(backOther, id(3)) && today(backOther) === id(11) && backTo(backOther) === 8 && move.skipsFrom(guitar, backOther, SPRING + 4).every((skip) => store.isFinished(skip.after, id(3))) && store.isFinished(move.placed(guitar, backOther, ticks(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), SPRING + 4), id(3)), 'after that way back a later skip or placement leaves out a step that was finished');
+    kept.clear();
+
+    // The tiles leave out the step that "Back to step N" on the Road names. The button must lead to a step that is there.
+    picks.pick(guitar, eight, steps[10], SPRING);
+    const past = place(tried, ticks(1, 2, 3, 4, 5, 6, 7), SPRING + 1);
+    need(today(past) === id(11) && store.isLeftOut(past, id(8)) && store.isLeftOut(past, id(9)) && note(past)?.from === id(10) && backTo(past) === 10, `after the tiles left steps 8 and 9 out, the Road would go back to ${note(past)?.from}`);
+    const given = picks.unpick(past, 'guitar');
+    need(today(given) === id(10) && !given.done[given.chosen], `"Back to step 10" leads to ${today(given)}, with ${given.chosen} as the chosen step`);
+    kept.clear();
+    // Its way back gives the Road the step of before again.
+    picks.pick(guitar, eight, steps[10], SPRING);
+    const backPast = takeBack(place(tried, ticks(1, 2, 3, 4, 5, 6, 7), SPRING + 1), SPRING + 2);
+    need(sorted(backPast) === sorted(tried) && backTo(backPast) === 8, 'the way back after such a placement does not give the Road its step of before again');
+    kept.clear();
+    // The tiles leave out every step before the picked one. Then it is the next step of the road anyway, and nothing is picked.
+    picks.pick(guitar, eight, steps[10], SPRING);
+    const next = place(tried, ticks(1, 2, 3, 4, 5, 6, 7, 8), SPRING + 1);
+    need(today(next) === id(11) && !next.chosen && !note(next) && !kept.get('guitair.picked') && backTo(next) === undefined, 'a picked step that has become the next step of the road is still picked');
+    need(sorted(takeBack(next, SPRING + 2)) === sorted(tried) && backTo(tried) === 8, 'and its way back does not pick it again');
+    kept.clear();
+    // The picked step itself stands in a ticked tile: it is left out, and nothing is picked. Taken back, it is picked again.
+    picks.pick(guitar, eight, steps[10], SPRING);
+    const gone = place(tried, ticks(1, 2, 3, 4, 5, 6, 9), SPRING + 1);
+    need(today(gone) === id(8) && store.isLeftOut(gone, id(11)) && !gone.chosen && !note(gone), 'a picked step in a ticked tile is not left out');
+    need(sorted(takeBack(gone, SPRING + 2)) === sorted(tried) && backTo(tried) === 8, 'and its way back does not pick it again');
+    kept.clear();
+    // A note that names a step behind the player, as an older version or a backup may leave it: the button names the step
+    // it really leads to.
+    const stale = { ...eight, chosen: id(11), done: { ...eight.done, [id(8)]: OUT } };
+    const before = picks.stepBefore(guitar, stale, { step: id(11), from: id(8) }, SPRING);
+    need(before?.step.id === id(9) && before.number === 9 && today(picks.unpicked(stale, { step: id(11), from: id(8) })) === id(9), `with a note that names a step that is left out, "Back to step N" names step ${before?.number}`);
+    need(!picks.stepBefore(guitar, eight, { step: id(11), from: id(8) }, SPRING) && !picks.stepBefore(guitar, stale, null, SPRING), 'a note that does not count gives the Road a way back');
+
+    // What was shown of a step that was left out stays shown when it is taken after all and given back.
+    move.keepMove(guitar, eight, one, SPRING);
+    const taken = picks.pick(guitar, one, steps[7], SPRING + 6);
+    const givenBack = picks.unpick({ ...taken, cards: { ...taken.cards, [id(8)]: 3 } }, 'guitar');
+    need(givenBack.cards[id(8)] === 3 && store.isLeftOut(givenBack, id(8)), 'a step that was left out loses the cards that were shown while it was taken after all');
+    kept.clear();
+
+    // The way back only puts back what is still as the move left it. A place the checks have found since stays found.
+    const placedNew = place(eight, ticks(1, 2, 3, 4, 5, 6, 7), SPRING);
+    need(placedNew.start === 'finding' && move.wayBack(guitar, placedNew, SPRING + 1)?.progress.start === 'nothing', 'the way back after a placement does not put the way of beginning back');
+    const foundSince = move.wayBack(guitar, { ...placedNew, start: 'found' }, SPRING + 1);
+    need(foundSince?.progress.start === 'found' && !foundSince.progress.done[id(8)], `the way back puts "${foundSince?.progress.start}" back although a check has found the place since`);
+    kept.clear();
+    // Everything the move changed has changed again since: there is nothing to put back, so no way back is offered.
+    const short = skipTo(eight, 9, SPRING);
+    need(move.wayBack(guitar, short, SPRING + 1)?.number === 8, 'a skip of one step can not be taken back');
+    need(move.wayBack(guitar, { ...short, done: { ...short.done, [id(8)]: { at: SPRING + 5, how: 'check' } } }, SPRING + 6) === null, 'a way back is offered that would change nothing');
+    kept.clear();
+  }
+
+  // --- place me again ---
+  // From nothing: "G, C and Am" is known, but no tune from tab was ever read. The place is the tab step, and the road walks past G and C afterwards.
+  const placed = move.placed(guitar, store.noProgress(), ticks(1, 2, 3, 4, 7), SPRING);
+  need(placed.start === 'finding' && today(placed) === id(6) && ids(steps.filter((s) => placed.done[s.id])) === [1, 2, 3, 4, 5, 8, 9].map(id).join(' ') && Object.values(placed.done).every((entry) => entry.how === 'skipped' && entry.at === SPRING), `the tiles 1, 2, 3, 4 and 7 lead to ${today(placed)}`);
+  const walked = { ...placed, done: { ...placed.done, [id(6)]: { at: SPRING, how: 'lesson' }, [id(7)]: { at: SPRING, how: 'lesson' } } };
+  need(today(walked) === id(10) && plan.stillFinding(steps[9], walked), 'after the tab step the road does not walk past G and C, or the next step does not begin with its check');
+  // In the middle of the road: finished steps are never touched, steps without a tile are never touched, and a tile without a tick opens what was left out.
+  const mid = { ...eight, done: { ...Object.fromEntries(steps.slice(0, 5).map((s, i) => [s.id, { at: 10 + i, how: i % 2 ? 'check' : 'lesson' }])), [id(8)]: { at: 50, how: 'skipped' }, [id(9)]: { at: 50, how: 'skipped', seen: 0 }, [id(13)]: { at: 60, how: 'skipped' } }, sessions: [] };
+  need(TILES.guitar.map((tile) => move.tileState(tile, mid)).join(' ') === 'done done done done open open ticked open open open' && move.ticksOf('guitar', mid).join(' ') === ticks(1, 2, 3, 4, 7).join(' '), `the tiles stand as ${TILES.guitar.map((tile) => move.tileState(tile, mid)).join(' ')}`);
+  const anew = move.placed(guitar, mid, ticks(5), SPRING);
+  need(steps.slice(0, 5).every((s) => anew.done[s.id] === mid.done[s.id]) && anew.done[id(6)].how === 'skipped' && anew.done[id(6)].at === SPRING && !anew.done[id(8)] && !anew.done[id(9)] && anew.done[id(13)] === mid.done[id(13)] && Object.keys(anew.done).length === 7 && today(anew) === id(7), `placed again with only the tab tile: ${JSON.stringify(anew.done)}`);
+  need(sorted(move.placed(guitar, mid, ticks(1, 2, 3, 4, 7), SPRING)) === sorted({ ...mid, start: 'finding' }), 'the same answers change more than the way the next steps begin');
+  need(sorted(move.placed(guitar, mid, ticks(7), SPRING).done) === sorted(mid.done), 'a tile of finished steps without its tick opens them');
+  // A skip has left out one of the two steps of a tile. The tile stands without a tick, and when the player leaves it as
+  // it stands, the step stays left out: nobody asked to open it. A tick on another tile changes nothing about it either.
+  const short = move.skipsFrom(guitar, eight, SPRING)[0].after;
+  const stood = move.ticksOf('guitar', short);
+  need(move.tileState(TILES.guitar[6], short) === 'open' && stood.join(' ') === ticks(1, 2, 3, 4, 5, 6).join(' '), `after a skip of step 8 the tiles stand as ${stood.map(Number).join('')}`);
+  const untouched = move.placed(guitar, short, stood, SPRING + DAY);
+  need(sorted(untouched.done) === sorted(short.done) && today(untouched) === id(9), `the tiles as they stood open ${ids(steps.filter((s) => short.done[s.id] && !untouched.done[s.id]))} and lead to ${today(untouched)}`);
+  const further = move.placed(guitar, short, ticks(1, 2, 3, 4, 5, 6, 8), SPRING + DAY);
+  need(further.done[id(8)]?.at === SPRING && further.done[id(10)]?.at === SPRING + DAY && today(further) === id(9), `a tick on "A whole song" alone leads to ${today(further)}, with step 8 ${further.done[id(8)] ? 'left out' : 'open'}`);
+  // The tile ticked leaves the other step out as well, and keeps the day of the first. The tick taken away again opens both.
+  const both = move.placed(guitar, short, ticks(1, 2, 3, 4, 5, 6, 7), SPRING + DAY);
+  need(both.done[id(8)]?.at === SPRING && both.done[id(9)]?.at === SPRING + DAY && move.tileState(TILES.guitar[6], both) === 'ticked' && today(both) === id(10), 'a tick on a tile of which one step was skipped does not leave the other one out');
+  const neither = move.placed(guitar, both, ticks(1, 2, 3, 4, 5, 6), SPRING + 2 * DAY);
+  need(!neither.done[id(8)] && !neither.done[id(9)] && today(neither) === id(8), 'a tick that is taken away does not open the steps of its tile');
+  // A step that is worked on again and stands in a ticked tile is finished as before.
+  const reworked = picks.pick(guitar, { ...mid, sessions: eight.sessions }, steps[2], SPRING);
+  const kind = move.placed(guitar, reworked, ticks(2), SPRING);
+  need(kind.done[id(3)]?.how === mid.done[id(3)].how && kind.done[id(3)].at === mid.done[id(3)].at, `a step that is worked on again is ${JSON.stringify(kind.done[id(3)])} after its tile was ticked`);
+  kept.clear();
+  // The way back after a placement: the steps it opened are left out again, and the place is as it was.
+  move.keepMove(guitar, mid, anew, SPRING);
+  const unplaced = move.wayBack(guitar, anew, SPRING + 1);
+  need(sorted(unplaced?.progress ?? {}) === sorted(mid) && unplaced.step.id === today(mid), 'the way back after a placement does not put back what it changed');
+  // Only the way the next steps begin has changed: the way back is still there, and it says that the step stays.
+  const only = move.placed(guitar, mid, ticks(1, 2, 3, 4, 7), SPRING);
+  move.keepMove(guitar, mid, only, SPRING);
+  need(move.wayBack(guitar, only, SPRING)?.same === true && move.wayBack(guitar, only, SPRING).progress.start === 'nothing', 'a placement that only brings the quick checks can not be taken back');
+  kept.clear();
+
+  // --- a step that was left out comes back once, with its whole check ---
+  const cold = (progress, now) => plan.planSession(steps, library.songs, progress, now, 'long', 'guitar').find((b) => b.kind === 'check');
+  /** Step 8 was left out, and step 9 has had two sessions since. Nothing else is due. */
+  const nine = { ...store.noProgress(), start: 'nothing', done: { ...Object.fromEntries(steps.slice(0, 7).map((s) => [s.id, { at: SPRING + DAY / 2, how: 'lesson' }])), [id(8)]: OUT }, cards: { [id(9)]: 1 }, sessions: [1, 3].map((days) => ({ at: SPRING + days * DAY, step: id(9), minutes: 20, long: true })) };
+  const DUE = SPRING + 7 * DAY;
+  need(!cold(nine, DUE - 1000), 'a step that was left out comes back before seven days are over');
+  const first = cold(nine, DUE);
+  need(first?.step === id(8) && first.leftOut && !first.items && !first.review && first.minutes === 2, `seven days after a skip the session begins with ${JSON.stringify(first)}`);
+  const session = plan.planSession(steps, library.songs, nine, DUE, 'long', 'guitar');
+  session.forEach(checkBlock);
+  need(lengthOf(session) === 20 && session.filter((b) => b.kind === 'check' || b.kind === 'cold').length === 1 && session[1].leftOut, `a session with a step that was left out: ${session.map((b) => `${b.kind} ${b.minutes}`).join(', ')}`);
+  // Of two steps that were left out, the one that is earlier on the road is looked at first. A finished step that waited longer has its turn before both.
+  const two = { ...nine, done: { ...nine.done, [id(3)]: { at: SPRING + 3600_000, how: 'skipped' } } };
+  need(cold(two, DUE).step === id(8) && cold(two, DUE + DAY).step === id(3) && cold(two, DUE + DAY).leftOut, 'of two steps that were left out, the later one on the road comes back first');
+  const older = cold({ ...nine, done: { ...nine.done, [id(5)]: { at: SPRING - 30 * DAY, how: 'lesson' } } }, DUE);
+  need(older.step === id(5) && older.review && !older.leftOut, 'a step that was left out comes back before a finished one that has waited longer');
+  // A winter step that was left out does not come back in summer, when it is not on the road.
+  const carol = { ...leftAt('skipped'), sessions: [1, 3].map((days) => ({ at: YULE + days * DAY, step: id(15), minutes: 20, long: true })), cards: { [id(15)]: 1 }, done: { ...Object.fromEntries(Object.keys(far.done).map((key) => [key, { at: YULE + 200 * DAY, how: 'lesson' }])), [winter.id]: { at: YULE, how: 'skipped' } } };
+  need(cold({ ...carol, sessions: [198, 199].map((days) => ({ at: YULE + days * DAY, step: id(15), minutes: 20, long: true })) }, YULE + 201 * DAY) === undefined && cold({ ...carol, done: { ...carol.done, ...Object.fromEntries(Object.keys(far.done).map((key) => [key, { at: YULE + 6 * DAY, how: 'lesson' }])) } }, YULE + 8 * DAY)?.step === winter.id, 'a winter step that was left out comes back in summer, or not in winter');
+
+  const at = (blocks) => blocks.findIndex((b) => b.leftOut);
+  const day = { ...days.begin(guitar, nine, DUE, 'long'), index: at(session) };
+  const asked = steps[7].check.items.length;
+  const answers = (missed) => steps[7].check.items.map((_, q) => q >= missed);
+  // All of it works: finished, known from its check. Nothing else of the session changes.
+  const known = days.checked(day, guitar, nine, answers(0), DUE);
+  need(sorted(known.progress.done[id(8)]) === sorted({ at: DUE, how: 'check' }) && known.progress.back === DUE && known.progress.checks[id(8)].yes.length === asked && !known.progress.gaps[id(8)] && known.day === day, `all yes for a step that was left out: ${JSON.stringify(known.progress.done[id(8)])}`);
+  // One thing is missing: finished with a gap, exactly as after a first check, and the rest of this session is about it.
+  const nearly = days.checked(day, guitar, nine, answers(1), DUE);
+  const rest = nearly.day.blocks.slice(day.index + 1);
+  nearly.day.blocks.forEach(checkBlock);
+  need(nearly.progress.done[id(8)].how === 'nearly' && sorted(nearly.progress.gaps[id(8)]) === sorted({ items: [0], left: 3 }) && lengthOf(nearly.day.blocks) === 20 && rest.some((b) => ['card', 'watch'].includes(b.kind) && b.step === id(8)) && rest.some((b) => b.kind === 'drill' && b.step === id(8)), `one thing missing in a step that was left out: ${rest.map((b) => `${b.kind} ${b.step ?? ''}`).join(', ')}`);
+  need(sorted(nearly.progress.gaps) === sorted(plan.answered({ ...nine, done: eight.done }, steps[7], answers(1), DUE).gaps), 'the gap of a step that was left out is not the gap of a first check');
+  // Half or more is missing. Back on the road: open again, and it comes after the step that was begun. Its check is not asked again.
+  const missing = answers(Math.ceil(asked / 2));
+  const backOn = days.checked(day, guitar, nine, missing, DUE, true);
+  backOn.day.blocks.forEach(checkBlock);
+  need(!backOn.progress.done[id(8)] && backOn.progress.checks[id(8)] && backOn.progress.back === DUE && today(backOn.progress, DUE) === id(9) && ids(plan.stepsBefore(steps, backOn.progress, steps[7], DUE)) === id(9) && lengthOf(backOn.day.blocks) === 20, `back on the road, step 8 comes after ${ids(plan.stepsBefore(steps, backOn.progress, steps[7], DUE) ?? [])}`);
+  need(today({ ...backOn.progress, done: { ...backOn.progress.done, [id(9)]: { at: DUE, how: 'lesson' } } }, DUE) === id(8), 'a step that is back on the road does not come after the one of today');
+  // The same when the step itself was begun before it was left out: then it is the step of today at once, and this session goes on with it.
+  const begunOut = { ...nine, sessions: [{ at: SPRING - DAY, step: id(8), minutes: 20, long: true }, ...nine.sessions] };
+  const atOnce = days.checked({ ...days.begin(guitar, begunOut, DUE, 'long'), index: at(plan.planSession(steps, library.songs, begunOut, DUE, 'long', 'guitar')) }, guitar, begunOut, missing, DUE, true);
+  atOnce.day.blocks.forEach(checkBlock);
+  need(today(atOnce.progress, DUE) === id(8) && plan.stepsBefore(steps, atOnce.progress, steps[7], DUE).length === 0 && atOnce.day.blocks.slice(day.index + 1).some((b) => b.kind === 'card' && b.step === id(8)) && lengthOf(atOnce.day.blocks) === 20, 'a step that was begun and is back on the road is not the step of today');
+  need(plan.stepsBefore(steps, { ...leftAt(''), sessions: [] }, winter, SPRING) === null && plan.stepsBefore(steps, leftAt(''), winter, YULE)?.length === 0, 'when a winter step that is back on the road comes is not known');
+  // Left out for good: it stays left out, and from now on it comes back like every finished step, with one question.
+  const stays = days.checked(day, guitar, nine, missing, DUE);
+  need(sorted(stays.progress.done[id(8)]) === sorted({ at: DUE, how: 'skipped', seen: 0, out: nine.done[id(8)].at }) && stays.progress.back === DUE && stays.day === day && today(stays.progress, DUE) === id(9), `left out for good: ${JSON.stringify(stays.progress.done[id(8)])}`);
+  // The day it was left out stays that day: the answers and every later look move `at` on, and the Road must not show that.
+  const outDay = nine.done[id(8)].at;
+  need(outDay < DUE && store.leftOutAt(nine, id(8)) === outDay && store.leftOutAt(stays.progress, id(8)) === outDay, `after "Leave it out" the step counts as left out on ${new Date(store.leftOutAt(stays.progress, id(8))).toDateString()}`);
+  for (const good of [true, false]) {
+    const looked = plan.reviewed(plan.reviewed(stays.progress, steps[7], good, DUE + 7 * DAY), steps[7], !good, DUE + 30 * DAY);
+    need(store.leftOutAt(looked, id(8)) === outDay && looked.done[id(8)].at === DUE + 30 * DAY && looked.done[id(8)].how === 'skipped', `after two more looks the step counts as left out on ${new Date(store.leftOutAt(looked, id(8))).toDateString()}`);
+    need(store.leftOutAt(store.toProgress(JSON.parse(JSON.stringify(looked))), id(8)) === outDay && store.leftOutAt(store.mergeProgress(looked, nine), id(8)) === outDay && store.leftOutAt(store.mergeProgress(nine, looked), id(8)) === outDay, 'the day a step was left out is lost when the progress is stored or joined with a backup');
+  }
+  need(store.leftOutAt(eight, id(7)) === undefined && store.leftOutAt(eight, id(8)) === undefined && !('out' in plan.reviewed(eight, steps[6], true, DUE).done[id(7)]) && !('out' in store.toProgress({ done: { x: { at: 5, how: 'lesson', out: 3 } } }).done.x), 'a step that was not left out has a day on which it was');
+  const weekOn = { ...stays.progress, sessions: [...nine.sessions, ...[7, 9, 12].map((days) => ({ at: SPRING + days * DAY + 1, step: id(9), minutes: 20, long: true }))], done: { ...stays.progress.done, ...Object.fromEntries(steps.slice(0, 7).map((s) => [s.id, { at: DUE + 6 * DAY, how: 'lesson' }])) } };
+  const again2 = cold(weekOn, DUE + 7 * DAY);
+  need(again2?.step === id(8) && again2.review && !again2.leftOut && again2.items?.join() === '0', `a week after "Leave it out" the step comes back as ${JSON.stringify(again2)}`);
+  need(plan.reviewed(weekOn, steps[7], true, DUE + 7 * DAY).done[id(8)].how === 'skipped' && plan.reviewed(weekOn, steps[7], true, DUE + 7 * DAY).done[id(8)].seen === 1, 'a step that was left out is called finished after its question came back');
+  // Not today: it is put off to the next time something may come back, which is the session after the next one.
+  const off = days.notToday(day, guitar, nine, DUE);
+  need(off.progress.back === DUE && sorted({ ...off.progress, back: undefined }) === sorted({ ...nine, back: undefined }) && off.day === day, '"Not today" changes more than the day the step comes back');
+  const nextDay = { ...off.progress, sessions: [...nine.sessions, { at: DUE + 1200_000, step: id(9), minutes: 20, long: true }] };
+  need(!cold(nextDay, DUE + 2 * DAY), 'after "Not today" the step comes back in the very next session');
+  const dayAfter = { ...nextDay, sessions: [...nextDay.sessions, { at: DUE + 2 * DAY, step: id(9), minutes: 20, long: true }] };
+  need(cold(dayAfter, DUE + 4 * DAY)?.step === id(8) && cold(dayAfter, DUE + 4 * DAY).leftOut, 'after "Not today" the step does not come back in the session after the next one');
+  // One in two sessions: right after the whole check of one step, the next one that was left out has to wait.
+  const three = { ...two, done: { ...two.done, [id(8)]: { at: DUE, how: 'check' } }, back: DUE, checks: { [id(8)]: { at: DUE, yes: answers(0) } }, sessions: [...two.sessions, { at: DUE + 1200_000, step: id(9), minutes: 20, long: true }] };
+  need(!cold(three, DUE + 2 * DAY) && cold({ ...three, sessions: [...three.sessions, { at: DUE + 2 * DAY, step: id(9), minutes: 20, long: true }] }, DUE + 4 * DAY)?.step === id(3), 'two steps that were left out come back in two sessions in a row');
+  // A kept session whose step is no longer left out does no harm.
+  need(days.checked(day, guitar, { ...nine, done: { ...nine.done, [id(8)]: { at: DUE - 5, how: 'lesson' } } }, missing, DUE, true).progress.done[id(8)].how === 'lesson', 'the check of a step that is no longer left out takes it away');
+}
 
 // ---------- what an older version has stored ----------
 

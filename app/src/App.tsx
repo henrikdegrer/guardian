@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { ImportPage, type ImportStatus } from './components/ImportPage';
 import { SettingsPage, type Side } from './components/SettingsPage';
 import { cleaned, isStale, keepDay, keptDay, settle, type Day } from './lessons/day';
+import type { Step } from './lessons/types';
 import { steps as guitarSteps } from './lessons/guitar';
 import { steps as pianoSteps } from './lessons/piano/road';
 import { asSong, pianoLibrary } from './lessons/piano/songs';
@@ -18,14 +19,18 @@ import { canWrite, clearSongs, deleteSong, keepStorage, loadSettings, loadSongs,
 import { wake } from './music/band';
 import type { AnyPiece, Instrument } from './music/piece';
 import type { Start } from './music/useMusic';
+import { ignoreNextTap } from './piano/hooks';
 import type { Lessons } from './shell/Begin';
 import { First } from './shell/First';
 import { Frame, Sheet } from './shell/Frame';
+import { PlaceAgain } from './shell/Place';
 import { Road } from './shell/Road';
+import { SkipAhead } from './shell/Skip';
 import { Songs, inShelf, type ListLeft } from './shell/Songs';
 import { Today } from './shell/Today';
 import { Top, type Place, type TopProps } from './shell/Top';
-import { forgetPicked, pick, unpick } from './shell/road';
+import { forgetMove, isStaleMove, keepMove, lastMove, placing, skipsFrom, takenBack, wayBack, type Stand } from './shell/move';
+import { forgetPicked, pick, pickedStep, unpick } from './shell/road';
 import { groupsOf, isOwn, levelFor, pieceOf, skillOf, threeSongs } from './shell/songs';
 import { SongStand, startOf } from './stand/SongStand';
 import type { Song } from './types';
@@ -76,6 +81,19 @@ type Screen = null
   | { name: 'session'; length: 'long' | 'short'; day: Day | null }
   /** `kept`: how the song is left counts for the next time. A song the way a step plays it changes nothing in the list. */
   | { name: 'song'; piece: AnyPiece; atOnce: boolean; start: Start; kept: boolean };
+
+/**
+ * A page beside Today and the Road: the skip that is looked at, or the tiles that place the player again. Nothing is stored
+ * while it is open, so it is simply gone when a place is opened or the app is loaded again.
+ */
+type Aside = null
+  | { name: 'skip'; to?: string }
+  /** `first`: the tiles come before the very first session. `from`: the skip page they were opened from. */
+  | { name: 'place'; first?: boolean; from?: Aside };
+
+/** Until something has been played or answered, both doors of the first page stay open. */
+const untouched = (progress: Progress): boolean =>
+  !progress.sessions.length && !progress.chosen && ![progress.done, progress.checks, progress.cards].some((some) => Object.keys(some).length);
 
 /** How the places were left when a song was opened from them. */
 const nothingLeft = (): { list: ListLeft; step: string } => ({ list: { top: 0, shelf: '', text: '' }, step: '' });
@@ -165,6 +183,7 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
   const { place, instrument } = top;
   const { steps } = COURSES[instrument];
   const [screen, setScreen] = useState<Screen>(null);
+  const [aside, setAside] = useState<Aside>(null);
   const [progress, setProgress] = useState<Progress>(() => progressOf(instrument));
   const [played, setPlayed] = useState<Played>(() => loadPlayed(instrument));
   // The time is taken when a place is opened, so that nothing on it changes while one looks at it.
@@ -184,7 +203,9 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
     return after;
   };
   const arrive = () => { settled(); setNow(Date.now()); };
-  const goTo = (next: Place) => { left.current = nothingLeft(); arrive(); onPlace(next); };
+  const goTo = (next: Place) => { left.current = nothingLeft(); arrive(); setAside(null); onPlace(next); };
+  /** Another page comes where the finger has just been, so a second quick tap is not meant for it. */
+  const turnTo = (next: Aside) => { ignoreNextTap(); arrive(); setAside(next); };
   const back = () => { arrive(); setScreen(null); };
 
   // On the Home Screen the app stays open for days. When it comes back, the page shows the day it is now.
@@ -236,18 +257,65 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
   const restore = async (some: OwnSong[], sides: Record<Instrument, Partial<Side>>) => {
     await saveSongs(some);
     const [here, there] = [sides[instrument], sides[other]];
-    if (here.progress) changeProgress(mergeProgress(progress, cleaned(steps, here.progress)));
+    // What a backup brings is not what the last skip left, so there is nothing to take back any more.
+    if (here.progress) { forgetMove(instrument); changeProgress(mergeProgress(progress, cleaned(steps, here.progress))); }
     if (here.played) { const add = here.played; changePlayed((before) => mergePlayed(before, add)); }
-    if (there.progress) saveProgress(mergeProgress(progressOf(other), cleaned(COURSES[other].steps, there.progress)), other);
+    if (there.progress) { forgetMove(other); saveProgress(mergeProgress(progressOf(other), cleaned(COURSES[other].steps, there.progress)), other); }
     if (there.played) savePlayed(mergePlayed(loadPlayed(other), there.played), other);
     void keepStorage();
     await refresh();
   };
   const deleteAll = async () => { await clearSongs(); await refresh(); };
-  const startOver = () => { keepDay(null, instrument); forgetPicked(instrument); changeProgress(noProgress()); };
+  const startOver = () => { keepDay(null, instrument); forgetPicked(instrument); forgetMove(instrument); changeProgress(noProgress()); };
+
+  /**
+   * A skip or a placement. The session that was left belonged to the old place, so it is written down first. What the move
+   * changes is kept beside the progress, so that Today can offer the way back, and the note of a step that was picked on the
+   * Road is kept in step with it.
+   */
+  const move = (how: (before: Progress, at: number) => Stand | undefined): boolean => {
+    const before = settled(true);
+    const at = Date.now();
+    const after = how(before, at);
+    if (!after) return false;
+    keepMove(course, before, after.progress, at, after.picked);
+    changeProgress(after.progress);
+    return true;
+  };
+  const skipTo = (to: Step) => {
+    // After a skip no step is picked: the one that was is behind the player.
+    move((before, at) => { const skip = skipsFrom(course, before, at).find((one) => one.to === to); return skip && { progress: skip.after, picked: null }; });
+    ignoreNextTap();
+    setNow(Date.now());
+    setAside(null);
+    onPlace('home');
+  };
+  const usePlace = (ticked: boolean[], first: boolean) => {
+    // With nothing ticked the first evening is the one of the door "I already play a little", and there is nothing to take back.
+    if (first && !ticked.some(Boolean)) changeProgress({ ...progress, start: 'finding' });
+    else move((before, at) => placing(course, before, pickedStep(before, instrument), ticked, at));
+    setAside(null);
+    if (first) { begin('long', false); return; }
+    ignoreNextTap();
+    setNow(Date.now());
+    onPlace('home');
+  };
+  /** The way back from the last skip or placement. A session that was begun at the new place is written down, and what it earned stays. */
+  const takeBack = () => {
+    const moved = lastMove(progress, instrument);
+    if (!moved) return;
+    ignoreNextTap();
+    changeProgress(takenBack(course, settled(true), moved, Date.now()));
+    setNow(Date.now());
+  };
+  // After the first session at the new place the way back is gone, and what was written down for it only lies around.
+  useEffect(() => { if (isStaleMove(progress, instrument)) forgetMove(instrument); }, [progress]);
 
   // Until something has been played or answered, both doors stay open, also after a wrong tap on one of them.
-  const fresh = !progress.sessions.length && !progress.chosen && ![progress.done, progress.checks, progress.cards].some((some) => Object.keys(some).length) && !keptDay(course, now);
+  const fresh = untouched(progress) && !keptDay(course, now);
+  const undo = useMemo(() => wayBack(course, progress, now), [course, progress, now]);
+  /** The words of the way back: the step of before, unless the step of today would stay the same or there was none. */
+  const undoWords = !undo ? undefined : untouched(undo.progress) ? 'Back to the beginning' : undo.same ? 'Back to how it was' : undo.step ? `Back to step ${undo.number}` : 'Back to the end of the road';
   const offers = useMemo(() => threeSongs(songs, skill, progress, played, now), [songs, skill, progress, played, now]);
 
   const inside = () => {
@@ -269,16 +337,25 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
           onDelete={isOwn(piece) ? () => remove(piece.id) : undefined} />
       );
     }
+    if (aside?.name === 'skip' && (place === 'home' || place === 'road')) {
+      return <SkipAhead top={top} lessons={course} progress={progress} now={now} to={aside.to} onSkip={skipTo} onBack={() => turnTo(null)} onPlace={(to) => turnTo({ name: 'place', from: { name: 'skip', to: to.id } })} />;
+    }
+    if (aside?.name === 'place' && (place === 'home' || place === 'road')) {
+      const { first = false, from = null } = aside;
+      return <PlaceAgain top={top} lessons={course} progress={progress} now={now} first={first} onUse={(ticked) => usePlace(ticked, first)} onBack={() => turnTo(from)} onLeave={() => turnTo(null)} />;
+    }
     switch (place) {
       case 'home':
         return fresh
-          ? <First instrument={instrument} top={top} own={mine.length} offers={offers} onStart={(start) => { changeProgress({ ...progress, start }); begin('long', false); }} onSong={(piece) => open(piece, true)} />
-          : <Today top={top} lessons={course} progress={progress} offers={offers} now={now} onStart={begin} onSong={(piece) => open(piece, true)} />;
+          ? <First instrument={instrument} top={top} own={mine.length} offers={offers} onStart={() => { changeProgress({ ...progress, start: 'nothing' }); begin('long', false); }} onPlace={() => turnTo({ name: 'place', first: true })} onSong={(piece) => open(piece, true)} />
+          : <Today top={top} lessons={course} progress={progress} offers={offers} now={now} onStart={begin} onSong={(piece) => open(piece, true)}
+              onSkip={() => turnTo({ name: 'skip' })} onPlace={() => turnTo({ name: 'place' })} back={undoWords} onBack={takeBack} />;
       case 'road':
         return (
           <Road top={top} lessons={course} progress={progress} now={now} looked={left.current.step} onLook={(step) => { left.current.step = step; }}
             onStart={(goOn) => begin('long', goOn)} onSong={(piece, start) => show(piece, false, start, false)}
-            onPick={(step) => changeProgress(pick(course, settled(true), step, Date.now()))} onUnpick={() => changeProgress(unpick(settled(true), instrument))} />
+            onPick={(step) => changeProgress(pick(course, settled(true), step, Date.now()))} onUnpick={() => changeProgress(unpick(settled(true), instrument))}
+            onSkip={(step) => turnTo({ name: 'skip', to: step.id })} onPlace={() => turnTo({ name: 'place' })} />
         );
       case 'songs':
         return <Songs top={top} songs={songs} skill={skill} left={left.current.list} onLeft={(list) => { left.current.list = list; }} onOpen={(piece) => open(piece, false)} onAdd={() => goTo('add')} />;
@@ -306,7 +383,7 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
         </div>
       )}
       {/* What broke a session may break it again, so it does not go on. What was done in it counts. */}
-      <Guard key={`${place} ${screen?.name ?? ''}`} top={top} onBack={() => { if (screen?.name === 'session') settled(true); setScreen(null); }}>{inside()}</Guard>
+      <Guard key={`${place} ${screen?.name ?? ''} ${aside?.name ?? ''}`} top={top} onBack={() => { if (screen?.name === 'session') settled(true); setScreen(null); }}>{inside()}</Guard>
     </>
   );
 }

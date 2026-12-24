@@ -34,8 +34,16 @@
 /* ---- the start screen ---- */
 .bp-today { grid-template-rows: auto minmax(0, 1fr) auto; gap: 24px; }
 .bp-card { display: flex; flex-direction: column; min-height: 0; padding: 40px 48px 48px; border-radius: 36px; background: var(--panel); }
-.bp-card .bp-small { display: flex; justify-content: space-between; }
-.bp-card .week { display: inline-flex; align-items: center; gap: 16px; }
+/* The top line stays one line of its height, whatever stands in it, so that the title below never moves. */
+.bp-card .bp-small { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+.bp-card .bp-small > span:first-child { flex: none; }
+/* The week takes the room that is left. When its words do not fit beside two pills, they go to a second row that is not
+   shown, and the dots stay: they say the same, also when read out. */
+.bp-card .week { flex: 1 1 0; min-width: 0; display: flex; flex-flow: row-reverse wrap; align-items: center; column-gap: 16px; height: 1.3em; overflow: hidden; }
+.bp-card .week .bp-week { order: -1; align-items: center; height: 1.3em; }
+/* A small quiet button in a line of small words: as high as a finger needs, while the line keeps its height. Never amber. */
+.bp-pill { flex: none; height: 56px; margin: -14px 0; padding: 0 22px; border-radius: 28px; border: 2px solid var(--line2); font-size: 22px; font-weight: 600; white-space: nowrap; }
+.bp-small .bp-pill, .bp-stages .bp-pill { color: var(--soft); }
 .bp-card h1 { margin-top: auto; font-size: 92px; line-height: 1.04; letter-spacing: -0.03em; }
 .bp-card .bp-say { margin-top: 18px; }
 .bp-plan { display: flex; gap: 8px; margin: auto 0; padding-top: 26px; }
@@ -107,6 +115,12 @@
 .bp-stages i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--line2); background: var(--bg); font: 600 21px/1 var(--display); }
 .bp-stages .done i { background: var(--muted); border-color: var(--muted); color: var(--bg); }
 .bp-stages .now i { border: 4px solid var(--accent); }
+/* Left out: walked past and not played. No tick, because nobody saw it, and the line to it and from it is dashed. */
+.bp-stages .out i { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.bp-stages .out span { color: var(--muted); }
+.bp-stages li.out::before, .bp-stages li:has(+ li.out)::before { background: repeating-linear-gradient(90deg, var(--muted) 0 9px, transparent 9px 16px); }
+.bp-stages section:first-child { position: relative; }
+.bp-stages .bp-pill { position: absolute; right: 0; top: -4px; margin: 0; background: var(--bg); }
 .bp-stages span { display: block; min-height: 2.36em; margin-top: 8px; font-size: 20px; line-height: 1.18; font-weight: 500; letter-spacing: -0.02em; color: var(--soft); text-wrap: balance; }
 .bp-stages [aria-pressed='true'] span { color: var(--ink); font-weight: 700; }
 .bp-stages [aria-pressed='true'] i { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -118,6 +132,8 @@
 .bp-about .bp-main svg { grid-row: 1 / 3; } .bp-about .bp-main small { grid-column: 2; margin: 0; font-size: 20px; }
 .bp-about .bp-main.kept { height: 94px; font-size: 28px; line-height: 1.1; } .bp-about .do .bp-main.kept ~ .bp-quiet { height: 56px; }
 .bp-about .do .bp-quiet { height: 60px; border-radius: 20px; font-size: 22px; } .bp-about .do .tall { height: 112px; border-radius: 28px; font-size: 26px; }
+/* A later step has two ways to it, each with a small line that says what happens to the steps before it. */
+.bp-about .do .pair { height: 74px; border-radius: 24px; font-size: 24px; gap: 2px; }
 .bp-about dl { grid-column: 1 / -1; display: grid; grid-template-columns: 128px minmax(0, 1fr); margin: 0; border-top: 2px solid var(--line); padding-top: 12px; font-size: 22px; }
 .bp-about dt { line-height: 56px; color: var(--muted); }
 .bp-about dd { display: flex; flex-wrap: wrap; column-gap: 32px; margin: 0; line-height: 56px; }
@@ -129,6 +145,9 @@
 
 /* A low page, as in Safari with its bars. */
 @media (max-height: 920px) {
+  /* On a low page the last row of stops reaches into the box. Its buttons stand at the bottom of their column, below
+     the names of the stops, and above them where they still meet: a tap on a button never chooses another step. */
+  .bp-about .do { justify-content: flex-end; } .bp-about .do > * { position: relative; z-index: 1; }
   .long .bp-stages { padding: 6px 0 4px; }
   .long .bp-about { padding: 18px 40px 6px; } .long .bp-about .bp-say { margin-top: 4px; } .long .bp-about dl { padding-top: 8px; }
 }
@@ -146,6 +165,8 @@
   .bp-find { flex-wrap: wrap; gap: 16px; } .bp-search { flex: 1 1 400px; } .bp-shelves { order: 3; width: 100%; }
   .bp-stages section { grid-template-columns: minmax(0, 1fr); }
   .bp-stages ol { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; } .bp-stages li:nth-child(6n)::before { right: 0; }
+  .bp-stages .bp-pill { top: -8px; }
+  .bp-card .bp-small { flex-wrap: wrap; row-gap: 22px; } .bp-card .week { flex: none; margin-left: auto; height: auto; overflow: visible; }
   .bp-about .songs { min-height: 192px; }
   .bp-three { gap: 24px; } .bp-three b { font-size: 26px; }
   .bp-about { grid-template-columns: minmax(0, 1fr); }

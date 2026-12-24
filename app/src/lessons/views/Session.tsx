@@ -5,7 +5,7 @@ import { lastOf, type Progress } from '../../lib/progress';
 import type { Instrument } from '../../music/piece';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
-import { begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, onward, type Day } from '../day';
+import { begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, notToday, onward, type Day } from '../day';
 import { drillKey, drilled, grownBy, grownKey, slowestPair, type Block, type Part } from '../plan';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
@@ -100,7 +100,7 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
       case 'ready': return <ReadyPart then={then} short={block.minutes < 2} />;
       case 'card': return <CardPart step={block.step} points={block.points} then={then} />;
       case 'watch': return <WatchPart step={block.step} mistake={block.mistake} then={then} />;
-      case 'check': return <CheckPart step={block.step} items={block.items} review={block.review} then="Go on" onAnswers={(yes) => answer((d, c, p, at) => checked(d, c, p, yes, at))} onLesson={() => answer(lessonInstead)} />;
+      case 'check': return <CheckPart step={block.step} items={block.items} review={block.review} leftOut={block.leftOut} then="Go on" onAnswers={(yes, back) => answer((d, c, p, at) => checked(d, c, p, yes, at, back))} onLesson={() => answer(lessonInstead)} onPutOff={() => answer(notToday)} />;
       case 'enough': return <EnoughPart step={block.step} onDecide={(goOn) => answer((d, c, p, at) => decided(d, c, p, goOn, at))} />;
       case 'cold': return <DrillPart step={block.step} form={block.form} pair={block.pair} once="cold" then={then} />;
       case 'drill': return <DrillPart step={block.step} form={block.form} then={then} />;
