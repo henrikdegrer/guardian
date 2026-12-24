@@ -80,7 +80,7 @@ const main = (page) => page.locator('[data-do=main]');
  * One session from its first page to its last. `no`: every so many answers are "not yet". `back`: at these pages the player
  * leaves with X, or the app is loaded again when something runs, and the session has to go on where it was.
  */
-async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, back = [] }) {
+async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, back = [], ticks = [] }) {
   const wrong = [];
   const pages = new Map();
   const looked = new Set();
@@ -90,6 +90,10 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
   const yes = () => !(no && ++asked % no === 0);
   await page.locator(start).click();
   await pass(page, 500);
+  // The door for someone who plays already opens the tiles first. What is ticked there is left out, and then the session begins.
+  if (await page.locator('.bp-tiles').count()) {
+    for (const what of [...ticks.map((n) => `[data-tile="${n}"]`), '[data-do=show]', '[data-do=use]']) { await page.locator(what).click(); await pass(page, 500); }
+  }
   for (let i = 0; i < 170; i++) {
     let at = await page.evaluate(readPage);
     if (!at) return { wrong: [...wrong, `the session is gone after ${i} pages`] };
@@ -254,6 +258,7 @@ const walks = [
   { name: 'new', start: '[data-do=new]', back: [9] },
   { name: 'plays', start: '[data-do=plays]' },
   { name: 'plays, unsure', start: '[data-do=plays]', no: 2 },
+  { name: 'plays, four tiles', start: '[data-do=plays]', ticks: [1, 2, 3, 4], no: 5 },
   { name: 'two', no: 4, back: [3, 8] },
   { name: 'strum', no: 3 },
   { name: 'tune' },

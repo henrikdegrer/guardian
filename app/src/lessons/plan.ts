@@ -1,5 +1,5 @@
 // What a session is made of. The app decides, so that no practice time goes into deciding.
-import { addScore, lastOf, pairName, sessionsOn, type Progress } from '../lib/progress';
+import { addScore, isFinished, isLeftOut, lastOf, pairName, sessionsOn, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
 import type { Song } from '../types';
 import { chordsNeeded, goalKey, hardBars, inSeason, isWinter, sameEvening, simplified, songKey } from './songs';
@@ -16,8 +16,9 @@ export type Block = { part: Part; minutes: number } & (
   /**
    * The quick check of a step. With `items` only these questions: the ones that were missing last time, or with `review`
    * the first one of a finished step, to find out whether it stayed. A review uses only the first tool of the check.
+   * With `leftOut` it is the whole check of a step the player left out, to find out whether that was right.
    */
-  | { kind: 'check'; step: string; items?: number[]; review?: boolean }
+  | { kind: 'check'; step: string; items?: number[]; review?: boolean; leftOut?: true }
   /** Is the step good enough to go on? */
   | { kind: 'enough'; step: string }
   /** The new thing of today. */
@@ -47,9 +48,9 @@ const DAY = 86_400_000;
 // ---------- the road ----------
 
 /** The steps on the road at this time of the year. Their order is their number. With the progress also the winter steps that
- * the player has picked, begun or finished, so that nothing they did goes away. */
+ * the player has picked, begun or finished, so that nothing they did goes away. A step they only left out is nothing they did. */
 export const road = (steps: Step[], now: number, progress?: Progress): Step[] =>
-  steps.filter(({ winter, id }) => !winter || isWinter(now) || (progress && (progress.done[id] || progress.chosen === id || sessionsOn(progress, id) > 0)));
+  steps.filter(({ winter, id }) => !winter || isWinter(now) || (progress && (isFinished(progress, id) || progress.chosen === id || sessionsOn(progress, id) > 0)));
 
 /** The step of today: the one the player chose, one that was begun, or the next. Undefined when all are finished. */
 export function currentStep(steps: Step[], progress: Progress, now: number): Step | undefined {
@@ -58,8 +59,10 @@ export function currentStep(steps: Step[], progress: Progress, now: number): Ste
   return open.find((step) => step.id === progress.chosen) ?? open.find((step) => sessionsOn(progress, step.id) > 0) ?? road(open, now)[0];
 }
 
-/** The finished step that is furthest on the road. */
+/** The step behind the player that is furthest on the road. Its songs can be played, also when it was only left out. */
 const lastDone = (steps: Step[], progress: Progress): Step | undefined => steps.filter((step) => progress.done[step.id]).at(-1);
+/** The same, but only of the steps the player really had: nobody can repeat what was left out. */
+const lastFinished = (steps: Step[], progress: Progress): Step | undefined => steps.filter((step) => isFinished(progress, step.id)).at(-1);
 
 /** The step that comes after this one, for the words on the button. */
 export const stepAfter = (steps: Step[], step: Step, progress: Progress, now: number): Step | undefined =>
@@ -108,10 +111,49 @@ export function enoughAnswered(progress: Progress, step: Step, goOn: boolean, no
     : { ...progress, ready, asked: { ...progress.asked, [step.id]: sessionsOn(progress, step.id) } };
 }
 
-/** After a finished step came back. It stays finished in any case. It only comes again sooner when it was shaky. */
+/** The day a step was left out stays with it when it is looked at again and `at` moves on. */
+const outSince = (before: Progress['done'][string]) => (before.how === 'skipped' ? { out: before.out ?? before.at } : {});
+
+/**
+ * After a step came back. A finished step stays finished in any case, and a step that was left out stays left out. It only
+ * comes again sooner when it was shaky.
+ */
 export function reviewed(progress: Progress, step: Step, good: boolean, now: number): Progress {
   const before = progress.done[step.id];
-  return before ? { ...progress, done: { ...progress.done, [step.id]: { ...before, at: now, seen: good ? (before.seen ?? 0) + 1 : 0 } } } : progress;
+  return before ? { ...progress, done: { ...progress.done, [step.id]: { ...before, at: now, seen: good ? (before.seen ?? 0) + 1 : 0, ...outSince(before) } } } : progress;
+}
+
+/**
+ * After the whole check of a step that was left out. All of it works: the step is finished, known from its check. One thing
+ * is missing: finished, with a gap, exactly as after a first check. Half or more is missing: the player decides, and `back`
+ * says what. Back on the road the step is open again, and its check is not asked a second time. Left out it stays left
+ * out, with the day it was left out, and from now on it comes back with one thing to try, as every finished step does.
+ */
+export function leftOutAnswered(progress: Progress, step: Step, yes: boolean[], back: boolean, now: number): Progress {
+  if (!isLeftOut(progress, step.id)) return progress;
+  const verdict = judge(yes);
+  const next = { ...progress, back: now, checks: { ...progress.checks, [step.id]: { at: now, yes } } };
+  if (verdict !== 'lesson') return answered(next, step, yes, now);
+  const { [step.id]: _, ...open } = progress.done;
+  return { ...next, done: back ? open : { ...progress.done, [step.id]: { at: now, how: 'skipped', seen: 0, ...outSince(progress.done[step.id]) } } };
+}
+
+/** "Not today" on the check of a step that was left out: it comes again the next time something is due to come back. */
+export const putOff = (progress: Progress, now: number): Progress => ({ ...progress, back: now });
+
+/**
+ * The steps the road brings before this one, as things stand: none when it is the step of today. Null when the road does
+ * not lead to it at all, which is a winter step outside the winter.
+ */
+export function stepsBefore(steps: Step[], progress: Progress, step: Step, now: number): Step[] | null {
+  const before: Step[] = [];
+  let after = progress;
+  for (let here = currentStep(steps, after, now); here; here = currentStep(steps, after, now)) {
+    if (here === step) return before;
+    before.push(here);
+    after = { ...after, done: { ...after.done, [here.id]: { at: now, how: 'lesson' } } };
+  }
+  return null;
 }
 
 /** After cards were shown. */
@@ -257,13 +299,20 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
   if (gap) return { part: 'new', kind: 'check', step: gap.id, items: progress.gaps[gap.id].items, minutes: 2 };
   // One review in two sessions is enough, of the step that waited longest. The other one belongs to the step of today.
   const before = progress.sessions[progress.sessions.length - 2]?.at ?? 0;
-  const justNow = Object.values(progress.done).some((done) => done.seen !== undefined && done.at > before);
+  const justNow = Object.values(progress.done).some((done) => done.seen !== undefined && done.at > before) || (progress.back ?? 0) > before;
   const piano = instrument === 'piano';
-  const review = justNow ? undefined : steps.filter((s) => {
+  const onRoad = road(steps, now, progress);
+  // A step that was left out comes back with its whole check the first time, whatever the step is. A carol waits for winter.
+  const unseen = (s: Step) => isLeftOut(progress, s.id) && progress.done[s.id].seen === undefined;
+  const due = justNow ? [] : steps.filter((s) => {
     const done = progress.done[s.id];
+    if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
     // At the piano every session begins with the first step: how to sit, and five notes.
-    return done && !(piano && s === steps[0]) && !progress.gaps[s.id] && s.check.tools.length > 0 && isDue(done.at, done.seen ?? 0, now);
-  }).sort((a, b) => progress.done[a.id].at - progress.done[b.id].at)[0];
+    return unseen(s) || (!(piano && s === steps[0]) && s.check.tools.length > 0);
+  }).sort((a, b) => progress.done[a.id].at - progress.done[b.id].at);
+  const [review] = due;
+  // Of the steps that were left out, the earliest on the road is looked at first: the ones about sitting and touch.
+  if (review && unseen(review)) return { part: 'new', kind: 'check', step: due.filter(unseen).sort((a, b) => steps.indexOf(a) - steps.indexOf(b))[0].id, leftOut: true, minutes: 2 };
   if (review) return { part: 'new', kind: 'check', step: review.id, items: [0], review: true, minutes: 2 };
   if (step && sessionsOn(progress, step.id) > 0) {
     const own = slowestPair([step], progress, 60);
@@ -365,15 +414,18 @@ function hasSpot(entry: StepSong, songs: SongFacts[], drill: Exercise): boolean 
 }
 
 /**
- * The card of a rare chord, for a player who skipped the step it belongs to: once, before the first song that needs it.
+ * The card of a rare chord, for a player who skipped the step it belongs to: once, before the first thing that needs it.
  */
-function rareChord(steps: Step[], entries: StepSong[], songs: SongFacts[], progress: Progress): Block[] {
-  const needed = entries.flatMap((entry) => { const song = songs.find(({ id }) => id === entry.id); return song ? chordsNeeded(song, entry) : []; });
+function rareCard(steps: Step[], needed: string[], progress: Progress): Block[] {
   return steps.flatMap((step): Block[] => {
     const card = step.points.findIndex(({ rare }) => rare && needed.includes(rare));
     return card < 0 || !progress.done[step.id] || (progress.cards[step.id] ?? 0) > card ? [] : [{ part: 'new', kind: 'card', step: step.id, points: [card], minutes: 1 }];
   });
 }
+
+/** The same before the first song that needs the chord. */
+const rareChord = (steps: Step[], entries: StepSong[], songs: SongFacts[], progress: Progress): Block[] =>
+  rareCard(steps, entries.flatMap((entry) => { const song = songs.find(({ id }) => id === entry.id); return song ? chordsNeeded(song, entry) : []; }), progress);
 
 /**
  * Everything after the start of a session: the new thing, its exercise, songs, and an easy end. When a check has taken
@@ -395,15 +447,19 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
   const line = step.reads?.length && left >= 11 ? (cards > 1 ? 1 : 2) : 0;
   const other = left - line >= (cards > 1 ? 18 : 16) && otherSongs(from).length > 0;
   const second = nthToday(from, otherSongs(from), songs, progress, now);
-  const rare = rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress);
   const long = tight || (piano && watch) ? 2 : 3;
   const drill = drillToday(steps, step, progress, long);
-  const spot = left - 2 * line >= 12 && hasSpot(from.songs[nth], songs, steps.find(({ id }) => id === drill.step)!.drills[drill.form]);
-  const fixed = long + line + rare.length + (watch ? 1 : 0) + (spot ? 2 : 0) + (other ? 3 : 0) + 1 + 2;
+  const tool = steps.find(({ id }) => id === drill.step)!.drills[drill.form];
+  // The exercise of a gap may be about a rare chord. Then its card comes before the exercise, and not only before the song.
+  const early = drill.step !== step.id && tool.kind === 'changes' ? rareCard(steps, tool.pairs.flat(), progress) : [];
+  const rare = early.length ? [] : rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress);
+  const spot = left - 2 * line >= 12 && hasSpot(from.songs[nth], songs, tool);
+  const fixed = long + line + early.length + rare.length + (watch ? 1 : 0) + (spot ? 2 : 0) + (other ? 3 : 0) + 1 + 2;
   // With the guitar at least seven minutes are music. At the piano every card gets its minute, and the song three.
   const card = piano ? Math.max(1, Math.min(cards, left - fixed - 3)) : Math.max(1, Math.min(cards > 1 ? 2 * cards : 2, left - fixed - (spot || other ? 4 : 5)));
   return [
     newThing(steps, step, progress, card),
+    ...early,
     drill,
     ...(watch ? [{ part: 'drill', kind: 'watch', step: step.id, mistake: mistakeToWatch(step, progress), minutes: 1 } as const] : []),
     ...(line ? [{ part: 'read', kind: 'line', step: step.id, nth: sessionsOn(progress, step.id) % step.reads!.length, minutes: line } as const] : []),
@@ -465,6 +521,13 @@ const checkFirst = (step: Step, progress: Progress) => progress.start !== 'nothi
 /** Do the quick checks that look for the player's place go on in the next session? */
 export const stillFinding = (step: Step, progress: Progress): boolean => progress.start === 'finding' && checkFirst(step, progress);
 
+/** The rest of a session after the whole check of a step that was left out, when its answers have changed what today is about. */
+export function afterLeftOut(steps: Step[], songs: SongFacts[], progress: Progress, now: number, used: number, instrument: Instrument): Block[] {
+  const step = currentStep(steps, progress, now);
+  const left = MINUTES[instrument] - used;
+  return step ? restOf(steps, songs, step, progress, now, left, instrument) : [{ part: 'song', kind: 'old', minutes: left - 3 }, liked(3), END];
+}
+
 /** What comes after the answers to a check: the next check while it goes well, or else the rest of the session. */
 export function afterAnswers(steps: Step[], songs: SongFacts[], progress: Progress, now: number, used: number, asked: number, instrument: Instrument): Block[] {
   const step = currentStep(steps, progress, now);
@@ -491,8 +554,9 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
   const last = progress.sessions[progress.sessions.length - 1];
   if (length === 'short') {
     const weak = slowestPair(steps, progress, WEAK[instrument]);
-    // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it.
-    const one = step && progress.cards[step.id] ? step : lastDone(steps, progress) ?? steps[0];
+    // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
+    // left out has nothing to repeat, so it is the last one the player really had, or else the step of today.
+    const one = step && progress.cards[step.id] ? step : lastFinished(steps, progress) ?? step ?? steps[0];
     const nth = nthToday(one, songsFor(one, instrument), songs, progress, now);
     const rare = step ? rareChord(steps, [one.songs[nth]], songs, progress) : [];
     return [

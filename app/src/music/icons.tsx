@@ -11,6 +11,8 @@ export const BackIcon = make('M15 5l-7 7 7 7');
 export const NextIcon = make('M9 5l7 7-7 7');
 export const CloseIcon = make('M6 6l12 12M18 6L6 18');
 export const CheckIcon = make('M5 12.5l4.5 4.5L19 7.5');
+/** Two small arrows: passed, not played. It stands where a tick would say "done". */
+export const PassedIcon = make('M6 7l5 5-5 5M13 7l5 5-5 5');
 export const SongIcon = make('M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z');
 export const CameraIcon = make('M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM15.6 13a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 0 1 7.2 0Z');
 export const PathIcon = make('M4 20h4v-5h4v-5h4V5h4');

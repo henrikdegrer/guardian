@@ -286,7 +286,7 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
     // Someone who knows a whole tune does not get only the bars that are new.
     const whole = known.filter(({ bars, part, hand }) => !bars && !part && !hand);
     // And nobody meets a new version of a song here: it is the last one that went through already, or that a check was about.
-    const checked = new Set(reached.filter((s) => progress.done[s.id] && progress.done[s.id].how !== 'lesson').flatMap((s) => s.songs));
+    const checked = new Set(reached.filter((s) => ['check', 'nearly'].includes(progress.done[s.id]?.how)).flatMap((s) => s.songs));
     const went = (list: StepSong[]) => list.filter((entry) => checked.has(entry) || progress.tempos[songKey(entry)]?.length).at(-1);
     if (known.length && !asOpened) return went(whole) ?? went(known) ?? whole[0] ?? known[0];
     // On the level it opens with on the stand: the tune or the low notes alone, and a song from a sheet as it is printed.

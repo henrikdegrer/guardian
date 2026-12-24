@@ -1,7 +1,7 @@
 // How a session begins and how it ends.
 import { useState } from 'react';
-import { bestOf, lastOf, playedWhole, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
-import { CheckIcon } from '../../music/icons';
+import { bestOf, isFinished, isLeftOut, lastOf, playedWhole, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
+import { CheckIcon, PassedIcon } from '../../music/icons';
 import { Week, word } from '../../shell/Week';
 import { currentStep, cueToday, drillKey, road, stillFinding } from '../plan';
 import type { Step } from '../types';
@@ -66,18 +66,24 @@ export function StartPart({ then }: { then: string }) {
   const stage = useStage();
   const steps = road(stage.steps, stage.now(), stage.progress);
   const step = currentStep(stage.steps, stage.progress, stage.now());
-  const known = Object.keys(stage.progress.done).length;
+  // What was left out is not known to the app, so it is counted by itself and gets no tick.
+  const known = steps.filter((s) => isFinished(stage.progress, s.id)).length;
+  const out = steps.filter((s) => isLeftOut(stage.progress, s.id)).length;
+  const left = out === 1 ? ' One step is left out.' : out > 1 ? ` ${out} steps are left out.` : '';
   const before = step ? steps.indexOf(step) : 0;
   // All went well, and there was no time for more: this is not the last word.
   const more = step && before > 0 && stillFinding(step, stage.progress);
   return (
     <stage.Screen
-      title={more ? `You know the first ${before === 1 ? 'step' : `${before} steps`}` : step ? `You begin at step ${before + 1}` : 'You know all of it'}
-      say={more ? `Next time the quick checks go on from step ${before + 1}.` : step ? `${afterwards(step.goal)}${known === 1 ? ' The step before it you know already.' : known > 1 ? ` The ${known} steps before it you know already.` : ''}` : 'The road has nothing new for you. The sessions go on with songs.'}
+      title={more ? (out ? `Now you are at step ${before + 1}` : `You know the first ${before === 1 ? 'step' : `${before} steps`}`) : step ? `You begin at step ${before + 1}` : out ? 'You are at the end of the road' : 'You know all of it'}
+      say={more ? `Next time the quick checks go on from step ${before + 1}.${left}` : step ? `${afterwards(step.goal)}${known === 1 ? (out ? ' One step you know already.' : ' The step before it you know already.') : known > 1 ? (out ? ` ${known} steps you know already.` : ` The ${known} steps before it you know already.`) : ''}${left}` : `The road has nothing new for you. The sessions go on with songs.${left}`}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <ol className={`ls-road${steps.length > 16 ? ' three' : ''}`}>
-        {steps.map((s, i) => <li key={s.id} className={stage.progress.done[s.id] ? 'done' : s === step ? 'here' : ''}><i>{stage.progress.done[s.id] ? <CheckIcon size={24} strokeWidth={3} /> : i + 1}</i><span>{s.title}</span></li>)}
+        {steps.map((s, i) => {
+          const state = isLeftOut(stage.progress, s.id) ? 'out' : stage.progress.done[s.id] ? 'done' : s === step ? 'here' : '';
+          return <li key={s.id} className={state}><i>{state === 'done' ? <CheckIcon size={24} strokeWidth={3} /> : state === 'out' ? <PassedIcon size={22} strokeWidth={2.6} /> : i + 1}</i><span>{s.title}{state === 'out' && <span className="hidden">, left out</span>}</span></li>;
+        })}
       </ol>
     </stage.Screen>
   );
@@ -97,7 +103,8 @@ function pairText(name: string): string {
 /** What has grown since the start of the session, the best news first. Only what the player counted or said. */
 function grown(before: Progress, after: Progress, piano: boolean, steps: Step[], titles: { step: (id: string) => string; song: (id: string) => string }): Grown[] {
   const news: Grown[] = [];
-  for (const id of Object.keys(after.done)) if (!before.done[id]) news.push({ what: titles.step(id), now: after.done[id].how === 'check' ? 'You know this step already' : 'This step is finished' });
+  // A step that was left out is no news, but one that was left out and has now passed its check is.
+  for (const id of Object.keys(after.done)) if (isFinished(after, id) && !isFinished(before, id)) news.push({ what: titles.step(id), now: after.done[id].how === 'check' ? 'You know this step already' : 'This step is finished' });
   // The speed of a song says more than how often it was played. It grows with the same strum only.
   const songs: Grown[] = [];
   for (const [id, song] of Object.entries(after.songs)) {

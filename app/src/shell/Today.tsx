@@ -4,12 +4,13 @@ import { currentStep, road, stillFinding, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';
 import { GOAL } from '../lessons/views/Ends';
 import { PARTS } from '../lessons/views/Session';
-import { sessionsOn, type Progress } from '../lib/progress';
+import { isLeftOut, sessionsOn, type Progress } from '../lib/progress';
 import type { AnyPiece } from '../music/piece';
 import { BeginButton, thisWeek, waiting, type Lessons } from './Begin';
 import { Three } from './Three';
 import { Top, type TopProps } from './Top';
 import { Week, weekWords } from './Week';
+import { skipsFrom } from './move';
 import { goalOf } from './road';
 import type { Offer } from './songs';
 
@@ -21,6 +22,13 @@ export interface TodayProps {
   now: number;
   onStart: (length: 'long' | 'short', goOn: boolean) => void;
   onSong: (piece: AnyPiece) => void;
+  /** Opens the page before a skip. */
+  onSkip: () => void;
+  /** Opens the tiles of "Place me again". */
+  onPlace: () => void;
+  /** The last skip or placement can still be taken back: the words for it. */
+  back?: string;
+  onBack: () => void;
 }
 
 /** The parts of a session with their minutes. Blocks of the same part count as one. */
@@ -37,34 +45,48 @@ function partsOf(blocks: Block[]): { part: Block['part']; minutes: number; last:
 
 const WEEK = 7 * 86_400_000;
 
-/** What this session is about: the step of today, and three evenings that are about something else. */
-function about(step: Step | undefined, blocks: Block[], progress: Progress, now: number): { title: string; say: string } {
+const FINDING = 'Find your place';
+
+/** What this session is about: the step of today, and three evenings that are about something else. `out` steps of the road were left out. */
+function about(step: Step | undefined, blocks: Block[], progress: Progress, now: number, out: number): { title: string; say: string } {
   const last = progress.sessions.at(-1);
   if (last && blocks.some((block) => block.kind === 'old' && block.away)) {
     const weeks = Math.floor((now - last.at) / WEEK);
     return { title: 'Songs you know first', say: `Your last session was ${weeks < 2 ? 'more than a week' : weeks < 9 ? `${weeks} weeks` : 'some months'} ago. Today begins with songs you have played before.` };
   }
+  // A step that was left out was not played, so the road is not called finished because of it.
+  if (!step && out) return { title: 'Songs you can play', say: `You are at the end of the road. ${out === 1 ? '1 step is left out. The Road shows it.' : `${out} steps are left out. The Road shows them.`}` };
   if (!step) return { title: 'Songs you can play', say: 'You have finished the road. Every session brings back songs that you have not played for a while.' };
   // Not when the checks of this session are over, or when the player has chosen the step.
-  if (stillFinding(step, progress) && progress.chosen !== step.id && blocks.some((block) => block.kind === 'check' && !block.items)) return { title: 'Find your place', say: 'A few quick checks show where on the road you begin. What you know already is skipped.' };
+  if (stillFinding(step, progress) && progress.chosen !== step.id && blocks.some((block) => block.kind === 'check' && !block.items && !block.leftOut)) return { title: FINDING, say: 'A few quick checks show where on the road you begin. What you know already gets its tick, and the road goes on.' };
   return { title: step.title, say: goalOf(step, false) };
 }
 
-export function Today({ top, lessons, progress, offers, now, onStart, onSong }: TodayProps) {
+export function Today({ top, lessons, progress, offers, now, onStart, onSong, onSkip, onPlace, back, onBack }: TodayProps) {
   const { steps } = lessons;
   const session = useMemo(() => waiting(lessons, progress, now), [lessons, progress, now]);
   const step = currentStep(steps, progress, now);
   const parts = partsOf(session.blocks);
   const done = thisWeek(lessons, progress, now);
   const onRoad = road(steps, now, progress);
-  const { title, say } = about(step, session.blocks.slice(session.index), progress, now);
+  const out = onRoad.filter((s) => isLeftOut(progress, s.id)).length;
+  const { title, say } = about(step, session.blocks.slice(session.index), progress, now, out);
+  // While the quick checks look for the place, one step at a time is the wrong tool: the tiles place the player in one go.
+  const finding = title === FINDING;
+  const canSkip = useMemo(() => !!step && skipsFrom(lessons, progress, now).length > 0, [lessons, progress, now]);
   // Five minutes only repeat, so there has to be something to repeat.
   const short = progress.sessions.length > 0 && (!step || (progress.cards[step.id] ?? 0) > 0 || sessionsOn(progress, step.id) > 0);
   return (
     <main className="bp-place bp-today">
       <Top {...top} />
       <section className="bp-card" aria-label="Today">
-        <p className="bp-small"><span>{step ? `Step ${onRoad.indexOf(step) + 1} of ${onRoad.length}` : `All ${onRoad.length} steps are done`}</span><span className="week">{weekWords(done, GOAL)}<Week done={done} goal={GOAL} /></span></p>
+        <p className="bp-small">
+          <span>{step ? `Step ${onRoad.indexOf(step) + 1} of ${onRoad.length}` : out ? `${onRoad.length - out} of ${onRoad.length} steps are done` : `All ${onRoad.length} steps are done`}</span>
+          {finding ? <button type="button" className="bp-pill" data-do="place" onClick={onPlace}>Place me again</button> : canSkip && <button type="button" className="bp-pill" data-do="skip" onClick={onSkip}>Skip ahead</button>}
+          {back && <button type="button" className="bp-pill" data-do="unmove" onClick={onBack}>{back}</button>}
+          {/* The words of the week give way when two pills and long words meet on a small iPad. The dots stay and say the same. */}
+          <span className="week"><span>{weekWords(done, GOAL)}</span><Week done={done} goal={GOAL} /></span>
+        </p>
         <h1>{title}</h1>
         <p className="bp-say">{say}</p>
         <ol className="bp-plan" aria-label="The parts of today">

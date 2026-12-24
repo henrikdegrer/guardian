@@ -1,9 +1,9 @@
 // The quick checks: something to do, then questions to answer with yes or not yet.
 import { useMemo, useState } from 'react';
-import { lastOf, pairName } from '../../lib/progress';
+import { dayOf, isLeftOut, lastOf, leftOutAt, pairName } from '../../lib/progress';
 import { CheckIcon } from '../../music/icons';
 import { TwoShapes } from '../piano/Pictures';
-import { counted, judge, longEnough, road, stepAfter, toTry } from '../plan';
+import { counted, judge, leftOutAnswered, longEnough, road, stepAfter, stepsBefore, toTry } from '../plan';
 import type { CheckItem, Exercise, Show, Step } from '../types';
 import { Choice, Questions } from './answers';
 import { afterwards } from './Ends';
@@ -66,14 +66,22 @@ export interface CheckPartProps {
   items?: number[];
   /** A finished step comes back, to see whether it stayed. */
   review?: boolean;
+  /** A step that was left out comes back with all of its check, to see whether that was right. */
+  leftOut?: boolean;
   then: string;
-  onAnswers: (yes: boolean[]) => void;
+  /** `back`: a step that was left out goes back on the road. */
+  onAnswers: (yes: boolean[], back?: boolean) => void;
   onLesson: () => void;
+  /** "Not today" on the check of a step that was left out. */
+  onPutOff: () => void;
 }
 
-export function CheckPart({ step: id, items, review = false, then, onAnswers, onLesson }: CheckPartProps) {
+export function CheckPart({ step: id, items, review = false, leftOut = false, then, onAnswers, onLesson, onPutOff }: CheckPartProps) {
   const stage = useStage();
   const step = stepOf(stage, id);
+  // The day is kept, because the answers change the entry it stands in.
+  // The day the step was left out, as it stood when this page opened: the answers change the entry.
+  const [outAt] = useState(() => leftOutAt(stage.progress, id));
   const { check } = step;
   const asks = (items ?? check.items.map((_, i) => i)).map((i) => check.items[i]);
   const { task, read, tools } = useMemo(() => toTry(step, items), [step, items]);
@@ -110,18 +118,20 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
     const own = items ? asks[0]?.alone?.show : check.show;
     const shapes = stage.instrument === 'piano' && first?.kind === 'changes' && own === undefined ? first : null;
     const show = own !== undefined ? own : shapes ? undefined : pictureOf(step, tools, asks);
-    const title = review ? 'Still there?' : items ? 'Once more, a week later' : step.title;
+    // A step that stays left out was never there, so its later looks do not ask whether it still is.
+    const out = outAt !== undefined ? `You left this step out on ${dayOf(outAt)}. ` : '';
+    const title = leftOut || (review && out) ? `Left out: ${step.title}` : review ? 'Still there?' : items ? 'Once more, a week later' : step.title;
     const number = road(stage.steps, stage.now(), stage.progress).indexOf(step) + 1;
     const say = items
-      ? <>This belongs to step {number}, “{step.title}”. {task || `Try it once${tools.length ? '' : stage.instrument === 'piano' ? ' at the piano' : ' with your guitar'}.`}</>
-      : <>{task}{read && !show && <q className="ls-read">{read}</q>}</>;
+      ? <>{review && out ? out : `This belongs to step ${number}, “${step.title}”. `}{task || `Try it once${tools.length ? '' : stage.instrument === 'piano' ? ' at the piano' : ' with your guitar'}.`}</>
+      : <>{leftOut && `${out || 'You left this step out. '}A short check shows whether that was right. `}{task}{read && !show && <q className="ls-read">{read}</q>}</>;
     return (
       <stage.Screen
         title={title} say={say}
         // Five tries at the piano need no page of their own: this one has their words and their picture.
         main={tools.length && !(piano && first.kind === 'tries') ? { text: `Start: ${toolName(tools[0])}`, sign: 'play', go: () => setAt(0) }
           : tools.length > 1 ? { text: `Next: ${toolName(tools[1])}`, sign: 'next', go: () => setAt(1) } : { text: 'I have tried it', sign: 'done', go: () => setAt(tools.length) }}
-        side={[items ? { text: 'Not today', go: stage.next } : { text: 'Take the lesson instead', go: onLesson }]}
+        side={[items ? { text: 'Not today', go: stage.next } : leftOut ? { text: 'Not today', go: onPutOff } : { text: 'Take the lesson instead', go: onLesson }]}
       >
         {shapes ? <TwoShapes pair={shapes.pairs[0]} hand={shapes.hand ?? 'l'} notes={shapes.notes ?? 3} /> : show ? <Picture show={show} /> : items && <p className="ls-ask-alone">{asks.map((ask) => ask.ask).join(' ')}</p>}
       </stage.Screen>
@@ -149,19 +159,42 @@ export function CheckPart({ step: id, items, review = false, then, onAnswers, on
       </stage.Screen>
     );
   }
-  return <Outcome step={step} yes={result} asks={!review || verdict ? said : []} items={items} review={review} counts={counts} then={then} onAnswers={onAnswers} />;
+  return <Outcome step={step} yes={result} asks={!review || verdict ? said : []} items={items} review={review} leftOut={leftOut} counts={counts} then={then} onAnswers={onAnswers} />;
 }
 
+/** When a step that goes back on the road will come: now, after the ones the road brings first, or with the winter. */
+function whenBack(stage: Stage, step: Step, yes: boolean[]): string {
+  const after = leftOutAnswered(stage.progress, step, yes, true, stage.now());
+  const onRoad = road(stage.steps, stage.now(), after);
+  const before = stepsBefore(stage.steps, after, step, stage.now());
+  if (!before) return 'Back on the road, it comes in winter.';
+  if (!before.length) return 'Back on the road, it is the step of today.';
+  const numbers = before.map((s) => onRoad.indexOf(s) + 1);
+  return before.length === 1 ? `Back on the road, it comes after step ${numbers[0]}, “${before[0].title}”.` : `Back on the road, it comes after steps ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}.`;
+}
+
+/** The way out of "left out" that is always there. */
+const TAKE = 'On the Road you can take it after all.';
+
 /** What the answers mean, and what comes next because of them. */
-function Outcome({ step, yes, asks, items, review, counts, then, onAnswers }: { step: Step; yes: boolean[]; asks: CheckItem[]; items?: number[]; review: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: (yes: boolean[]) => void }) {
+function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnswers }: { step: Step; yes: boolean[]; asks: CheckItem[]; items?: number[]; review: boolean; leftOut: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: CheckPartProps['onAnswers'] }) {
   const stage = useStage();
   const all = yes.every(Boolean);
   const later = stepAfter(stage.steps, step, stage.progress, stage.now());
   let title: string;
   let say: string;
+  // Half or more is missing in a step that was left out: the player decides whether it comes back. Nothing is forced.
+  const decide = leftOut && judge(yes) === 'lesson';
   if (review) {
     const numbers = counts.map(({ pair, n, before }) => `${n} changes with ${pair}${before === undefined ? '' : `, ${before} before`}. `).join('');
-    [title, say] = all ? ['It is still there', `${numbers}It comes back only in some weeks.`] : ['Not all of it today', `${numbers}That is normal. The step stays finished, and the later songs keep training it.`];
+    // A step that was left out was never finished and never there: its words say what happened today and that it stays left out.
+    if (isLeftOut(stage.progress, step.id)) [title, say] = all ? ['It worked today', `${numbers}The step stays left out and comes back only in some weeks. ${TAKE}`] : ['Not yet', `${numbers}The step stays left out and comes back in a week. ${TAKE}`];
+    else [title, say] = all ? ['It is still there', `${numbers}It comes back only in some weeks.`] : ['Not all of it today', `${numbers}That is normal. The step stays finished, and the later songs keep training it.`];
+  } else if (leftOut) {
+    const verdict = judge(yes);
+    if (verdict === 'known') [title, say] = ['You know this', 'The step is finished.'];
+    else if (verdict === 'nearly') [title, say] = ['Nearly all of it', 'The step is finished. For a week you also work a little on the question that is still open below.'];
+    else [title, say] = ['This step is for you', `${afterwards(step.goal)} It takes about ${step.sessions} sessions. ${whenBack(stage, step, yes)}`];
   } else if (items) {
     [title, say] = all ? ['Now you have it', 'The step is complete.']
       : ['Not quite yet', stage.progress.gaps[step.id]?.again ? 'That is fine. From now on the songs of the later steps train it.' : 'One more week with a little of it in every session. After that the later steps keep training it.'];
@@ -172,7 +205,8 @@ function Outcome({ step, yes, asks, items, review, counts, then, onAnswers }: { 
     else [title, say] = ['This step is for you', `${afterwards(step.goal)} It takes about ${step.sessions} sessions.`];
   }
   return (
-    <stage.Screen title={title} say={say} main={{ text: then, sign: 'next', go: () => onAnswers(yes) }}>
+    // The two answers of the decision are equal and quiet: the amber button means "go on", and here the player chooses.
+    <stage.Screen title={title} say={say} main={decide ? undefined : { text: then, sign: 'next', go: () => onAnswers(yes) }} side={decide ? [{ text: 'Leave it out', go: () => onAnswers(yes, false) }, { text: 'Put it back on the road', go: () => onAnswers(yes, true) }] : undefined}>
       {/* When the numbers of a review have answered its questions, they say it all. */}
       {asks.length > 0 && <ul className="ls-verdict">{asks.map(({ ask }, i) => <li key={i} className={yes[i] ? 'yes' : ''}><i aria-hidden="true">{yes[i] && <CheckIcon size={26} strokeWidth={3} />}</i>{ask}<span className="hidden">{yes[i] ? ' Yes' : ' Not yet'}</span></li>)}</ul>}
     </stage.Screen>

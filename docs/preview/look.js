@@ -1,7 +1,0 @@
-// Puts the chosen look on the page before anything is drawn, so that it does not start in the wrong one. The rest is in src/lib/look.ts.
-try {
-  var look = localStorage.getItem('musicai-preview.look');
-  if (look === 'light' || (look === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.look = 'light';
-} catch (e) {
-  // without storage it stays dark
-}
