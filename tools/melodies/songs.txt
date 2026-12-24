@@ -168,6 +168,19 @@ bar 5/0:1:.5 5/3:&:.5 4/0:2:1 5/0:3:2
 bar 5/2:1:1 5/0:2:.5 5/2:&:.5 6/3:3:1 6/0:4:1
 bar 6/0:1:.5 6/3:&:.5 5/0:2:1 6/0:3:2
 
+song bw | Bass walk in C | Our own exercise · C major · 4/4 · bass notes and the steps between them
+shelf mine
+time 4 | tempo 80 | strum bass-strum
+chords C | C7 | F | F | C | G7 | C | C
+bar 5/3:1:1 r:1 4/2:3:1 r:1
+bar 5/3:1:1 r:1 4/0:3:1 4/2:4:1
+bar 4/3:1:1 r:1 3/2:3:1 r:1
+bar 4/3:1:1 r:1 4/2:3:1 4/0:4:1
+bar 5/3:1:1 r:1 4/2:3:1 r:1
+bar 6/3:1:1 r:1 5/0:3:1 5/2:4:1
+bar 5/3:1:1 r:1 4/2:3:1 r:1
+bar 5/3:1:1 r:1 5/3:3:2
+
 song hr | House of the Rising Sun | Traditional · A minor · 6/8 · picking pattern
 shelf mine
 time 6 | tempo 120 | strum pick: bass, then strings 3 2 1 2 3

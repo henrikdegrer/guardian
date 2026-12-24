@@ -1,4 +1,4 @@
-// The road for the guitar: 16 steps from the first note to a small F. The order, the words and the exercises are our own.
+// The road for the guitar: 20 steps from the first note to a bass note that walks. The order, the words and the exercises are our own.
 // The ideas behind them come from teachers who are named in every step. See docs/TEACHING.md.
 import type { CheckItem, Step } from './types';
 
@@ -9,6 +9,13 @@ const GAP = 'D-DU-UDU';
 const EASY = 'D-DUD-DU';
 const WALTZ = 'D-DUDU';
 const SIX = 'D--D--';
+/** The strum with a gap, with a muted stroke in place of the strokes down on beats 2 and 4. */
+const MUTED = 'D-XU-UXU';
+/** Only between the beats. */
+const BETWEEN = '-D-D-D-D';
+/** The bass string of the chord, then a strum: in four and in three. */
+const BASS = 'B-D-B-D-';
+const BASS3 = 'B-D-D-';
 
 /** A text to read out loud while the strum goes on. */
 const BREAD = 'On Sunday mornings my neighbour bakes bread, and the whole staircase smells of it. By nine o’clock two loaves stand in the window to cool. The first one goes to whoever rings the bell. I have learned to be quick.';
@@ -704,7 +711,7 @@ export const steps: Step[] = [
       ],
     },
     points: [
-      { title: 'Finger 2 is already there', text: 'From Em, finger 2 stays on string 5, fret 2. Finger 1 goes to string 4, fret 1. Fingers 3 and 4 go to strings 3 and 1, both at fret 2. String 2 rings open. Strum from string 5.', show: { chords: ['Em', 'B7'], way: true } },
+      { title: 'Finger 2 is already there', text: 'From Em, finger 2 stays on string 5, fret 2. Finger 1 goes to string 4, fret 1. Fingers 3 and 4 go to strings 3 and 1, both at fret 2. String 2 rings open. Strum from string 5.', show: { chords: ['Em', 'B7'], way: true }, rare: 'B7' },
       { title: 'Learn it in two halves', text: 'First put down only fingers 2 and 1. Then add 3 and 4 together. When both halves are safe, hold the whole shape in the air and put it down all at once.', show: { halves: 'B7', first: [1, 2] } },
       { title: 'B7 leads home to Em', text: 'B7 does for Em what D7 does for G: it pulls you home. Carols in a minor key, which means built around a minor chord, are full of it. Play Em, B7, Em slowly and listen.', show: { chords: ['B7', 'Em'], way: true } },
     ],
@@ -832,6 +839,234 @@ export const steps: Step[] = [
       ['Justin Sandercoe', 'https://www.justinguitar.com/guitar-lessons/the-f-chord-b2-901'],
       ['Andy Crowley', 'https://www.andyguitar.co.uk/videos/1-f-barre-chord'],
       ['Steve Stine', 'https://guitarzoom.com/blog/how-to-play-barre-chords'],
+    ],
+  },
+  {
+    id: 'one-finger-more-or-less',
+    stage: 'Improver',
+    title: 'One finger more or less',
+    goal: 'You can colour D and A by adding one finger or lifting one while the strum goes on, and you know where a capo goes and what it does.',
+    cue: 'Only one finger moves',
+    chords: ['Dsus4', 'Dsus2', 'Asus4', 'Asus2'],
+    check: {
+      task: 'Change between D and Dsus4 for one minute and count the changes: finger 4 goes down on string 1 and comes off again, one strum for each. Do the same with A and Asus4. Then play D, Dsus4, D and Dsus2 with the strum you know, one bar each.',
+      tools: [{ kind: 'changes', pairs: [['D', 'Dsus4'], ['A', 'Asus4']], target: 40, enough: 30 }, { kind: 'strum', marks: GAP, beats: 4, chords: ['D', 'Dsus4', 'D', 'Dsus2'], from: 72, target: 72 }],
+      items: [
+        { ask: 'Did you count 40 or more changes with D and Dsus4, and 40 or more with A and Asus4?', card: 0 },
+        { ask: 'Did fingers 1 and 3 stay on their strings while finger 4 came and went?', fix: 0, alone: { task: 'Hold D. Put finger 4 on string 1 at fret 3 and take it off again, ten times, with a strum for each. Watch fingers 1 and 3.', tools: [] } },
+        { ask: 'Did the strum go on without a stop through D, Dsus4, D and Dsus2?', card: 3, alone: { task: 'Play D, Dsus4, D and Dsus2 for one minute, one bar each, with the strum you know.', tools: [{ kind: 'strum', marks: GAP, beats: 4, chords: ['D', 'Dsus4', 'D', 'Dsus2'], from: 72, target: 72 }] } },
+      ],
+    },
+    points: [
+      { title: 'D with finger 4', text: 'Hold D. Put finger 4 on string 1 at fret 3. Finger 2 can stay where it is, one fret behind it. This is Dsus4. It sounds open, as if it were waiting for something. Lift finger 4 and D is back. Strum four strings.', show: { chords: ['D', 'Dsus4'], way: true } },
+      { title: 'The same with A', text: 'Hold A. Put finger 4 on string 2 at fret 3: Asus4. Finger 3 can stay behind it. Now lift fingers 4 and 3, so that string 2 rings open: Asus2. Fingers 2 and 1 stay down all the time. Strum from string 5.', show: { chords: ['Asus4', 'A', 'Asus2'] }, other: {
+        'A 1-2-3': 'Hold A. Put finger 4 on string 2 at fret 3: Asus4. Finger 3 can stay behind it. Now lift fingers 4 and 3, so that string 2 rings open: Asus2. Your fingers 1 and 2 stay down. The boxes at the sides number them the other way round.',
+      } },
+      { title: 'D without finger 2', text: 'Hold D and lift finger 2, so that string 1 rings open. This is Dsus2. Put the finger back and you are home again. Play D, Dsus4, D, Dsus2 slowly: string 1 plays a small tune, and fingers 1 and 3 never move.', show: { chords: ['D', 'Dsus2'], way: true } },
+      { title: 'Colour in time', text: 'Keep the strum you know and give each chord one bar: D, Dsus4, D, Dsus2. Move the finger with the last up stroke of the bar, so that the new note is there on beat 1. The strumming hand never waits for it.', show: { strum: [{ marks: GAP, beats: 4, chord: 'D' }, { marks: GAP, beats: 4, chord: 'Dsus4' }] } },
+      { title: 'The capo', text: 'A capo is a clamp for all six strings. Put it right behind the wire of a fret, straight across, and only as tight as it has to be. Your chords keep their shapes and sound higher. Pick the six strings one by one: each should ring.', show: { sketch: 'capo' } },
+      { title: 'Capo on, capo off', text: 'In a lesson the app plays without a capo, so play along without one. In Songs it is different. Open a song, tap About and set the fret of your capo under “Too low to sing?”. Then the app plays as high as you do.', show: { sketch: 'capo' } },
+    ],
+    begin: 2,
+    turn: 2,
+    mistakes: [
+      { mistake: 'The other fingers move too.', notice: 'The whole chord wobbles or thuds, when only one note should change.', fix: 'Hold D without strumming. Put finger 4 down and lift it ten times, and watch fingers 1 and 3. They stay where they are. Then do the same with a strum.', show: { chords: ['D', 'Dsus4'], way: true } },
+      { mistake: 'Finger 4 lies flat.', notice: 'In Dsus4 string 1 buzzes or stays dull.', fix: 'Bend its last joint and land on the tip, close to the wire. It is your weakest finger. It grows stronger by being used, not by pressing harder.', show: { art: 'tip' } },
+      { mistake: 'The strum waits for the finger.', notice: 'There is a small hole in the strum every time the colour changes.', fix: 'Let the hand swing on and let the finger be late. A late note inside a steady strum sounds better than a strum with a hole in it.', show: { strum: [{ marks: GAP, beats: 4, chord: 'D' }, { marks: GAP, beats: 4, chord: 'Dsus4' }] } },
+      { mistake: 'The capo makes the guitar sound sour.', notice: 'With the capo on, chords sound wrong that were fine without it, or one string buzzes.', fix: 'Take it off and put it on again: right behind the wire, straight across, no tighter than needed. Then pick the six strings one by one.', show: { sketch: 'capo' } },
+    ],
+    drills: [
+      { name: 'On and off', how: 'D, Dsus4, D, Dsus4: one strum for each, and only finger 4 moves. Count the changes for one minute. Then one minute of A and Asus4, then the slower pair once more.', goal: '40 with D and Dsus4. 30 is enough to go on.', kind: 'changes', pairs: [['D', 'Dsus4'], ['A', 'Asus4']], target: 30 },
+      { name: 'A small tune in D', how: 'One bar each of D, Dsus4, D and Dsus2, with the strum you know. Listen to string 1: up, home, down, home. After a clean minute go up by 4.', goal: 'One minute at 84 without a stop', kind: 'strum', marks: GAP, beats: 4, chords: ['D', 'Dsus4', 'D', 'Dsus2'], from: 64, target: 84 },
+      { name: 'The same in A', how: 'One bar each of A, Asus4, A and Asus2. Now the small tune is on string 2. The fingers on strings 4 and 3 stay down all the time.', goal: 'One minute at 84 without a stop', kind: 'strum', marks: GAP, beats: 4, chords: ['A', 'Asus4', 'A', 'Asus2'], from: 64, target: 84 },
+    ],
+    songs: [
+      { id: 'ff', view: 'chords', wide: true, strum: GAP, full: true, tempos: [60, 72, 84], how: 'Four bars, round and round: D, Dsus4, D, Asus4. From D to Asus4 fingers 1 and 3 stay. Only finger 2 hops, from string 1 over to string 4. The box draws finger 4 on string 2: here finger 3 is there already.' },
+      { id: 'ff', view: 'chords', strum: GAP, tempos: [60, 72, 84], how: 'Now two chords share each bar, and the second one comes on beat 3. On the record a capo sits on fret 3. Here the app plays without one, so leave it off.' },
+      { id: 'jp', view: 'chords', strum: GAP, tempos: [100, 116, 133], how: 'The chart stays as it is. The last two bars are both D. Play the first of them without finger 2, as Dsus2, and put the finger back for the last bar.' },
+      { id: 'tb', view: 'chords', strum: GAP, tempos: [66, 74], how: 'At the start of the first two lines A lasts two bars. Play the second of them without finger 3, as Asus2, and put the finger back when D comes.' },
+      { id: 'uh', view: 'chords', strum: EVERY, first: true, tempos: [80, 100], how: 'Bars 1 and 2 are both A, and so are bars 5 and 6. Play the second bar of each pair without finger 3, as Asus2.' },
+      { id: 'sa', view: 'tune', level: 2, tempos: [96, 120], how: 'A tune for the picking hand. It begins with three notes before the first bar, and the long notes last a whole bar.' },
+      { id: 'os', view: 'tune', level: 2, tempos: [88, 100], how: 'A tune you know, with strokes down and up. In bars 1, 2, 5 and 6 one quick note follows a long one.' },
+    ],
+    enough: ['Did you count 30 or more changes with D and Dsus4?', 'Did you play Free Fallin’ for two minutes without a hole in the strum?'],
+    fun: 'Have you got a capo? Put it on fret 3 and play Free Fallin’ on your own, without the app. That is where it sits on the record.',
+    sessions: 6,
+    from: [
+      ['Justin Sandercoe', 'https://www.justinguitar.com/classes/beginner-guitar-course-grade-two'],
+      ['Guitar Tricks', 'https://www.guitartricks.com/course/fundamentals2_lisa'],
+      ['Wikipedia: Capo', 'https://en.wikipedia.org/wiki/Capo'],
+    ],
+  },
+  {
+    id: 'fingers-that-stay',
+    stage: 'Improver',
+    title: 'Fingers that stay',
+    goal: 'You can keep fingers 3 and 4 down on the two thin strings while the rest of the chord changes, and play Wonderwall that way.',
+    cue: 'Fingers 3 and 4 stay',
+    chords: ['G 1-2-3-4', 'Em7', 'A7sus4', 'Cadd9'],
+    check: {
+      task: 'Change between Cadd9 and G with four fingers for one minute and count the changes. Fingers 3 and 4 stay down all the time. Then play the verse of Wonderwall for one minute, four strums down in each bar.',
+      tools: [
+        { kind: 'changes', pairs: [['Cadd9', 'G 1-2-3-4']], target: 40, enough: 30 },
+        { kind: 'song', song: { id: 'wo', view: 'chords', part: 'Verse', wide: true, strum: EVERY, tempos: [72], how: '' }, minutes: 1 },
+      ],
+      items: [
+        { ask: 'Did you count 40 or more changes with Cadd9 and G 1-2-3-4?', card: 2 },
+        { ask: 'Did fingers 3 and 4 stay down from the first change to the last?', fix: 0, alone: { task: 'Change between Cadd9 and G with four fingers for one minute. Look at fingers 3 and 4 the whole time.', tools: [{ kind: 'changes', pairs: [['Cadd9', 'G 1-2-3-4']], target: 40, enough: 30 }] } },
+        { ask: 'Did you get through the verse of Wonderwall without a stop?', card: 3, alone: { task: 'Play the verse of Wonderwall for one minute, four strums down in each bar.', tools: [{ kind: 'song', song: { id: 'wo', view: 'chords', part: 'Verse', wide: true, strum: EVERY, tempos: [72], how: '' }, minutes: 1 }] } },
+        { ask: 'Does your hand feel fine afterwards?', fix: 1, alone: { task: 'Change between Cadd9 and G with four fingers for one minute. Press only as hard as the notes need.', tools: [{ kind: 'changes', pairs: [['Cadd9', 'G 1-2-3-4']], target: 40, enough: 30 }] } },
+      ],
+    },
+    points: [
+      { title: 'G with four fingers', text: 'This G has finger 2 on string 6 and finger 1 on string 5. Fingers 3 and 4 sit side by side at fret 3, on strings 2 and 1. The app calls it G 1‑2‑3‑4. For Em7 only finger 2 moves: to string 4, fret 2.', show: { chords: ['G 1-2-3-4', 'Em7'], way: true } },
+      { title: 'Dsus4 and A7sus4', text: 'Fingers 3 and 4 are where they were in G. For Dsus4 put finger 1 on string 3, fret 2, and strum from string 4. For A7sus4 finger 1 moves one string over, to string 4. Strum that one from string 5.', show: { chords: ['Dsus4', 'A7sus4'], way: true } },
+      { title: 'Cadd9', text: 'From G, fingers 1 and 2 each move one string towards the thin side: finger 2 to string 5, finger 1 to string 4. Nothing else happens. Cadd9 is a C with one bright note more. Strum from string 5.', show: { chords: ['G 1-2-3-4', 'Cadd9'], way: true } },
+      { title: 'One shape, four chords', text: 'Look at the four boxes of the verse. Fingers 3 and 4 are the same in all of them. They hold two notes that ring through the whole song, and fingers 1 and 2 walk about on the thick strings under them.', show: { chords: ['Em7', 'G 1-2-3-4', 'Dsus4', 'A7sus4'] } },
+      { title: 'Two fingers get tired', text: 'Fingers that never lift have no rest. Press only as hard as a clear note needs, close to the wire. Between two rounds let the hand hang down and shake it out. Stop for today when it hurts.', show: { art: 'press' } },
+    ],
+    begin: 2,
+    turn: 2,
+    mistakes: [
+      { mistake: 'Fingers 3 and 4 lift with the others.', notice: 'At every change the two thin strings fall silent for a moment.', fix: 'Pick only strings 2 and 1, again and again, while fingers 1 and 2 change the chord in slow motion. The two notes have to ring through every change.', show: { chords: ['G 1-2-3-4', 'Cadd9'], way: true } },
+      { mistake: 'You squeeze, and the hand aches.', notice: 'After one song the side of your hand below finger 4 hurts.', fix: 'Shake the hand out. Then press less, close to the wire, and bring your left elbow a little closer to your body, so that finger 4 reaches its string without stretching.', show: { art: 'press' } },
+      { mistake: 'An open string in the middle is dead.', notice: 'String 3 only thuds, in Cadd9 or in A7sus4.', fix: 'Finger 1 or finger 3 is leaning on it. Stand both on their tips and pick string 3 alone until it rings.', show: { art: 'tip' } },
+    ],
+    drills: [
+      { name: 'One finger walks', how: 'One minute of Em7 and G with four fingers, where only finger 2 moves. One minute of Dsus4 and A7sus4, where only finger 1 moves. Then the slower pair once more. Fingers 3 and 4 never leave their strings.', goal: '40 with each pair. 30 is enough to go on.', kind: 'changes', pairs: [['Em7', 'G 1-2-3-4'], ['Dsus4', 'A7sus4']], target: 30 },
+      { name: 'One string over', how: 'One minute of Cadd9 and G with four fingers, one minute of Em7 and Cadd9, then the slower pair once more. Fingers 3 and 4 stay down through all of it.', goal: '40 with Cadd9 and G. 30 is enough to go on.', kind: 'changes', pairs: [['Cadd9', 'G 1-2-3-4'], ['Em7', 'Cadd9']], target: 30 },
+      { name: 'Two stay, the rest walk', how: 'One bar each of Em7, Cadd9, Dsus4 and A7sus4, with the strum D‑DU‑UDU. Once in every round look at fingers 3 and 4: they have not moved. After a clean minute go up by 4.', goal: 'One minute at 84 without a stop', kind: 'strum', marks: GAP, beats: 4, chords: ['Em7', 'Cadd9', 'Dsus4', 'A7sus4'], from: 64, target: 84 },
+    ],
+    songs: [
+      { id: 'wo', view: 'chords', part: 'Verse', wide: true, strum: EVERY, full: true, tempos: [60, 72, 87], how: 'The verse: Em7, G, Dsus4 and A7sus4, a bar each. Play G with four fingers, also where the app draws your usual G. Fingers 3 and 4 stay down from the first bar to the last.' },
+      { id: 'wo', view: 'chords', part: 'Verse', strum: GAP, tempos: [60, 72, 87], how: 'The verse again, now with two chords in each bar: Em7 and G, then Dsus4 and A7sus4. The second chord of a bar comes on beat 3.' },
+      { id: 'wo', view: 'chords', strum: GAP, loop: [5, 6], tempos: [60, 72, 87], how: 'Verse and chorus. The chorus begins in bar 5 with Cadd9. From Cadd9 to Em7 fingers 1 and 2 change places. On the record a capo sits on fret 2. Here the app plays without one, so leave it off.' },
+      { id: 'ag', view: 'chords', strum: WALTZ, swap: { C: 'Cadd9' }, tempos: [54, 66, 72], how: 'An old song with the new shapes: G with four fingers, and Cadd9 where it used to have C. From G to D finger 3 can stay as well. It counts to three.' },
+      { id: 'sn', view: 'chords', strum: WALTZ, swap: { C: 'Cadd9', Em: 'Em7' }, tempos: [60, 72, 84], how: 'A carol with G, Cadd9 and Em7. Fingers 3 and 4 only lift for D7. It counts to three.' },
+      { id: 'ds', view: 'tune', level: 2, tempos: [88, 100, 112], how: 'A tune you know, with strokes down and up. Open strings and frets 1 and 2 do most of it, so fingers 3 and 4 can rest.' },
+      { id: 'au', view: 'tune', level: 2, tempos: [84, 100], how: 'Another tune you know, as a rest for the left hand. The long notes at the end of each line last three beats.' },
+    ],
+    enough: ['Did you count 30 or more changes with Cadd9 and G 1-2-3-4?', 'Did you play the verse of Wonderwall for two minutes while fingers 3 and 4 stayed down?'],
+    sessions: 8,
+    from: [
+      ['Justin Sandercoe', 'https://www.justinguitar.com/classes/beginner-guitar-course-grade-two'],
+      ['Andy Crowley', 'https://www.andyguitar.co.uk/courses/improver-courses'],
+      ['Guitar Tricks', 'https://www.guitartricks.com/course/fundamentals2_lisa'],
+    ],
+  },
+  {
+    id: 'the-muted-stroke',
+    stage: 'Improver',
+    title: 'The muted stroke',
+    goal: 'You can put a muted stroke into a strum, one that clicks and has no notes, and you can strum between the beats while your foot keeps the beat.',
+    cue: 'Hand and pick land together',
+    chords: [],
+    check: {
+      task: 'Hold G and play the strum with the muted strokes for one minute: down, mute-up, up-mute-up. Then hold A and strum only between the beats for one minute, with your foot on the beat.',
+      tools: [
+        { kind: 'strum', marks: MUTED, beats: 4, chords: ['G'], from: 72, target: 72 },
+        { kind: 'strum', marks: BETWEEN, beats: 4, chords: ['A'], from: 72, target: 72 },
+      ],
+      items: [
+        { ask: 'Were the strokes on beats 2 and 4 muted, with no notes in them, in at least four bars out of five?', card: 0, alone: { task: 'Hold G and play the strum with the muted strokes for one minute: down, mute-up, up-mute-up.', tools: [{ kind: 'strum', marks: MUTED, beats: 4, chords: ['G'], from: 72, target: 72 }] } },
+        { ask: 'Did your hand keep swinging after every muted stroke, without a hole in the strum?', fix: 1, alone: { task: 'Hold G and play the strum with the muted strokes for one minute. Listen to the up stroke after each of them.', tools: [{ kind: 'strum', marks: MUTED, beats: 4, chords: ['G'], from: 72, target: 72 }] } },
+        { ask: 'Between the beats, did your foot stay on the beat for the whole minute?', card: 2, alone: { task: 'Hold A and strum only between the beats for one minute. Your foot taps on the beat.', tools: [{ kind: 'strum', marks: BETWEEN, beats: 4, chords: ['A'], from: 72, target: 72 }] } },
+      ],
+    },
+    points: [
+      { title: 'A stroke that only clicks', text: 'Strum down, and let the side of your right hand land on the strings at the same moment, close to the bridge. You hear a dry click and no notes: a muted stroke. The drawing shows the place. Here the hand lies on all six strings.', show: { art: 'rest' } },
+      { title: 'Muted on 2 and 4', text: 'Take the strum you know: down, down-up, up-down-up. Mute the strokes down on beats 2 and 4. Beat 1 rings and the up strokes ring. The muted strokes sit where a drummer hits the small drum. Say it: ring, mute-up, up-mute-up.', show: { strum: [{ marks: MUTED, beats: 4, notes: { 2: 'mute', 6: 'mute' } }] } },
+      { title: 'Between the beats', text: 'Now the other way round: nothing on the beat, and a short stroke down on every “and”. Tap your foot on 1, 2, 3 and 4 and strum while the foot is in the air. The thin strings are enough. This is the pulse of reggae.', show: { strum: [{ marks: BETWEEN, beats: 4, notes: { 0: 'foot', 2: 'foot', 4: 'foot', 6: 'foot' } }] } },
+      { title: 'Keep it short', text: 'A stroke between the beats should not ring for long. Right after it, lay the side of your hand on the strings, and lift it for the next one. Ring, stop, ring, stop. The silence on the beat belongs to the rhythm.', show: { art: 'rest' } },
+    ],
+    begin: 2,
+    turn: 2,
+    mistakes: [
+      { mistake: 'The muted stroke still has notes in it.', notice: 'On beats 2 and 4 you hear a soft chord and no dry click.', fix: 'The hand lands too late, or too far from the bridge. Play eight muted strokes in a row, slowly, and nothing else. Hand and pick arrive together.', show: { art: 'rest' } },
+      { mistake: 'The strum stops for the muted stroke.', notice: 'After it there is a small hole, and the next up stroke comes late.', fix: 'Play four bars of the strum as you know it. Then mute only the stroke on beat 2. When that runs, mute the one on beat 4 as well.', show: { strum: [{ marks: 'D-XU-UDU', beats: 4, label: 'First only on 2' }, { marks: MUTED, beats: 4, label: 'Then on 2 and 4' }] } },
+      { mistake: 'Your strokes slide onto the beat.', notice: 'After a few bars hand and foot come down together.', fix: 'Stop. Tap four beats with the foot alone, then start again and say “and” out loud with every stroke. Go slower until it holds for eight bars.', show: { strum: [{ marks: BETWEEN, beats: 4, notes: { 1: 'and', 3: 'and', 5: 'and', 7: 'and' } }] } },
+      { mistake: 'You hit the strings with your hand.', notice: 'The muted stroke is louder than the strums around it, or the side of your hand is sore.', fix: 'Let the hand fall, do not hit. A muted stroke needs less force than a strum. Try it so softly that you can hardly hear it, then a little more.' },
+    ],
+    drills: [
+      { name: 'Ring, mute', how: 'Hold G. Four strokes down in a bar: beats 1 and 3 ring, beats 2 and 4 are muted. After a clean minute go up by 4.', goal: 'One minute at 80 without a stop', kind: 'strum', marks: 'D-X-D-X-', beats: 4, chords: ['G'], from: 60, target: 80 },
+      { name: 'Muted inside the strum', how: 'One bar of G, one bar of C, with the whole strum: down, mute-up, up-mute-up. If it falls apart, play a bar of plain strokes down and come back.', goal: 'One minute at 76 without a stop', kind: 'strum', marks: MUTED, beats: 4, chords: ['G', 'C'], from: 56, target: 76 },
+      { name: 'Only the “and”', how: 'A, D, A and E, a bar each. Your foot taps on the beat, and your hand strums down between the beats, short, on the thin strings.', goal: 'One minute at 74, and the foot stays on the beat', kind: 'strum', marks: BETWEEN, beats: 4, chords: ['A', 'D', 'A', 'E'], from: 54, target: 74 },
+      { name: 'Alone for two bars', how: 'Hold Em and play the strum with the muted strokes. The click of the app falls silent for two bars out of four. Your muted strokes keep the time until it comes back.', goal: 'Together again four times out of five, at 76', kind: 'strum', marks: MUTED, beats: 4, chords: ['Em'], from: 60, target: 76, click: 'drop' },
+    ],
+    songs: [
+      { id: 'iy', view: 'chords', strum: MUTED, full: true, tempos: [60, 68, 76], how: 'G, D, Em and C, a bar each, with muted strokes on beats 2 and 4. That is how this song goes on the record, where a capo sits on fret 4. Here the app plays without one.' },
+      { id: 'sb', view: 'chords', strum: MUTED, full: true, tempos: [66, 84, 100], how: 'G and Em last two bars each, so there is time to listen to the muted strokes. They should be as even as a clock.' },
+      { id: 'tb', view: 'chords', strum: BETWEEN, full: true, tempos: [60, 66, 74], how: 'Only between the beats, short and light. Every chord lasts a bar or two, so your mind is free for the foot: it taps on the beat and the hand answers.' },
+      { id: 'rt', view: 'chords', wide: true, strum: MUTED, tempos: [72, 86, 102], how: 'Am, G, C and C again, with the muted strokes. If the change to G costs you one of them, leave it out and catch the next.' },
+      { id: 'bl', view: 'tune', level: 2, electric: true, tempos: [74, 82, 90], how: 'All twelve bars of the riff: long-short, long-short. On the electric, lay the side of your hand on the strings you do not play, as in the drawing of this step.' },
+      { id: 'fe', view: 'tune', level: 2, loop: [1, 4], tempos: [66, 88, 108], how: 'The start of a famous piano piece. Your left hand has little to do in this step, so here is work for it: fret 4 on string 2 is for finger 4. It counts to three. Slow is right.' },
+      { id: 'al', view: 'tune', level: 2, tempos: [70, 84], how: 'A slow tune, as a rest for the strumming hand.' },
+    ],
+    enough: ['Did you play the strum with the muted strokes for one minute at 72 without a hole?', 'Did you play one song for two minutes between the beats, with your foot on the beat?'],
+    sessions: 8,
+    from: [
+      ['Justin Sandercoe', 'https://www.justinguitar.com/classes/intermediate-guitar-course-grade-four'],
+      ['Wikipedia: Skank', 'https://en.wikipedia.org/wiki/Skank_(guitar)'],
+      ['Wikipedia: Strum', 'https://en.wikipedia.org/wiki/Strum'],
+    ],
+  },
+  {
+    id: 'bass-note-then-strum',
+    stage: 'Improver',
+    title: 'Bass note, then strum',
+    goal: 'You can pick the bass note of a chord and strum the rest, take two bass notes in turn, and walk from one chord to the next on the thick strings.',
+    cue: 'One string, then the rest',
+    chords: ['C7', 'G7'],
+    check: {
+      task: 'Play G, C, D and G, a bar each, with bass and strum for one minute: the bass string on 1 and 3, a strum on 2 and 4. Look at the screen, not at your hand. Then play Bass walk in C twice, and strum where the tab has a gap.',
+      tools: [
+        { kind: 'strum', marks: BASS, beats: 4, chords: ['G', 'C', 'D', 'G'], from: 80, target: 80 },
+        { kind: 'song', song: { id: 'bw', view: 'tune', level: 2, tempos: [72], how: '' }, minutes: 1 },
+      ],
+      items: [
+        { ask: 'Did the pick hit the right bass string without your eyes, in at least four bars out of five?', fix: 0, alone: { task: 'Play G, C, D and G with bass and strum for one minute. Look at the screen, not at your hand.', tools: [{ kind: 'strum', marks: BASS, beats: 4, chords: ['G', 'C', 'D', 'G'], from: 80, target: 80 }] } },
+        { ask: 'Did bass and strum go on through every change for the whole minute, without a stop?', card: 0, alone: { task: 'Play G, C, D and G with bass and strum for one minute, a bar each.', tools: [{ kind: 'strum', marks: BASS, beats: 4, chords: ['G', 'C', 'D', 'G'], from: 80, target: 80 }] } },
+        { ask: 'In Bass walk in C, did all three walks arrive on the 1 of the next bar, both times through?', card: 3, alone: { task: 'Play Bass walk in C twice. Strum where the tab has a gap.', tools: [{ kind: 'song', song: { id: 'bw', view: 'tune', level: 2, tempos: [72], how: '' }, minutes: 1 }] } },
+        { ask: 'Pick the strings of C7 and G7 one by one. Does each of them ring?', card: 2, alone: { task: 'Play C7 and pick its strings one by one. Then do the same with G7.', tools: [{ kind: 'strings', chords: ['C7'] }, { kind: 'strings', chords: ['G7'] }] } },
+      ],
+    },
+    points: [
+      { title: 'One string, then the rest', text: 'Every chord has a lowest note, its bass note: string 6 under G and E, string 5 under C and A, string 4 under D. Pick that string alone on 1 and 3. Strum the thin strings lightly on 2 and 4.', show: { strum: [{ marks: BASS, beats: 4, chord: 'G', notes: { 0: 'string 6', 4: 'string 6' } }, { marks: BASS, beats: 4, chord: 'C', notes: { 0: 'string 5', 4: 'string 5' } }] } },
+      { title: 'Two bass notes in turn', text: 'Now the bass note on 3 is another one. Under C and A: string 5, then string 4. Under D: string 4, then string 3. Under G and E: string 6, then string 4. The app plays the lower one both times. You take turns.', show: { strum: [{ marks: BASS, beats: 4, chord: 'C', notes: { 0: 'string 5', 4: 'string 4' } }, { marks: BASS, beats: 4, chord: 'G', notes: { 0: 'string 6', 4: 'string 4' } }] } },
+      { title: 'C7 and G7 lead on', text: 'C7 is C with finger 4 on string 3, fret 3. It wants to move on, to F. For G7 hold C and move fingers 3 and 2 one string towards the thick side and finger 1 over to string 1. G7 leads home to C.', show: { chords: ['C', 'C7', 'G7'], way: true } },
+      { title: 'Three notes walk', text: 'From C7 to F the bass can walk. On beats 3 and 4, in place of bass note and strum, pick string 4 open and then fret 2. On the next 1 comes fret 3, the bass note of F. Count the walk: 3, 4, 1.', show: { tab: 'bw', bars: [2, 3], under: 'counts' } },
+      { title: 'The same walk from G7', text: 'From G7 to C it is the same walk on string 5: open, fret 2, and on the 1 fret 3, the bass note of C. From F back to C the walk goes down: string 4, fret 2, then open, then string 5, fret 3.', show: { tab: 'bw', bars: [6, 7], under: 'counts' } },
+      { title: 'Bass and strum in three', text: 'In a song that counts to three the bass note comes once, on 1, and two light strums follow on 2 and 3. With two bass notes in turn, the other one comes in the next bar.', show: { strum: [{ marks: BASS3, beats: 3, chord: 'G', notes: { 0: 'string 6' } }, { marks: BASS3, beats: 3, chord: 'G', notes: { 0: 'string 4' } }] } },
+    ],
+    begin: 2,
+    turn: 2,
+    mistakes: [
+      { mistake: 'The pick hits the wrong string.', notice: 'The bass note is not the lowest note of the chord, or two strings sound at once.', fix: 'Play only the bass notes of G, C and D, a bar each, without strums and without looking. When eight bars in a row are right, put the strums back.', show: { strum: [{ marks: 'B---B---', beats: 4, label: 'First only the bass notes' }, { marks: BASS, beats: 4, label: 'Then with the strums' }] } },
+      { mistake: 'The pick gets stuck on the bass string.', notice: 'The bass note twangs or comes late, and the strum after it stumbles.', fix: 'Let less of the pick show and pick the string with a small stroke towards the floor. The hand keeps swinging as in a strum, only smaller.', show: { art: 'depth' } },
+      { mistake: 'The strum is as loud as the bass note.', notice: 'You hear chords on every beat and no bass line under them.', fix: 'Strum only strings 3, 2 and 1, and more softly than the bass note. Say “bass, strum” as you play, the first word louder.' },
+      { mistake: 'The walk comes late.', notice: 'The three notes are right, but the next chord arrives after the 1.', fix: 'Your left hand may leave the chord early: let go on beat 3 and give the fingers to the walk. Play the walk alone four times, then with the bar before it.', show: { tab: 'bw', bars: [2, 3], under: 'counts' } },
+    ],
+    drills: [
+      { name: 'Bass, strum', how: 'G, C, D and G, a bar each: the bass string on 1 and 3, a light strum on 2 and 4. Look at the screen, not at your hand. After a clean minute go up by 4.', goal: 'One minute at 80 without a wrong bass string', kind: 'strum', marks: BASS, beats: 4, chords: ['G', 'C', 'D', 'G'], from: 60, target: 80 },
+      { name: 'To the 7th and home', how: 'One minute of C and C7, where only finger 4 moves. One minute of G7 and C, where three fingers move, each to the string next to it. Then the slower pair once more.', goal: '20 with G7 and C', kind: 'changes', pairs: [['C', 'C7'], ['G7', 'C']], target: 20 },
+      { name: 'The walk, round and round', how: 'Bars from Bass walk in C, round and round, first two of them. Strum where the tab has a gap. Five rounds are a set. When all five are clean, the piece grows by one bar. When it cannot grow any more, it gets faster.', goal: 'Bars 1 to 4 clean at 80', kind: 'loop', song: { id: 'bw', view: 'tune', level: 2, tempos: [56, 80], how: '' }, bars: 2, within: [1, 4], from: 56, target: 80 },
+      { name: 'Four chords, four bass notes', how: 'C, C7, F and G7, a bar each, with bass and strum. The bass notes are on strings 5, 5, 4 and 6. If F does not ring, play Fmaj7: its bass note is on the same string.', goal: 'One minute at 76 without a wrong bass string', kind: 'strum', marks: BASS, beats: 4, chords: ['C', 'C7', 'F', 'G7'], from: 56, target: 76 },
+    ],
+    songs: [
+      { id: 'jp', view: 'chords', strum: BASS, full: true, tempos: [80, 108, 133], how: 'G, C and D, a bar each. The bass notes are on strings 6, 5 and 4. The last two bars are both D, so string 4 comes four times in a row there.' },
+      { id: 'os', view: 'chords', strum: BASS, tempos: [60, 80, 100], how: 'A, D and E7 with bass and strum: string 5 under A, string 4 under D, string 6 under E7. In bars 7 and 15 the chord changes in the middle, and each chord gets one bass note and one strum.' },
+      { id: 'sa', view: 'chords', strum: BASS, tempos: [80, 100, 120], how: 'Long rows of G, so take two bass notes in turn: string 6, then string 4. Before the C in bar 11 you can walk: string 5 open and fret 2, on beats 3 and 4 of bar 10.' },
+      { id: 'ag', view: 'chords', strum: BASS3, tempos: [54, 66, 72], how: 'In three: bass, strum, strum, with one bass note in a bar. Where G lasts two bars, take string 6 in the first and string 4 in the second.' },
+      { id: 'lu', view: 'chords', strum: BASS3, tempos: [60, 76, 92], how: 'A carol in three with C, G7 and F: bass, strum, strum. G7 leads home to C. Where G7 lasts two bars, you can walk in the second one: string 5 open and fret 2 on beats 2 and 3.' },
+      { id: 'bw', view: 'tune', level: 2, tempos: [56, 68, 80], how: 'Our own exercise. The tab shows only the bass notes, and the app plays only them. Where the tab has a gap, on 2 and 4, strum the thin strings of the chord above the bar.' },
+      { id: 'sf', view: 'tune', level: 2, tempos: [84, 96], how: 'A tune you know, on the three thin strings, as a rest from the bass strings. Let every long note ring to its end.' },
+    ],
+    enough: ['Did the pick hit the right bass string in four bars out of five, without your eyes?', 'Did you play Bass walk in C twice, and did every walk arrive on the 1?'],
+    fun: 'Play a song you know by heart with bass and strum, without the app. Where a chord lasts long, take two bass notes in turn.',
+    sessions: 8,
+    from: [
+      ['Hal Leonard Guitar Method', 'https://www.halleonard.com/product/699020/hal-leonard-guitar-method-book-2'],
+      ['Wikipedia: Carter Family picking', 'https://en.wikipedia.org/wiki/Carter_Family_picking'],
     ],
   },
 ];

@@ -115,7 +115,7 @@ module.exports = async ({ ok, newPage, site }) => {
   async function today() {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
-      ok(/Step 9 of 15/.test(await text('.bp-card')), 'In spring the winter step is not counted', await text('.bp-card .bp-small'));
+      ok(/Step 9 of 19/.test(await text('.bp-card')), 'In spring the winter step is not counted', await text('.bp-card .bp-small'));
       ok(/Two of three sessions this week/.test(await text('.bp-card')), 'The week in words');
       ok((await page.locator('[data-do=short]').count()) === 1, 'Five minutes are offered once the step has begun');
       ok((await text('.bp-card .bp-say')).startsWith('Goal: '), 'What the player can not do yet is called a goal');
@@ -178,8 +178,8 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     {
-      const { text, tap, close } = await openAt(SPRING, { progress: player(16, SPRING) });
-      ok(/All 16 steps are done/.test(await text('.bp-card')), 'After the last step the winter step still counts, because it was finished', await text('.bp-card .bp-small'));
+      const { text, tap, close } = await openAt(SPRING, { progress: player(20, SPRING) });
+      ok(/All 20 steps are done/.test(await text('.bp-card')), 'After the last step the winter step still counts, because it was finished', await text('.bp-card .bp-small'));
       await tap('[data-do=road]');
       ok(/done/.test(await text('.bp-about')), 'The road is all done and can still be opened');
       await close();
@@ -190,7 +190,7 @@ module.exports = async ({ ok, newPage, site }) => {
   }
 
   async function threeSongs() {
-    for (const [name, now, n] of [['the first step', SPRING, 0], ['spring', SPRING, 5], ['winter', WINTER, 8], ['the end', WINTER, 16]]) {
+    for (const [name, now, n] of [['the first step', SPRING, 0], ['spring', SPRING, 5], ['winter', WINTER, 8], ['the end', WINTER, 20]]) {
       const at = (ago, times) => ({ at: now - ago * DAY, times });
       const { page, tap, close } = await openAt(now, { progress: player(n, now), stored: n ? { 'guitair.played': { sb: at(1, 1), hn: at(2, 7), wt: at(3, 2), gone: at(0, 9) } } : {} });
       const list = await offers(page);
@@ -216,7 +216,7 @@ module.exports = async ({ ok, newPage, site }) => {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
       await tap('[data-do=road]');
-      ok((await page.locator('.bp-stages li').count()) === 15 && !(await page.locator('[data-step=four-fingers-b7]').count()), 'In spring the road has 15 steps');
+      ok((await page.locator('.bp-stages li').count()) === 19 && !(await page.locator('[data-step=four-fingers-b7]').count()), 'In spring the road has 19 steps');
       const ground = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
       ok((await ground('.bp-stages li.now i')) === (await ground('.app')), 'The present step is an empty circle');
       ok(/New chords: Am, C, Fmaj7/.test(await text('.bp-about')), 'The new chords of a step', await text('.bp-about'));
@@ -232,7 +232,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.clock.runFor(700);
       ok((await page.locator('.bp-about').count()) === 1 && /Step 11, you are here/.test(await text('.bp-about')), 'A later step can be chosen, and a double tap starts nothing', await text('main'));
       await tap('[data-do=home]');
-      ok(/Step 11 of 15/.test(await text('.bp-card')), 'Today follows');
+      ok(/Step 11 of 19/.test(await text('.bp-card')), 'Today follows');
       await tap('[data-do=road]');
       await tap('[data-do=unpick]');
       ok(/Step 9, you are here/.test(await text('.bp-about')), 'It can be taken back');
@@ -252,7 +252,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     const { page, text, tap, close } = await openAt(WINTER, { progress: player(8, WINTER) });
-    ok(/Step 9 of 16/.test(await text('.bp-card')), 'In winter the road has 16 steps');
+    ok(/Step 9 of 20/.test(await text('.bp-card')), 'In winter the road has 20 steps');
     await tap('[data-do=road]');
     ok((await page.locator('[data-step=four-fingers-b7]').innerText()).startsWith('14'), 'The winter step stands at its place');
     await close();
@@ -374,7 +374,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
       await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && (await offers(page))[0].id === 'my-1', 'After restoring a backup the start page is the one of the old device', await text('main'));
+      ok(/Step 9 of 19/.test(await text('.bp-card')) && (await offers(page))[0].id === 'my-1', 'After restoring a backup the start page is the one of the old device', await text('main'));
       await close();
     }
     const { page, text, close } = await openAt(SPRING, { progress: player(5, SPRING) });

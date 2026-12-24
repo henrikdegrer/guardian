@@ -1,6 +1,8 @@
 // Checks the roads of both instruments, without a browser. For the guitar every step may only ask for chords that were
 // taught by then, every song, drawing and place it names must exist, and every speed must be reachable (the steps of the
-// piano have a test of their own for this, piano-road.mjs). Players that are made up then walk both roads: the sessions must
+// piano have a test of their own for this, piano-road.mjs). Every chord a step puts on the screen has a box that can be
+// drawn, no song that is played all year needs a chord of a winter step, every strum sounds as its marks say, and every
+// exercise fits into the minutes the plan gives it. Players that are made up then walk both roads: the sessions must
 // add up, none may ask them for something no card has shown, none may be held up by long pauses, and what an older version
 // of the app has stored must do no harm. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--keep <folder>]
 // With --keep the progress of the first player before every session goes into files, as starting points for the browser.
@@ -16,7 +18,7 @@ globalThis.window = { localStorage: { getItem: (key) => kept.get(key) ?? null, s
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts'].map(load));
+const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store, made] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts', 'lessons/made.ts'].map(load));
 const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json'), 'utf8'));
 const songs = new Map(library.songs.map((song) => [song.id, song]));
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
@@ -117,6 +119,128 @@ function checkAlone(step, i, taught) {
   if (/blues/.test(ask)) need(by((tool) => tool.song?.id === 'bl'), `no blues for "${ask}"`);
 }
 
+// ---------- what the screen and the speaker need ----------
+
+const toolsOf = (step) => [...step.drills, ...step.check.tools, ...step.check.items.flatMap((item) => item.alone?.tools ?? [])];
+/** Every song a step names: its songs, and those of its exercises and of its check. */
+const entriesOf = (step) => [...step.songs, ...toolsOf(step).flatMap((tool) => (tool.kind === 'song' || tool.kind === 'loop' ? [tool.song] : []))];
+const chordsOfShow = (show) => (!show ? [] : [...(show.chords ?? []), ...(show.either ?? []), ...(show.halves ? [show.halves] : []), ...(show.strum ?? []).flatMap((bar) => bar.chord ?? [])]);
+const chordsOfTool = (tool) => (tool.kind === 'changes' ? tool.pairs.flat() : tool.kind === 'strum' || tool.kind === 'strings' ? tool.chords ?? [] : tool.kind === 'tries' ? chordsOfShow(tool.show) : []);
+/** The chords of a song as a step plays it, bar by bar. */
+const chordsPlayed = (entry) => { const song = songs.get(entry.id); return !song || entry.view !== 'chords' ? [] : pieces.simplified(song, entry).chords.flatMap((bar) => bar.replace('*', '').split(' ').filter(Boolean)); };
+/** Every chord a step can put on the screen: on its cards, in its exercises and its check, and in the charts of its songs. */
+const chordsOnScreen = (step) => new Set([
+  ...step.chords,
+  ...[...step.points, ...step.mistakes].flatMap(({ show, other }) => [...chordsOfShow(show), ...Object.keys(other ?? {})]),
+  ...toolsOf(step).flatMap(chordsOfTool),
+  ...entriesOf(step).flatMap(chordsPlayed),
+]);
+const boxOf = (name) => library.shapes[name] ?? library.shapes[name.split('/')[0]];
+const lowestString = (name) => Math.max(...Object.entries(boxOf(name)).filter(([, at]) => at !== 'x').map(([string]) => Number(string)));
+
+/** A chord box that can be drawn and strummed: six strings, each one left out, open, or pressed at a fret by a finger. */
+function checkBox(name) {
+  const shape = boxOf(name);
+  if (!need(shape, `there is no chord box for ${name}`)) return;
+  const all = [1, 2, 3, 4, 5, 6].map((string) => shape[string]);
+  need(all.every((at) => at === 'x' || (Array.isArray(at) && (at[0] === 0 ? at.length === 1 : at[0] >= 1 && at[0] <= 5 && at[1] >= 1 && at[1] <= 4))), `the box of ${name} has a string without a fret or without a finger`);
+  need(all.filter((at) => at !== 'x').length >= 2, `the box of ${name} has fewer than two strings that sound`);
+}
+
+/** A strum sounds as its marks say on every chord it is played with: one sound for every stroke, the bass note alone on the lowest string, a muted stroke muted and no other. */
+function checkSounds(marks, beats, chords, name) {
+  const struck = [...marks].filter((mark) => mark !== '-');
+  need(struck.length > 0, `${name}: the strum ${marks} has no stroke`);
+  for (const chord of new Set(chords)) {
+    if (!boxOf(chord)) continue;
+    const events = strum.strumBar({ beats, marks }, [chord], library.shapes);
+    if (!need(events.length === struck.length, `${name}: ${marks} on ${chord} gives ${events.length} sounds for ${struck.length} strokes`)) continue;
+    events.forEach((event, i) => {
+      need(event.at >= 0 && event.at < beats && (!i || event.at > events[i - 1].at), `${name}: a stroke of ${marks} is outside its bar`);
+      need(event.pitches.length >= 1 && event.pitches.every(Number.isFinite), `${name}: a stroke of ${marks} on ${chord} has no sound`);
+      need(struck[i] !== 'B' || (event.strings.length === 1 && event.strings[0] === lowestString(chord)), `${name}: the bass note of ${chord} is not its lowest string`);
+      need(Boolean(event.muted) === (struck[i] === 'X'), `${name}: in ${marks} on ${chord} the wrong stroke is muted`);
+    });
+  }
+}
+
+/** The exercise as its page plays it: every bar has the strokes of its marks. */
+function checkStrumExercise(tool, name) {
+  if (tool.string) return;
+  checkSounds(tool.marks, tool.beats, tool.chords ?? [], name);
+  const piece = made.strumPiece(tool);
+  const sounds = piece.sounds('chords', piece.levels.chords.length);
+  const strokes = [...tool.marks].filter((mark) => mark !== '-').length;
+  need(sounds.length === strokes * (tool.chords?.length ?? 1), `${name}: ${sounds.length} sounds for ${strokes} strokes in ${tool.chords?.length ?? 1} bars`);
+  need(sounds.every((sound) => sound.pitches.length >= 1), `${name}: a stroke without a sound`);
+  // Without chords the left hand lies on the strings, and every stroke is muted.
+  need(tool.chords || sounds.every((sound) => sound.muted), `${name}: quiet strings that ring`);
+}
+
+/** A song as its page plays it: at every strum on the way up, or as a tune, there is something to hear in every bar that has music. */
+function checkPlays(entry) {
+  const song = songs.get(entry.id);
+  if (!song) return;
+  const name = `${song.title} (${entry.view})`;
+  const piece = made.entryPiece(song, entry);
+  if (entry.view === 'tune') {
+    const sounds = piece.sounds('notes', entry.level);
+    need(sounds.length > 0 && sounds.every((sound) => sound.pitches.length >= 1 && sound.pitches.every(Number.isFinite)), `${name}: level ${entry.level} has nothing to hear`);
+    need(piece.levels.notes.some((level) => level.n === entry.level), `${name} has no level ${entry.level}`);
+    return;
+  }
+  const bars = pieces.simplified(song, entry).chords.map((bar) => bar.replace('*', '').split(' ').filter(Boolean));
+  if (entry.strum) checkSounds(entry.strum, song.beats, bars.flat(), name);
+  piece.levels.chords.forEach(({ n }) => {
+    const sounds = piece.sounds('chords', n);
+    need(bars.every((chords, b) => !chords.length || sounds.some((sound) => sound.bar === b)), `${name}: a bar without a strum at strum ${n}`);
+    need(sounds.every((sound) => sound.pitches.length >= 1 && sound.pitches.every(Number.isFinite)), `${name}: a strum without a sound at strum ${n}`);
+  });
+  if (entry.strum) need(piece.strum(piece.levels.chords.length, bars.findIndex((chords) => chords.length === 1)).marks === entry.strum || bars.every((chords) => chords.length !== 1), `${name}: the last strum is not ${entry.strum}`);
+}
+
+/** How long a song lasts once through, as a step plays it. */
+const secondsOf = (entry, tempo) => { const song = songs.get(entry.id); const seen = pieces.simplified(song, entry); return ((entry.view === 'tune' ? seen.tab.length : seen.chords.length) * song.beats * 60) / tempo; };
+/** An exercise has three minutes in a session, and as many sessions as its turn lasts. */
+const DRILL_MINUTES = 3;
+
+/** An exercise fits into its minutes. `turn` is set for the exercises of a step, which get faster from session to session. */
+function checkMinutes(tool, name, turn) {
+  if (tool.kind === 'strum' && turn) {
+    need((tool.target - tool.from) % 4 === 0, `${name}: steps of 4 do not lead from ${tool.from} to ${tool.target}`);
+    const minutes = (tool.target - tool.from) / 4 + 1;
+    need(minutes <= DRILL_MINUTES * turn, `${name}: ${minutes} clean minutes lead from ${tool.from} to ${tool.target}, and its ${turn} sessions have ${DRILL_MINUTES * turn}`);
+  }
+  // A minute for each pair and one more for the slower one.
+  if (tool.kind === 'changes') need(tool.pairs.length <= DRILL_MINUTES - 1, `${name}: ${tool.pairs.length} pairs do not fit into ${DRILL_MINUTES} minutes`);
+  if (tool.kind === 'song' && songs.get(tool.song.id) && tool.song.tempos.length) { const seconds = secondsOf(tool.song, tool.song.tempos[0]); need(seconds <= tool.minutes * 60, `${name}: once through lasts ${Math.round(seconds)} seconds, and it has ${tool.minutes * 60}`); }
+  if (tool.kind === 'loop' && songs.get(tool.song.id)) { const seconds = (5 * (tool.within[1] - tool.within[0] + 1) * songs.get(tool.song.id).beats * 60) / tool.from; need(seconds <= DRILL_MINUTES * 60, `${name}: a set of five rounds lasts ${Math.round(seconds)} seconds at ${tool.from}`); }
+}
+
+/** The chords that are on the road in every month. A winter step is only there in winter. */
+const allYear = new Set();
+
+/** Everything above, for one step. `taught` are the chords of all steps up to this one. */
+function checkScreenAndSound(step, taught) {
+  for (const chord of chordsOnScreen(step)) checkBox(chord);
+  if (!step.winter) step.chords.forEach((chord) => allYear.add(chord));
+  for (const entry of entriesOf(step)) {
+    const song = songs.get(entry.id);
+    if (!song) continue;
+    // Every song of a step that is on the road all year can come in any month, a carol too: it only waits behind the others.
+    const winterOnly = pieces.chordsNeeded(song, entry).filter((chord) => taught.has(chord) && !allYear.has(chord));
+    need(step.winter || !winterOnly.length, `${song.title} (${entry.view}) is played in every month and needs ${winterOnly.join(', ')}, which only a winter step teaches: outside winter no card has shown it`);
+    checkPlays(entry);
+  }
+  for (const [i, tool] of toolsOf(step).entries()) {
+    const drill = step.drills[i];
+    const name = drill ? `"${drill.name}"` : `a tool of the check`;
+    if (tool.kind === 'strum') checkStrumExercise(tool, name);
+    checkMinutes(tool, name, drill ? step.turn ?? 3 : 0);
+  }
+  for (const { show } of [...step.points, ...step.mistakes]) for (const bar of show?.strum ?? []) checkSounds(bar.marks, bar.beats, bar.chord ? [bar.chord] : ['E'], `the strum ${bar.marks} on a card`);
+}
+
 /** The app plays and counts. It must never say that it heard or saw the player. */
 const PRETENDS = /\b(the app|it|we|i)\s+(hears?|heard|listens?|listened|sees?|saw|notices?|noticed|detects?|recogni[sz]es?)\b/i;
 const everyText = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(everyText) : []);
@@ -172,6 +296,7 @@ steps.forEach((step, n) => {
   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
   need(step.from.length >= 2 && step.from.every(([, page]) => /^https:\/\//.test(page)), 'the sources');
   for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!text.includes(' \u2014 ') && !text.includes('  '), `odd dash or space: ${text}`); }
+  checkScreenAndSound(step, taught);
 });
 
 if (process.argv.includes('--read')) {
@@ -207,8 +332,8 @@ function walkerOf(course) {
     else if (block.nth !== undefined) need(step.songs[block.nth], `no song ${block.nth} in ${step.id}`);
   }
 
-  /** The chords a picture teaches. */
-  const taughtBy = (show) => (!show ? [] : show.sketch === 'read-box' ? ['Em', 'D6/9'] : [...(show.chords ?? []), ...(show.either ?? []), ...(show.halves ? [show.halves] : []), ...(show.strum ?? []).flatMap((bar) => bar.chord ?? [])]).map((name) => name.split(' ')[0]);
+  /** The chords a picture teaches. A shape with a name of its own, like "G 1-2-3-4", shows its chord and itself. */
+  const taughtBy = (show) => (!show ? [] : show.sketch === 'read-box' ? ['Em', 'D6/9'] : [...(show.chords ?? []), ...(show.either ?? []), ...(show.halves ? [show.halves] : []), ...(show.strum ?? []).flatMap((bar) => bar.chord ?? [])]).flatMap((name) => [...new Set([name.split(' ')[0], name])]);
 
   /** At the piano a card explains more than a chord, so nothing of a step may come before its first card, or before it was finished by its check. */
   const hasMet = (step, progress) => (progress.cards[step.id] ?? 0) > 0 || !!progress.done[step.id];
@@ -397,7 +522,7 @@ strums(fresh);
 for (const step of steps.filter((s) => fresh.seen.taught[s.id])) for (const [kind, list] of [['song', plan.mainSongs(step)], ['other', plan.otherSongs(step)]]) need(!fresh.seen.songs[`${step.id} ${kind}`] || fresh.seen.songs[`${step.id} ${kind}`].includes(list[0].id), `${songs.get(list[0].id).title} never came in ${step.id}`);
 const player = walk({ name: 'plays a little, at Christmas', start: 'finding', knows: 7, pace: 2, from: YULE, every: 2.4, limit: 300, pause: { at: 6, days: 14 }, show });
 need(player.count < fresh.count, 'someone who plays already needs as long as someone who does not');
-walk({ name: 'knows everything', start: 'finding', knows: 16, pace: 9, from: YULE, every: 2.4, limit: 60, show });
+walk({ name: 'knows everything', start: 'finding', knows: 20, pace: 9, from: YULE, every: 2.4, limit: 60, show });
 strums(walk({ name: 'learns very slowly', start: 'nothing', knows: 0, pace: 0.2, from: YULE, every: 5, limit: 400 }));
 // Someone who always plays every other week is not away, and gets to the end like everybody else.
 for (const every of [11, 14]) for (const start of ['nothing', 'finding']) {
@@ -473,6 +598,31 @@ if (piano.steps.length) {
   const well = { ...store.noProgress(), tempos: Object.fromEntries(two.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING, n: entry.tempos.at(-1) }]])) };
   for (let i = 0, p = well; i < 8; i++) { const entry = plan.songToday(two, two.songs, piano.songs, p, SPRING + i * DAY); need(!entry.bars, `${entry.id} comes back as the bars ${entry.bars} after the whole of it`); p = plan.turned(p, two, entry); }
 } else console.log('piano: there are no steps yet');
+
+// ---------- a chord that only the winter step shows ----------
+
+// Who finishes the winter step by its check, or is placed behind it, has seen no card of it. The card of its chord comes
+// once, before the first song that needs it, and not again when it was shown.
+{
+  where = 'the chord of the winter step';
+  for (const step of steps.filter((one) => one.winter && one.chords.length)) {
+    const card = step.points.findIndex((point) => point.rare && step.chords.includes(point.rare));
+    if (!need(card >= 0, `${step.id}: no card is marked as the one of its rare chord`)) continue;
+    const chord = step.points[card].rare;
+    const before = steps.slice(0, steps.indexOf(step) + 1);
+    const skipped = { ...store.noProgress(), start: 'found', done: Object.fromEntries(before.map(({ id }) => [id, { at: YULE - DAY, how: 'check' }])), sessions: [{ at: YULE - DAY, step: '', minutes: 20, long: true }] };
+    const needs = (block) => block.kind === 'song' && pieces.chordsNeeded(songs.get(steps.find((s) => s.id === block.step).songs[block.nth].id), steps.find((s) => s.id === block.step).songs[block.nth]).includes(chord);
+    const shown = (block) => block.kind === 'card' && block.step === step.id && block.points.includes(card);
+    // Five minutes before the next step has begun repeat the songs of the last finished one: the carols with this chord.
+    const five = plan.planSession(steps, library.songs, skipped, YULE, 'short', 'guitar');
+    const song = five.findIndex(needs);
+    need(song >= 0, `${step.id}: five minutes after its check bring no song with ${chord}, so nothing is tested here`);
+    need(song < 0 || five.slice(0, song).some(shown), `${step.id}: a song with ${chord} comes after the check, and the card "${step.points[card].title}" was not shown before it`);
+    need(five.reduce((sum, block) => sum + block.minutes, 0) === 5, `${step.id}: with the card five minutes last ${five.reduce((sum, block) => sum + block.minutes, 0)}`);
+    const seen = plan.planSession(steps, library.songs, { ...skipped, cards: { [step.id]: card + 1 } }, YULE, 'short', 'guitar');
+    need(seen.some(needs) && !seen.some(shown), `${step.id}: the card "${step.points[card].title}" comes again after it was shown`);
+  }
+}
 
 // ---------- what an older version has stored ----------
 

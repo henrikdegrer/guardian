@@ -42,8 +42,8 @@ Dm7     xx0211  xx0211
 Cmaj7   x32000  x32000
 Fmaj7   xx3210  xx3210
 Cadd9   x32033  x21034
-Asus2   x02200  x01200
-Asus4   x02230  x01240
+Asus2   x02200  x02100
+Asus4   x02230  x02140
 Dsus2   xx0230  xx0130
 Esus4   022200  023400
 Dmaj7   xx0222  xx0111
