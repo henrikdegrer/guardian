@@ -112,7 +112,7 @@ module.exports = async ({ ok, newPage, site }) => {
 
   // ---------- in the app ----------
   /** A session at the step whose exercise is of this kind, with everything before it finished. */
-  const openAt = async (kind, size = '1376x892') => {
+  const openAt = async (kind, size = process.env.SIZE || '1376x892') => {
     const at = steps.findIndex((step) => step.drills.some((drill) => drill.kind === kind));
     if (at < 0) return null;
     const step = steps[at];
@@ -241,7 +241,7 @@ module.exports = async ({ ok, newPage, site }) => {
   }
 
   // ---------- a new line, and keys to find ----------
-  for (const size of ['1376x1032', '1376x844']) {
+  for (const size of process.env.SIZE ? [process.env.SIZE] : ['1376x1032', '1376x844', '1032x1238']) {
     const find = await openAt('find', size);
     if (!find) { ok(true, 'No step has keys to find'); continue; }
     const { page, reach, tap, until, sounds, pass, read, faults, shot, close } = find;
@@ -286,11 +286,11 @@ module.exports = async ({ ok, newPage, site }) => {
         const { struck, clicks } = await sounds();
         ok(!struck.length && clicks.length >= 12 && now.main === 'Hear it', 'While the player reads there is only the click', `${struck.length} notes, ${clicks.length} clicks`);
         // A double tap on "Hear it" does not cut the line short, and one on "I have heard it" does not answer. Nor does a tap that comes as the line ends.
-        const twice = async (x) => { const { y, height } = await page.locator('[data-do=main]').boundingBox(); for (let i = 0; i < 2; i++) await page.mouse.click(x, y + height / 2); await pass(100); return read(); };
-        now = await twice(800);
+        const twice = async (share) => { const { x, y, width, height } = await page.locator('[data-do=main]').boundingBox(); for (let i = 0; i < 2; i++) await page.mouse.click(x + width * share, y + height / 2); await pass(100); return read(); };
+        now = await twice(0.25);
         ok(now.main === 'I have heard it', 'A double tap on “Hear it” is one tap', now.title);
         await pass(900);
-        now = await twice(1200);
+        now = await twice(0.8);
         ok(now.title === 'Was that the line?' && now.answers.length === 2, 'So is one on “I have heard it”', now.title);
         await pass(900);
         await sounds();

@@ -28,7 +28,7 @@ module.exports = async ({ ok, newPage, site }) => {
   });
 
   /** Opens the app at one part of a session, or at its start page when no part is given. */
-  const openAt = async (progress, block, { size = [1376, 844], after = [], start = true } = {}) => {
+  const openAt = async (progress, block, { size = process.env.SIZE?.split('x').map(Number) ?? [1376, 844], after = [], start = true } = {}) => {
     const tools = await newPage({ viewport: { width: size[0], height: size[1] } });
     const { page } = tools;
     await page.clock.install({ time: NOW });

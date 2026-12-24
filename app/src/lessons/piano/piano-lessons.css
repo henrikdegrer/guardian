@@ -58,11 +58,13 @@
 .pl-chords small { font: 600 22px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0; color: var(--left); }
 
 /* ---- the answers of an exercise, where the large button stands otherwise ---- */
-.bp-foot > .pl-answers { order: 1; flex: 0 1 760px; height: 120px; gap: 16px; }
+/* Side by side on an upright page too: below each other they would be low, and a third one would hang out of the page. */
+.bp-foot > .pl-answers { order: 1; flex: 0 1 760px; flex-direction: row; height: 120px; gap: 16px; }
 .bp-foot > .pl-answers.names { flex: 1 1 auto; }
+@media (max-width: 1100px) { .bp-foot > .pl-answers { flex-grow: 1; } }
 .pl-answers button { height: 100%; border-radius: 28px; }
-.pl-answers b { font-size: 40px; }
-.pl-answers.names b { font-size: 60px; }
+.bp-foot > .pl-answers b { font-size: 44px; }
+.bp-foot > .pl-answers.names b { font-size: 60px; }
 
 /* On a low page seven rows of numbers would reach into the buttons. */
 @media (max-height: 900px) { .ls-numbers.pl-numbers { grid-template-columns: repeat(14, minmax(0, 1fr)); } }

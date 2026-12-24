@@ -281,6 +281,19 @@ async function openPart(browser) {
           if (box.left < -1 || box.right > innerWidth + 1) faults.add(`${name(el)} sticks out at the side`);
           if (!inScroller(el) && (box.top < -1 || box.bottom > innerHeight + 1)) faults.add(`${name(el)} sticks out above or below`);
           if (el.closest('.bp-tools')?.getBoundingClientRect().right < box.right - 1) faults.add(`${name(el)} is cut off by its box`);
+          if (el.matches('button') && !el.closest('svg')) {
+            // The words themselves, not the box around them: a line too many hangs out of a button of fixed height. Signs may
+            // reach over the edge, and words that are cut by a box of their own end where that box ends.
+            const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+              if (!text.data.trim() || text.parentElement.closest('svg')) continue;
+              let cut = text.parentElement; while (cut !== el && getComputedStyle(cut).overflowY === 'visible') cut = cut.parentElement;
+              const range = document.createRange(); range.selectNodeContents(text);
+              const words = (cut === el ? range : cut).getBoundingClientRect();
+              if (!words.width) continue; // hidden: only the sign is seen
+              if (words.top < box.top - 1 || words.bottom > box.bottom + 1 || words.left < box.left - 1 || words.right > box.right + 1) { faults.add(`the words of ${name(el)} hang out of the button`); break; }
+            }
+          }
           if (el.matches('button, select, .file') && !el.closest('svg') && box.height < 55.5) faults.add(`${name(el)} is ${Math.round(box.height)} px high`);
           if (el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(el).fontSize) < 20) faults.add(`${name(el)} is set in ${getComputedStyle(el).fontSize}`);
         }

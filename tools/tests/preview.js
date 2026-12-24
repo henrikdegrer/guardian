@@ -122,10 +122,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await shot(preview, 'preview-first.png');
   if (problems.length) return finish(); // it is not a separate app, so there is nothing more to learn by using it
   // It is used: a place is looked for, a song is played, the look is changed, a key is typed.
-  await preview.locator('[data-do=plays]').click();
-  await preview.waitForTimeout(500);
-  if (await preview.locator('[data-do=leave]').count()) await preview.locator('[data-do=leave]').first().click();
-  await preview.waitForTimeout(400);
+  const next = async (what) => { await preview.locator(what).first().click(); await preview.waitForTimeout(700); }; // a tap right after a change of page is not taken
+  await next('[data-do=plays]:visible');
+  await next('main:visible [data-tile]:enabled');
+  await next('main:visible [data-do=show]');
+  await next('main:visible [data-do=use]');
   await preview.reload();
   await preview.locator('.bp-top:visible').first().waitFor();
   await preview.locator('[data-do=songs]:visible').click();
