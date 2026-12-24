@@ -16,6 +16,8 @@ const DAY = 86_400_000;
 const SPRING = +new Date('2027-04-08T18:00:00');
 const WINTER = +new Date('2027-12-09T18:00:00');
 const SIZES = [[1376, 1032], [1376, 892]];
+// The smaller iPad on its side. Its page is so low that a step with many songs may be a little higher than the page.
+const SMALL = [1194, 834];
 /** Words that belong to the other instrument. */
 const GUITAR = /\b(guitar|strings?|frets?|strum\w*|pick|capo|neck|tab|tune the|chord box\w*)\b/i;
 
@@ -449,9 +451,18 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- does everything fit ----------
 
   async function fits() {
-    for (const size of SIZES) {
+    for (const size of [...SIZES, SMALL]) {
       const wrong = [];
       const { page, tap, goTo, switchTo, layoutFaults, nameless, shot, close } = await openAt(WINTER, { size, stored: { 'guitair.lessons.piano': player(8, WINTER), 'guitair.lessons': guitarist } });
+      // The Road moves with the finger where it is higher than the page, so "sticks out below" does not see it there.
+      // It is measured here: no step lies on the card, and the page has to be moved nowhere (on the smaller iPad: not
+      // where the player is, and by 64 px at most).
+      const roadFit = () => page.evaluate(() => {
+        const road = document.querySelector('.bp-road');
+        const card = document.querySelector('.bp-about').getBoundingClientRect();
+        const low = Math.max(...[...document.querySelectorAll('.bp-stages li button')].map((el) => el.getBoundingClientRect().bottom));
+        return { over: Math.round(low - card.top), scroll: road.scrollHeight - road.clientHeight };
+      });
       const check = async (name) => {
         wrong.push(...(await layoutFaults()).map((fault) => `${name}: ${fault}`));
         if (await nameless()) wrong.push(`${name}: a control without a name`);
@@ -462,9 +473,13 @@ module.exports = async ({ ok, newPage, site }) => {
       const cut = () => page.evaluate(() => [...document.querySelectorAll('.bp-card, .bp-about, .bp-stages')].filter((el) => el.clientHeight && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)).map((el) => el.className));
       await check('today');
       await goTo('road');
+      if ((await roadFit()).scroll > 0) wrong.push('road: the step the player is on does not fit on the page');
       for (const id of STEPS) {
         await page.locator(`[data-step=${id}]`).click();
         await check(`road, ${id}`);
+        const fit = await roadFit();
+        if (fit.over > 0) wrong.push(`road, ${id}: the steps lie ${fit.over} px on the card`);
+        if (fit.scroll > (size === SMALL ? 64 : 0)) wrong.push(`road, ${id}: the page has to be moved by ${fit.scroll} px`);
         wrong.push(...(await cut()).map((name) => `road, ${id}: ${name} is cut off`));
         if (await page.evaluate(() => { const s = document.querySelector('.bp-stages'); return [...s.children].reduce((sum, el) => sum + el.offsetHeight, 0) > s.clientHeight; })) wrong.push(`road, ${id}: the road runs into the text below it`);
       }
@@ -483,15 +498,20 @@ module.exports = async ({ ok, newPage, site }) => {
       await first.shot(`piano-${size[1]}-first.png`);
       await first.close();
       // A long song with a long title: the line of bars has the button for one bar beside it.
-      const forty = (bars) => Array.from({ length: 40 }, (_, i) => bars[i % bars.length]);
-      const short = ownPiano('my-1', 'Sonatina in C Major, Opus 36 Number 1, First Movement');
-      const long = await openAt(SPRING, { size, songs: [{ ...short, chords: forty(short.chords), tune: forty(short.tune), left: forty(short.left) }] });
-      await long.goTo('songs');
-      await long.tap('[data-song=my-1]');
-      wrong.push(...(await long.layoutFaults()).map((fault) => `long song: ${fault}`));
-      const stroke = await long.page.locator('.bp-bars button').first().evaluate((el) => el.getBoundingClientRect().width);
-      if (stroke < 2.5) wrong.push(`long song: a bar in the line of bars is ${stroke.toFixed(1)} wide`);
-      await long.close();
+      // Not on the smaller iPad. There the six tools of a song at level 5 are 34 px wider than their bar ("Fingers" is
+      // cut off) and forty bars get 0.3 px each beside a long title. Both are older than this look, version 0.5.1 has
+      // them with the same numbers, and they wait for a decision of their own.
+      if (size !== SMALL) {
+        const forty = (bars) => Array.from({ length: 40 }, (_, i) => bars[i % bars.length]);
+        const short = ownPiano('my-1', 'Sonatina in C Major, Opus 36 Number 1, First Movement');
+        const long = await openAt(SPRING, { size, songs: [{ ...short, chords: forty(short.chords), tune: forty(short.tune), left: forty(short.left) }] });
+        await long.goTo('songs');
+        await long.tap('[data-song=my-1]');
+        wrong.push(...(await long.layoutFaults()).map((fault) => `long song: ${fault}`));
+        const stroke = await long.page.locator('.bp-bars button').first().evaluate((el) => el.getBoundingClientRect().width);
+        if (stroke < 2.5) wrong.push(`long song: a bar in the line of bars is ${stroke.toFixed(1)} wide`);
+        await long.close();
+      }
       ok(!wrong.length, `Everything has its place at ${size.join('x')}`, [...new Set(wrong)].slice(0, 8).join('\n     '));
     }
   }

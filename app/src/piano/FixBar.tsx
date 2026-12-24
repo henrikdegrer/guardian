@@ -154,11 +154,16 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   }, [stage]);
 
   // The buttons change places from one step to the next, so the second tap of a double tap is not for the new one.
-  const scene = joining ? `join ${joining.played}` : stage;
+  // As long as a button does not act, it does not look pressed either: "data-wait" switches the answer to the finger off
+  // (theme.css).
+  const scene = `${joining ? `join ${joining.played}` : stage} ${turn === 'me'}`; // when the iPad has played, no button moves
   const changed = useRef(0);
+  const [settled, setSettled] = useState('');
   useEffect(() => {
     changed.current = performance.now();
-  }, [scene, turn === 'me']); // when the iPad has played, no button moves
+    const timer = window.setTimeout(() => setSettled(scene), DOUBLE_TAP);
+    return () => window.clearTimeout(timer);
+  }, [scene]);
   const calm = (act: () => void) => () => {
     if (performance.now() - changed.current >= DOUBLE_TAP) act();
   };
@@ -210,7 +215,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
           </div>
         )}
       </div>
-      <footer className="piano-foot">
+      <footer className="piano-foot" data-wait={settled === scene ? undefined : ''}>
         {(mine ? [null, <button type="button" key="stop" className="piano-big" onClick={calm(stop)}>Stop</button>, null] : buttons).map((part, i) => <div key={i}>{part}</div>)}
       </footer>
     </section>

@@ -1,4 +1,4 @@
-// The frame of a session: one page after the other, each with its amber button at the lower right. While music or a clock
+// The frame of a session: one page after the other, each with its brass button at the lower right. While music or a clock
 // runs there is nothing on the page but the music, a thin line and the pause sign, and a tap anywhere stops it.
 import { useRef, type MouseEvent } from 'react';
 import type { Day } from '../lessons/day';

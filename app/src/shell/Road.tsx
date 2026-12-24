@@ -1,5 +1,5 @@
 // The road: every step in its stage, like the stops of a line. A tap on a stop says below what it is about.
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { entryPiece } from '../lessons/made';
 import { currentStep, road } from '../lessons/plan';
 import type { Stage, Step, StepSong } from '../lessons/types';
@@ -45,6 +45,8 @@ function asInStep({ entry, song }: { entry: StepSong; song: Song }): [AnyPiece, 
 
 /** With more steps than this in one row, the shorter rows get wider places of their own, so that their names need only two lines. */
 const ROOMY = 7;
+// For this long after the buttons of the card have changed, a tap on them is taken as the second half of a double tap.
+const QUIET = 650;
 
 export interface RoadProps {
   top: TopProps;
@@ -77,10 +79,17 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
   const most = Math.max(...stages.map((stage) => stage.steps.length));
   // Only the road of the piano is that long. The one of the guitar keeps its columns.
   const long = instrument === 'piano' && most > ROOMY;
-  // The amber button comes where the finger has just been, so a second quick tap must not press it.
+  // The brass button comes where the finger has just been, so a second quick tap must not press it.
+  // While it does not, it does not look pressed either: "data-wait" switches the answer to the finger off (theme.css).
   const changed = useRef(-1000);
-  const change = (how: () => void) => () => { if (performance.now() - changed.current < 650) return; changed.current = performance.now(); how(); };
-  const calm = (how: () => void) => () => { if (performance.now() - changed.current > 650) how(); };
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = window.setTimeout(() => setWait(0), QUIET);
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+  const change = (how: () => void) => () => { if (performance.now() - changed.current < QUIET) return; changed.current = performance.now(); setWait(changed.current); how(); };
+  const calm = (how: () => void) => () => { if (performance.now() - changed.current > QUIET) how(); };
   return (
     <main className={`bp-place bp-road${long ? ' long' : ''}`}>
       <Top {...top} />
@@ -107,7 +116,7 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
           <h1>{step.title}</h1>
           <p className="bp-say">{goalOf(step, state === 'done')}</p>
         </div>
-        <div className="do">
+        <div className="do" data-wait={wait ? '' : undefined}>
           {state === 'now' && <BeginButton session={session} onClick={calm(() => onStart(session.kept))} />}
           {state === 'now' && session.kept && <button type="button" className="bp-quiet outline" data-do="anew" onClick={calm(() => onStart(false))}>From the beginning</button>}
           {state === 'now' && before && <button type="button" className="bp-quiet outline" data-do="unpick" onClick={change(() => { setChosen(before.id); onLook(before.id); onUnpick(); })}>Back to step {numberOf(before)}</button>}

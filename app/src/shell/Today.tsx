@@ -1,4 +1,4 @@
-// The start screen: one card that says what today is about, one amber button, and below it three songs that start at once.
+// The start screen: one card that says what today is about, one brass button, and below it three songs that start at once.
 import { useMemo } from 'react';
 import { currentStep, road, stillFinding, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';

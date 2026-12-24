@@ -1,6 +1,6 @@
 // What belongs to the player: their own songs, the backup and what goes into it, deleting, starting over, and the look.
 const fs = require('fs');
-const { KEY } = require('./kit');
+const { KEY, ground } = require('./kit');
 
 const own = (id, title) => ({ id, title, meta: 'Nobody · 4/4', shelf: 'mine', beats: 4, tempo: 90, strum: 'D-DU-UDU', chords: ['G', 'C', 'D', 'G'], pick: [], tab: [], imported: true, addedAt: 1 });
 const lessons = { done: { sit: { at: 1000, how: 'lesson' } }, sessions: [{ at: 2000, step: 'sit', minutes: 20, long: true }], changes: { 'A–D': [{ at: 3000, n: 22 }] }, start: 'nothing' };
@@ -73,7 +73,7 @@ module.exports = async ({ ok, newPage }) => {
 
   // --- the look, and the name ---
   await page.getByRole('button', { name: 'Light', exact: true }).click();
-  ok((await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(251, 250, 247)', 'The light look comes with one tap');
+  ok((await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === ground('light'), 'The light look comes with one tap');
   await page.reload();
   ok((await page.evaluate(() => document.documentElement.dataset.look)) === 'light', 'And it stays');
   const manifest = await page.evaluate(async () => (await fetch('manifest.webmanifest')).json());

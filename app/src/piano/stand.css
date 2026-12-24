@@ -94,9 +94,14 @@
   font: 600 26px/1.1 var(--display, inherit);
 }
 
+/* A plate of brass has no border: its rim and its lip are drawn inside it and have to reach its edge. The room of the
+   border goes to the padding, so the plate keeps its size. --plate is its corner (see the pressed plate in theme.css). */
 .p-stand .piano-foot button.piano-go {
   min-width: 260px;
-  border-color: transparent;
+  padding: 12px 34px;
+  border: 0;
+  --plate: 18px;
+  border-radius: var(--plate);
   background: var(--brass, var(--accent, var(--p-ink)));
   box-shadow: var(--brass-edge, none);
   color: var(--on-accent, var(--p-paper));

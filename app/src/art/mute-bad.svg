@@ -23,7 +23,7 @@
 <circle class="f-metal s-line" cx="163.6" cy="154.1" r="2.9" stroke-width="1.4"/>
 <circle class="f-metal" cx="159" cy="177.4" r="2.5"/>
 <text class="f-metal-dark" x="76" y="84" font-size="21" font-weight="500" text-anchor="end">ring</text><text class="f-metal-dark" x="76" y="108" font-size="21" font-weight="500" text-anchor="end">finger</text>
-<path class="s-bad" d="M154.1 52.4A9.5 9.5 0 0 0 149.6 61.4M151.6 48.2A14.5 14.5 0 0 0 144.6 61.8M149 43.9A19.5 19.5 0 0 0 139.6 62.3" fill="none" stroke-width="2.8" stroke-linecap="round"/>
+<path class="s-dark" d="M154.1 52.4A9.5 9.5 0 0 0 149.6 61.4M151.6 48.2A14.5 14.5 0 0 0 144.6 61.8M149 43.9A19.5 19.5 0 0 0 139.6 62.3" fill="none" stroke-linecap="round" stroke-width="6.3"/><path class="s-bad" d="M154.1 52.4A9.5 9.5 0 0 0 149.6 61.4M151.6 48.2A14.5 14.5 0 0 0 144.6 61.8M149 43.9A19.5 19.5 0 0 0 139.6 62.3" fill="none" stroke-width="2.8" stroke-linecap="round"/>
 <text class="f-bad" x="99" y="30" font-size="21" font-weight="600">string 6 booms along</text>
 </g>
 </svg>

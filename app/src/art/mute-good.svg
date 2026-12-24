@@ -23,7 +23,7 @@
 <circle class="f-metal s-line" cx="163.6" cy="154.1" r="2.9" stroke-width="1.4"/>
 <circle class="f-metal" cx="159" cy="177.4" r="2.5"/>
 <text class="f-metal-dark" x="76" y="84" font-size="21" font-weight="500" text-anchor="end">ring</text><text class="f-metal-dark" x="76" y="108" font-size="21" font-weight="500" text-anchor="end">finger</text>
-<path class="s-good" d="M136 44l12 12m0-12l-12 12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="s-dark" d="M136 44l12 12m0-12l-12 12" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.5"/><path class="s-good" d="M136 44l12 12m0-12l-12 12" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <text class="f-good" x="99" y="30" font-size="21" font-weight="600">tip touches string 6</text>
 </g>
 </svg>

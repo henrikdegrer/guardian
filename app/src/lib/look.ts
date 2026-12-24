@@ -10,9 +10,11 @@ export function loadLook(): Look {
   return stored === 'light' || stored === 'auto' ? stored : 'dark';
 }
 
-/** Puts the look on the page. */
+/** Puts the look on the page. The bar round the page (theme-color) takes the ground of that look. */
 export function showLook(look: Look = loadLook()) {
   document.documentElement.dataset.look = look === 'auto' ? (bright.matches ? 'light' : 'dark') : look;
+  const ground = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (ground) document.querySelector<HTMLMetaElement>('meta[name=theme-color]')?.setAttribute('content', ground);
 }
 
 export function saveLook(look: Look) {

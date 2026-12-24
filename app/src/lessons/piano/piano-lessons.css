@@ -1,5 +1,5 @@
 /* The pictures and exercises of the piano. The frame around them is in session.css, and what they share with the guitar is
-   in ../views/lessons.css. Colour means a hand: blue is the right one, violet the left one. */
+   in ../views/lessons.css. Colour means a hand: --right is the right one and --left the left one. */
 
 /* ---- the keyboard ---- */
 .pl-keys { flex: none; }
@@ -18,8 +18,6 @@
 .pl-words span { position: absolute; top: 10px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; }
 .pl-words i { font-family: 'Piano Words', Inter, sans-serif; font-stretch: 75%; font-style: normal; }
 
-/* Words in place of a picture. Amber is only for the start and for now. */
-.ls-picture.piano .say { color: var(--ink); }
 
 /* ---- the hands ---- */
 .pl-hands { display: block; }
@@ -27,7 +25,7 @@
 .pl-hands .edge { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 7; stroke-linejoin: round; }
 .pl-hands .skin { fill: color-mix(in srgb, var(--hand) 88%, var(--bg)); }
 .pl-hands .fold { fill: none; stroke: color-mix(in srgb, var(--hand) 55%, var(--bg)); stroke-width: 2.6; stroke-linecap: round; }
-.pl-hands .nail { fill: color-mix(in srgb, var(--hand) 50%, #fffcf3); }
+.pl-hands .nail { fill: color-mix(in srgb, var(--hand) 50%, var(--board-disc)); }
 .pl-hands text { fill: var(--ink); font: 700 38px/1 var(--display); text-anchor: middle; }
 .pl-hands .side { fill: var(--muted); font-size: 30px; }
 

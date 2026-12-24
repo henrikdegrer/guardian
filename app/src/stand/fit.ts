@@ -186,12 +186,16 @@ export function partsOfName(name: string): { main: string; more: string } {
 const MORE = 0.6;
 
 let pen: CanvasRenderingContext2D | null = null;
+/** The size the pen measures at. A canvas chooses the cut of the display face by the size of its letters, and at 12 pixels
+ * it chooses the sturdy cut the chord names are drawn in (--cut-music in theme.css). At 100 pixels it would take the thin
+ * cut for large type, which is 1.6 % narrower, and a long name would be given too little room. */
+const PEN = 12;
 /** How wide a chord name is, as a multiple of its size. */
 function wide(name: string): number {
   pen ??= document.createElement('canvas').getContext('2d')!;
-  pen.font = '700 100px "Literata"';
+  pen.font = `700 ${PEN}px "Literata"`;
   const { main, more } = partsOfName(name);
-  return (pen.measureText(main).width + pen.measureText(more).width * MORE) / 100 + (more ? 0.05 : 0);
+  return (pen.measureText(main).width + pen.measureText(more).width * MORE) / PEN + (more ? 0.05 : 0);
 }
 
 /** The space around what stands in a bar. */

@@ -418,10 +418,52 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(wrong.length === 0, `Everything has its place at ${width}x${height}`, wrong.slice(0, 6).join('; '));
   }
 
+  /** How the steps of the Road and the card below them lie: how far the lowest step reaches into the card, how far the
+      page has to be moved to see all of it, and whether anything reaches out of the card. */
+  const roadFit = (page) => page.evaluate(() => {
+    const road = document.querySelector('.bp-road');
+    const card = document.querySelector('.bp-about');
+    const box = card.getBoundingClientRect();
+    const low = Math.max(...[...document.querySelectorAll('.bp-stages li button')].map((el) => el.getBoundingClientRect().bottom));
+    const inside = Math.max(...[...card.querySelectorAll('*')].map((el) => el.getBoundingClientRect().bottom));
+    return { over: Math.round(low - box.top), scroll: road.scrollHeight - road.clientHeight, out: Math.round(inside - box.bottom) };
+  });
+
+  /** The smaller iPad on its side, 1194 by 834. The Road is the fullest page: no step may lie on the card below it. The
+      step the player is on is seen without moving the page, and no other step needs more than a small move. */
+  async function small() {
+    const [width, height] = [1194, 834];
+    const wrong = [];
+    const { page, tap, close } = await openAt(WINTER, { progress: player(8, WINTER), viewport: { width, height } });
+    wrong.push(...(await faults(page)).map((fault) => `today: ${fault}`));
+    await tap('[data-do=road]');
+    wrong.push(...(await faults(page)).map((fault) => `road, as it opens: ${fault}`));
+    let most = 0;
+    for (const id of STEPS) {
+      await page.locator(`[data-step=${id}]`).click();
+      const fit = await roadFit(page);
+      most = Math.max(most, fit.scroll);
+      if (fit.over > 0) wrong.push(`road, ${id}: the steps lie ${fit.over} px on the card`);
+      if (fit.out > 0) wrong.push(`road, ${id}: the card is ${fit.out} px too short for what stands in it`);
+      if (fit.scroll > 64) wrong.push(`road, ${id}: the page has to be moved by ${fit.scroll} px`);
+      wrong.push(...(await faults(page)).filter((fault) => !(fit.scroll > 0 && / is outside$/.test(fault))).map((fault) => `road, ${id}: ${fault}`));
+    }
+    // The last step, chosen: then the card holds two buttons.
+    await page.clock.runFor(700);
+    await page.locator('.bp-about [data-do=pick]').click();
+    await page.clock.runFor(700);
+    const picked = await roadFit(page);
+    if (picked.over > 0 || picked.out > 0 || picked.scroll > 64) wrong.push(`road, the last step chosen: ${JSON.stringify(picked)}`);
+    await tap('[data-do=songs]');
+    wrong.push(...(await faults(page)).map((fault) => `songs: ${fault}`));
+    await close();
+    ok(wrong.length === 0, `Everything has its place at ${width}x${height}, and no step of the Road lies on the card (the page moves by ${most} px at most)`, [...new Set(wrong)].slice(0, 6).join('; '));
+  }
+
   await Promise.all([
     firstEvening().then(threeSongs),
     today().then(troubles).then(reading),
     road().then(songList),
-    size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)),
+    size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)).then(small),
   ]);
 };

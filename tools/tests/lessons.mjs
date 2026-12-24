@@ -522,10 +522,17 @@ where = 'a backup';
   where = 'the colours of the drawings';
   const read = (file) => fs.readFileSync(path.join(app, file), 'utf8');
   const [theme, rules] = [read('src/music/theme.css'), read('src/music/art.css')];
+  const paint = await import(pathToFileURL(path.resolve(app, '../tools/lessons/paint.mjs')).href);
+  // The edge is found by the check below: a ring without it, and a ring with it.
+  const ring = '<svg><circle class="s-bad" cx="5" cy="5" r="3" fill="none" stroke-width="2"/></svg>';
+  need(paint.edged(ring) === '<svg><circle class="s-dark" cx="5" cy="5" r="3" fill="none" stroke-width="5.5"/><circle class="s-bad" cx="5" cy="5" r="3" fill="none" stroke-width="2"/></svg>' && paint.edged(paint.edged(ring)) === paint.edged(ring), 'paint.mjs no longer lays a dark edge under a red ring, or lays it twice');
+  need(/\.art text:is\(\.f-good, \.f-bad\) \{ paint-order: stroke; stroke: var\(--art-dark\);/.test(theme), 'green and red words in a drawing have lost their dark edge (theme.css)');
   const used = new Set();
   for (const name of art) {
     const svg = read(`src/art/${name}.svg`);
     need(!/(fill|stroke|stop-color)="#/.test(svg) && !/style="/.test(svg), `${name}.svg has a colour of its own: run node tools/lessons/paint.mjs`);
+    // Green and red vanish on the pale top of a guitar, on skin and on a shirt: every such mark lies on a dark edge.
+    need(paint.edged(svg, name) === svg, `${name}.svg has a green or red mark without a dark edge under it: run node tools/lessons/paint.mjs`);
     for (const [, list] of svg.matchAll(/class="([^"]*)"/g)) for (const one of list.split(' ')) used.add(one);
   }
   for (const one of used) {

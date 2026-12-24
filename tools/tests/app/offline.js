@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { built } = require('./kit');
+const { built, ground } = require('./kit');
 
 /** Waits until one whole build is stored and in charge. Returns how many files it has. */
 const stored = (page, not = '') => page.evaluate(async (other) => {
@@ -55,10 +55,13 @@ module.exports = async ({ ok, newPage, site }) => {
   await page.reload();
   await page.locator('.bp-top:visible').waitFor({ timeout: 10000 });
   ok((await opened(page)) === buildIn(built), 'With the server gone, the new one opens', await opened(page));
-  ok((await page.evaluate(() => window.__ground)) === 'rgb(251, 250, 247)', 'It starts in the look that was chosen, not in the dark', await page.evaluate(() => window.__ground));
+  ok((await page.evaluate(() => window.__ground)) === ground('light'), 'It starts in the look that was chosen, not in the dark', await page.evaluate(() => window.__ground));
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem('guitair.lessons')).sessions.length === 1) && (await page.locator('.bp-first').count()) === 0, 'The player keeps their place in the lessons');
   await page.evaluate(() => document.fonts.ready);
-  ok(await page.evaluate(() => document.fonts.check('16px Inter')), 'Its fonts come from the device too');
+  // Both faces: the plain one and the book face of titles, chord names and buttons. Each must have been loaded from
+  // the device; a face that failed and gave way to Georgia would not show here as "loaded".
+  const faces = await page.evaluate(() => Object.fromEntries([...document.fonts].map((face) => [face.family.replace(/['"]/g, ''), face.status])));
+  ok(await page.evaluate(() => document.fonts.check('16px Inter')) && faces.Inter === 'loaded' && faces.Literata === 'loaded', 'Its fonts come from the device too, the book face as well', JSON.stringify(faces));
   await page.locator('.bp-three button').first().click();
   ok(await page.locator('.bp-stage[data-playing=true]').waitFor({ timeout: 5000 }).then(() => true, () => false), 'Songs play without a connection');
   await page.reload();

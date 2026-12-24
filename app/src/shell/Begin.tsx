@@ -1,5 +1,5 @@
 // The session that waits for the player: a new one, or the one they left a short while ago. The start page and the road offer
-// the same one, with the same words on the amber button.
+// the same one, with the same words on the brass button.
 import { counts, keptDay, type Course } from '../lessons/day';
 import { planSession, type Block } from '../lessons/plan';
 import { nameOf } from '../lessons/views/Session';

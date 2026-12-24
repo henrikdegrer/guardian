@@ -43,7 +43,7 @@
 <path class="s-metal" d="M256.6 152.9L264.3 150.4M257.2 164.4L264.9 162.1M256.7 155.2L272.4 147.6M257.1 162.1L273 159.4M256.8 157.5L280.6 144.9M256.9 159.8L281.2 156.7" stroke-width="0.6" stroke-linecap="butt"/>
 <path class="s-metal-shade" d="M264.3 150.4h0M264.9 162.1h0M272.4 147.6h0M273 159.4h0M280.6 144.9h0M281.2 156.7h0" stroke-width="2.4"/>
 <path class="s-metal" d="M256.3 151.6L257.1 165.8" stroke-width="1.6" stroke-linecap="butt"/>
-<path class="s-good" d="M261 89.5l-19.6 69.5" stroke-dasharray="5 5" stroke-width="2"/>
+<path class="s-dark" d="M261 89.5l-19.6 69.5" stroke-dasharray="5 5" stroke-width="5.5"/><path class="s-dark" d="M300 203.4l-35-8.8-22-9" stroke-width="6.5"/><circle class="f-dark s-dark" cx="265" cy="194.6" r="4" stroke-width="2.5"/><path class="s-dark" d="M181 144l0 58" stroke-width="6.5"/><path class="s-dark" d="M177 212l82-16" stroke-width="5.5"/><path class="s-good" d="M261 89.5l-19.6 69.5" stroke-dasharray="5 5" stroke-width="2"/>
 <path class="s-good" d="M300 203.4l-35-8.8-22-9" stroke-width="3"/>
 <circle class="f-good" cx="265" cy="194.6" r="4" stroke="none"/>
 <path class="s-good" d="M181 144l0 58" stroke-width="3"/>
