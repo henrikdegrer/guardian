@@ -65,6 +65,26 @@ module.exports = async ({ ok, newPage, site }) => {
   await page.locator('.bp-top:visible [data-do=settings]').click();
   await page.getByRole('button', { name: 'Open-source licences' }).click();
   ok(await page.getByText('MusicAI is built with these').waitFor({ timeout: 4000 }).then(() => true, () => false), 'The licences can be read as well');
+
+  // --- a drawing that moves: its movement is a file of its own, fetched when a page shows the pair, and it is on the device too ---
+  const fetched = [];
+  page.on('response', (response) => { if (/\/assets\/hold-[\w-]+\.js$/.test(response.url())) fetched.push(`${response.status()} ${response.fromServiceWorker() ? 'from the device' : 'from the network'}`); });
+  const listed = fs.readFileSync(path.join(built, 'sw.js'), 'utf8');
+  const movements = fs.readdirSync(path.join(__dirname, '../../../app/src/art/moves')).map((file) => file.slice(0, -5));
+  const missing = movements.filter((name) => !new RegExp(`"assets/${name}-[\\w-]+\\.js"`).test(listed));
+  ok(movements.length >= 23 && !missing.length, 'The build names every movement of a pair of drawings to the service worker', missing.join(', '));
+  // A session that was interrupted at the first card of the road, which shows how to hold the guitar, wrong and right.
+  await page.evaluate(() => localStorage.setItem('guitair.session', JSON.stringify({
+    length: 'long', index: 1, seconds: 300, before: JSON.parse(localStorage.getItem('guitair.lessons')), at: Date.now() - 60000,
+    blocks: [{ part: 'ready', kind: 'ready', minutes: 2 }, { part: 'new', kind: 'card', step: 'sit-and-tune', points: [0], minutes: 1 }, { part: 'end', kind: 'end', minutes: 0 }],
+  })));
+  await page.reload();
+  await page.locator('.bp-top:visible [data-do=home]').click();
+  await page.locator('[data-do=start]').click();
+  const moving = page.locator('.ls-drawings figure.moving');
+  ok(await moving.waitFor({ timeout: 5000 }).then(() => true, () => false) && (await page.locator('.ls-drawings figure').count()) === 1 && fetched.join() === '200 from the device',
+    'Without a connection a pair of drawings is one drawing that moves: its movement comes from the device', `fetched: ${fetched.join(', ') || 'nothing'}`);
+  ok(await page.locator('.ls-drawings figure.moving[data-phase=change]').waitFor({ timeout: 4000 }).then(() => true, () => false), 'And it moves');
   if (!process.env.OLD) fs.rmSync(old, { recursive: true });
   await context.close();
 };

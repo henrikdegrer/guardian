@@ -14,6 +14,54 @@
   --string: #6f7884; --staff: #8d95a1;
   --key: #eceae4; --key-edge: #a9a59b; --key-black: #17191d; --wood: #2b2119;
   --display: 'Space Grotesk', Inter, system-ui, sans-serif;
+
+  /* The drawings of hands and people (app/src/art). Each of their colours has a name here, so a look can change them. */
+  --art-bg: #171c22; /* the ground a drawing lies on */
+  --art-line: #8f98a3; /* outlines of hands, people, strings and frets */
+  --art-skin: #e7e2db; /* skin */
+  --art-skin-shade: #cfc8be; /* skin in the shade */
+  --art-skin-far: #d6d0c7; /* skin of the far arm */
+  --art-skin-far-shade: #bdb6ab; /* skin of the far arm in the shade */
+  --art-nail: #f4f1ec; /* fingernails */
+  --art-metal: #d9dde3; /* strings, fret wires, pedals */
+  --art-metal-shade: #c9ced6; /* metal in the shade */
+  --art-metal-dark: #a8b0bc; /* metal seen from below */
+  --art-key: #eceae4; /* white keys from above, paper */
+  --art-key-front: #d8d4ca; /* front of a white key */
+  --art-key-side: #c9c4b9; /* side of a white key */
+  --art-key-edge: #a9a59b; /* lines between white keys */
+  --art-black-key: #1e2126; /* black keys from above */
+  --art-black-key-side: #0e1013; /* sides of a black key */
+  --art-black-key-edge: #6a727d; /* outline of a black key */
+  --art-black-key-far: #17191d; /* black keys seen from far away */
+  --art-wood: #8a5a33; /* wood in the light */
+  --art-wood-shade: #6b4526; /* wood in the shade */
+  --art-wood-dark: #4a2f1b; /* wood from below, and its outline at the piano */
+  --art-wood-line: #5e3b20; /* grain and outline of wood at the guitar, hair */
+  --art-wood-mid: #7b4f2c; /* the side of a guitar */
+  --art-wood-pale: #b27a45; /* the top of a guitar */
+  --art-fretboard: #3a2a20; /* the fretboard */
+  --art-hole: #1a1410; /* the sound hole and deep shade on wood */
+  --art-hair-line: #7a5232; /* outline of hair */
+  --art-hair-shade: #4e3019; /* hair in the shade */
+  --art-good: #5cb8ff; /* arrows, rings and words on the right way */
+  --art-bad: #ff7a59; /* arrows, rings and words on the wrong way */
+  --art-mark: #f6f4ef; /* arrows and lines at the piano */
+  --art-mark-edge: #171c22; /* the dark edge round those arrows */
+  --art-dark: #14171c; /* the dark edge round arrows at the guitar */
+  --art-pick: #f5a524; /* the pick */
+  --art-pick-edge: #7a4d08; /* outline of the pick */
+  --art-shirt: #3a4352; /* shirt */
+  --art-shirt-shade: #323a47; /* shirt in the shade */
+  --art-shirt-fold: #2c333f; /* the far sleeve */
+  --art-trousers: #2a3039; /* trousers, chair */
+  --art-trousers-shade: #232931; /* trousers in the shade */
+  --art-trousers-far: #232935; /* the far leg */
+  --art-shoe: #59636f; /* shoes */
+  --art-shoe-shade: #48515c; /* shoes in the shade */
+  --art-wall: #232a33; /* the wall behind a person at the piano */
+  --art-floor: #262e38; /* the floor under the pedals */
+  --art-shadow: #12161b; /* shadow on the floor */
 }
 :root[data-look='light'] {
   color-scheme: light;
@@ -129,7 +177,7 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 
 /* ---- drawings of hands ---- */
 .art svg { display: block; width: 100%; height: auto; }
-.art.guitar-art { background: #171c22; border-radius: 16px; overflow: hidden; }
+.art.guitar-art { background: var(--art-bg); border-radius: 16px; overflow: hidden; }
 .scene .arm.r.low { fill: #2f7fc0; } .scene .arm.r.top { fill: #5cb8ff; } .scene .arm.r.far.low { fill: #285f8c; } .scene .arm.r.far.top { fill: #3f8fc9; }
 .scene .arm.l.low { fill: #7d5fd0; } .scene .arm.l.top { fill: #b89cff; } .scene .arm.l.far.low { fill: #5b45a0; } .scene .arm.l.far.top { fill: #9276dc; }
 .scene .wkey.face { fill: #f4f2ec; stroke: #bdbab2; } .scene .wkey.side { fill: #dcd8cf; stroke: #bdbab2; } .scene .bkey { fill: #23262c; } .scene .bkey.hi { fill: #45454d; } .scene .bed { fill: #2a2a2f; }

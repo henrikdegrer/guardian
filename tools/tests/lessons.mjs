@@ -6,7 +6,9 @@
 // With --keep the progress of the first player before every session goes into files, as starting points for the browser.
 // Those of the piano go into a folder beside it, whose name ends with -piano.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -1030,6 +1032,190 @@ where = 'a backup';
   const { items: [{ ask }], tools } = steps[4].check;
   const counted = (ad, de, review) => plan.counted(ask, tools, { changes: { [store.pairName('A', 'D')]: [{ n: ad, at: 5 }], ...(de ? { [store.pairName('D', 'E')]: [{ n: de, at: 5 }] } : {}) } }, 1, review);
   need(counted(40, 31) === true && counted(40, 9) === false && counted(40) === null && counted(24, 21) === false && counted(24, 21, true) === true && counted(24, 19, true) === false, 'the count of two pairs answers the question wrongly');
+}
+
+// The drawings take their colours from the look: none has a colour of its own, and every class they use has a rule and a name
+// in both looks.
+{
+  where = 'the colours of the drawings';
+  const read = (file) => fs.readFileSync(path.join(app, file), 'utf8');
+  const [theme, rules] = [read('src/music/theme.css'), read('src/music/art.css')];
+  const used = new Set();
+  for (const name of art) {
+    const svg = read(`src/art/${name}.svg`);
+    need(!/(fill|stroke|stop-color)="#/.test(svg) && !/style="/.test(svg), `${name}.svg has a colour of its own: run node tools/lessons/paint.mjs`);
+    for (const [, list] of svg.matchAll(/class="([^"]*)"/g)) for (const one of list.split(' ')) used.add(one);
+  }
+  for (const one of used) {
+    need(/^[fs]-[a-z-]+$/.test(one) && rules.includes(`.art .${one} {`), `the class ${one} has no rule in art.css`);
+    need(new RegExp(`--art-${one.slice(2)}:\\s*#[0-9a-f]{6};`).test(theme), `--art-${one.slice(2)} has no colour in theme.css`);
+  }
+  need(/--art-bg:\s*#[0-9a-f]{6};/.test(theme), 'the ground of a drawing has no colour');
+}
+
+// The drawings that move. Every pair (the wrong way and the right way of one thing) has a movement in src/art/moves, made by
+// tools/lessons/moves.mjs. It must be the one the tool makes today, begin as the wrong drawing and end as the right one,
+// element for element, keep still what stands still, and take all its colours from the look.
+{
+  const read = (file) => fs.readFileSync(path.join(app, file), 'utf8');
+  const tool = await import(pathToFileURL(path.resolve(app, '../tools/lessons/moves.mjs')).href);
+  const moving = await load('lessons/moving.ts');
+  const rules = read('src/music/art.css');
+  const names = tool.pairs();
+  where = 'the drawings that move';
+  need(names.length >= 23, `only ${names.length} pairs of drawings were found`);
+  const files = fs.existsSync(tool.MOVES) ? fs.readdirSync(tool.MOVES) : [];
+  for (const file of files) need(names.includes(file.replace(/\.json$/, '')), `${file} is the movement of no pair: run node tools/lessons/moves.mjs`);
+  // Every pair a card or a mistake of either road shows is one of them.
+  const shown = new Set();
+  const look = (thing) => {
+    if (Array.isArray(thing)) thing.forEach(look);
+    else if (thing && typeof thing === 'object') { if ('art' in thing) for (const name of [thing.art].flat()) if (typeof name === 'string' && !art.has(name)) shown.add(name); Object.values(thing).forEach(look); }
+  };
+  look(steps); look(pianoSteps);
+  for (const name of shown) need(names.includes(name), `the road shows the pair "${name}", which has no two drawings`);
+  // Does a page speak of what its pair shows? No program can see that, but two things can be told by words alone. What the
+  // wrong drawing shows and the right one does not is said in the words of its description that the other lacks. (1) A page
+  // shows a pair and has none of those words, while another page of the same step has two or more and does not show it:
+  // the drawing stands at the wrong page. (2) A page has three more of the words of another pair of its instrument than
+  // of its own: the other pair is the one it speaks of. A page somebody has looked at and wants as it is goes into AGREED.
+  {
+    const AGREED = [];
+    const SMALL = new Set('the a an and or of to in on at is are it its that this with while so as by for from but not same seen right left one two both there then than they their has have which who into over under up down out off be was were will can may no all also only very too'.split(' '));
+    const wordsOf = (text) => new Set(text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((word) => word.length > 2 && !SMALL.has(word)).map((word) => word.replace(/(ing|ed|es|s)$/, '')));
+    const own = Object.fromEntries(names.filter((name) => files.includes(`${name}.json`)).map((name) => {
+      const [bad, good] = JSON.parse(read(`src/art/moves/${name}.json`)).says.map(wordsOf);
+      return [name, [...bad].filter((word) => !good.has(word))];
+    }));
+    for (const [instrument, road] of [['guitar', steps], ['piano', pianoSteps]]) for (const step of road) {
+      const pages = [...step.points.map((point) => [point.show, `the card "${point.title}"`, `${point.title} ${point.text}`]), ...step.mistakes.map((mistake) => [mistake.show, `the mistake "${mistake.mistake}"`, `${mistake.mistake} ${mistake.notice} ${mistake.fix}`])]
+        .map(([show, name, text]) => ({ name, words: wordsOf(text), art: show && 'art' in show ? [show.art].flat() : [] }));
+      const said = (page, pair) => own[pair].filter((word) => page.words.has(word));
+      for (const page of pages) {
+        const [pair] = page.art;
+        if (page.art.length !== 1 || !own[pair] || AGREED.includes(`${step.id}: ${page.name}`)) continue;
+        where = `${instrument}, ${step.id}: ${page.name}`;
+        for (const other of pages) need(other === page || other.art.includes(pair) || said(page, pair).length || said(other, pair).length < 2,
+          `shows the pair "${pair}" and says nothing of what its wrong drawing shows, while ${other.name} speaks of it (${said(other, pair).join(', ')}) and does not show it`);
+        for (const other of Object.keys(own)) need(other === pair || other.startsWith('piano-') !== (instrument === 'piano') || said(page, other).length < said(page, pair).length + 3,
+          `shows the pair "${pair}", but its words are those of the pair "${other}" (${said(page, other).join(', ')})`);
+      }
+    }
+    where = 'the drawings that move';
+  }
+  for (const name of names) {
+    where = `the movement of ${name}`;
+    const file = `src/art/moves/${name}.json`;
+    if (!need(files.includes(`${name}.json`), 'there is none: run node tools/lessons/moves.mjs')) continue;
+    const text = read(file);
+    let made;
+    try { made = tool.movement(name).text; } catch (error) { need(false, `the tool cannot make it: ${error.message}`); continue; }
+    need(made === text, 'it is not the one the tool makes from the two drawings today: run node tools/lessons/moves.mjs');
+    const move = JSON.parse(text);
+    need(move.name === name && move.says.every((say) => say.length > 20), 'it lacks its name or what the two drawings say');
+    // No colour and no style of its own, anywhere in it; every class has a rule (and through the check above a colour in both looks).
+    need(!/(fill|stroke|stop-color|color)=\\"#/.test(text) && !/style=|<style|"style"/.test(text) && !/"(fill|stroke|stop-color|color)":"#/.test(text), 'it has a colour or a style of its own');
+    for (const [, list] of text.matchAll(/class=\\"([^"\\]*)\\"|"class":"([^"]*)"/g).map(([, a, b]) => [0, a ?? b])) for (const one of list.split(' ')) need(rules.includes(`.art .${one} {`), `the class ${one} has no rule in art.css`);
+    // Its first state is the wrong drawing and its last the right one, element for element and in the order they are painted.
+    const states = [0, 0.25, 0.5, 0.75, 1].map((at) => moving.sheets(move, at));
+    for (const [at, way] of [[0, 'bad'], [1, 'good']]) {
+      const want = tool.painted(read(`src/art/${name}-${way}.svg`), `${name}-${way}`);
+      let got = [];
+      try { got = tool.painted(`<svg>${states[at * 4].join('')}</svg>`, `${name} at ${at}`, true); } catch (error) { need(false, `its ${at ? 'last' : 'first'} state cannot be read: ${error.message}`); continue; }
+      const first = want.findIndex((one, i) => one !== got[i]);
+      need(first < 0 && want.length === got.length, `its ${at ? 'last' : 'first'} state is not the ${at ? 'right' : 'wrong'} drawing: ${want.length} and ${got.length} elements, the first that differs is number ${first + 1}`);
+    }
+    // The sheets take turns between what stands still and what changes, and what stands still is the same markup at every
+    // moment: nothing still shares a sheet with anything that changes.
+    const changes = (sheet) => /data-m="/.test(sheet);
+    need(states.every((sheets) => sheets.length === states[0].length && sheets.every((sheet, i) => changes(sheet) === changes(states[0][i]))), 'it has not the same sheets at every moment');
+    need(states[0].every((sheet, i) => !i || changes(sheet) !== changes(states[0][i - 1])), 'its sheets do not take turns between what stands still and what changes');
+    need(states.every((sheets) => sheets.every((sheet, i) => changes(sheet) || sheet === states[0][i])), 'something that should stand still changes on the way');
+    need(states[0].some((sheet) => !changes(sheet)) && states[0].some(changes), 'nothing in it stands still, or nothing changes');
+    // The change is a true dissolve. The page adds the two ways up, so at every moment they must be together exactly one:
+    // then every point goes straight from one drawing to the other, the ground never shows through where both have
+    // something, and the two ways are never both there in full (two hands, two players at once). The strengths go in
+    // steps of 255, which a browser keeps exactly. The words and arrows of the wrong way are gone before the dissolve
+    // begins, and those of the right way come when it is over.
+    const moments = Array.from({ length: 201 }, (_, i) => i / 200);
+    const course = moments.map((at) => moving.seenAt(move, at));
+    const whole = (value) => Math.abs(value * 255 - Math.round(value * 255)) < 1e-9;
+    need(course.every((seen) => Math.abs(seen.bad + seen.good - 1) < 1e-12 && whole(seen.bad) && whole(seen.good)), 'on the way the two ways are not together exactly one: both there in full, or the ground showing through');
+    need(course.every((seen, i) => !i || (seen.good >= course[i - 1].good && seen.bad <= course[i - 1].bad)), 'on the way the right way does not only come, or the wrong way does not only go');
+    need(course[0].bad === 1 && course[0].badMark === 1 && course[0].good === 0 && course[0].goodMark === 0 && course[200].bad === 0 && course[200].badMark === 0 && course[200].good === 1 && course[200].goodMark === 1, 'it does not begin as the wrong way alone and end as the right way alone');
+    need(Math.abs(course[100].good - 0.5) < 0.003 && course[100].badMark === 0 && course[100].goodMark === 0, 'in the middle of the change the two ways are not each there by half, or a mark of one way is');
+    need(course.every((seen) => (seen.badMark === 0 || seen.good === 0) && (seen.goodMark === 0 || seen.good === 1)), 'words or arrows are on the page while the two ways dissolve');
+    const dissolving = moments.filter((_, i) => course[i].good > 0 && course[i].good < 1);
+    need(dissolving.length && dissolving.at(-1) - dissolving[0] <= 0.45 && dissolving.at(-1) - dissolving[0] >= 0.3, `the dissolve is not short and soft: it takes ${dissolving.length ? Math.round((dissolving.at(-1) - dissolving[0]) * 100) : 0} hundredths of the change`);
+    // While both ways are there the page must add them up (data-mix on their group), and at the two ends nothing stands
+    // between a way and the page: there it is painted like the drawing itself.
+    const crosses = (sheets) => sheets.join('').match(/<g data-m="cross"[^>]*>/g) ?? [];
+    need(!crosses(states[0]).some((g) => g.includes('data-mix')) && !crosses(states[4]).some((g) => g.includes('data-mix')), 'at an end the two ways are still being added up');
+    need(crosses(states[2]).every((g) => g.includes('data-mix')), 'in the middle of the change the two ways are not added up');
+    // What dissolves one thing after the other, with nothing still or gliding between, is ONE group: only then is the
+    // dissolve of a hand on a guitar the dissolve of the whole place and not two that show through each other.
+    const row = [];
+    const flat = (parts) => { for (const part of parts) if ('g' in part) flat(part.parts); else row.push(moving.WAYS.some((way) => way in part)); };
+    flat(move.parts);
+    need(crosses(states[0]).length === row.filter((changes, i) => changes && !row[i - 1]).length, 'things that dissolve one after the other are not one group');
+    // A browser that cannot add two pictures up gets the right way over the wrong way, and then the wrong way taken away:
+    // there one of them is always there in full, so the ground stays covered.
+    const plain = moments.map((at) => moving.seenAt(move, at, false));
+    need(plain.every((seen) => Math.max(seen.bad, seen.good) === 1) && plain[0].good === 0 && plain[200].bad === 0, 'without adding up, the ground shows through on the way');
+    need([0, 1].every((at) => moving.sheets(move, at, false).join('') === moving.sheets(move, at).join('')), 'without adding up, an end is another drawing');
+    // What stands on the <svg> of the two drawings (round line ends, the font of the words) stands on every sheet.
+    for (const way of ['bad', 'good']) {
+      const tag = read(`src/art/${name}-${way}.svg`).match(/<svg\b[^>]*>/)[0];
+      const own = [...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].filter(([, k]) => !['xmlns', 'viewBox', 'role', 'aria-label'].includes(k));
+      for (const at of [0, 0.5, 1]) {
+        const page = moving.drawn(move, at);
+        const sheetsOf = page.match(/<svg\b[^>]*>/g) ?? [];
+        need(sheetsOf.length === states[0].length && sheetsOf.every((sheet) => sheet.includes('viewBox="0 0 400 300"') && own.every(([, k, v]) => sheet.includes(` ${k}="${v}"`))), `a sheet lacks what stands on the <svg> of the ${way === 'bad' ? 'wrong' : 'right'} drawing (${own.map(([, k, v]) => `${k}="${v}"`).join(' ') || 'nothing'})`);
+        // And nothing on the page is styled in the markup: the content policy is meant to forbid that.
+        need(!/\sstyle=|<style/.test(page), 'the markup of the page has a style of its own');
+      }
+    }
+    // A body with bones moves through pictures made by art.mjs; a guitar pair has none and never an invented hand.
+    const between = fs.existsSync(tool.BETWEEN) ? fs.readdirSync(tool.BETWEEN).filter((one) => one.replace(/-\d+\.svg$/, '') === name) : [];
+    need(move.frames === between.length, `it has ${move.frames} pictures, and ${between.length} are in src/art/between`);
+    if (name.startsWith('piano-')) need(move.frames >= 8 && move.frames <= 12, `a piano pair moves through about 8 pictures between its two ends, not ${move.frames - 2}`);
+    else need(move.frames === 0, 'a pair drawn by hand has pictures in between: nobody may invent those');
+    for (const one of between) { const svg = read(`src/art/between/${one}`); need(!/(fill|stroke|stop-color)="#/.test(svg) && !/style="/.test(svg), `between/${one} has a colour of its own`); }
+  }
+  // The tool with a drawing it cannot read: it says so in one sentence each, makes the other pairs, leaves the movement of
+  // the broken pair as it was, and ends with code 1. Tried on a copy of the drawings.
+  where = 'the tool that makes the movements';
+  {
+    const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'musicai-moves-'));
+    fs.cpSync(tool.ART, copy, { recursive: true });
+    const [first, second, later] = [names[0], names[1], names.at(-1)];
+    const drawing = (name) => path.join(copy, `${name}-bad.svg`);
+    fs.writeFileSync(drawing(first), fs.readFileSync(drawing(first), 'utf8').replace('</svg>', '<image/></svg>'));
+    const whole = fs.readFileSync(drawing(second), 'utf8');
+    fs.writeFileSync(drawing(second), `${whole.slice(0, whole.indexOf('>') + 1)}<svg>${whole.slice(whole.indexOf('>') + 1, whole.lastIndexOf('</svg>'))}</svg></svg>`);
+    fs.rmSync(path.join(copy, 'moves', `${later}.json`));
+    const ran = spawnSync(process.execPath, [path.resolve(app, '../tools/lessons/moves.mjs')], { env: { ...process.env, ART: copy }, encoding: 'utf8' });
+    const said = ran.stderr.trim().split('\n');
+    need(ran.status === 1, `with two drawings it cannot read it ends with code ${ran.status}, not 1`);
+    need(said.length === 3 && said[1] === `${first}-bad: <image> is a kind of element this tool does not know` && said[2].startsWith(`${second}-bad: an <svg> inside <svg> is not understood`), `it does not say in one sentence each what it cannot read: ${JSON.stringify(ran.stderr.slice(0, 300))}`);
+    need(!/\n\s+at |file:\/\/|node:internal|throw /.test(ran.stderr), 'what it says sits in a crash dump');
+    const made = (name) => fs.existsSync(path.join(copy, 'moves', `${name}.json`)) && fs.readFileSync(path.join(copy, 'moves', `${name}.json`), 'utf8');
+    need(made(later) === read(`src/art/moves/${later}.json`), `after a drawing it cannot read it does not make the other pairs: ${later} is missing`);
+    need(made(first) === read(`src/art/moves/${first}.json`) && made(second) === read(`src/art/moves/${second}.json`), 'it touches the movement of a pair it cannot read');
+    need(ran.stdout.includes(`1 movements changed, ${names.length} pairs`), `it does not say what it made: ${JSON.stringify(ran.stdout.slice(0, 120))}`);
+    fs.rmSync(copy, { recursive: true });
+  }
+
+  // The times of the movement, as the player is told them.
+  where = 'the times of a movement';
+  const { TIMES, ROUNDS, END, momentAt } = moving;
+  need(TIMES.wrong === 1800 && TIMES.change === 700 && TIMES.right === 2400 && TIMES.back === 300 && ROUNDS === 3, 'they are not 1.8 s wrong, 0.7 s change, 2.4 s right, 0.3 s back, three rounds');
+  const round = TIMES.wrong + TIMES.change + TIMES.right + TIMES.back;
+  const phases = [[0, 'wrong'], [1799, 'wrong'], [1801, 'change'], [2499, 'change'], [2501, 'right'], [4899, 'right'], [4901, 'change'], [round - 1, 'change'], [round + 1, 'wrong'], [2 * round + 1801, 'change']];
+  need(phases.every(([ms, phase]) => momentAt(ms).phase === phase && !momentAt(ms).done), 'the wrong way, the change, the right way and the way back do not follow each other at their times');
+  const far = (ms) => momentAt(ms).at;
+  need(far(0) === 0 && far(1799) === 0 && Math.abs(far(1800 + 350) - 0.5) < 0.01 && far(2500) === 1 && far(4899) === 1 && Math.abs(far(4900 + 150) - 0.5) < 0.01 && far(round) === 0, 'the change does not run from the wrong way (0) to the right way (1) and back');
+  need(END === 2 * round + TIMES.wrong + TIMES.change && !momentAt(END - 1).done && [END, END + 1, 9e6].every((ms) => momentAt(ms).done && momentAt(ms).at === 1 && momentAt(ms).phase === 'right'), 'after three rounds it does not rest on the right way');
 }
 
 console.log(`guitar: ${steps.length} steps, ${taught.size} chords, ${new Set(steps.flatMap((s) => s.songs.map((x) => x.id))).size} songs, ${steps.reduce((sum, s) => sum + s.sessions, 0)} sessions`);
