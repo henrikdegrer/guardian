@@ -15,7 +15,7 @@ import { SILENT, useMusic, type Music } from '../../music/useMusic';
 import { clickPiece, entryPiece, strumPiece } from '../made';
 import { TwoShapes } from '../piano/Pictures';
 import { Copy, Echo, Find, Read } from '../piano/tools';
-import { afterFive, cleanMeans } from '../plan';
+import { afterFive, cleanMeans, offBeat } from '../plan';
 import { guilty, silentHelp, stringNames } from '../strings';
 import type { Exercise } from '../types';
 import { Choice, Five, NumberRow, compared } from './answers';
@@ -219,7 +219,7 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
   if (phase === 'ask') {
     const drop = exercise.click === 'drop';
     return (
-      <stage.Screen title={drop ? 'When the click came back, were you together?' : string ? 'Did every note sound, all of them even?' : 'Did your hand keep going?'} say={drop ? 'Yes means: four times out of five or more.' : cleanMeans(exercise)}>
+      <stage.Screen title={drop ? 'When the click came back, were you together?' : string ? 'Did every note sound, all of them even?' : /[XB]/.test(marks) || offBeat(marks) ? 'Was it a clean minute?' : 'Did your hand keep going?'} say={drop ? 'Yes means: four times out of five or more.' : cleanMeans(exercise)}>
         <Choice answers={[{ text: 'Yes', go: () => answer(true) }, { text: 'Not yet', go: () => answer(false) }]} />
       </stage.Screen>
     );

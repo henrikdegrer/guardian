@@ -20,7 +20,7 @@ A clickable mockup of the guitar app, designed for an iPad Pro 13" in landscape 
 - `support.js`: a small player that runs the same files in any browser.
 - `canvas.json`: the canvas layout.
 - `brand/`: the logo (`logo.svg`), the app icon (`app-icon.svg`, and `apple-touch-icon.png` for the Home Screen) and the banner above.
-- The songs are written in `tools/melodies/songs.txt` and the chord shapes in `tools/melodies/chords.txt`. Run `python3 tools/melodies/build.py` to copy them into the Songs screen and the song player. `tools/melodies/ly2tab.py` turns a LilyPond melody into lines for `songs.txt`.
+- The songs are written in `tools/melodies/songs.txt` and the chord shapes in `tools/melodies/chords.txt`. The mockup keeps the songs it had: `python3 tools/melodies/build.py` now writes only the songs of the app. To copy the newest songs into the Songs screen and the song player as well, run `python3 tools/melodies/build.py docs/mockup`; the numbers of songs in the texts of the mockup then have to be changed by hand. `tools/melodies/ly2tab.py` turns a LilyPond melody into lines for `songs.txt`.
 - `tools/tests/mockup.js` checks every screen in Chromium and retakes the screenshots: `node tools/tests/mockup.js docs/mockup`.
 - `screenshots/`: one picture per screen, taken in Chromium.
 

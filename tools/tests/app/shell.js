@@ -6,6 +6,8 @@ const { library, KEY, brassy } = require('./kit');
 
 const guitar = fs.readFileSync(path.resolve(__dirname, '../../../app/src/lessons/guitar.ts'), 'utf8');
 const STEPS = [...guitar.matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id);
+/** "Step 9 of 19", as Today says it outside winter to a player who has not done the winter step. */
+const at = (n) => new RegExp(`Step ${n} of ${STEPS.length - 1}\\b`);
 const DAY = 86_400_000;
 const SPRING = +new Date('2027-04-08T18:00:00'); // a Thursday
 const WINTER = +new Date('2027-12-09T18:00:00');
@@ -131,7 +133,7 @@ module.exports = async ({ ok, newPage, site }) => {
   async function today() {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
-      ok(/Step 9 of 15/.test(await text('.bp-card')), 'In spring the winter step is not counted', await text('.bp-card .bp-small'));
+      ok(/Step 9 of 19/.test(await text('.bp-card')), 'In spring the winter step is not counted', await text('.bp-card .bp-small'));
       ok(/Two of three sessions this week/.test(await text('.bp-card')), 'The week in words');
       ok((await page.locator('[data-do=short]').count()) === 1, 'Five minutes are offered once the step has begun');
       ok((await text('.bp-card .bp-say')).startsWith('Goal: '), 'What the player can not do yet is called a goal');
@@ -194,8 +196,8 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     {
-      const { text, tap, close } = await openAt(SPRING, { progress: player(16, SPRING) });
-      ok(/All 16 steps are done/.test(await text('.bp-card')), 'After the last step the winter step still counts, because it was finished', await text('.bp-card .bp-small'));
+      const { text, tap, close } = await openAt(SPRING, { progress: player(20, SPRING) });
+      ok(/All 20 steps are done/.test(await text('.bp-card')), 'After the last step the winter step still counts, because it was finished', await text('.bp-card .bp-small'));
       await tap('[data-do=road]');
       ok(/done/.test(await text('.bp-about')), 'The road is all done and can still be opened');
       await close();
@@ -206,7 +208,7 @@ module.exports = async ({ ok, newPage, site }) => {
   }
 
   async function threeSongs() {
-    for (const [name, now, n] of [['the first step', SPRING, 0], ['spring', SPRING, 5], ['winter', WINTER, 8], ['the end', WINTER, 16]]) {
+    for (const [name, now, n] of [['the first step', SPRING, 0], ['spring', SPRING, 5], ['winter', WINTER, 8], ['the end', WINTER, 20]]) {
       const at = (ago, times) => ({ at: now - ago * DAY, times });
       const { page, tap, close } = await openAt(now, { progress: player(n, now), stored: n ? { 'guitair.played': { sb: at(1, 1), hn: at(2, 7), wt: at(3, 2), gone: at(0, 9) } } : {} });
       const list = await offers(page);
@@ -232,7 +234,7 @@ module.exports = async ({ ok, newPage, site }) => {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
       await tap('[data-do=road]');
-      ok((await page.locator('.bp-stages li').count()) === 15 && !(await page.locator('[data-step=four-fingers-b7]').count()), 'In spring the road has 15 steps');
+      ok((await page.locator('.bp-stages li').count()) === 19 && !(await page.locator('[data-step=four-fingers-b7]').count()), 'In spring the road has 19 steps');
       const ground = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
       ok((await ground('.bp-stages li.now i')) === (await ground('.app')), 'The present step is an empty circle');
       ok(/New chords: Am, C, Fmaj7/.test(await text('.bp-about')), 'The new chords of a step', await text('.bp-about'));
@@ -248,7 +250,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.clock.runFor(700);
       ok((await page.locator('.bp-about').count()) === 1 && /Step 11, you are here/.test(await text('.bp-about')), 'A later step can be chosen, and a double tap starts nothing', await text('main'));
       await tap('[data-do=home]');
-      ok(/Step 11 of 15/.test(await text('.bp-card')), 'Today follows');
+      ok(/Step 11 of 19/.test(await text('.bp-card')), 'Today follows');
       await tap('[data-do=road]');
       await tap('[data-do=unpick]');
       ok(/Step 9, you are here/.test(await text('.bp-about')), 'It can be taken back');
@@ -268,7 +270,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     const { page, text, tap, close } = await openAt(WINTER, { progress: player(8, WINTER) });
-    ok(/Step 9 of 16/.test(await text('.bp-card')), 'In winter the road has 16 steps');
+    ok(/Step 9 of 20/.test(await text('.bp-card')), 'In winter the road has 20 steps');
     await tap('[data-do=road]');
     ok((await page.locator('[data-step=four-fingers-b7]').innerText()).startsWith('14'), 'The winter step stands at its place');
     await close();
@@ -390,7 +392,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
       await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && (await offers(page))[0].id === 'my-1', 'After restoring a backup the start page is the one of the old device', await text('main'));
+      ok(/Step 9 of 19/.test(await text('.bp-card')) && (await offers(page))[0].id === 'my-1', 'After restoring a backup the start page is the one of the old device', await text('main'));
       await close();
     }
     const { page, text, close } = await openAt(SPRING, { progress: player(5, SPRING) });
@@ -413,13 +415,28 @@ module.exports = async ({ ok, newPage, site }) => {
   const noSession = async (page) => (await page.locator('main.bp-look').count()) === 0 && (await page.locator('.bp-stage').count()) === 0;
   const colours = (page, selector) => page.locator(selector).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color, look.backgroundImage]; });
 
+  /** The steps with four new chords: on the page before a skip every box stays in its column, and the last shape of G has its whole name. */
+  async function fourChords() {
+    for (const [width, height] of [[1376, 894], [1194, 834], [1032, 1238]]) for (const [n, names] of [[16, 'Dsus4, Dsus2, Asus4, Asus2'], [17, 'G 1-2-3-4, Em7, A7sus4, Cadd9']]) {
+      const { page, tap, close } = await openAt(SPRING, { progress: player(n, SPRING), viewport: { width, height } });
+      await tap('.bp-card [data-do=skip]');
+      const { said, boxes, out } = await page.locator('.bp-move .halves > div').first().evaluate((column) => {
+        const edge = column.getBoundingClientRect();
+        const outside = [...column.querySelectorAll('p, b, .chordbox')].filter((el) => { const box = el.getBoundingClientRect(); return box.right > edge.right + 1 || box.left < edge.left - 1; });
+        return { said: column.innerText.replace(/\s+/g, ' '), boxes: column.querySelectorAll('.chordbox').length, out: outside.map((el) => el.textContent) };
+      });
+      ok(boxes === 4 && !out.length && said.includes(`New chords: ${names}`), `Step ${n + 1} is left out: its four boxes stay in their column at ${width} × ${height}`, JSON.stringify({ said, out }));
+      await close();
+    }
+  }
+
   /** Skip ahead: the pill on Today, the page before the skip, what is stored, the Road, and the way back. */
   async function skipping() {
     {
       const { page, text, tap, read, shot, close } = await openAt(SPRING, { progress: player(8, SPRING) });
       ok(brassy(await colours(page, '.bp-begin [data-do=start]')), 'The button that starts is of brass, so this test can tell brass from the rest');
       const pill = await page.locator('.bp-card .bp-small [data-do=skip]').evaluate((el) => ({ text: el.innerText, before: el.previousElementSibling.innerText, height: el.getBoundingClientRect().height, line: el.parentElement.getBoundingClientRect().height }));
-      ok(pill.text === 'Skip ahead' && pill.before === 'Step 9 of 15' && pill.height >= 44 && pill.line < 30, 'Today has the pill "Skip ahead" directly after the number of the step, and its line is no higher for it', JSON.stringify(pill));
+      ok(pill.text === 'Skip ahead' && at(9).test(pill.before) && pill.height >= 44 && pill.line < 30, 'Today has the pill "Skip ahead" directly after the number of the step, and its line is no higher for it', JSON.stringify(pill));
       ok(!brassy(await colours(page, '.bp-card [data-do=skip]')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && (await page.locator('.bp-begin button').count()) === 2, 'It is not brass, the row of the brass button is as it was, and there is nothing to take back', (await colours(page, '.bp-card [data-do=skip]')).join());
       const before = await read('guitair.lessons');
       await twice(page, '.bp-card [data-do=skip]');
@@ -433,7 +450,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await shot('shell-skip.png');
       await page.reload();
       await page.locator('.bp-top').first().waitFor();
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')), 'A reload in the middle leaves everything as it was', await text('.bp-card'));
+      ok(at(9).test(await text('.bp-card')) && whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')), 'A reload in the middle leaves everything as it was', await text('.bp-card'));
 
       // Another place to land on, and the skip itself.
       await tap('.bp-card [data-do=skip]');
@@ -444,7 +461,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await page.locator(`[data-stop=${STEPS[11]}]`).getAttribute('aria-pressed')) === 'true' && (await page.locator(`[data-stop=${STEPS[3]}]`).isDisabled()) && (await page.locator(`[data-stop=${STEPS[9]}]`).getAttribute('aria-label')) === 'Step 10, Never a late beat, you leave it out', 'The stops say what happens to them', await page.locator(`[data-stop=${STEPS[9]}]`).getAttribute('aria-label'));
       await shot('shell-skip-far.png');
       await twice(page, '.bp-move [data-do=skip]');
-      ok(/Step 12 of 15/.test(await text('.bp-card')) && (await text('.bp-card h1')) === 'The strum with a gap' && await noSession(page), 'Today shows the step the page named, and a double tap starts nothing', await text('main'));
+      ok(at(12).test(await text('.bp-card')) && (await text('.bp-card h1')) === 'The strum with a gap' && await noSession(page), 'Today shows the step the page named, and a double tap starts nothing', await text('main'));
       const after = await read('guitair.lessons');
       const left = [8, 9, 10].map((n) => after.done[STEPS[n]]);
       ok(left.every((entry) => entry?.how === 'skipped' && entry.at === left[0].at) && Object.keys(after.done).length === 11 && whole({ ...after, done: before.done }) === whole(before), 'The steps before it are stored as left out, all at the same moment, and nothing else has changed', JSON.stringify(after.done));
@@ -497,7 +514,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=home]');
       ok((await text('.bp-card [data-do=unmove]')) === 'Back to step 9', 'After that Today still offers the way back to the step of before', await text('.bp-card .bp-small'));
       await twice(page, '.bp-card [data-do=unmove]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && await noSession(page) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, '"Back to step 9" leads back, is gone then, and a double tap starts nothing', await text('.bp-card'));
+      ok(at(9).test(await text('.bp-card')) && await noSession(page) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, '"Back to step 9" leads back, is gone then, and a double tap starts nothing', await text('.bp-card'));
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')), 'Everything is stored as it was before the skip, and the record of it is dropped', JSON.stringify((await read('guitair.lessons')).done));
 
       // A session that was left belongs to the old place: a skip writes it down and drops it.
@@ -509,7 +526,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('.bp-card [data-do=skip]');
       await tap('.bp-move [data-do=skip]');
       const dropped = await read('guitair.lessons');
-      ok(/^Start/.test(await text('.bp-begin [data-do=start]')) && !(await read('guitair.session')) && dropped.sessions.length === 3 && /Step 10 of 15/.test(await text('.bp-card')), 'After a skip the session that was left is written down, and a new one waits at the new place', await text('.bp-card'));
+      ok(/^Start/.test(await text('.bp-begin [data-do=start]')) && !(await read('guitair.session')) && dropped.sessions.length === 3 && at(10).test(await text('.bp-card')), 'After a skip the session that was left is written down, and a new one waits at the new place', await text('.bp-card'));
       ok((await text('.bp-card [data-do=unmove]')) === 'Back to step 9', 'It was closed before the skip, so the way back is still offered');
       // The first session at the new place is over: the offer is gone, and what was kept for it is dropped.
       await tap('[data-do=start]');
@@ -537,7 +554,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=home]');
       await twice(page, '.bp-card [data-do=unmove]');
       const back = await read('guitair.lessons');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && /^Start/.test(await text('.bp-begin [data-do=start]')) && await noSession(page) && !back.done[STEPS[8]], 'The way back with a session left at the new place: the step of before is back, and a new session waits', await text('.bp-card'));
+      ok(at(9).test(await text('.bp-card')) && /^Start/.test(await text('.bp-begin [data-do=start]')) && await noSession(page) && !back.done[STEPS[8]], 'The way back with a session left at the new place: the step of before is back, and a new session waits', await text('.bp-card'));
       ok(back.sessions.length === 3 && back.sessions[2].step === STEPS[9] && !(await read('guitair.session')) && !(await read('guitair.moved')), 'The session at the new place is written down, so what was played there stays', JSON.stringify(back.sessions));
       await close();
     }
@@ -556,7 +573,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(written) });
       await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
-      ok(/Step 10 of 15/.test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && (await read('guitair.lessons')).done[STEPS[8]].how === 'skipped', 'Restored, the place is the one after the skip, and no way back is offered that leads nowhere', await text('.bp-card'));
+      ok(at(10).test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && (await read('guitair.lessons')).done[STEPS[8]].how === 'skipped', 'Restored, the place is the one after the skip, and no way back is offered that leads nowhere', await text('.bp-card'));
       await tap('[data-do=road]');
       ok((await page.locator(`[data-step=${STEPS[8]}]`).getAttribute('aria-label')) === 'Step 9, C and Am, left out', 'The Road shows the step as left out again');
       // A skip, and then a backup from before it comes in: what it brings is not what the skip left.
@@ -569,27 +586,27 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
       const merged = await read('guitair.lessons');
-      ok((await page.locator('.bp-card [data-do=unmove]').count()) === 0 && !(await read('guitair.moved')) && merged.done[STEPS[8]].how === 'lesson' && merged.done[STEPS[9]].how === 'lesson' && !merged.done[STEPS[10]] && /Step 11 of 15/.test(await text('.bp-card')), 'A restored backup drops the record of the skip, and a step it knows as finished is finished', JSON.stringify(merged.done));
+      ok((await page.locator('.bp-card [data-do=unmove]').count()) === 0 && !(await read('guitair.moved')) && merged.done[STEPS[8]].how === 'lesson' && merged.done[STEPS[9]].how === 'lesson' && !merged.done[STEPS[10]] && at(11).test(await text('.bp-card')), 'A restored backup drops the record of the skip, and a step it knows as finished is finished', JSON.stringify(merged.done));
       await close();
     }
     {
-      const progress = player(16, SPRING);
+      const progress = player(STEPS.length, SPRING);
       for (const n of [2, 8, 9]) progress.done[STEPS[n]] = { at: SPRING - 9 * DAY, how: 'skipped' };
       const { page, text, tap, close } = await openAt(SPRING, { progress });
-      ok(/^13 of 16 steps are done/.test(await text('.bp-card .bp-small')) && (await text('.bp-card .bp-say')) === 'You are at the end of the road. 3 steps are left out. The Road shows them.' && !/finished the road/.test(await text('.bp-card')), 'At the end of the road Today counts the steps that were left out by themselves', await text('.bp-card'));
+      ok(new RegExp(`^${STEPS.length - 3} of ${STEPS.length} steps are done`).test(await text('.bp-card .bp-small')) && (await text('.bp-card .bp-say')) === 'You are at the end of the road. 3 steps are left out. The Road shows them.' && !/finished the road/.test(await text('.bp-card')), 'At the end of the road Today counts the steps that were left out by themselves', await text('.bp-card'));
       ok((await page.locator('.bp-card .bp-pill').count()) === 0, 'There is nothing to skip to at the end');
       await tap('[data-do=road]');
-      ok((await page.locator('.bp-stages li.out').count()) === 3 && (await page.locator('.bp-stages li.done').count()) === 13, 'The Road shows them');
+      ok((await page.locator('.bp-stages li.out').count()) === 3 && (await page.locator('.bp-stages li.done').count()) === STEPS.length - 3, 'The Road shows them');
       await close();
       progress.done[STEPS[2]] = progress.done[STEPS[8]] = { at: SPRING - 9 * DAY, how: 'lesson' };
       const one = await openAt(SPRING, { progress });
-      ok((await one.text('.bp-card .bp-say')) === 'You are at the end of the road. 1 step is left out. The Road shows it.' && /^15 of 16 steps are done/.test(await one.text('.bp-card .bp-small')), 'One step is "1 step"', await one.text('.bp-card'));
+      ok((await one.text('.bp-card .bp-say')) === 'You are at the end of the road. 1 step is left out. The Road shows it.' && new RegExp(`^${STEPS.length - 1} of ${STEPS.length} steps are done`).test(await one.text('.bp-card .bp-small')), 'One step is "1 step"', await one.text('.bp-card'));
       await one.close();
     }
     {
       // Only one open step is left: there is nowhere to skip to.
-      const { page, text, tap, close } = await openAt(SPRING, { progress: player(15, SPRING) });
-      ok(/Step 16 of 16/.test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=skip]').count()) === 0, 'With one open step left Today has no pill', await text('.bp-card .bp-small'));
+      const { page, text, tap, close } = await openAt(SPRING, { progress: player(STEPS.length - 1, SPRING) });
+      ok(new RegExp(`Step ${STEPS.length} of ${STEPS.length}\\b`).test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=skip]').count()) === 0, 'With one open step left Today has no pill', await text('.bp-card .bp-small'));
       await tap('[data-do=road]');
       ok((await page.locator('.bp-stages [data-do=place]').count()) === 1, 'The Road still offers the tiles');
       await close();
@@ -614,7 +631,7 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=home]');
     await tap('.bp-card [data-do=skip]');
     await tap('.bp-move [data-do=skip]');
-    ok(/Step 12 of 15/.test(await text('.bp-card')) && Object.values((await read('guitair.lessons')).done).filter((entry) => entry.how === 'skipped').length === 1, 'Today shows that step, and only the step of before was left out', await text('.bp-card'));
+    ok(at(12).test(await text('.bp-card')) && Object.values((await read('guitair.lessons')).done).filter((entry) => entry.how === 'skipped').length === 1, 'Today shows that step, and only the step of before was left out', await text('.bp-card'));
     await close();
   }
 
@@ -634,14 +651,14 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=show]');
       ok((await text('.bp-tiles h1')) === 'Your place stays the same: step 12', 'The tiles as they stand leave the place at the tried step', await text('.bp-tiles .lead'));
       await tap('[data-do=use]');
-      ok(/Step 12 of 15/.test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to how it was' && sorted(await read('guitair.picked')) === note, 'After the placement the step is still the tried one, and the way back does not promise another step', await text('.bp-card .bp-small'));
+      ok(at(12).test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to how it was' && sorted(await read('guitair.picked')) === note, 'After the placement the step is still the tried one, and the way back does not promise another step', await text('.bp-card .bp-small'));
       await twice(page, '.bp-card [data-do=unmove]');
-      ok(/Step 12 of 15/.test(await text('.bp-card')) && sorted(await read('guitair.lessons')) === sorted(tried) && sorted(await read('guitair.picked')) === note && !(await read('guitair.moved')) && await noSession(page), 'Taken back, everything is as before the placement and the step is still tried: a double tap starts nothing', `chosen ${(await read('guitair.lessons')).chosen}, ${await text('.bp-card .bp-small')}`);
+      ok(at(12).test(await text('.bp-card')) && sorted(await read('guitair.lessons')) === sorted(tried) && sorted(await read('guitair.picked')) === note && !(await read('guitair.moved')) && await noSession(page), 'Taken back, everything is as before the placement and the step is still tried: a double tap starts nothing', `chosen ${(await read('guitair.lessons')).chosen}, ${await text('.bp-card .bp-small')}`);
       await tap('[data-do=road]');
       ok((await text('.bp-about .do')).endsWith('Back to step 9'), 'The Road still offers the way back to step 9', await text('.bp-about .do'));
       await tap('.bp-about [data-do=unpick]');
       await tap('[data-do=home]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && !(await read('guitair.picked')), 'And it leads there', await text('.bp-card'));
+      ok(at(9).test(await text('.bp-card')) && !(await read('guitair.picked')), 'And it leads there', await text('.bp-card'));
       await close();
     }
     {
@@ -689,7 +706,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-card [data-do=unmove]')) === 'Back to how it was', 'With another step tried since, the way back says that the step of today stays', await text('.bp-card .bp-small'));
       await tap('.bp-card [data-do=unmove]');
       const undone = await read('guitair.lessons');
-      ok(sorted(undone.done) === sorted(before.done) && undone.chosen === STEPS[11] && (await read('guitair.picked')).from === STEPS[8] && /Step 12 of 15/.test(await text('.bp-card')), 'Taken back, the skip is undone, the step that was worked on again is finished, and the tried step stays', `step 3 ${JSON.stringify(undone.done[STEPS[2]])}, step 9 ${JSON.stringify(undone.done[STEPS[8]])}, picked ${JSON.stringify(await read('guitair.picked'))}`);
+      ok(sorted(undone.done) === sorted(before.done) && undone.chosen === STEPS[11] && (await read('guitair.picked')).from === STEPS[8] && at(12).test(await text('.bp-card')), 'Taken back, the skip is undone, the step that was worked on again is finished, and the tried step stays', `step 3 ${JSON.stringify(undone.done[STEPS[2]])}, step 9 ${JSON.stringify(undone.done[STEPS[8]])}, picked ${JSON.stringify(await read('guitair.picked'))}`);
       await tap('[data-do=road]');
       ok((await page.locator(`[data-step=${STEPS[2]}]`).getAttribute('aria-label')) === 'Step 3, A light, clean touch, done' && (await text('.bp-about .do')).endsWith('Back to step 9'), 'On the Road it is done, and the tried step leads back to step 9', await text('.bp-about .do'));
       await close();
@@ -712,7 +729,7 @@ module.exports = async ({ ok, newPage, site }) => {
       const given = await read('guitair.lessons');
       ok(/^Step 10, you are here/.test(await text('.bp-about')) && !given.done[given.chosen ?? ''] && given.done[STEPS[8]].how === 'skipped' && await noSession(page), 'And it leads to step 10, not to a step that is left out: a double tap starts nothing', `${await text('.bp-about .bp-small')}, chosen ${given.chosen}`);
       await tap('[data-do=home]');
-      ok(/Step 10 of 15/.test(await text('.bp-card')), 'Today shows that step', await text('.bp-card'));
+      ok(at(10).test(await text('.bp-card')), 'Today shows that step', await text('.bp-card'));
       await close();
     }
     {
@@ -721,7 +738,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('.bp-card [data-do=skip]');
       await tap('.bp-move [data-do=skip]');
       const skipped = await read('guitair.lessons');
-      ok(skipped.done[STEPS[7]].how === 'skipped' && /Step 9 of 15/.test(await text('.bp-card')), 'Step 8 is skipped', await text('.bp-card'));
+      ok(skipped.done[STEPS[7]].how === 'skipped' && at(9).test(await text('.bp-card')), 'Step 8 is skipped', await text('.bp-card'));
       await tap('[data-do=road]');
       await tap('.bp-stages [data-do=place]');
       const tiles = await page.locator('.tiles button').evaluateAll((list) => list.map((el) => el.getAttribute('aria-pressed') === 'true'));
@@ -730,7 +747,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-tiles h1')) === 'Your place stays the same: step 9' && (await text('.bp-tiles .bp-say')) === 'Your answers leave no step out and open none. 1 step is left out already. It comes back once as a short check, after a week. Step 9 begins with a quick check as well.', 'With no tile touched the place stays, and the page says that nothing is opened', await text('.bp-tiles .lead'));
       await shot('shell-place-untouched.png');
       await tap('[data-do=use]');
-      ok(sorted((await read('guitair.lessons')).done) === sorted(skipped.done) && /Step 9 of 15/.test(await text('.bp-card')), 'Used, the skipped step is still left out and the place is the same', await text('.bp-card'));
+      ok(sorted((await read('guitair.lessons')).done) === sorted(skipped.done) && at(9).test(await text('.bp-card')), 'Used, the skipped step is still left out and the place is the same', await text('.bp-card'));
       // A tick on a later tile does not open it either.
       await tap('[data-do=road]');
       await tap('.bp-stages [data-do=place]');
@@ -739,7 +756,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-tiles h1')) === 'Your place stays the same: step 9' && (await text('.bp-tiles .bp-say')).startsWith('2 steps are left out. Each comes back once as a short check: the first after a week, then at most one in two sessions, the earliest step first.'), 'A tick on a later tile leaves the place and says when the checks come', await text('.bp-tiles .lead'));
       await tap('[data-do=use]');
       const later = await read('guitair.lessons');
-      ok(later.done[STEPS[7]].at === skipped.done[STEPS[7]].at && later.done[STEPS[9]].how === 'skipped' && !later.done[STEPS[8]] && /Step 9 of 15/.test(await text('.bp-card')), 'The skipped step keeps its day, the later one is left out, and the place is the same', JSON.stringify(later.done[STEPS[7]]));
+      ok(later.done[STEPS[7]].at === skipped.done[STEPS[7]].at && later.done[STEPS[9]].how === 'skipped' && !later.done[STEPS[8]] && at(9).test(await text('.bp-card')), 'The skipped step keeps its day, the later one is left out, and the place is the same', JSON.stringify(later.done[STEPS[7]]));
       // Ticked, the tile leaves out both of its steps. The tick taken away opens both, and the page names them.
       await tap('[data-do=road]');
       await tap('.bp-stages [data-do=place]');
@@ -747,7 +764,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=show]');
       await tap('[data-do=use]');
       const both = await read('guitair.lessons');
-      ok(both.done[STEPS[7]].at === skipped.done[STEPS[7]].at && both.done[STEPS[8]].how === 'skipped' && /Step 11 of 15/.test(await text('.bp-card')), 'A tick on the tile leaves out its other step as well', await text('.bp-card'));
+      ok(both.done[STEPS[7]].at === skipped.done[STEPS[7]].at && both.done[STEPS[8]].how === 'skipped' && at(11).test(await text('.bp-card')), 'A tick on the tile leaves out its other step as well', await text('.bp-card'));
       await tap('[data-do=road]');
       await tap('.bp-stages [data-do=place]');
       await tap('[data-tile="7"]');
@@ -755,7 +772,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-tiles h1')) === 'You begin at step 8: G, the wide one' && (await text('.bp-tiles .bp-say')) === '1 step is left out already. It comes back once as a short check, after a week. Steps 8 and 9 are open again. Step 8 begins with a quick check as well.', 'A tick that is taken away opens the steps of its tile, and the page names them', await text('.bp-tiles .lead'));
       await tap('[data-do=use]');
       const opened = await read('guitair.lessons');
-      ok(!opened.done[STEPS[7]] && !opened.done[STEPS[8]] && opened.done[STEPS[9]].how === 'skipped' && /Step 8 of 15/.test(await text('.bp-card')), 'Used, both are open and the place is step 8', await text('.bp-card'));
+      ok(!opened.done[STEPS[7]] && !opened.done[STEPS[8]] && opened.done[STEPS[9]].how === 'skipped' && at(8).test(await text('.bp-card')), 'Used, both are open and the place is step 8', await text('.bp-card'));
       await close();
     }
     {
@@ -770,7 +787,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('.bp-about [data-do=pick]');
       ok((await read('guitair.picked')).done.how === 'skipped' && (await text('.bp-about .do')).endsWith('Back to step 12'), 'A step that was skipped is taken after all', await text('.bp-about .do'));
       await tap('[data-do=home]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to how it was', 'Today is that step, with the way back of the skip', await text('.bp-card .bp-small'));
+      ok(at(9).test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to how it was', 'Today is that step, with the way back of the skip', await text('.bp-card .bp-small'));
       await twice(page, '.bp-card [data-do=unmove]');
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.picked')) && !(await read('guitair.moved')) && await noSession(page), 'Taken back, everything is as before the skip, and the Road keeps nothing of it', `picked ${JSON.stringify(await read('guitair.picked'))}`);
       await tap('[data-do=road]');
@@ -790,13 +807,13 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap('[data-do=home]');
     await tap('.bp-card [data-do=unmove]');
     const undone = await read('guitair.lessons');
-    ok(sorted(undone.done) === sorted(before.done) && undone.chosen === STEPS[14] && /Step 14 of 15/.test(await text('.bp-card')), 'The skip is taken back, and the tried step stays', JSON.stringify(undone.done[STEPS[8]]));
+    ok(sorted(undone.done) === sorted(before.done) && undone.chosen === STEPS[14] && at(14).test(await text('.bp-card')), 'The skip is taken back, and the tried step stays', JSON.stringify(undone.done[STEPS[8]]));
     await tap('[data-do=road]');
     ok((await text('.bp-about .do')).endsWith('Back to step 9'), 'Now the Road leads back to the step of before the skip', await text('.bp-about .do'));
     await tap('.bp-about [data-do=unpick]');
     await tap('[data-do=home]');
     const home = await read('guitair.lessons');
-    ok(/Step 9 of 15/.test(await text('.bp-card')) && sorted(home.done) === sorted(before.done) && !home.done[STEPS[8]], 'And Today is that step, with no open step before it', await text('.bp-card'));
+    ok(at(9).test(await text('.bp-card')) && sorted(home.done) === sorted(before.done) && !home.done[STEPS[8]], 'And Today is that step, with no open step before it', await text('.bp-card'));
     await close();
   }
 
@@ -815,7 +832,7 @@ module.exports = async ({ ok, newPage, site }) => {
         const bad = [];
         let hidden = 0;
         let all = 0;
-        for (const st of ['Step 8 of 15', 'Step 13 of 21']) for (const p1 of ['Skip ahead', 'Place me again']) for (const p2 of ['Back to step 8', 'Back to step 12', 'Back to how it was', 'Back to the beginning', 'Back to the end of the road']) for (const wk of ['No session yet this week', 'One of three sessions this week', 'Three of three sessions this week', 'Four sessions this week']) {
+        for (const st of ['Step 8 of 19', 'Step 13 of 21']) for (const p1 of ['Skip ahead', 'Place me again']) for (const p2 of ['Back to step 8', 'Back to step 12', 'Back to how it was', 'Back to the beginning', 'Back to the end of the road']) for (const wk of ['No session yet this week', 'One of three sessions this week', 'Three of three sessions this week', 'Four sessions this week']) {
           step.textContent = st; pill1.textContent = p1; pill2.textContent = p2; words.textContent = wk;
           const [box, s, w, d, last] = [line, step, words, dots, pill2].map((el) => el.getBoundingClientRect());
           const shown = w.bottom <= box.bottom + 1;
@@ -850,7 +867,7 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap(`[data-stop=${STEPS[9]}]`);
     await tap('.bp-move [data-do=skip]');
     const labels = (await offers(page)).map((offer) => offer.label);
-    ok(/Step 10 of 15/.test(await text('.bp-card')) && !labels.some((label) => /know|One new chord/.test(label)) && labels.some((label) => /left out/.test(label)), 'After a skip over five steps no song on Today is said to have chords the player knows', labels.join(' | '));
+    ok(at(10).test(await text('.bp-card')) && !labels.some((label) => /know|One new chord/.test(label)) && labels.some((label) => /left out/.test(label)), 'After a skip over five steps no song on Today is said to have chords the player knows', labels.join(' | '));
     const wrong = (await faults(page)).map((fault) => `today: ${fault}`);
     await tap('[data-do=songs]');
     const after = await heads();
@@ -1025,7 +1042,7 @@ module.exports = async ({ ok, newPage, site }) => {
     const after = await read('guitair.lessons');
     ok((await part()) === 'card 2' && !after.done[FIRST] && after.checks[FIRST] && (await page.locator('main.bp-look[data-kind=card]').innerText()).includes('D7'), '"Put it back on the road" opens the step again, and a double tap goes on by one part only: the session stays with the step of today', `${await part()} ${JSON.stringify(after.done[FIRST])}`);
     await tap('[data-do=leave]');
-    ok(/Step 11 of 15/.test(await text('.bp-card')) && (await text('.bp-card h1')) === 'Chords that lead home', 'As the page said, the step of today comes first', await text('.bp-card'));
+    ok(at(11).test(await text('.bp-card')) && (await text('.bp-card h1')) === 'Chords that lead home', 'As the page said, the step of today comes first', await text('.bp-card'));
     await tap('[data-do=road]');
     const stop = page.locator(`[data-step=${FIRST}]`);
     ok((await stop.getAttribute('aria-label')) === 'Step 1, Sitting, tuning, first notes' && (await stop.locator('xpath=..').getAttribute('class')) === 'later', 'On the Road it is an open step again');
@@ -1061,13 +1078,13 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-tiles h1')) === 'You begin at step 11: Chords that lead home' && (await text('.bp-tiles .bp-say')) === '2 steps are left out. Each comes back once as a short check: the first after a week, then at most one in two sessions, the earliest step first. Step 11 begins with a quick check as well.', 'The second page names the place and what is left out', await text('.bp-tiles .lead'));
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')) && (await page.locator('.bp-tiles.found').count()) === 1, 'Nothing is stored before "Use this place", also after a double tap on "Show my place"');
       const drawn = await page.locator('.bp-tiles .ls-road li').evaluateAll((list) => list.map((el) => el.className).join(' '));
-      ok(drawn === 'done done done done done done done done out out at    ' && !brassy(await colours(page, '.ls-road .at')) && !brassy(await colours(page, '.ls-road .at i')), 'The road below shows the steps that are left out as on the Road, and the place without brass', drawn);
+      ok(drawn === ['done '.repeat(8), 'out out at', ' '.repeat(STEPS.length - 12)].join('') && !brassy(await colours(page, '.ls-road .at')) && !brassy(await colours(page, '.ls-road .at i')), 'The road below shows the steps that are left out as on the Road, and the place without brass', drawn);
       await shot('shell-place.png');
       await twice(page, '[data-do=change]');
       ok((await page.locator('.tiles button[aria-pressed=true]:not(:disabled)').count()) === 2 && (await page.locator('.bp-tiles.found').count()) === 0, '"Change my answers" leads back to the tiles as they were ticked, and a double tap changes none');
       await page.reload();
       await page.locator('.bp-top').first().waitFor();
-      ok(whole(await read('guitair.lessons')) === whole(before) && /Step 9 of 15/.test(await text('.bp-card')), 'A reload in the middle leaves everything as it was', await text('.bp-card'));
+      ok(whole(await read('guitair.lessons')) === whole(before) && at(9).test(await text('.bp-card')), 'A reload in the middle leaves everything as it was', await text('.bp-card'));
 
       await tap('[data-do=road]');
       await tap('.bp-stages [data-do=place]');
@@ -1082,7 +1099,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=show]');
       await twice(page, '[data-do=use]');
       const placed = await read('guitair.lessons');
-      ok((await text('.bp-card h1')) === 'Find your place' && /Step 11 of 15/.test(await text('.bp-card')) && await noSession(page), '"Use this place" leads to Today at the new place, and a double tap starts nothing', await text('.bp-card'));
+      ok((await text('.bp-card h1')) === 'Find your place' && at(11).test(await text('.bp-card')) && await noSession(page), '"Use this place" leads to Today at the new place, and a double tap starts nothing', await text('.bp-card'));
       ok(placed.start === 'finding' && placed.done[STEPS[8]].how === 'skipped' && placed.done[STEPS[9]].how === 'skipped' && Object.keys(placed.done).length === 10 && whole({ ...placed, done: before.done, start: before.start }) === whole(before), 'The open steps of the ticked tiles are left out, every open step begins with its check from now on, and nothing else has changed', JSON.stringify(placed.done));
       ok((await text('.bp-card .bp-small [data-do=place]')) === 'Place me again' && (await page.locator('.bp-card [data-do=skip]').count()) === 0 && (await text('.bp-card [data-do=unmove]')) === 'Back to step 9', 'While the checks look for the place the pill says "Place me again", and the way back stands beside it', await text('.bp-card .bp-small'));
       await shot('shell-placed.png');
@@ -1096,9 +1113,9 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-tiles h1')) === 'You begin at step 10: Never a late beat' && (await text('.bp-tiles .bp-say')) === '1 step is left out already. It comes back once as a short check, after a week. Step 10 is open again. Step 10 begins with a quick check as well.', 'Without its tick a step is open again, and the page names it', await text('.bp-tiles .lead'));
       await tap('[data-do=use]');
       const opened = await read('guitair.lessons');
-      ok(!opened.done[STEPS[9]] && opened.done[STEPS[8]].at === placed.done[STEPS[8]].at && /Step 10 of 15/.test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to step 11', 'The step is open again, the other one is left out as before, and the way back leads to the place of before', await text('.bp-card .bp-small'));
+      ok(!opened.done[STEPS[9]] && opened.done[STEPS[8]].at === placed.done[STEPS[8]].at && at(10).test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to step 11', 'The step is open again, the other one is left out as before, and the way back leads to the place of before', await text('.bp-card .bp-small'));
       await twice(page, '.bp-card [data-do=unmove]');
-      ok(sorted(await read('guitair.lessons')) === sorted(placed) && /Step 11 of 15/.test(await text('.bp-card')) && await noSession(page) && !(await read('guitair.moved')), 'Taken back, everything is as the first placement left it', JSON.stringify((await read('guitair.lessons')).done));
+      ok(sorted(await read('guitair.lessons')) === sorted(placed) && at(11).test(await text('.bp-card')) && await noSession(page) && !(await read('guitair.moved')), 'Taken back, everything is as the first placement left it', JSON.stringify((await read('guitair.lessons')).done));
 
       // The same answers again change nothing.
       await tap('.bp-card [data-do=place]');
@@ -1120,7 +1137,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await twice(page, '.bp-tiles [data-do=back]');
       ok((await text('.bp-move h1')) === 'Skip to step 12?' && whole(await read('guitair.lessons')) === whole(before), '"Back" leads to the skip as it was, and a double tap skips nothing', await text('main'));
       await tap('.bp-move [data-do=back]');
-      ok(/Step 9 of 15/.test(await text('.bp-card')), 'And from there to Today');
+      ok(at(9).test(await text('.bp-card')), 'And from there to Today');
 
       // A placement, a backup of it, the lessons started over, and the backup restored.
       await tap('[data-do=road]');
@@ -1139,7 +1156,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.getByText(/^Added from the backup: /).waitFor();
       await tap('[data-do=home]');
       const restored = await read('guitair.lessons');
-      ok(sorted(restored.done) === sorted(placed.done) && restored.start === 'finding' && /Step 10 of 15/.test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, 'A backup made after a placement brings the place back, and no way back that leads nowhere', await text('.bp-card'));
+      ok(sorted(restored.done) === sorted(placed.done) && restored.start === 'finding' && at(10).test(await text('.bp-card')) && (await page.locator('.bp-card [data-do=unmove]').count()) === 0, 'A backup made after a placement brings the place back, and no way back that leads nowhere', await text('.bp-card'));
       await close();
     }
     {
@@ -1164,7 +1181,7 @@ module.exports = async ({ ok, newPage, site }) => {
     const first = await read('guitair.lessons');
     ok(first.start === 'finding' && [0, 1, 2, 3, 4, 7, 8].every((n) => first.done[STEPS[n]]?.how === 'skipped') && Object.keys(first.done).length === 7, 'The steps of the ticked tiles are left out', JSON.stringify(first.done));
     await tap('[data-do=leave]');
-    ok((await page.locator('.bp-doors').count()) === 0 && /Step 6 of 15/.test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to the beginning', 'Left at once, Today stands at the place, and the way back leads to the beginning', await text('.bp-card'));
+    ok((await page.locator('.bp-doors').count()) === 0 && at(6).test(await text('.bp-card')) && (await text('.bp-card [data-do=unmove]')) === 'Back to the beginning', 'Left at once, Today stands at the place, and the way back leads to the beginning', await text('.bp-card'));
     await twice(page, '.bp-card [data-do=unmove]');
     ok((await page.locator('.bp-doors').count()) === 1 && await noSession(page) && !Object.keys((await read('guitair.lessons')).done).length && !(await read('guitair.lessons')).start, 'Taken back, the two doors are there again, and a double tap opens none of them', await text('main'));
     await close();
@@ -1201,7 +1218,7 @@ module.exports = async ({ ok, newPage, site }) => {
       if (fit.scroll > 0) wrong.push(`road, ${id}: the page has to be moved by ${fit.scroll} px`);
       if (fit.pill < 8) wrong.push(`road, ${id}: "Place me again" is ${fit.pill} px from the bar above it`);
     }
-    if (Math.max(...tops) - Math.min(...tops) > (height > 1000 ? 0 : 16)) wrong.push(`road: the card stands at ${[...new Set(tops)].join(', ')} px`);
+    if (new Set(tops).size > 1) wrong.push(`road: the card stands at ${[...new Set(tops)].join(', ')} px`);
     await tap('[data-do=songs]');
     await check('songs');
     if (await page.locator('.bp-list').evaluate((el) => el.scrollWidth > el.clientWidth + 1)) wrong.push('the list scrolls sideways');
@@ -1276,6 +1293,7 @@ module.exports = async ({ ok, newPage, site }) => {
 
   await Promise.all([
     firstEvening().then(threeSongs).then(skipping).then(songsAfterSkip),
+    fourChords(),
     size(1032, 1238),
     today().then(troubles).then(reading).then(leftOut),
     road().then(songList).then(placing).then(small).then(topLine),

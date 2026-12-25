@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { ChordBox, Keys, Neck, type Dot, type Lit } from '../music/Pictures';
 import { useSize } from '../music/Sheet';
-import { chordsOf, plainChord, type GuitarPiece } from '../music/piece';
+import { chordsOf, plainChord, shapeIn, type GuitarPiece } from '../music/piece';
 import type { Music } from '../music/useMusic';
 import { fitMusic, type Fit } from './fit';
 import { Row } from './rows';
@@ -70,7 +70,7 @@ function Shapes({ music, width, height }: { music: Music; width: number; height:
   const due = (piece.harmony[bar] ?? []).map(plainChord);
   return (
     <div className="bp-shapes" style={{ gridTemplateColumns: `repeat(${across}, max-content)` }}>
-      {names.map((name) => <div key={name} className={due.includes(name) ? 'due' : ''}><ChordBox name={name} size={size} /></div>)}
+      {names.map((name) => <div key={name} className={due.includes(name) ? 'due' : ''}><ChordBox name={name} shape={shapeIn(piece, name)} size={size} /></div>)}
     </div>
   );
 }

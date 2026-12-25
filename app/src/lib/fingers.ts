@@ -21,8 +21,15 @@ let chosen = load();
 /** The chord a shape belongs to: "A 1-2-3" is an A. */
 export const chordOf = (shape: string) => shape.split(' ')[0];
 
+/** Chords that are another chord with one finger more or less. They are fingered as the player fingers that one, so nobody chooses them. */
+const FOLLOWS: Record<string, Record<string, string>> = { 'A 1-2-3': { Asus4: 'Asus4 1-2-4', Asus2: 'Asus2 1-2' } };
+const following = (): Record<string, string> => Object.assign({}, ...Object.values(chosen).map((shape) => FOLLOWS[shape] ?? {}));
+
 /** The name of the shape the player uses for a chord. */
-export const fingering = (chord: string): string => chosen[chord] ?? chord;
+export const fingering = (chord: string): string => chosen[chord] ?? following()[chord] ?? chord;
+
+/** The shapes the player has chosen in place of the usual ones, for the backup. */
+export const chosenShapes = (): string[] => Object.values(chosen).filter((shape) => shape !== chordOf(shape));
 
 export function chooseFingering(shape: string) {
   chosen = { ...chosen, [chordOf(shape)]: shape };
@@ -31,4 +38,4 @@ export function chooseFingering(shape: string) {
 
 /** All the shapes, with the player's own fingerings in the place of the usual ones. */
 export const shapesNow = (): Record<string, Shape> =>
-  ({ ...library.shapes, ...Object.fromEntries(Object.entries(chosen).map(([chord, shape]) => [chord, library.shapes[shape]])) });
+  ({ ...library.shapes, ...Object.fromEntries(Object.entries({ ...following(), ...chosen }).map(([chord, shape]) => [chord, library.shapes[shape]])) });

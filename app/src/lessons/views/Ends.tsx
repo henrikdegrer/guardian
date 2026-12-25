@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { bestOf, isFinished, isLeftOut, lastOf, playedWhole, sessionsOn, sessionsThisWeek, type Progress } from '../../lib/progress';
 import { CheckIcon, PassedIcon } from '../../music/icons';
 import { Week, word } from '../../shell/Week';
-import { currentStep, cueToday, drillKey, road, stillFinding } from '../plan';
+import { currentStep, cueToday, drillKey, road, stepAfter, stillFinding } from '../plan';
 import type { Step } from '../types';
 import { Picture } from './Picture';
 import { Strings } from './Strings';
@@ -152,6 +152,7 @@ export function EndPart({ before, minutes, onDone }: { before: Progress; minutes
     song: (id) => stage.songs.find((s) => s.id === id)?.title ?? id,
   });
   const ready = step ? progress.ready[step.id] !== undefined : false;
+  const later = step && stepAfter(stage.steps, step, progress, stage.now());
   const last = before.sessions[before.sessions.length - 1];
   const longAgo = last && stage.now() - last.at > 10 * DAY;
   return (
@@ -161,7 +162,7 @@ export function EndPart({ before, minutes, onDone }: { before: Progress; minutes
       main={{ text: 'Done', go: onDone }}
       // The questions after it come only when the step was practised once in a long session.
       side={step && sessionsOn(progress, step.id) > 0 ? [{
-        text: ready ? 'Next time begins with a few questions' : 'I feel ready for the next step',
+        text: ready ? 'Next time begins with a few questions' : later ? 'I feel ready for the next step' : 'I feel ready to finish the road',
         go: () => stage.change((p) => { const { [step.id]: _, ...rest } = p.ready; return { ...p, ready: ready ? rest : { ...p.ready, [step.id]: stage.now() } }; }),
       }] : undefined}
       tools={<p className="bp-hint">Next time:<b>{!step ? 'songs you can play' : stillFinding(step, progress) ? 'more quick checks' : step.title}</b></p>}

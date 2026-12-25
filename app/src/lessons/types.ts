@@ -80,6 +80,10 @@ export interface StepSong {
   bars?: [number, number];
   /** Easier chords instead of the ones in the chart, like D for Bm, or for a whole bar, like D7 for "C D7". */
   swap?: Record<string, string>;
+  /** Bars that get another chord than in the chart, by their number from 1. The app shows and plays it, so that nothing rubs. */
+  changed?: Record<number, string>;
+  /** Another shape of a chord than the usual one, as the step teaches it, like "G 1-2-3-4" for G. */
+  shapes?: Record<string, string>;
   /** In bars with two chords only the first one is played. */
   first?: boolean;
   /** Every chord gets a whole bar, and a bar with one chord becomes two. So the changes come half as fast. */
@@ -92,6 +96,8 @@ export interface StepSong {
   electric?: boolean;
   /** Stays at the end of the list, also in winter. */
   last?: boolean;
+  /** It waits until so many cards of its step were shown. */
+  after?: number;
 }
 
 export type Exercise =
@@ -149,6 +155,8 @@ export interface CheckItem {
   /** What to open after a no: the place in the step's list of cards, or in its list of mistakes. */
   card?: number;
   fix?: number;
+  /** The exercise that trains it after a no, by its place in the step. Without it: the one with the chords of the question, or else the first. */
+  drill?: number;
   /**
    * When this question comes back alone: what to do for it, and with which exercises. An empty list: the player only tries it
    * with the guitar. `read` is a text to read out loud meanwhile. Without all this it is the exercise of the check that has the

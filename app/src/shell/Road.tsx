@@ -13,7 +13,7 @@ import { BeginButton, waiting, type Lessons } from './Begin';
 import { startOf } from '../stand/SongStand';
 import { Top, type TopProps } from './Top';
 import { skipsFrom } from './move';
-import { goalOf, pickedStep, stepBefore } from './road';
+import { chordsOf, goalOf, pickedStep, stepBefore } from './road';
 
 const STAGES: { id: Stage; name: string }[] = [{ id: 'Foundations', name: 'First sounds' }, { id: 'Beginner', name: 'First songs' }, { id: 'Improver', name: 'More songs' }];
 
@@ -80,8 +80,7 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
   const stateOf = (s: Step) => (s === here ? 'now' : isLeftOut(progress, s.id) ? 'out' : progress.done[s.id] ? 'done' : 'later');
   const state = stateOf(step);
   const numberOf = (s: Step) => onRoad.indexOf(s) + 1;
-  // A second shape of a chord, like "G small", is no new name.
-  const chords = [...new Set(step.chords.map((name) => name.split(' ')[0]))];
+  const chords = chordsOf(steps, step);
   const session = waiting(lessons, progress, now);
   // Where "Back to step N" leads is worked out, so that it names the step Today shows afterwards.
   const before = stepBefore(lessons, progress, pickedStep(progress, instrument), now);

@@ -9,7 +9,7 @@ import type { StepSong } from './types';
 const namesIn = (bar: string) => bar.replace('*', '').split(' ').filter(Boolean);
 
 /** The ways in which a step can change a song. */
-type Changed = Pick<StepSong, 'part' | 'bars' | 'swap' | 'first' | 'wide'>;
+type Changed = Pick<StepSong, 'part' | 'bars' | 'swap' | 'changed' | 'shapes' | 'first' | 'wide'>;
 
 /** The bars of a part, from 0; `end` is the first bar after it. Without a name it is the whole song. */
 function barsOf(song: Song, part?: string): { from: number; end: number } {
@@ -19,19 +19,19 @@ function barsOf(song: Song, part?: string): { from: number; end: number } {
 }
 
 /** The song the way a step plays it: one part of it, with easier chords, or with more time for each of them. */
-export function simplified(song: Song, { part, bars, swap = {}, first = false, wide = false }: Changed): Song {
-  if (!part && !bars && !first && !wide && !Object.keys(swap).length) return song;
+export function simplified(song: Song, { part, bars, swap = {}, changed, shapes, first = false, wide = false }: Changed): Song {
+  if (!part && !bars && !first && !wide && !changed && !shapes && !Object.keys(swap).length) return song;
   const all = barsOf(song, part);
   const [from, end] = bars ? [all.from + bars[0] - 1, all.from + bars[1]] : [all.from, all.end];
-  const chords = song.chords.slice(from, end).flatMap((bar) => {
-    const written = namesIn(bar);
+  const chords = song.chords.slice(from, end).flatMap((bar, i) => {
+    const written = namesIn(changed?.[from + i + 1] ?? bar);
     const names = swap[written.join(' ')]?.split(' ') ?? written.map((name) => swap[name] ?? name);
     const kept = first ? names.slice(0, 1) : names.filter((name, i) => i === 0 || name !== names[i - 1]);
     const star = bar.trim().endsWith('*') ? '*' : '';
     return wide ? [kept[0] + star, (kept[1] ?? kept[0]) + star] : [kept.join(' ') + star];
   });
   const parts = song.parts?.filter(({ bar }) => bar > from && bar <= end).map(({ bar, name }) => ({ name, bar: (bar - 1 - from) * (wide ? 2 : 1) + 1 }));
-  return { ...song, chords, parts, tab: song.tab.slice(from, end), pick: from ? [] : song.pick };
+  return { ...song, chords, parts, tab: song.tab.slice(from, end), pick: from ? [] : song.pick, ...(shapes && { shapes }) };
 }
 
 /** A chord over another bass note, such as D/F#, is played as D. D6/9 is a name of its own. */
@@ -46,7 +46,8 @@ export function chordsNeeded(song: Song, entry: StepSong): string[] {
 
 /** The pairs of chords that follow each other, as pair names. The song goes round, so the last one leads to the first. */
 export function pairsOf(song: Song): string[] {
-  const names = barChords(song).flatMap(namesIn).map(plain);
+  // A chord in another shape was counted under the name of that shape.
+  const names = barChords(song).flatMap(namesIn).map(plain).map((name) => song.shapes?.[name] ?? name);
   return [...new Set(names.flatMap((name, i) => {
     const before = names[(i || names.length) - 1];
     return before !== name ? [pairName(before, name)] : [];

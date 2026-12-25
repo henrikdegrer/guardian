@@ -201,7 +201,7 @@ function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnsw
   } else {
     const verdict = judge(yes);
     if (verdict === 'known') [title, say] = ['You know this already', later ? `So the next step is “${later.title}”.` : 'That was the last step of the road.'];
-    else if (verdict === 'nearly') [title, say] = ['Nearly all of it', 'The next step can begin. For a week you also work a little on the question that is still open below.'];
+    else if (verdict === 'nearly') [title, say] = ['Nearly all of it', `${later ? 'The next step can begin.' : 'That was the last step of the road.'} For a week you also work a little on the question that is still open below.`];
     else [title, say] = ['This step is for you', `${afterwards(step.goal)} It takes about ${step.sessions} sessions.`];
   }
   return (
@@ -228,7 +228,7 @@ export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (go
   return (
     <stage.Screen
       title="Good enough to go on?"
-      say={!open && !all && long ? 'You have worked on this for a good while. Go on: the next songs keep training it.' : `It need not be perfect. The next steps keep training it. ${step.note ?? ''}`}
+      say={!open && !all && long ? 'You have worked on this for a good while. Go on: the next songs keep training it.' : `It need not be perfect. ${later ? 'The next steps keep' : 'Your songs keep'} training it. ${step.note ?? ''}`}
       main={suggest ? goOn : { ...stay, sign: 'next' }}
       side={suggest ? [stay] : [{ ...goOn, sign: undefined, text: 'Go on anyway' }]}
     >

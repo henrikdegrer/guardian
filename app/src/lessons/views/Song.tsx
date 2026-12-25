@@ -6,6 +6,7 @@ import { addScore, isFinished, playedWhole, sessionsOn, type Progress } from '..
 import { rungsTo } from '../../lib/strum';
 import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
+import { shapeIn, type AnyPiece } from '../../music/piece';
 import { SILENT, useMusic } from '../../music/useMusic';
 import { isChart } from '../../piano';
 import { PianoChords } from '../piano/Pictures';
@@ -198,7 +199,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
     const deep = entry.hand === 'l' || entry.level === 1;
     return (
       <stage.Screen title="The chords" say={!song.piano ? song.title : `${song.title}. ${deep ? 'These are the deep notes for your left hand.' : (entry.level ?? 2) < 3 ? 'All of them are for the right hand.' : 'Blue is the right hand. The deep note of the left hand stands in rose.'}`} main={{ text: 'Back to the song', sign: 'next', go: () => setPhase('look') }}>
-        {song.piano ? <PianoChords names={[...new Set(piece.harmony.flat())]} hands={deep ? 'l' : (entry.level ?? 2) < 3 ? 'r' : 'both'} /> : <Chords names={[...new Set(piece.harmony.flat())]} />}
+        {song.piano ? <PianoChords names={[...new Set(piece.harmony.flat())]} hands={deep ? 'l' : (entry.level ?? 2) < 3 ? 'r' : 'both'} /> : <Chords names={[...new Set(piece.harmony.flat())]} piece={piece} />}
       </stage.Screen>
     );
   }
@@ -230,12 +231,12 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
 }
 
 /** The chord boxes of a song, as large as they fit. */
-function Chords({ names }: { names: string[] }) {
+function Chords({ names, piece }: { names: string[]; piece: AnyPiece }) {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
   const across = names.length > 4 ? Math.ceil(names.length / 2) : names.length;
   const down = Math.ceil(names.length / across);
   const size = Math.min(300, width / across - 60, (height / down - 30) / 1.25);
-  return <div className="ls-shapes" ref={ref} style={{ gridTemplateColumns: `repeat(${across}, max-content)` }}>{width > 0 && names.map((name) => <ChordBox key={name} name={name} size={size} />)}</div>;
+  return <div className="ls-shapes" ref={ref} style={{ gridTemplateColumns: `repeat(${across}, max-content)` }}>{width > 0 && names.map((name) => <ChordBox key={name} name={name} shape={shapeIn(piece, name)} size={size} />)}</div>;
 }
 
 // ---------- the parts of a session that are songs ----------

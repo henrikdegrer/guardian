@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_MODEL, explain, listModels, type ModelChoice } from '../lib/claude';
 import { giveFile } from '../lib/files';
-import { chooseFingering, chordOf, fingering } from '../lib/fingers';
+import { chooseFingering, chordOf, chosenShapes, fingering } from '../lib/fingers';
 import { library } from '../lib/library';
 import { loadLook, saveLook, type Look } from '../lib/look';
 import { toPlayed, type Played } from '../lib/played';
@@ -36,9 +36,6 @@ const atHome = window.matchMedia('(display-mode: standalone)').matches;
 
 const songCount = (n: number) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 const together = (parts: (string | false | null)[]) => parts.filter(Boolean).join(' and ');
-
-/** The fingerings the player has chosen instead of the usual ones, such as "A 1-2-3". */
-const chosenShapes = () => [...new Set(Object.keys(library.shapes).map(chordOf))].map(fingering).filter((shape) => shape !== chordOf(shape));
 
 /** Whose place in the lessons it is. While there is only the guitar it need not be named. */
 function placeIn(practised: Instrument[]): string | false {

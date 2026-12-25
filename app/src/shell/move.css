@@ -19,8 +19,8 @@
 .bp-move .halves .bp-small { display: block; font-weight: 500; }
 .bp-move .halves b { color: var(--ink); font-weight: 600; }
 .bp-move .name { font: 600 34px/1.12 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
-/* The pictures of the new chords stand in one row beside their names. The names break into lines before a picture leaves the row. */
-.bp-move .chords { display: flex; align-items: center; gap: 4px 16px; } .bp-move .chords p { flex: 0 1 auto; min-width: min-content; margin-right: 8px; } .bp-move .chords b { white-space: nowrap; } .bp-move .chords .chordbox { flex: none; }
+/* The pictures of the new chords stand in one row beside their names. The names break into lines before a picture leaves the row, and four pictures stand under them. */
+.bp-move .chords { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; } .bp-move .chords.many p { flex: 1 0 100%; margin: 0; } .bp-move .chords p { flex: 0 1 auto; min-width: min-content; margin-right: 8px; } .bp-move .chords b { white-space: nowrap; } .bp-move .chords .chordbox { flex: none; }
 .bp-move .halves ul { display: grid; gap: 6px 32px; margin: 0; padding: 0; list-style: none; font-size: 22px; }
 .bp-move .halves ul.two { display: block; columns: 2; column-gap: 28px; font-size: 20px; } .bp-move .halves ul.two li { break-inside: avoid; padding-bottom: 4px; }
 .bp-move .halves li span { color: var(--muted); }

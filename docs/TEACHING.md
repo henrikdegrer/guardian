@@ -7,8 +7,8 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 ## What the teachers agree on
 
 1. **Real music from the first days.** Justin Sandercoe, Andy Crowley, Paul Andrews, Lisa McCormick and Fender Play all have a song or a riff in the first week. Justin Sandercoe and Andy Crowley give songs about half of the time. → A tune in session 1, a whole two-chord song in the first week.
-2. **The beat never waits.** A missing chord is fine, a stop is not. Steve Stine, Justin Sandercoe, the RGT guitar exams and Trinity College say so. One strum for every chord leaves room for the change; more strums come when that is easy. → The chart goes on, and the screen says when to join in again. In a step about new chords the songs begin with one strum. In a step about a strum they begin with that strum, slowly, and on chords you know.
-3. **One small new thing.** Hear it, see it, play it. Suzuki teachers keep a lesson to one point, Andy Crowley adds one thing a day. → One card a session. Only the first session of a step with new chords may show two or three, because nobody can play a song with chords they have not seen.
+2. **The beat never waits.** A missing chord is fine, a stop is not. Steve Stine, Justin Sandercoe, the RGT guitar exams and Trinity College say so. One strum for every chord leaves room for the change; more strums come when that is easy. → The chart goes on, and the screen says when to join in again. In a step about new chords the songs begin with one strum, unless only one finger moves, as in steps 17 and 18. In a step about a strum they begin with that strum, slowly, and on chords you know.
+3. **One small new thing.** Hear it, see it, play it. Suzuki teachers keep a lesson to one point, Andy Crowley adds one thing a day. → One card a session. Only the first session of a step may show two or three, when its exercise and its song need them: nobody can play a song with chords they have not seen.
 4. **Count, do not guess.** Justin Sandercoe's first grade ends with plain tests such as 30 chord changes in a minute. The RGT exams ask yes or no. → Every check is a number or a yes/no question that you answer. The app never says that it heard you.
 5. **Repair the bar where it breaks.** Tom Hess, Allen Mathews and Andy Crowley warn against always starting at the top. In a small study the best pianists found the exact spot, slowed down and fixed it (Duke, Simmons and Cash 2009). → You tap the bar where your hand stopped. The app loops it, slower, and lets the loop grow.
 6. **Clean, quick and in the song are three jobs.** Justin Sandercoe, Paul Andrews and Lisa McCormick practise them apart. → Three screens that never share a score.
@@ -23,11 +23,45 @@ The lessons follow what well-known guitar teachers do with beginners. Only their
 |---|---|---|
 | First chords | Em and D6/9, for a whole famous song in the first week (Lauren Bateman's opening) | A and D (Justin Sandercoe), E and A (Andy Crowley), a one-finger G and C (Fender Play, Paul Andrews, Lisa McCormick) |
 | Fingers for A | 2-1-3, because finger 1 can stay through A, D and E. If you learned 1-2-3, keep it. | 1-2-3 in many books |
-| Which G | Fingers 2-3-4, because fingers 2 and 3 move in one piece from D and to C. If you learned 1-2-3, that is a good G too. | 1-2-3, or all four fingers |
-| How many changes are enough | 20 to go on, 30 to skip a step. The 30 is Justin Sandercoe's, the 20 is mine. | 60, in older courses |
+| Which G | Fingers 2-3-4, because fingers 2 and 3 move in one piece from D and to C. If you learned 1-2-3, that is a good G too. Step 18 adds the G with all four fingers, for the songs in which fingers 3 and 4 stay down. | 1-2-3, or all four fingers from the start |
+| How many changes are enough | 20 to go on, 30 to skip a step. The 30 is Justin Sandercoe's, the 20 is mine. Where only one or two fingers move, in steps 17 and 18, it is 30 to go on and 40 to skip. Both are mine. | 60, in older courses |
 | F and barre chords | An easy F together with C, the small barre late | F from week 4 (Steve Stine), F last (Marty Schwartz) |
 | How often | Three times 20 minutes on three days, with a 5-minute version | 5 to 10 minutes every day (Tony Polecastro), at least five days (Jamie Andreas) |
 | Where the strum comes from | Elbow or wrist, as long as nothing is stiff | Each names one |
+
+## The road
+
+20 steps in three stages. The B7 with four fingers is on the road only in winter, because only the carols need it. In the other months the road has 19 steps, and the steps after it count one less.
+
+| | Step | New chords | Sessions |
+|---|---|---|---|
+| | **First sounds** | | 25 |
+| 1 | Sitting, tuning, first notes | | 2 |
+| 2 | Two chords, one song | Em, D6/9 | 3 |
+| 3 | A light, clean touch | E | 4 |
+| 4 | The hand never stops | | 3 |
+| 5 | One finger stays | A, D, E5, A5 | 8 |
+| 6 | A whole tune from tab | | 5 |
+| | **First songs** | | 85 |
+| 7 | Down and up | | 8 |
+| 8 | G, the wide one | G | 9 |
+| 9 | C and Am | Am, C, Fmaj7 | 12 |
+| 10 | Never a late beat | | 7 |
+| 11 | Chords that lead home | D7, A7, E7 | 9 |
+| 12 | The strum with a gap | | 12 |
+| 13 | Tunes, down and up | | 8 |
+| 14 | Four fingers: B7 (only in winter) | B7 | 8 |
+| 15 | Five songs by heart | | 12 |
+| | **More songs** | | 45 |
+| 16 | One finger, two strings | Dm, F | 15 |
+| 17 | One finger more or less | Dsus4, Dsus2, Asus4, Asus2 | 6 |
+| 18 | Fingers that stay | G with four fingers, Em7, A7sus4, Cadd9 | 8 |
+| 19 | The muted stroke | | 8 |
+| 20 | Bass note, then strum | C7, G7 | 8 |
+
+Together that is 155 sessions. The number of sessions is the point where a step opens the next one even if its aim is not reached; whoever reaches it earlier goes on earlier.
+
+Steps 17 to 20 are for a hand that has the open chords. Step 17 changes a chord with one finger and brings the capo. In step 18 two fingers stay down while the others move. Step 19 mutes a stroke inside the strum and strums between the beats. Step 20 picks a bass note before the strum and walks from one chord to the next. The ideas come from the later parts of the same courses and from the second book of the Hal Leonard Guitar Method. The names, the texts, the order and the exercise "Bass walk in C" are my own. In step 20 the app can only play the lowest bass note of a chord in a strum, so the second bass note is in the words and in the tab of that exercise.
 
 ## A session of 20 minutes
 
@@ -68,12 +102,12 @@ What a step would have taught is not caught up. Its cards are not shown, and a s
 ## What is my own idea and has not been tested
 
 - Testing first in order to skip a step. Teachers test at the end.
-- The exact minutes, the pass marks, and finished steps coming back after about 1, 3 and 8 weeks.
+- The exact minutes, the pass marks, and finished steps coming back after about 1, 3 and 8 weeks. In steps 19 and 20 the pass mark is four bars out of five, for a muted stroke and for the right bass string.
 - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
 - The first speed of a song, worked out from your own count of changes.
 - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
 - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
-- The whole road takes about 125 sessions from nothing, or 42 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
+- The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
 
 I found no study about chord changes on the guitar, about three times 20 minutes a week, or about how well adults judge their own guitar playing.
 
@@ -83,14 +117,15 @@ Tension, a bent wrist, a thumb that clamps. If a check fails for about four week
 
 ## Whose ideas are in it
 
-Under every step the app names the teachers behind it, with a link. Three parts come from one person each: the first two chords with their song from Lauren Bateman, the aims at the end of the road from Justin Sandercoe's first grade, and the start with the hand on the knee from Tony Polecastro.
+Under every step the app names the teachers or the pages behind it, with a link. Three parts come from one person each: the first two chords with their song from Lauren Bateman, the aims at the end of the second stage from Justin Sandercoe's first grade, and the start with the hand on the knee from Tony Polecastro.
 
-- Justin Sandercoe: [first routine](https://www.justinguitar.com/guitar-lessons/module-1-practice-routine-b1-116), [the test after grade 1](https://www.justinguitar.com/guitar-lessons/how-to-pass-grade-1-b1-710), [when to move on](https://www.justinguitar.com/guitar-lessons/when-to-move-on-from-module-1-b1-118), [the finger that stays](https://www.justinguitar.com/guitar-lessons/how-to-use-anchor-fingers-b1-109)
-- Andy Crowley: [starter course](https://www.andyguitar.co.uk/courses/starter-course), [when to move on](https://www.andyguitar.co.uk/videos/when-to-move-on-from-each-level-beginner-and-intermediate)
+- Justin Sandercoe: [first routine](https://www.justinguitar.com/guitar-lessons/module-1-practice-routine-b1-116), [the test after grade 1](https://www.justinguitar.com/guitar-lessons/how-to-pass-grade-1-b1-710), [when to move on](https://www.justinguitar.com/guitar-lessons/when-to-move-on-from-module-1-b1-118), [the finger that stays](https://www.justinguitar.com/guitar-lessons/how-to-use-anchor-fingers-b1-109), [grade two](https://www.justinguitar.com/classes/beginner-guitar-course-grade-two), [grade four](https://www.justinguitar.com/classes/intermediate-guitar-course-grade-four)
+- Andy Crowley: [starter course](https://www.andyguitar.co.uk/courses/starter-course), [when to move on](https://www.andyguitar.co.uk/videos/when-to-move-on-from-each-level-beginner-and-intermediate), [improver courses](https://www.andyguitar.co.uk/courses/improver-courses)
 - Lauren Bateman: [free course](https://www.laurenbateman.com/course/), [muted strings](https://www.laurenbateman.com/why-are-my-strings-muted/)
 - Paul Andrews: [a practice routine](https://www.beginnerguitaracademy.com/what-would-be-a-good-guitar-practice-routine/)
-- Lisa McCormick: [Guitar Tricks fundamentals](https://www.guitartricks.com/course/fundamentals1_lisa)
+- Lisa McCormick: [Guitar Tricks fundamentals](https://www.guitartricks.com/course/fundamentals1_lisa), [the second course](https://www.guitartricks.com/course/fundamentals2_lisa)
 - Steve Stine: [how to change chords smoothly](https://guitarzoom.com/blog/how-to-change-chords-smoothly-on-guitar)
 - Tom Hess: [how to solve student problems](https://tomhess.net/TeachingGuitarHowToSolveStudentProblems.aspx)
+- A book and four pages of Wikipedia, for steps 17 to 20: [Hal Leonard Guitar Method, book 2](https://www.halleonard.com/product/699020/hal-leonard-guitar-method-book-2), [the capo](https://en.wikipedia.org/wiki/Capo), [the strum](https://en.wikipedia.org/wiki/Strum), [strokes between the beats](https://en.wikipedia.org/wiki/Skank_(guitar)), [a bass note and a strum](https://en.wikipedia.org/wiki/Carter_Family_picking)
 - Exams: [RGT, early stages](http://www.rgt.org/blog/early-stages-rgt-acoustic-exams), [Trinity, guitar syllabus](https://trinitycollege.com/resource?id=8862)
 - Studies: [Simmons 2012](https://www.bohrium.com/paper-details/distributed-practice-and-procedural-memory-consolidation-in-musicians-skill-learning/813362932149649409-5172), [Moulton 2006](https://pmc.ncbi.nlm.nih.gov/articles/PMC1856544), [Kruse 2006](https://digitalcommons.lib.uconn.edu/vrme/vol8/iss1/3/), [Simon and Bjork 2001](https://www.gwern.net/docs/spaced-repetition/2001-simon.pdf), [Abushanab and Bishara 2013](https://pubmed.ncbi.nlm.nih.gov/23508339/), [broken streaks](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)

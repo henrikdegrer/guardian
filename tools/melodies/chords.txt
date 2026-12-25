@@ -42,8 +42,8 @@ Dm7     xx0211  xx0211
 Cmaj7   x32000  x32000
 Fmaj7   xx3210  xx3210
 Cadd9   x32033  x21034
-Asus2   x02200  x01200
-Asus4   x02230  x01240
+Asus2   x02200  x02100
+Asus4   x02230  x02140
 Dsus2   xx0230  xx0130
 Esus4   022200  023400
 Dmaj7   xx0222  xx0111
@@ -59,6 +59,9 @@ A5      x022xx  x023xx
 
 # Other ways to finger a chord, and a small version. The lessons offer them; the songs use the plain name.
 A 1-2-3     x02220  x01230
+# The colours of A for a player whose A is 1-2-3. The app takes them by itself then (app/src/lib/fingers.ts).
+Asus4 1-2-4  x02230  x01240
+Asus2 1-2    x02200  x01200
 G 1-2-3     320003  210003
 G 1-2-3-4   320033  210034
 G small     xx0003  xx0003

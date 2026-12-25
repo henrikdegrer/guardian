@@ -9,7 +9,7 @@ import { ChordBox } from '../music/Pictures';
 import type { Lessons } from './Begin';
 import { Top, type TopProps } from './Top';
 import { comesBack, skipsFrom } from './move';
-import { goalOf } from './road';
+import { chordsOf, goalOf } from './road';
 
 export interface SkipProps {
   top: TopProps;
@@ -31,8 +31,6 @@ const ONE_COLUMN = 7;
 const SONGS_NAMED = 4;
 const songsOf = (titles: string[]) => (titles.length > SONGS_NAMED ? `${titles.slice(0, SONGS_NAMED - 1).join(', ')} and ${titles.length - SONGS_NAMED + 1} more` : titles.join(', '));
 
-/** A second shape of a chord, like "G small", is no new name. */
-const chordsOf = (step: Step): string[] => [...new Set(step.chords.map((name) => name.split(' ')[0]))];
 const newChords = (chords: string[]) => `New ${chords.length === 1 ? 'chord' : 'chords'}`;
 /** "step 9 comes", "steps 9 and 10 come", "steps 9 to 12 come". */
 const stepsCome = (numbers: number[]) =>
@@ -84,10 +82,10 @@ export function SkipAhead({ top, lessons, progress, now, to, onSkip, onBack, onP
             {one ? (
               <>
                 <p className="name">Step {numberOf(one)} · {one.title}</p>
-                {chordsOf(one).length > 0 && (
-                  <div className="chords">
-                    <p>{newChords(chordsOf(one))}: <b>{chordsOf(one).join(', ')}</b></p>
-                    {instrument === 'guitar' && chordsOf(one).map((name) => <ChordBox key={name} name={name} size={84} title={chordsOf(one).length > 1} />)}
+                {chordsOf(steps, one).length > 0 && (
+                  <div className={`chords${chordsOf(steps, one).length > 3 ? ' many' : ''}`}>
+                    <p>{newChords(chordsOf(steps, one))}: <b>{chordsOf(steps, one).join(', ')}</b></p>
+                    {instrument === 'guitar' && chordsOf(steps, one).map((name) => <ChordBox key={name} name={name} size={84} title={chordsOf(steps, one).length > 1} />)}
                   </div>
                 )}
                 {titlesOf(one).length > 0 && <p>Songs: {songsOf(titlesOf(one))}</p>}
@@ -95,7 +93,7 @@ export function SkipAhead({ top, lessons, progress, now, to, onSkip, onBack, onP
               </>
             ) : out.length > 0 ? (
               <ul className={out.length > ONE_COLUMN ? 'two' : ''}>
-                {out.map((s) => <li key={s.id}><b>{numberOf(s)}</b> · {s.title}{chordsOf(s).length > 0 && <> · <span>{chordsOf(s).join(', ')}</span></>}</li>)}
+                {out.map((s) => <li key={s.id}><b>{numberOf(s)}</b> · {s.title}{chordsOf(steps, s).length > 0 && <> · <span>{chordsOf(steps, s).join(', ')}</span></>}</li>)}
               </ul>
             ) : <p className="name">No step</p>}
             {/* What was earned is never left out: the page must not name it so. */}
@@ -105,7 +103,7 @@ export function SkipAhead({ top, lessons, progress, now, to, onSkip, onBack, onP
             <h2 className="bp-small">You land on</h2>
             <p className="name">Step {numberOf(landing)} · {landing.title}</p>
             <p>{goalOf(landing, false)}</p>
-            {chordsOf(landing).length > 0 && <p>{newChords(chordsOf(landing))}: <b>{chordsOf(landing).join(', ')}</b></p>}
+            {chordsOf(steps, landing).length > 0 && <p>{newChords(chordsOf(steps, landing))}: <b>{chordsOf(steps, landing).join(', ')}</b></p>}
             {behind.length > 0 && <p>You have begun this step, so it comes first. {stepsCome(behind.map(numberOf))} after it.</p>}
           </div>
         </div>

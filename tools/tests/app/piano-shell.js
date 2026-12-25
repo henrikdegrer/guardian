@@ -779,7 +779,7 @@ module.exports = async ({ ok, newPage, site }) => {
         wrong.push(...(await cut()).map((name) => `road, ${id}: ${name} is cut off`));
         if (await page.evaluate(() => { const s = document.querySelector('.bp-stages'); return [...s.children].reduce((sum, el) => sum + el.offsetHeight, 0) > s.clientHeight; })) wrong.push(`road, ${id}: the road runs into the text below it`);
       }
-      if (size[1] > 1000 && new Set(tops).size > 1) wrong.push(`road: the card moves from step to step, ${[...new Set(tops)].join(', ')} px`);
+      if (Math.max(...tops) - Math.min(...tops) > (size === SMALL ? 16 : 0)) wrong.push(`road: the card moves from step to step, ${[...new Set(tops)].join(', ')} px`);
       await goTo('songs');
       await check('songs');
       await goTo('add');

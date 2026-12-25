@@ -699,6 +699,11 @@ const walks = [
   { name: 'read' },
   { name: 'heart', no: 4 },
   { name: 'barre', no: 3 },
+  // The four steps after it: chords with one finger more or less, fingers that stay, the muted stroke, bass and strum.
+  { name: 'colour', no: 3 },
+  { name: 'stay', back: [5] },
+  { name: 'mute', no: 2 },
+  { name: 'bass', back: [4, 9] },
 ];
 
 module.exports = async (part) => {

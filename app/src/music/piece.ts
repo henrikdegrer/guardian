@@ -93,6 +93,8 @@ export const chordsOf = (piece: AnyPiece): string[] => [...new Set(piece.harmony
 
 /** The shape of a chord the way the player fingers it. */
 export const shapeOf = (chord: string): Shape | undefined => findShape(library.shapes, fingering(chord));
+/** The same in a song: there a step may ask for another shape. */
+export const shapeIn = (piece: AnyPiece, chord: string): Shape | undefined => shapeOf((piece.instrument === 'guitar' && piece.song.shapes?.[plainChord(chord)]) || chord);
 
 // ---------- guitar ----------
 
@@ -130,7 +132,7 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
     ? downOn(song.beats, [0, secondChordAt(song.beats)])
     : strums[Math.min(level, strums.length) - 1].pattern);
   const strummed = (level: number): Sound[] => {
-    const shapes = shapesNow();
+    const shapes = { ...shapesNow(), ...Object.fromEntries(Object.entries(song.shapes ?? {}).map(([chord, shape]) => [chord, library.shapes[shape]])) };
     return harmony.flatMap((chords, b) => (chords.length ? strumBar(strum(level, b), chords, shapes) : [])
       // A strum rings on, but its arrow is lit only until the next one, so that there is always one now.
       .map((e, i, bar): Sound => ({ id: `s${b}-${e.note}`, at: b * song.beats + e.at, beats: Math.min(1, (bar[i + 1]?.at ?? song.beats) - e.at), bar: b, pitches: e.pitches, strings: e.strings, chord: e.chord, strum: true, soft: e.soft, accent: e.accent, muted: e.muted, silent: mine?.includes(e.chord ?? '') })));

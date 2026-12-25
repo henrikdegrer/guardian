@@ -72,10 +72,14 @@ const rungsOf = (beats: number): string[] => RUNGS[beats]
   ?? [[0], Array.from({ length: beats }, (_, i) => i).filter((i) => !inThrees(beats) || i % 3 === 0)].map((on) => downOn(beats, on).marks);
 const strokes = (marks: string) => marks.replaceAll('-', '').length;
 
-/** All the strums up to a goal, the easiest first. Without a goal there is only one strum in a bar. */
-export function rungsTo(beats: number, goal?: string): string[] {
+/** All the strums up to a goal of a step, the easiest first. Without a goal there is only one strum in a bar. */
+export const rungsTo = (beats: number, goal?: string): string[] =>
+  // A step about bass and strum begins with the bass notes alone.
+  (!goal ? rungsOf(beats).slice(0, 1) : goal.startsWith('B') ? [goal.replaceAll('D', '-'), goal] : climbTo(beats, goal));
+
+/** The same from one strum in a bar on, for a song outside the steps. */
+function climbTo(beats: number, goal: string): string[] {
   const all = rungsOf(beats);
-  if (!goal) return all.slice(0, 1);
   const at = all.indexOf(goal);
   return at >= 0 ? all.slice(0, at + 1) : [...all.filter((marks) => strokes(marks) < strokes(goal)), goal];
 }
@@ -91,7 +95,10 @@ const NAMES: Record<string, [name: string, text: string]> = {
   'D-DU-UDU': ['With a gap', 'D-DU-UDU'],
   '-D-D-D-D': ['Between the beats', 'Down on every “and”, between the beats'],
   'D-XU-UXU': ['With a muted stroke', 'D-XU-UXU, X is a muted stroke'],
+  'B---B---': ['Only the bass notes', 'The bass string on 1 and 3'],
   'B-D-B-D-': ['Bass and strum', 'The bass string on 1 and 3, a strum on 2 and 4'],
+  'B-----': ['Only the bass notes', 'The bass string on 1'],
+  'B-D-D-': ['Bass and strum', 'The bass string on 1, a strum on 2 and 3'],
 };
 const nameOf = (marks: string): [name: string, text: string] | undefined => {
   if (/^D-+$/.test(marks)) return ['Once a bar', 'One strum on each 1. When a bar has two chords, each gets one strum'];
@@ -108,7 +115,7 @@ export interface Strum {
 /** The strums to choose from for a song, the easiest first and its own pattern last. `goal` ends the list at another one. */
 export function strumsOf(song: Song, goal?: string): Strum[] {
   const own = goal ? null : ownPattern(song);
-  const climb = goal ? rungsTo(song.beats, goal) : own ? rungsTo(song.beats, own.marks) : rungsOf(song.beats).slice(0, song.beats === 6 ? 2 : 3);
+  const climb = goal ? rungsTo(song.beats, goal) : own ? climbTo(song.beats, own.marks) : rungsOf(song.beats).slice(0, song.beats === 6 ? 2 : 3);
   return climb.map((marks, i) => {
     const mine = own && i === climb.length - 1 ? own : null;
     const [name, text] = nameOf(marks) ?? ['Full strum', readable(marks)];

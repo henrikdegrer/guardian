@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Builds the song data from tools/melodies/songs.txt and chords.txt.
 
-    python3 tools/melodies/build.py            # updates docs/mockup and the app
+    python3 tools/melodies/build.py            # updates the app
     python3 tools/melodies/build.py DIR ...    # also updates the mockup screens in DIR
 
-It writes two things:
-- the block between "// MELODIES:BEGIN" and "// MELODIES:END" in the mockup
-  screens Songs.dc.html and SongPlay.dc.html (CHORD_SHAPES and MELODIES);
-- app/src/data/library.json for the real app, when the app folder exists.
+It writes app/src/data/library.json for the app, when the app folder exists. For
+every DIR it also writes the block between "// MELODIES:BEGIN" and
+"// MELODIES:END" in the screens Songs.dc.html and SongPlay.dc.html (CHORD_SHAPES
+and MELODIES). The mockup in docs/mockup is no longer updated: it keeps the songs
+it had, so that the numbers in its texts stay right.
 
 Every bar and every chord is checked before anything is written.
 """
@@ -246,7 +247,7 @@ def main():
     for song in songs:
         check(song, shapes)
     code = block(songs, shapes)
-    for folder in [ROOT / 'docs' / 'mockup'] + [pathlib.Path(a) for a in sys.argv[1:]]:
+    for folder in map(pathlib.Path, sys.argv[1:]):
         for name in SCREENS:
             inject(folder / name, code)
             print('updated', folder / name)

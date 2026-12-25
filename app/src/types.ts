@@ -29,6 +29,8 @@ export interface Song {
   parts?: { bar: number; name: string }[];
   /** A record the chart fits, and the capo that makes these shapes sound with it. */
   record?: { by: string; capo: number };
+  /** Chords that a step fingers in another way than usual, with the name of the shape. It stands in no file. */
+  shapes?: Record<string, string>;
   /** Set on songs the user imported. */
   imported?: boolean;
   addedAt?: number;

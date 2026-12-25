@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChordBox, Keys, type Lit } from '../music/Pictures';
 import { drawStaff, type Drawn } from '../music/Staves';
 import { Arrows, TabRow } from '../music/Tab';
-import { chordKeys, deepFinger, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
+import { chordKeys, deepFinger, shapeIn, type AnyPiece, type GuitarPiece, type PianoPiece, type Sound } from '../music/piece';
 import type { Music } from '../music/useMusic';
 import { APART, PAD, partsOfName, type Fit } from './fit';
 
@@ -153,7 +153,7 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
               <div key={i} className={`bp-chord${!mine && name === (i ? chords[i - 1] : before) ? ' same' : ''}`}>
                 <Name name={name} size={chords.length > 1 ? fit.pair : fit.size} />
                 {fit.picture > 0 && (guitar
-                  ? <ChordBox name={name} size={chords.length > 1 ? fit.small : fit.picture} title={false} />
+                  ? <ChordBox name={name} shape={shapeIn(piece, name)} size={chords.length > 1 ? fit.small : fit.picture} title={false} />
                   : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, deep)} names="none" />)}
               </div>
             ))}

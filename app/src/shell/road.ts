@@ -10,6 +10,12 @@ import type { Instrument } from '../music/piece';
 /** A goal is written as what the player can do afterwards. Before that it is said as a goal, because they can not do it yet. */
 export const goalOf = (step: Step, done: boolean): string => (done ? step.goal : step.goal.replace(/^You can /, 'Goal: '));
 
+/** The chords that are new in a step. Another shape of a chord from an earlier step keeps its whole name, like "G 1-2-3-4". */
+export function chordsOf(steps: Step[], step: Step): string[] {
+  const before = new Set(steps.slice(0, steps.indexOf(step)).flatMap(({ chords }) => chords));
+  return [...new Set(step.chords.map((name) => { const [chord] = name.split(' '); return before.has(chord) ? name : chord; }))];
+}
+
 const KEY = 'guitair.picked';
 /** The picked step and how things were before, so that it can be taken back. */
 export interface Picked { step: string; from?: string; done?: Progress['done'][string]; cards?: number; asked?: number }

@@ -38,11 +38,15 @@ interface GuitarSkill {
   tabOut: boolean;
   /** The number of the step that brings a chord, or the reading of tab. */
   opens: ReadonlyMap<string, number>;
+  /** Exercises of our own that make no sense before their step has begun. They stand in the list, but Today does not offer them. */
+  waiting: ReadonlySet<string>;
 }
 
 /** What a tune asks for, beside the names of chords. */
 const TAB = 'tab';
 const TAB_STEP = 'tune-from-tab';
+/** An exercise of our own among the songs, and the step it belongs to. */
+const OF_A_STEP: Record<string, string> = { bw: 'bass-note-then-strum' };
 
 /** The chords of a step that were on its cards so far. One that is on no card counts from the first card on. */
 function metIn(step: Step, cards: number): string[] {
@@ -76,6 +80,7 @@ export function skillOf({ instrument, steps }: Pick<Course, 'instrument' | 'step
     tab: steps.some((step) => step.id === TAB_STEP && finished(step)),
     tabOut: steps.some((step) => step.id === TAB_STEP && finished(step) && !earned(step) && !(progress.cards[step.id] ?? 0)),
     opens,
+    waiting: new Set(Object.keys(OF_A_STEP).filter((id) => !steps.some((step) => step.id === OF_A_STEP[id] && (finished(step) || progress.cards[step.id])))),
   };
 }
 
@@ -154,7 +159,7 @@ export interface Offer { label: string; piece: AnyPiece }
 /** The song played last, a favourite, and one small new thing. What is missing of these is filled up, so that there are always three. */
 export function threeSongs(songs: Song[], skill: Skill, progress: Progress, played: Played, now: number): Offer[] {
   const pieces = songs.map(pieceOf);
-  const groups = groupsOf(pieces, skill);
+  const groups = groupsOf(skill.instrument === 'guitar' ? pieces.filter(({ id }) => !skill.waiting.has(id)) : pieces, skill);
   // A song counts as played on the stand and in the lessons alike.
   const heard = pieces.flatMap((piece) => {
     const [stand, lesson] = [played[piece.id], progress.songs[piece.id]];

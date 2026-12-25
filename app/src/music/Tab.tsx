@@ -201,7 +201,8 @@ export function Arrows({ marks, beats, width, y, size, lit = '', counts = true }
     <>
       {[...marks].map((mark, i) => {
         const miss = mark === '-';
-        const up = mark === 'U' || mark === 'u' || (miss && marks.length > beats && i % 2 === 1);
+        // Between two strokes the hand goes back: up on every "and", and up on the beat when the stroke down comes after it.
+        const up = mark === 'U' || mark === 'u' || (miss && marks.length > beats && (i % 2 === 1 || 'DdXB'.includes(marks[i + 1] ?? '.')));
         const x = each * (i + 0.5);
         return (
           <g key={i} className={`arrow${miss ? ' miss' : ''}${mark === 'd' || mark === 'u' ? ' soft' : ''}${lit === String(i) ? ' lit' : ''}`} transform={`translate(${x} ${y})`}>

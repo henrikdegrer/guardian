@@ -133,7 +133,7 @@ export function StrumBars({ bars, width, most = 48 }: { bars: StrumBar[]; width:
   const laneAt = notes ? notesAt + 8 : arrowsAt + size * 1.3;
   const height = laneAt + (lane ? 56 : 0);
   return (
-    <svg className="chart strumbars" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={bars.map((b) => `${b.label ?? ''} ${countsOf(b).map((c, i) => `${c}${b.marks[i] === '-' ? '' : b.marks[i].toUpperCase() === 'U' ? ' up' : ' down'}`).join(', ')}`).join('. ')}>
+    <svg className="chart strumbars" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={bars.map((b) => `${b.label ?? ''} ${countsOf(b).map((c, i) => `${c}${b.marks[i] === '-' ? '' : b.marks[i] === 'X' ? ' muted' : b.marks[i] === 'B' ? ' bass string' : b.marks[i].toUpperCase() === 'U' ? ' up' : ' down'}`).join(', ')}`).join('. ')}>
       {bars.map((b, i) => {
         const slot = each / b.marks.length;
         const from = ((b.lands ?? 0) / b.beats) * each;
@@ -142,7 +142,13 @@ export function StrumBars({ bars, width, most = 48 }: { bars: StrumBar[]; width:
             {i > 0 && <path className="barline" d={`M${-gap / 2} ${top + 10}V${arrowsAt + size * 1.1}`} strokeWidth="2" />}
             {b.label && <text className="figlabel" x={each / 2} y="20">{b.label}</text>}
             <Arrows marks={b.marks} beats={b.beats} width={each} y={arrowsAt} size={size} />
-            {Object.entries(b.notes ?? {}).map(([place, text]) => <text key={place} className="fignote" x={slot * (Number(place) + 0.5) + (Number(place) === b.marks.length - 1 ? slot * 0.4 : 0)} y={notesAt} style={Number(place) === b.marks.length - 1 ? { textAnchor: 'end' } : undefined}>{text}</text>)}
+            {Object.entries(b.notes ?? {}).map(([place, text]) => {
+              // A word that is wider than its place would be cut off at the edge: under the first stroke it begins there, under the last one it ends there.
+              const wide = text.length * 11 > slot;
+              const first = wide && i === 0 && Number(place) === 0;
+              const last = wide && Number(place) === b.marks.length - 1;
+              return <text key={place} className="fignote" x={first ? 1 : slot * (Number(place) + (last ? 0.9 : 0.5))} y={notesAt} style={first || last ? { textAnchor: first ? 'start' : 'end' } : undefined}>{text}</text>;
+            })}
             {b.chord && (
               <>
                 {from > 0 && <rect className="lane wait" x="1" y={laneAt + 6} width={from - 6} height="44" rx="12" />}
