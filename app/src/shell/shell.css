@@ -40,7 +40,10 @@
 .bp-card .bp-small > span:first-child { flex: none; }
 /* The week takes the room that is left. When its words do not fit beside two pills, they go to a second row that is not
    shown, and the dots stay: they say the same, also when read out. */
-.bp-card .week { flex: 1 1 0; min-width: 0; display: flex; flex-flow: row-reverse wrap; align-items: center; column-gap: 16px; height: 1.3em; overflow: hidden; }
+.bp-card .to-sofar { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; height: 56px; margin: -14px -22px -14px auto; padding: 0 14px; border-radius: 16px; }
+/* The arrow brings room of its own on both sides. */
+.to-sofar svg { flex: none; margin-left: 4px; }
+.bp-card .week { flex: 0 1 auto; min-width: 0; display: flex; flex-flow: row-reverse wrap; align-items: center; column-gap: 16px; height: 1.3em; overflow: hidden; }
 .bp-card .week .bp-week { order: -1; align-items: center; height: 1.3em; }
 /* A small quiet button in a line of small words: as high as a finger needs, while the line keeps its height. Never brass. */
 .bp-pill { flex: none; height: 56px; margin: -14px 0; padding: 0 22px; border-radius: 28px; border: 2px solid var(--line2); font-size: 22px; font-weight: 600; white-space: nowrap; }
@@ -124,7 +127,7 @@
 .bp-stages .out span { color: var(--muted); }
 .bp-stages li.out::before, .bp-stages li:has(+ li.out)::before { background: repeating-linear-gradient(90deg, var(--muted) 0 9px, transparent 9px 16px); }
 .bp-stages section:first-child { position: relative; }
-.bp-stages .bp-pill { position: absolute; right: 0; top: -4px; margin: 0; background: var(--bg); }
+.bp-stages .ways { position: absolute; right: 0; top: -4px; display: grid; gap: 8px; } .bp-stages .bp-pill { margin: 0; background: var(--bg); }
 .bp-stages span { display: block; min-height: 2.36em; margin-top: 8px; font-size: 20px; line-height: 1.18; font-weight: 500; letter-spacing: -0.02em; color: var(--soft); text-wrap: balance; }
 .bp-stages [aria-pressed='true'] span { color: var(--ink); font-weight: 700; }
 .bp-stages [aria-pressed='true'] i { outline: 3px solid var(--ink); outline-offset: 3px; }
@@ -134,7 +137,7 @@
 .bp-about .do { display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; }
 .bp-about .bp-main { display: grid; grid-template-columns: auto minmax(0, auto); align-content: center; gap: 4px 16px; width: 100%; height: 112px; padding: 0 20px; text-align: left; font-size: 40px; }
 .bp-about .bp-main svg { grid-row: 1 / 3; } .bp-about .bp-main small { grid-column: 2; margin: 0; font-size: 20px; }
-.bp-about .bp-main.kept { height: 94px; font-size: 28px; line-height: 1.1; } .bp-about .do .bp-main.kept ~ .bp-quiet { height: 56px; }
+.bp-about .bp-main.kept { height: 94px; font-size: 28px; line-height: 1.1; } .bp-about .bp-main.kept.long { gap: 1px 16px; font-size: 25px; } .bp-about .do .bp-main.kept ~ .bp-quiet { height: 56px; }
 .bp-about .do .bp-quiet { height: 60px; border-radius: 20px; font-size: 22px; } .bp-about .do .tall { height: 112px; border-radius: 28px; font-size: 26px; }
 /* A later step has two ways to it, each with a small line that says what happens to the steps before it. */
 .bp-about .do .pair { height: 74px; border-radius: 24px; font-size: 24px; gap: 2px; }
@@ -143,9 +146,10 @@
 .bp-about dd { display: flex; flex-wrap: wrap; column-gap: 32px; margin: 0; line-height: 56px; }
 .bp-about .bp-small { display: flex; gap: 32px; } .bp-about .bp-small b { color: var(--ink); font-weight: 600; }
 .bp-about .songs { column-gap: 10px; align-content: flex-start; min-height: 128px; }
-.bp-about .songs button { height: 56px; padding: 0 18px; margin: 0 0 8px; border-radius: 18px; background: var(--raised); font-weight: 500; line-height: 1; }
+.bp-about .read { column-gap: 10px; }
+.bp-about dd button { height: 56px; padding: 0 18px; margin: 0 0 8px; border-radius: 18px; background: var(--raised); font-weight: 500; line-height: 1; }
+.bp-about .read button { margin: 0; }
 .bp-about .songs small { margin-left: 10px; font-size: 20px; color: var(--muted); }
-.bp-about a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 6px; }
 
 /* A low page, as in Safari with its bars or on the smaller iPad (1194 by 834). The Road is the fullest page: here the
    steps and the card move closer together, and nothing gets smaller than a finger or the eye needs. With that the Road
@@ -158,13 +162,17 @@
   .bp-stages h2 { line-height: 44px; }
   .bp-stages i { width: 44px; height: 44px; font-size: 20px; } .bp-stages li::before { left: 22px; right: -22px; top: 21px; }
   .bp-stages span { min-height: 0; margin-top: 4px; line-height: 1.15; }
-  .bp-stages .bp-pill { top: 4px; }
-  .bp-road .bp-about { gap: 10px 40px; padding: 14px 40px 0; }
-  .bp-about h1 { font-size: 42px; } .bp-road .bp-about .bp-say { margin-top: 4px; font-size: 24px; }
-  .bp-about .bp-main, .bp-about .do .tall { height: 96px; } .bp-about .do .pair { height: 68px; }
-  .bp-road .bp-about dl { padding-top: 6px; }
-  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about .songs button { padding: 0 14px; margin-bottom: 4px; font-size: 20px; }
+  .bp-stages .ways { top: 4px; }
+  /* The last row of the card is made of chips now, so it keeps 8 pixels under it. They come from above, and the card stays as high as it was. */
+  .bp-road .bp-about { gap: 8px 40px; padding: 12px 40px 8px; }
+  .bp-about h1 { margin-top: 2px; font-size: 42px; } .bp-road .bp-about .bp-say { margin-top: 4px; font-size: 24px; }
+  .bp-about .bp-main, .bp-about .do .tall { height: 96px; } .bp-about .do .pair { height: 67px; }
+  .bp-road .bp-about dl { padding-top: 4px; }
+  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about dd button { padding: 0 14px; font-size: 20px; } .bp-about .songs button { margin-bottom: 4px; }
 }
+
+/* On the smaller iPad a third row of words comes close under the two pills. Today has the same door. */
+@media (max-height: 860px) and (min-width: 1001px) { .bp-stages [data-do=sofar] { display: none; } }
 
 /* ---- upright ---- */
 @media (max-width: 1100px) {
@@ -183,13 +191,13 @@
   .bp-road .bp-stages { padding: 4px 0; }
   .bp-stages section { grid-template-columns: minmax(0, 1fr); }
   .bp-stages h2 { line-height: 40px; } .bp-stages span { min-height: 0; margin-top: 4px; }
-  .bp-stages .bp-pill { top: 8px; }
+  .bp-stages .ways { top: 8px; }
   .bp-about .do { flex-direction: row; gap: 14px; } .bp-about .do > * { flex: 1 1 0; } .bp-about .do > .bp-main { flex-grow: 2; }
   .bp-about .do > .bp-quiet, .bp-about .do > .bp-main.kept ~ .bp-quiet { height: 112px; border-radius: 28px; } .bp-about .bp-main.kept { height: 112px; }
-  .bp-card .bp-small { flex-wrap: wrap; row-gap: 22px; } .bp-card .week { flex: none; margin-left: auto; height: auto; overflow: visible; }
+  .bp-card .bp-small { flex-wrap: wrap; row-gap: 22px; } .bp-card .to-sofar { flex: none; } .bp-card .week { height: auto; overflow: visible; }
   /* Two rows of songs and two of names, or three and one: the card is equally high. */
   .bp-about dl { grid-template-rows: 1fr auto; min-height: 250px; font-size: 20px; } .bp-about dd { column-gap: 24px; }
-  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about .songs button { padding: 0 14px; margin-bottom: 4px; font-size: 20px; }
+  .bp-about .songs { min-height: 120px; column-gap: 8px; } .bp-about dd button { padding: 0 14px; font-size: 20px; } .bp-about .songs button { margin-bottom: 4px; }
   .bp-three { gap: 24px; } .bp-three b { font-size: 26px; }
   .bp-about { grid-template-columns: minmax(0, 1fr); }
 }
@@ -198,5 +206,5 @@
    again" stands above the stops, and the page can be moved. */
 @media (max-width: 1000px) {
   .bp-stages ol { grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; } .bp-stages li:nth-child(7n)::before { right: 0; }
-  .bp-stages section:first-child h2 { line-height: 72px; } .bp-stages .bp-pill { top: 4px; }
+  .bp-stages section:first-child h2 { line-height: 72px; } .bp-stages .ways { top: 4px; display: flex; }
 }

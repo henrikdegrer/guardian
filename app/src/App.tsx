@@ -24,8 +24,11 @@ import type { Lessons } from './shell/Begin';
 import { First } from './shell/First';
 import { Frame, Sheet } from './shell/Frame';
 import { PlaceAgain } from './shell/Place';
+import { Read } from './shell/Read';
+import type { Kind } from './shell/pages';
 import { Road } from './shell/Road';
 import { SkipAhead } from './shell/Skip';
+import { SoFar, type SoFarPart } from './shell/SoFar';
 import { Songs, inShelf, type ListLeft } from './shell/Songs';
 import { Today } from './shell/Today';
 import { Top, type Place, type TopProps } from './shell/Top';
@@ -83,11 +86,12 @@ type Screen = null
   | { name: 'song'; piece: AnyPiece; atOnce: boolean; start: Start; kept: boolean };
 
 /**
- * A page beside Today and the Road: the skip that is looked at, or the tiles that place the player again. Nothing is stored
+ * A page beside Today and the Road: the skip that is looked at, a step that is read, or the tiles that place the player again. Nothing is stored
  * while it is open, so it is simply gone when a place is opened or the app is loaded again.
  */
 type Aside = null
   | { name: 'skip'; to?: string }
+  | { name: 'read'; step: Step; from: Kind }
   /** `first`: the tiles come before the very first session. `from`: the skip page they were opened from. */
   | { name: 'place'; first?: boolean; from?: Aside };
 
@@ -109,6 +113,8 @@ interface Inside {
 export function App() {
   const [instrument, setInstrument] = useState(loadChoice);
   const [place, setPlace] = useState<Place>('home');
+  // It stays open when the player changes to the other instrument, to look at the numbers of both.
+  const [soFar, setSoFar] = useState<SoFarPart | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [own, setOwn] = useState<OwnSong[]>([]);
   const [importStatus, setImportStatus] = useState<ImportStatus>('idle');
@@ -132,7 +138,7 @@ export function App() {
   }, []);
 
   const goTo = (next: Place) => inside.current?.goTo(next);
-  const change = (next: Instrument) => { saveChoice(next); setInstrument(next); };
+  const change = (next: Instrument) => { saveChoice(next); setSoFar((part) => part && 'page'); setInstrument(next); };
   const save = async (song: OwnSong) => {
     try {
       await saveSong(song);
@@ -151,7 +157,7 @@ export function App() {
   return (
     <div className="app">
       {/* The other instrument begins anew, with everything that is stored for it. */}
-      <Practice key={instrument} ref={inside} top={top} onPlace={setPlace} own={own} refresh={refresh} trouble={trouble} onTrouble={setTrouble}
+      <Practice key={instrument} ref={inside} top={top} onPlace={setPlace} soFar={soFar} onSoFar={setSoFar} own={own} refresh={refresh} trouble={trouble} onTrouble={setTrouble}
         settings={settings} onSettings={(next) => { saveSettings(next); setSettings(next); }} />
       {/* This page keeps its work while another one is open, also of the other instrument, so that a reading that has started is not lost. */}
       {/* An answer that breaks the page would break it every time, so it goes. The pages stay and can be read again. */}
@@ -169,6 +175,9 @@ interface PracticeProps {
   ref: Ref<Inside>;
   top: TopProps;
   onPlace: (place: Place) => void;
+  /** The page "So far" or one of its lists lies over Today or the Road. */
+  soFar: SoFarPart | null;
+  onSoFar: (part: SoFarPart | null) => void;
   /** The own songs of both instruments. */
   own: OwnSong[];
   refresh: () => Promise<void>;
@@ -179,7 +188,7 @@ interface PracticeProps {
 }
 
 /** One instrument: its places, its sessions and its songs. */
-function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, settings, onSettings }: PracticeProps) {
+function Practice({ ref, top, onPlace, soFar, onSoFar, own, refresh, trouble, onTrouble, settings, onSettings }: PracticeProps) {
   const { place, instrument } = top;
   const { steps } = COURSES[instrument];
   const [screen, setScreen] = useState<Screen>(null);
@@ -194,7 +203,7 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
   const { songs } = course;
   const skill = useMemo(() => skillOf(course, progress, now), [progress, now]);
 
-  const changeProgress = useCallback((next: Progress) => { saveProgress(next, instrument); setProgress(next); }, []);
+  const changeProgress = useCallback((next: Progress) => setProgress(saveProgress(next, instrument)), []);
   const changePlayed = (how: (played: Played) => Played) => setPlayed((before) => { const next = how(before); savePlayed(next, instrument); return next; });
   /** Writes down the session that was left, when it can not go on any more, or with `all` in any case. */
   const settled = (all = false): Progress => {
@@ -203,9 +212,10 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
     return after;
   };
   const arrive = () => { settled(); setNow(Date.now()); };
-  const goTo = (next: Place) => { left.current = nothingLeft(); arrive(); setAside(null); onPlace(next); };
+  const goTo = (next: Place) => { left.current = nothingLeft(); arrive(); setAside(null); onSoFar(null); onPlace(next); };
   /** Another page comes where the finger has just been, so a second quick tap is not meant for it. */
   const turnTo = (next: Aside) => { ignoreNextTap(); arrive(); setAside(next); };
+  const turnSoFar = (next: SoFarPart | null) => { ignoreNextTap(); arrive(); onSoFar(next); };
   const back = () => { arrive(); setScreen(null); };
 
   // On the Home Screen the app stays open for days. When it comes back, the page shows the day it is now.
@@ -258,9 +268,10 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
     await saveSongs(some);
     const [here, there] = [sides[instrument], sides[other]];
     // What a backup brings is not what the last skip left, so there is nothing to take back any more.
-    if (here.progress) { forgetMove(instrument); changeProgress(mergeProgress(progress, cleaned(steps, here.progress))); }
+    // A session that waits belongs to the time before the backup: at its end everything in it would be news. So it is written down first.
+    if (here.progress) { forgetMove(instrument); changeProgress(mergeProgress(settled(true), cleaned(steps, here.progress))); }
     if (here.played) { const add = here.played; changePlayed((before) => mergePlayed(before, add)); }
-    if (there.progress) { forgetMove(other); saveProgress(mergeProgress(progressOf(other), cleaned(COURSES[other].steps, there.progress)), other); }
+    if (there.progress) { forgetMove(other); saveProgress(mergeProgress(settle(COURSES[other], progressOf(other), Date.now(), true), cleaned(COURSES[other].steps, there.progress)), other); }
     if (there.played) savePlayed(mergePlayed(loadPlayed(other), there.played), other);
     void keepStorage();
     await refresh();
@@ -340,22 +351,29 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
     if (aside?.name === 'skip' && (place === 'home' || place === 'road')) {
       return <SkipAhead top={top} lessons={course} progress={progress} now={now} to={aside.to} onSkip={skipTo} onBack={() => turnTo(null)} onPlace={(to) => turnTo({ name: 'place', from: { name: 'skip', to: to.id } })} />;
     }
+    if (aside?.name === 'read' && place === 'road') {
+      return <Read lessons={course} progress={progress} now={now} step={aside.step} from={aside.from} onBack={() => turnTo(null)} />;
+    }
     if (aside?.name === 'place' && (place === 'home' || place === 'road')) {
       const { first = false, from = null } = aside;
       return <PlaceAgain top={top} lessons={course} progress={progress} now={now} first={first} onUse={(ticked) => usePlace(ticked, first)} onBack={() => turnTo(from)} onLeave={() => turnTo(null)} />;
+    }
+    if (soFar && (place === 'home' || place === 'road')) {
+      return <SoFar top={top} lessons={course} progress={progress} now={now} part={soFar} onPart={turnSoFar} onSong={(piece) => open(piece, false)} onBack={() => turnSoFar(null)} />;
     }
     switch (place) {
       case 'home':
         return fresh
           ? <First instrument={instrument} top={top} own={mine.length} offers={offers} onStart={() => { changeProgress({ ...progress, start: 'nothing' }); begin('long', false); }} onPlace={() => turnTo({ name: 'place', first: true })} onSong={(piece) => open(piece, true)} />
           : <Today top={top} lessons={course} progress={progress} offers={offers} now={now} onStart={begin} onSong={(piece) => open(piece, true)}
-              onSkip={() => turnTo({ name: 'skip' })} onPlace={() => turnTo({ name: 'place' })} back={undoWords} onBack={takeBack} />;
+              onSkip={() => turnTo({ name: 'skip' })} onPlace={() => turnTo({ name: 'place' })} onSoFar={() => turnSoFar('page')} back={undoWords} onBack={takeBack} />;
       case 'road':
         return (
           <Road top={top} lessons={course} progress={progress} now={now} looked={left.current.step} onLook={(step) => { left.current.step = step; }}
             onStart={(goOn) => begin('long', goOn)} onSong={(piece, start) => show(piece, false, start, false)}
+            onRead={(step, from) => turnTo({ name: 'read', step, from })}
             onPick={(step) => changeProgress(pick(course, settled(true), step, Date.now()))} onUnpick={() => changeProgress(unpick(settled(true), instrument))}
-            onSkip={(step) => turnTo({ name: 'skip', to: step.id })} onPlace={() => turnTo({ name: 'place' })} />
+            onSkip={(step) => turnTo({ name: 'skip', to: step.id })} onPlace={() => turnTo({ name: 'place' })} onSoFar={() => turnSoFar('page')} />
         );
       case 'songs':
         return <Songs top={top} songs={songs} skill={skill} left={left.current.list} onLeft={(list) => { left.current.list = list; }} onOpen={(piece) => open(piece, false)} onAdd={() => goTo('add')} />;
@@ -383,7 +401,7 @@ function Practice({ ref, top, onPlace, own, refresh, trouble, onTrouble, setting
         </div>
       )}
       {/* What broke a session may break it again, so it does not go on. What was done in it counts. */}
-      <Guard key={`${place} ${screen?.name ?? ''} ${aside?.name ?? ''}`} top={top} onBack={() => { if (screen?.name === 'session') settled(true); setScreen(null); }}>{inside()}</Guard>
+      <Guard key={`${place} ${screen?.name ?? ''} ${aside?.name ?? ''} ${soFar ?? ''}`} top={top} onBack={() => { if (screen?.name === 'session') settled(true); setScreen(null); onSoFar(null); }}>{inside()}</Guard>
     </>
   );
 }

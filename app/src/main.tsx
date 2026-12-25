@@ -9,6 +9,8 @@ import './lessons/views/lessons.css';
 import './shell/shell.css';
 import './shell/session.css';
 import './shell/move.css';
+import './shell/read.css';
+import './shell/sofar.css';
 import './components/pages.css';
 
 showLook();

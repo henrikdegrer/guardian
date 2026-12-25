@@ -1,10 +1,11 @@
 // The road: every step in its stage, like the stops of a line. A tap on a stop says below what it is about.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { entryPiece } from '../lessons/made';
-import { currentStep, road } from '../lessons/plan';
-import type { Stage, Step, StepSong } from '../lessons/types';
+import { STAGES, currentStep, road } from '../lessons/plan';
+import type { Step, StepSong } from '../lessons/types';
 import { dayOf, isLeftOut, leftOutAt, type Progress } from '../lib/progress';
 import { rungsTo } from '../lib/strum';
+import { movesIn, wantMoves } from '../lessons/views/Moving';
 import { CheckIcon, PassedIcon } from '../music/icons';
 import type { AnyPiece } from '../music/piece';
 import type { Start } from '../music/useMusic';
@@ -13,9 +14,8 @@ import { BeginButton, waiting, type Lessons } from './Begin';
 import { startOf } from '../stand/SongStand';
 import { Top, type TopProps } from './Top';
 import { skipsFrom } from './move';
+import { readChips, type Kind } from './pages';
 import { chordsOf, goalOf, pickedStep, stepBefore } from './road';
-
-const STAGES: { id: Stage; name: string }[] = [{ id: 'Foundations', name: 'First sounds' }, { id: 'Beginner', name: 'First songs' }, { id: 'Improver', name: 'More songs' }];
 
 /** The songs of a step, each once as chords and once as a tune. */
 const songsOf = (step: Step, songs: Song[]): { entry: StepSong; song: Song }[] =>
@@ -61,16 +61,20 @@ export interface RoadProps {
   onPick: (step: Step) => void;
   onUnpick: () => void;
   onSong: (piece: AnyPiece, start: Start) => void;
+  /** Opens the cards or the common mistakes of a step to read. */
+  onRead: (step: Step, from: Kind) => void;
   /** Opens the page before a skip, with this step to land on. */
   onSkip: (step: Step) => void;
   /** Opens the tiles of "Place me again". */
   onPlace: () => void;
+  /** Opens the player's own numbers over the weeks. */
+  onSoFar: () => void;
 }
 
 /** What a stop says when it is read out, and what stands above its name in the box below. */
 const SAID = { now: ', you are here', done: ', done', out: ', left out', later: '' };
 
-export function Road({ top, lessons, progress, now, looked, onLook, onStart, onPick, onUnpick, onSong, onSkip, onPlace }: RoadProps) {
+export function Road({ top, lessons, progress, now, looked, onLook, onStart, onPick, onUnpick, onSong, onRead, onSkip, onPlace, onSoFar }: RoadProps) {
   const { instrument, steps, songs } = lessons;
   const onRoad = road(steps, now, progress);
   const here = currentStep(steps, progress, now);
@@ -102,6 +106,8 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
   }, [wait]);
   const change = (how: () => void) => () => { if (performance.now() - changed.current < QUIET) return; changed.current = performance.now(); setWait(changed.current); how(); };
   const calm = (how: () => void) => () => { if (performance.now() - changed.current > QUIET) how(); };
+  // The two pages a tap can open from here: what moves on them moves from its first moment.
+  useEffect(() => wantMoves(movesIn([step.points[0]?.show, step.mistakes[0]?.show])), [step]);
   return (
     <main className={`bp-place bp-road${long ? ' long' : ''}`}>
       <Top {...top} />
@@ -109,7 +115,7 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
         {stages.map((stage, row) => (
           <section key={stage.id} aria-label={stage.name} style={long ? { '--most': Math.max(ROOMY, stage.steps.length) } as CSSProperties : undefined}>
             <h2>{stage.name}</h2>
-            {row === 0 && <button type="button" className="bp-pill" data-do="place" onClick={calm(onPlace)}>Place me again</button>}
+            {row === 0 && <div className="ways"><button type="button" className="bp-pill" data-do="place" onClick={calm(onPlace)}>Place me again</button><button type="button" className="bp-pill" data-do="sofar" onClick={calm(onSoFar)}>So far</button></div>}
             <ol>
               {stage.steps.map((s) => (
                 <li key={s.id} className={stateOf(s)}>
@@ -141,8 +147,8 @@ export function Road({ top, lessons, progress, now, looked, onLook, onStart, onP
         <dl>
           <dt>Songs</dt>
           <dd className="songs">{(instrument === 'piano' ? pianoSongsOf : songsOf)(step, songs).map((it) => <button type="button" key={`${it.entry.id} ${it.entry.view}`} data-song={it.entry.id} onClick={() => onSong(...asInStep(it))}>{it.song.title}{instrument === 'guitar' && it.entry.view === 'tune' && <small>tune</small>}</button>)}</dd>
-          <dt>Ideas from</dt>
-          <dd>{step.from.map(([name, page]) => <a key={page} href={page} target="_blank" rel="noreferrer">{name}</a>)}</dd>
+          <dt>Read</dt>
+          <dd className="read">{readChips(step).map(({ kind, text }) => <button type="button" key={kind} data-read={kind} onClick={calm(() => onRead(step, kind))}>{text}</button>)}</dd>
         </dl>
       </section>
     </main>

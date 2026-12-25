@@ -28,11 +28,11 @@ export function Choice({ answers }: { answers: { text: string; note?: string; go
 }
 
 /** The numbers from 0 to 69 on one page, ten in a row. The number of last time has a frame. */
-export function NumberRow({ last, onPick, look = '' }: { last: number | null; onPick: (n: number) => void; look?: string }) {
+export function NumberRow({ last, onPick }: { last: number | null; onPick: (n: number) => void }) {
   // Who gets close to the end sees the numbers after it.
   const from = last !== null && last > 55 ? 40 : 0;
   return (
-    <div className={`ls-numbers ${look}`} role="group" aria-label="How many">
+    <div className="ls-numbers" role="group" aria-label="How many">
       {Array.from({ length: 70 }, (_, i) => from + i).map((n) => <button type="button" key={n} className={n === last ? 'last' : ''} onClick={() => onPick(n)}>{n}</button>)}
     </div>
   );

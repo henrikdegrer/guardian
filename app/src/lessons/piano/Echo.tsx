@@ -33,6 +33,7 @@ export function Echo({ exercise: { rhythms: all, tempo: pace }, title, say, goal
   const go = () => player.play(tune, { tempo, countIn: true, click: 'beats', rounds: ROUNDS }, () => setPhase('ask'));
   const next = () => { setMisses(0); if (at + 1 < rhythms.length) { setAt(at + 1); setPhase('ready'); } else setPhase('end'); };
   const answer = (yes: boolean) => {
+    stage.played();
     // At the start of a session there is time for one more try, slower.
     if (once && (yes || misses || stage.left < AGAIN)) { done(); return; }
     if (yes) { setRight(right + 1); next(); }
@@ -69,7 +70,7 @@ export function Echo({ exercise: { rhythms: all, tempo: pace }, title, say, goal
       running={playing}
       line={{ at: now && !now.counting ? now.round + (now.bar * tune.beats + now.count - 1) / total : 0, of: ROUNDS }}
       main={playing ? { text: 'Stop', sign: 'stop', go: player.stop } : { text: at || misses ? 'Start' : 'Listen, then play', sign: 'play', go }}
-      side={[{ text: at || misses ? then : 'Skip', go: () => { if (!once && (right || misses)) keep?.(right); done(); } }]}
+      side={[{ text: at || misses ? then : 'Skip', skip: !at && !misses, go: () => { if (!once && (right || misses)) keep?.(right); done(); } }]}
     >
       <div className="pl-page">
         <Blocks rhythm={rhythms[at]} named={at < NAMED || misses > 0} lit={mine ? undefined : now?.lit} />

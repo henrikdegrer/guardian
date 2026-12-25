@@ -2,8 +2,9 @@
 // says that it heard anything.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAway } from '../../lib/awake';
-import { addScore, pairName, type Score } from '../../lib/progress';
+import { addCount, pairName, type Score } from '../../lib/progress';
 import { useCountdown } from '../../lib/useCountdown';
+import { DOUBLE_TAP } from '../../piano/hooks';
 import { CountIn } from '../../music/Bits';
 import { Figure } from '../../music/Figures';
 import { ChordBox } from '../../music/Pictures';
@@ -72,7 +73,10 @@ function Changes({ exercise: { pairs, target, hand = 'l', notes = 3 }, say, once
   const name = pairName(a, b, piano ? { hand, notes } : undefined);
   const band = useRef<Band | null>(null);
   useEffect(() => () => band.current?.stop(), []);
-  const clock = useCountdown(() => setPhase('pick'));
+  /** A minute went to its end. Who lost count has done the exercise all the same. */
+  const [ran, setRan] = useState(false);
+  const over = () => { setRan(true); stage.played(); setPhase('pick'); };
+  const clock = useCountdown(over);
 
   const start = () => {
     band.current ??= new Band();
@@ -80,13 +84,13 @@ function Changes({ exercise: { pairs, target, hand = 'l', notes = 3 }, say, once
     clock.start(LEAD + MINUTE);
     setPhase('running');
   };
-  const halt = (next: 'ready' | 'pick') => { clock.stop(); band.current?.stop(); setPhase(next); };
+  const halt = (next: 'ready' | 'pick') => { clock.stop(); band.current?.stop(); if (next === 'pick') over(); else setPhase(next); };
   useAway(clock.running, () => halt('ready'));
   /** The number is kept. "Another number" takes the one that was tapped by mistake away again. */
   const [wrong, setWrong] = useState(false);
   const list = stage.progress.changes[name] ?? [];
   const pick = (n: number) => {
-    stage.change((p) => ({ ...p, changes: { ...p.changes, [name]: addScore(wrong ? p.changes[name]?.slice(0, -1) : p.changes[name], n, stage.now()) } }));
+    stage.change((p) => addCount(p, name, n, stage.now(), wrong));
     setCounts([...counts, n]);
     setWrong(false);
     setPhase('result');
@@ -98,7 +102,7 @@ function Changes({ exercise: { pairs, target, hand = 'l', notes = 3 }, say, once
     const last = list[list.length - (wrong ? 2 : 1)];
     return (
       <stage.Screen title="How many changes?" say={`${last ? `${justNow(last, stage.now()) ? 'Today so far' : 'Last time'}: ${last.n}. ` : ''}${cleanMeans({ kind: 'changes', pairs, target }, piano)}`} side={wrong ? [] : [{ text: 'I lost count', go: () => setPhase('ready') }]}>
-        <NumberRow last={last?.n ?? null} onPick={pick} look={piano ? 'pl-numbers' : ''} />
+        <NumberRow last={last?.n ?? null} onPick={pick} />
       </stage.Screen>
     );
   }
@@ -133,7 +137,7 @@ function Changes({ exercise: { pairs, target, hand = 'l', notes = 3 }, say, once
       running={running}
       line={{ at: Math.max(0, MINUTE - clock.left) / MINUTE, of: 1 }}
       main={running ? { text: 'Stop', sign: 'stop', go: () => halt(clock.left <= LATE ? 'pick' : 'ready') } : { text: 'Start the minute', sign: 'play', go: start }}
-      side={[{ text: at > 0 ? then : 'Skip', go: done }]}
+      side={[at > 0 || ran ? { text: then, go: done } : { text: 'Skip', skip: true, go: done }]}
     >
       {piano ? <TwoShapes pair={[a, b]} hand={hand} notes={notes} /> : <TwoChords a={a} b={b} />}
       <p className={`ls-clock${running ? (clock.left > MINUTE ? ' soon' : '') : piano ? ' still pl-low' : ' still'}`} role="timer">
@@ -208,6 +212,7 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
   const stop = () => { music.stop(); setPhase('rest'); };
   useAway(music.playing, stop);
   const answer = (clean: boolean) => {
+    stage.played();
     if (clean) keep?.(music.tempo);
     if (once) { done(); return; }
     setResult({ clean, tempo: music.tempo });
@@ -239,7 +244,7 @@ function Strum({ exercise, title, say, goal, once, read, last, keep, done, then 
       running={playing}
       line={lineOf(music)}
       main={playing ? { text: 'Stop', sign: 'stop', go: stop } : onward ? { text: then, sign: 'next', go: done } : { text: `One minute at ${music.tempo}`, sign: 'play', go: start }}
-      side={[...(onward ? [{ text: `One more at ${music.tempo}`, go: start }] : [{ text: 'Hear it', go: hear }, { text: result ? then : 'Skip', go: done }])]}
+      side={[...(onward ? [{ text: `One more at ${music.tempo}`, go: start }] : [{ text: 'Hear it', go: hear }, result ? { text: then, go: done } : { text: 'Skip', skip: true, go: done }])]}
       tools={<div className="bp-tools"><Speed music={music} /></div>}
     >
       <BigStrum marks={marks} beats={beats} chords={chords} music={music} dark={dark} />
@@ -267,7 +272,7 @@ function ClickOnly({ exercise, title, say, goal, once, keep, done, then }: ToolP
   useAway(playing, music.stop);
   const dark = isDropped(music, 1);
   if (asking) {
-    const answer = (yes: boolean) => { if (yes) keep?.(1); setAsking(false); setMet(yes); setOver(true); if (once) done(); };
+    const answer = (yes: boolean) => { stage.played(); if (yes) keep?.(1); setAsking(false); setMet(yes); setOver(true); if (once) done(); };
     return (
       <stage.Screen title="When the click came back, were you together?" say="Yes means: three times out of four or more.">
         <Choice answers={[{ text: 'Yes', go: () => answer(true) }, { text: 'Not yet', go: () => answer(false) }]} />
@@ -281,7 +286,7 @@ function ClickOnly({ exercise, title, say, goal, once, keep, done, then }: ToolP
       running={playing}
       line={lineOf(music)}
       main={playing ? { text: 'Stop', sign: 'stop', go: music.stop } : over ? { text: then, sign: 'next', go: done } : { text: 'Start the click', sign: 'play', go: start }}
-      side={[over ? { text: 'One more minute', go: start } : { text: 'Skip', go: done }]}
+      side={[over ? { text: 'One more minute', go: start } : { text: 'Skip', skip: true, go: done }]}
       tools={<div className="bp-tools"><Speed music={music} /></div>}
     >
       <div className={`ls-beats${dark ? ' dark' : ''}`} role="img" aria-label={`${exercise.beats} beats`}>
@@ -318,8 +323,13 @@ function StringByString({ exercise: { chords }, title, say, goal, once, keep, do
     setAsked(silent ? null : string);
     if (silent) setHelp(silentHelp(shape, string));
   };
+  const tapped = useRef(-DOUBLE_TAP);
   const next = () => {
     if (once) { done(); return; }
+    // A second tap by mistake is not a second try without a buzz.
+    if (performance.now() - tapped.current < DOUBLE_TAP) return;
+    tapped.current = performance.now();
+    stage.played();
     const good = [...tries, marked.length === 0];
     setTries(good);
     setMarked([]); setAsked(null); setHelp(null);
@@ -344,7 +354,7 @@ function StringByString({ exercise: { chords }, title, say, goal, once, keep, do
       title={once ? title : `${title}, ${tries.length + 1} of 5`}
       say={tries.length ? 'Take your hand off and set the chord again. Pick every string, and tap the ones that do not ring.' : <>{say}{!/tap the strings/i.test(say ?? '') && ' Tap the strings that do not ring.'}</>}
       main={{ text: once ? then : tries.length === all - 1 ? 'That was the last one' : 'Next try', sign: once ? 'next' : 'done', go: next }}
-      side={[{ text: `Hear ${chord}`, go: hear }, ...(once ? [] : [{ text: 'Skip', go: done }])]}
+      side={[{ text: `Hear ${chord}`, go: hear }, ...(once ? [] : [{ text: 'Skip', skip: !tries.length, go: done }])]}
     >
       <div className="ls-strings" ref={ref}>
         <ChordBox name={chord} size={box} hot={asked ? guilty(shape, asked).fingers : []} />
@@ -380,7 +390,7 @@ function Tries({ exercise: { show }, title, say, goal, once, keep, done, then }:
   const stage = useStage();
   const [asking, setAsking] = useState(false);
   const [worked, setWorked] = useState<number | null>(null);
-  const answer = (n: number) => { keep?.(n); setWorked(n); setAsking(false); if (once) done(); };
+  const answer = (n: number) => { stage.played(); keep?.(n); setWorked(n); setAsking(false); if (once) done(); };
   const timeUp = useTimeUp(`${asking} ${worked}`);
   if (asking) {
     return (
@@ -398,7 +408,7 @@ function Tries({ exercise: { show }, title, say, goal, once, keep, done, then }:
       title={worked === null ? title : worked === 5 ? 'Done, all five' : worked === 4 ? 'Nearly all of them' : 'Slower, and with less force'}
       say={worked === 5 ? 'Another five keep it that way. Or go on.' : say}
       main={onward ? { text: then, sign: 'next', go: done } : { ...again, sign: 'done' }}
-      side={[onward ? again : { text: worked === null ? 'Skip' : then, go: done }]}
+      side={[onward ? again : worked === null ? { text: 'Skip', skip: true, go: done } : { text: then, go: done }]}
     >
       {show ? <Picture show={show} /> : <div className="ls-middle"><Five done={0} /></div>}
     </stage.Screen>
@@ -440,6 +450,7 @@ export function Loop({ exercise, title, say, goal, once, last, keep, grew = 0, o
   useAway(music.playing, music.stop);
 
   const answer = (clean: 'all' | 'most' | 'few') => {
+    stage.played();
     const whole = loop.a === within[0] && loop.b === within[1];
     if (clean === 'all' && whole) keep?.(music.tempo);
     setAsking(false);
@@ -471,7 +482,7 @@ export function Loop({ exercise, title, say, goal, once, last, keep, grew = 0, o
       running={music.playing}
       line={lineOf(music)}
       main={music.playing ? { text: 'Stop', sign: 'stop', go: music.stop } : onward ? { text: then, sign: 'next', go: done } : { text: once ? 'Play it once' : 'Five rounds', sign: 'play', go: play }}
-      side={[onward ? { text: 'Another five', go: play } : { text: word ? then : 'Skip', go: done }]}
+      side={[onward ? { text: 'Another five', go: play } : word ? { text: then, go: done } : { text: 'Skip', skip: true, go: done }]}
       tools={<div className="bp-tools"><Speed music={music} /></div>}
     >
       <stage.Sheet music={music} />

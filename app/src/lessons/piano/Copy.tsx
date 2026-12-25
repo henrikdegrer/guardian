@@ -39,6 +39,7 @@ export function Copy({ exercise: { song: entry, bits: asked }, title, say, goal,
   /** What was reached before all of it was begun once more. */
   const best = useRef<number[]>([]);
   const store = () => {
+    stage.played();
     const most = best.current.length > right.length ? best.current : right;
     keep?.(most.length);
     onGrow?.(bits.findIndex((_, i) => !most.includes(i)) < 0 ? bits.length : bits.findIndex((_, i) => !most.includes(i)));
@@ -52,6 +53,8 @@ export function Copy({ exercise: { song: entry, bits: asked }, title, say, goal,
   const start = bit.notes[0];
   const startWords = `Start on ${nameOf(start.pitches[0], song.key)}${start.fingers?.[0] ? ` with finger ${start.fingers[0]}` : ''}.`;
   const last = at === bits.length - 1;
+  /** Nothing was answered yet today. */
+  const untried = right.length === begin && !misses && !best.current.length;
 
   /** What was played last on the page "Listen", to begin it again when a call has stopped it. */
   const replay = useRef(() => {});
@@ -110,7 +113,7 @@ export function Copy({ exercise: { song: entry, bits: asked }, title, say, goal,
         title={player.playing ? 'Listen and compare' : compare ? 'Was that it?' : title}
         say={player.mute ? SILENT : player.playing ? 'The app plays it once.' : compare ? 'Only you can tell.' : `${say ? `${say} ` : ''}It is ${song.title}, ${barsText(bit.first, bit.last).toLowerCase()}. ${startWords} Play it from memory. Then hear it and compare.`}
         main={player.playing ? { text: 'I have heard it', go: () => { player.stop(); setPhase('compare'); } } : compare ? undefined : { text: 'Hear it', sign: 'play', go: hearIt }}
-        side={compare ? [{ text: 'Hear it again', go: hearIt }] : player.playing ? [] : [{ text: 'Skip', go: done }]}
+        side={compare ? [{ text: 'Hear it again', go: hearIt }] : player.playing ? [] : [{ text: 'Skip', skip: true, go: done }]}
         tools={compare && <Answers answers={[{ text: 'That was it', go: done }, { text: 'Not yet', go: done }]} />}
       >
         {page(mark)}
@@ -167,7 +170,7 @@ export function Copy({ exercise: { song: entry, bits: asked }, title, say, goal,
         title={words?.title ?? (first ? title : 'Listen')}
         say={player.mute ? SILENT : words?.say ?? (first ? further ?? 'You hear a few notes three times. Then you play them yourself.' : `${count}${round === 1 ? 'You hear it three times. Hands in your lap.' : round === 2 ? 'The second time. Hum along.' : 'The last time. Hum along, and think of the keys.'}`)}
         main={player.playing ? { text: 'I have it, my turn', go: () => { player.stop(); setPhase('turn'); } } : { text: 'Listen', sign: 'play', go: () => (first ? threeTimes(begin) : replay.current()) }}
-        side={player.playing ? [] : [{ text: 'Skip', go: done }]}
+        side={player.playing ? [] : [{ text: 'Skip', skip: untried, go: done }]}
       >
         {first ? <Before goal={goal} range={range} /> : page(help || (at === begin && fresh) ? litBy(lamp ? [lamp] : []) : mark)}
       </stage.Screen>
@@ -181,7 +184,7 @@ export function Copy({ exercise: { song: entry, bits: asked }, title, say, goal,
       side={[
         { text: 'Hear it again', go: () => hear(small ? begun(bit, half) : bit, help ? slow : tempo, { title: 'Listen', say: 'Once more, and then it is your turn again.' }) },
         ...(help ? [] : [{ text: 'Show the keys', go: () => setHelp(true) }]),
-        ...(timeUp ? [{ text: 'Skip', go: leaveIt }] : []),
+        ...(timeUp ? [{ text: 'Skip', skip: untried, go: leaveIt }] : []),
       ]}
     >
       {page(help ? litBy(notes) : mark)}

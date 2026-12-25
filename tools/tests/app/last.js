@@ -1,0 +1,347 @@
+// The last page of a session and the sessions of a week, at both instruments: what the page lists with much news, with little
+// and with none, that it fits and is aligned on every page the app has, the full button, the end of a stage, what is said about
+// parts that were passed over, the number of sessions in the settings, on the start page and in a backup, and the first numbers.
+const fs = require('fs');
+const path = require('path');
+const { createRequire } = require('module');
+const { pathToFileURL } = require('url');
+const { brassy } = require('./kit');
+const { fakeSound } = require('./piano-tools');
+
+const app = path.resolve(__dirname, '../../../app');
+const DAY = 86_400_000;
+const NOW = +new Date(2027, 1, 18, 18);
+const SIZES = [[1376, 1032], [1376, 894], [1032, 1376], [1032, 1238], [1194, 834]];
+
+module.exports = async ({ ok, newPage, site }) => {
+  globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
+  const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
+  const load = async (file) => (await runnerImport(path.resolve(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
+  const roads = { guitar: (await load('lessons/guitar.ts')).steps, piano: (await load('lessons/piano/road.ts')).steps };
+  const songs = { guitar: require('../../../app/src/data/library.json').songs, piano: (await load('lessons/piano/songs.ts')).pianoLibrary };
+  const songOf = { guitar: ['wt', 'chords'], piano: ['jb', 'tune'] };
+  const suffix = (instrument) => (instrument === 'piano' ? '.piano' : '');
+
+  /** A player who has finished so many steps, with first numbers of some weeks ago. */
+  const player = (instrument, steps, more = {}) => {
+    const [song, view] = songOf[instrument];
+    const own = roads[instrument].filter(({ winter }) => !winter);
+    const list = (n) => [{ at: NOW - 60 * DAY, n }, { at: NOW - 3 * DAY, n: n + 6 }];
+    return {
+      done: Object.fromEntries(own.slice(0, steps).map((step, i) => [step.id, { at: NOW - (90 - i) * DAY, how: 'lesson', seen: 3 }])), start: 'nothing', cards: { [own[steps].id]: 1 },
+      changes: { 'A–D': list(12), 'D–E': list(20), 'A–E': list(30) }, tempos: { [`song ${song} ${view}`]: list(60) }, songs: { [song]: { at: NOW - 3 * DAY, times: 4 } },
+      sessions: [{ at: NOW - 9 * DAY, step: own[steps].id, minutes: 15, long: true }, { at: NOW - DAY, step: own[steps].id, minutes: 15, long: true }], ...more,
+    };
+  };
+
+  async function openAt(instrument, progress, { size = [1376, 1032], look = 'dark', stored = {}, music = false } = {}) {
+    const tools = await newPage({ viewport: { width: size[0], height: size[1] } });
+    const { page } = tools;
+    await page.clock.install({ time: NOW });
+    // Music that runs with the clock of the test.
+    if (music) await page.addInitScript(fakeSound);
+    await page.addInitScript((all) => { if (sessionStorage.filled) return; sessionStorage.filled = 1; for (const [name, value] of Object.entries(all)) localStorage.setItem(name, value); }, { 'guitair.instrument': instrument, 'guitair.look': look, [`guitair.lessons${suffix(instrument)}`]: JSON.stringify(progress), ...stored });
+    await page.goto(site.url);
+    await page.locator('.bp-top:visible').first().waitFor();
+    await page.clock.runFor(800);
+    const tap = async (what) => { await page.locator(what).first().click(); await page.clock.runFor(800); };
+    const read = (name) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), name);
+    return { ...tools, tap, read, close: () => tools.context.close() };
+  }
+
+  /** The last page as it is seen: its words, its lines, its button, and where its edges are. */
+  const lookAt = (page) => page.evaluate(() => {
+    const seen = (el) => el?.innerText.replace(/\s+/g, ' ').trim();
+    const main = document.querySelector('[data-do=main]');
+    const rows = [...document.querySelectorAll('.ls-grown li')];
+    const [list, room] = [document.querySelector('.ls-grown').getBoundingClientRect(), document.querySelector('.bp-part').getBoundingClientRect()];
+    const style = getComputedStyle(main);
+    const letters = getComputedStyle(document.querySelector('h1'));
+    return {
+      title: seen(document.querySelector('h1')), say: seen(document.querySelector('.bp-say')), rows: rows.map(seen), ticks: rows.map((row) => !!row.querySelector('svg')), dots: document.querySelectorAll('.bp-week i').length,
+      full: style.backgroundColor === letters.color && style.color === getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${[r, g, b].map((x) => parseInt(x, 16)).join(', ')})`),
+      grounds: [style.backgroundImage, style.backgroundColor],
+      aligned: Math.abs(list.left - document.querySelector('h1').getBoundingClientRect().left) < 1.5 && Math.abs(list.right - main.getBoundingClientRect().right) < 1.5,
+      fits: list.top >= room.top - 1 && list.bottom <= room.bottom + 1,
+      broken: rows.flatMap((row) => [...row.querySelectorAll('em')]).filter((em) => em.scrollWidth > em.clientWidth + 1 || em.getBoundingClientRect().height > 70).map(seen),
+    };
+  });
+
+  /** From the start page to the last page: a session is begun, and `change` makes it one that stands before its end. */
+  async function toTheEnd(tools, change, more) {
+    const { page, tap } = tools;
+    await tap('[data-do=start]');
+    await tap('[data-do=leave]');
+    await page.evaluate(([how, given]) => {
+      const end = localStorage.getItem('guitair.instrument') === 'piano' ? '.piano' : '';
+      const [day, progress] = [`guitair.session${end}`, `guitair.lessons${end}`].map((name) => JSON.parse(localStorage.getItem(name)));
+      day.index = day.blocks.length - 2;
+      day.seconds = 900;
+      day.went = Object.fromEntries(day.blocks.slice(0, -2).map((block, i) => [i, { done: block.kind !== 'song' }]));
+      new Function('day', 'progress', 'now', 'more', how)(day, progress, Date.now(), given);
+      localStorage.setItem(`guitair.session${end}`, JSON.stringify(day));
+      localStorage.setItem(`guitair.lessons${end}`, JSON.stringify(progress));
+    }, [change, more]);
+    await page.reload();
+    await page.locator('[data-do=start]').waitFor();
+    await page.clock.runFor(800);
+    await tap('[data-do=start]');
+    await tap('[data-do=main]');
+    return lookAt(page);
+  }
+
+  const COUNT = "for (const pair of Object.keys(progress.changes).slice(0, more)) progress.changes[pair].push({ at: now - 2, n: 40 });";
+  const SING = "const [id] = Object.keys(progress.songs); progress.songs[id] = { at: now - 2, times: 5 }; Object.values(progress.tempos)[0].push({ at: now - 2, n: 72 });";
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  async function pages(instrument) {
+    const names = instrument === 'piano' ? 'At the piano' : 'On the guitar';
+    const goal = instrument === 'piano' ? 'four' : 'three';
+    for (const look of ['dark', 'light']) for (const size of SIZES) {
+      const at = `${names}, ${look}, ${size.join(' by ')}`;
+      const faults = [];
+      const check = (now, what) => { if (!now.fits || !now.aligned || now.broken.length || !now.full || brassy(now.grounds) || now.rows.length > 5) faults.push(`${what}: ${JSON.stringify(now)}`); };
+      const open = async (steps, change, more, what) => {
+        const tools = await openAt(instrument, player(instrument, steps), { size, look });
+        const now = await toTheEnd(tools, change, more);
+        check(now, what);
+        faults.push(...(await tools.layoutFaults()).map((fault) => `${what}: ${fault}`));
+        await tools.shot(`last-${what}-${instrument}-${look}-${size.join('x')}.png`);
+        await tools.close();
+        return now;
+      };
+      const wide = size[0] === 1376 && size[1] === 1032 && look === 'dark';
+      const last = roads[instrument].filter(({ winter, stage }) => !winter && stage === 'Foundations').length;
+      const finish = "const step = more.id; progress.done[step] = { at: now - 2, how: 'lesson' };";
+      const stage = await open(last - 1, `${finish} more = 2; ${COUNT} ${SING}`, { id: roads[instrument][last - 1].id }, 'stage');
+      // The page with the most words is looked at in every size and look, the others in two of them.
+      if (wide || (size[1] === 1238 && look === 'light')) {
+        const none = await open(5, '', null, 'none');
+        const one = await open(5, COUNT, 1, 'one');
+        const much = await open(5, `${COUNT} ${SING}`, 2, 'much');
+        if (wide) {
+          ok(none.title === 'That was today' && none.rows.length >= 3 && none.rows.every((row) => /^(Get ready|New today|Exercise|A new line|Hard bars|Song|Second song|For fun) ./.test(row)), `${names} an evening without news lists its parts`, JSON.stringify(none.rows));
+          ok(none.rows.every((row, i) => (row.startsWith('Song ') ? / skipped$/.test(row) && !none.ticks[i] : row.startsWith('For fun') || (none.ticks[i] && !/skipped/.test(row)))), 'A part that was gone through has a tick, one that was passed over the word "skipped"', JSON.stringify([none.rows, none.ticks]));
+          ok(none.say === `15 minutes, and session two of ${goal} this week` && none.dots === (instrument === 'piano' ? 4 : 3), 'The line under the title counts the week', none.say);
+          ok(/^A and D 40 changes in a minute your best so far 12 in December 2026$/.test(one.rows[0]) && one.rows.length >= 3 && one.rows.slice(1).every((row) => !/changes in a minute/.test(row)), 'One line of news stands above the parts, with the first number and its month', JSON.stringify(one.rows));
+          ok(much.rows.length === 3 && much.rows.some((row) => /at 72 66 last time 60 in December 2026$/.test(row)), 'With more news there is only news, and a song shows its last and its first speed', JSON.stringify(much.rows));
+        }
+      }
+      if (wide) ok(stage.title === '“First sounds” is finished' && stage.rows.length === 5 && stage.rows.slice(0, 3).every((row) => /^You can .*\.$/.test(row)), 'The session that finishes a stage names it, and begins with what the player can do', JSON.stringify(stage));
+      ok(!faults.length, `${at}: the last page fits and is aligned, with the full button and no brass`, [...new Set(faults)].slice(0, 3).join(' | '));
+    }
+  }
+
+  /** On from the page that is open: with "Skip" where there is one, else with the full button, else with the first answer to a question. */
+  async function pass({ page, tap }) {
+    const there = async (what) => (await page.locator(what).count()) > 0;
+    const skip = '[data-do=side]:visible >> text=/^Skip$/';
+    await tap((await there(skip)) ? skip : (await there('[data-do=main]:visible')) ? '[data-do=main]:visible' : '.ls-choice button:visible, [data-do=side]:visible');
+  }
+
+  /** A whole session with real taps: everything that can be skipped is skipped. A song that began to play is not. */
+  async function skipping(instrument) {
+    const tools = await openAt(instrument, player(instrument, 5), { stored: { [`guitair.goal${suffix(instrument)}`]: '2' } });
+    const { page, tap, read, close } = tools;
+    const key = `guitair.session${suffix(instrument)}`;
+    await tap('[data-do=start]');
+    let sung = null;
+    let day = null;
+    for (let i = 0; i < 40 && (await page.locator('main[data-kind=end]').count()) === 0; i += 1) {
+      const kind = await page.locator('main[data-kind]:visible').first().getAttribute('data-kind');
+      day = await read(key);
+      if (kind === 'song' && sung === null) {
+        sung = day.index;
+        // Up to the moment the song begins, which may be a page or two later, and then the app is closed at once.
+        for (let j = 0; j < 4 && !day.went[sung]; j += 1) { await tap('[data-do=main]:visible'); day = await read(key); }
+        await page.reload();
+        await page.locator('[data-do=start]').waitFor();
+        await page.clock.runFor(800);
+        await tap('[data-do=start]');
+      }
+      await pass(tools);
+    }
+    const now = await lookAt(page);
+    const row = (name) => now.rows.find((one) => one.startsWith(`${name} `)) ?? '';
+    ok(sung !== null && day.went[sung]?.done === true && !/skipped/.test(row('Song')), `${instrument}: a song that has begun to play counts as played, also after the app was closed and "Skip"`, JSON.stringify([now.rows, day.went]));
+    ok(!/skipped/.test(row('Get ready')), `${instrument}: the page to get ready was gone through, also when a rhythm to echo after it was passed over`, JSON.stringify(now.rows));
+    ok(/ skipped$/.test(row('Exercise')) && !/skipped/.test(row('New today')), `${instrument}: an exercise that was left with "Skip" is skipped, and a card that was read is not`, JSON.stringify(now.rows));
+    await tap('[data-do=main]');
+    ok((await page.locator('.bp-card').count()) === 1, 'Done leads back to today');
+    await close();
+  }
+
+  /** An exercise in which the count was lost, or that was counted before the app was closed, is not called skipped. */
+  async function counted() {
+    const tools = await openAt('guitar', player('guitar', 7));
+    const { page, tap, close } = tools;
+    const kind = () => page.locator('main[data-kind]:visible').first().getAttribute('data-kind');
+    const sides = () => page.locator('[data-do=side]:visible').allInnerTexts();
+    const minute = async () => { await tap('[data-do=main]:visible'); await page.clock.runFor(67_000); };
+    await tap('[data-do=start]');
+    for (let i = 0; i < 12 && (await kind()) !== 'drill'; i += 1) await pass(tools);
+    const before = await sides();
+    await minute();
+    // The page with the numbers is the fullest one of an exercise. It fits on every page the app has.
+    const crowded = [];
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(200);
+      const { numbers, room } = await page.evaluate(() => {
+        const all = [...document.querySelectorAll('.ls-numbers button')].map((one) => one.getBoundingClientRect());
+        const { top, bottom } = document.querySelector('.ls-numbers').parentElement.closest('.bp-part').getBoundingClientRect();
+        return { numbers: [Math.min(...all.map((one) => one.top)), Math.max(...all.map((one) => one.bottom))].map(Math.round), room: [top, bottom].map(Math.round) };
+      });
+      if (numbers[0] < room[0] - 1 || numbers[1] > room[1] + 1) crowded.push(`${width} by ${height}: ${numbers.join(' to ')} in ${room.join(' to ')}`);
+    }
+    await page.setViewportSize({ width: 1376, height: 1032 });
+    await page.clock.runFor(200);
+    ok(!crowded.length, 'The numbers to choose from stand in their room on every page', crowded.join(' | '));
+    await tap('[data-do=side]:visible >> text=/^I lost count$/');
+    const after = await sides();
+    ok(before.includes('Skip') && !after.includes('Skip') && after.some((text) => text.startsWith('Next: ')), 'After a whole minute the way on is no "Skip", also when the count was lost', JSON.stringify([before, after]));
+    await minute();
+    await tap('.ls-numbers button >> nth=24');
+    await page.reload();
+    await page.locator('[data-do=start]').waitFor();
+    await page.clock.runFor(800);
+    await tap('[data-do=start]');
+    for (let i = 0; i < 20 && (await kind()) !== 'end'; i += 1) await pass(tools);
+    const { rows } = await lookAt(page);
+    ok(rows.some((row) => / 24 changes in a minute/.test(row)) && !rows.some((row) => /^Exercise .* skipped$/.test(row)), 'An exercise that was counted is not skipped, also when the app was closed before its end', JSON.stringify(rows));
+    await close();
+  }
+
+  /** A session that is made up of these parts, between the page to get ready and an end. It is opened at the first of them. */
+  async function openWith(instrument, blocks, progress) {
+    const all = [{ part: 'ready', kind: 'ready', minutes: 2 }, ...blocks, { part: 'end', kind: 'end', minutes: 0 }];
+    const tools = await openAt(instrument, progress, { music: true, stored: { [`guitair.session${suffix(instrument)}`]: JSON.stringify({ length: 'long', blocks: all, index: 1, seconds: 120, before: progress, at: NOW, went: { 0: { done: true } } }) } });
+    await tools.tap('[data-do=start]');
+    return tools;
+  }
+
+  /** A few bars of a tune went through on the guitar: neither the page after them nor the last page calls them the song. */
+  async function someBars() {
+    const step = roads.guitar.find(({ id }) => id === 'wide-g');
+    const nth = step.songs.findIndex(({ bars }) => bars);
+    const [from, to] = step.songs[nth].bars;
+    const at = roads.guitar.indexOf(step);
+    const tools = await openWith('guitar', [{ part: 'song', kind: 'song', step: step.id, nth, minutes: 2 }], player('guitar', at));
+    const { page, tap, close } = tools;
+    await tap('[data-do=main]:visible');
+    const yes = page.getByRole('button', { name: 'Yes', exact: true });
+    for (let i = 0; i < 60 && !(await yes.count()); i += 1) await page.clock.runFor(5000);
+    await yes.click();
+    await page.clock.runFor(900);
+    const say = await page.locator('main.bp-look:visible').innerText();
+    ok(/These bars without a stop, at \d+\./.test(say) && !/To the end|song\./.test(say.split('\n').slice(0, 4).join(' ')), 'After a few bars of a tune the guitar page speaks of these bars, not of a song', say.replace(/\s+/g, ' ').slice(0, 220));
+    const way = page.locator('[data-do=side]:visible, [data-do=main]:visible', { hasText: /^Finish$/ });
+    for (let i = 0; i < 6 && !(await page.locator('main[data-kind=end]').count()); i += 1) { await way.first().click(); await page.clock.runFor(900); }
+    const { rows } = await lookAt(page);
+    ok(rows.some((row) => row.includes(`Bars ${from} to ${to} without a stop, at `)) && !rows.some((row) => /To the end/.test(row)), 'And so does the last page', JSON.stringify(rows));
+    await close();
+  }
+
+  /** A song was played by heart, and then the player looks at the list of songs once more and goes on: the exercise is not skipped. */
+  async function byHeart() {
+    const step = roads.guitar.find(({ drills }) => drills.some(({ kind }) => kind === 'heart'));
+    const form = step.drills.findIndex(({ kind }) => kind === 'heart');
+    const blocks = [{ part: 'drill', kind: 'drill', step: step.id, form, minutes: 3 }];
+    for (const plays of [true, false]) {
+      const { page, tap, close } = await openWith('guitar', blocks, player('guitar', roads.guitar.indexOf(step)));
+      await page.locator('main.bp-look:visible .bp-part button').first().click();
+      await page.clock.runFor(900);
+      // While the music runs, a tap anywhere stops it.
+      if (plays) { await tap('[data-do=main]:visible'); await page.clock.runFor(6000); await page.mouse.click(600, 500); await page.clock.runFor(1200); }
+      await tap('[data-do=side]:visible >> text=/^Another song$/');
+      await tap('[data-do=side]:visible >> text=/^Finish$/');
+      const { rows } = await lookAt(page);
+      ok(rows.some((row) => /^Exercise /.test(row)) && rows.some((row) => /^Exercise .* skipped$/.test(row)) === !plays, plays ? 'An exercise by heart that was played is not skipped, also after a look at the other songs' : 'One that was only looked at is skipped', JSON.stringify(rows));
+      await close();
+    }
+  }
+
+  /** The number of sessions, chosen in the settings and seen on the start page, on the last page and in a backup. */
+  async function week() {
+    const tools = await openAt('guitar', player('guitar', 5));
+    const { page, tap, close } = tools;
+    const pressed = (at) => at.locator('.settings .goals .choice').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), [...one.children].map((el) => el.textContent).join(''), one.querySelector('[aria-pressed=true]').textContent]));
+    const say = () => page.locator('.bp-card .bp-small').innerText();
+    ok(/One of three sessions this week/.test(await say()), 'The guitar begins with three sessions a week', await say());
+    await tap('[data-do=settings]');
+    ok(same(await pressed(page), [['Sessions a week, guitar', '2345', '3'], ['Sessions a week, piano', '2345', '4']]), 'The settings have the four numbers for each instrument, three and four are chosen', JSON.stringify(await pressed(page)));
+    ok(same(await page.locator('.settings h2').allInnerTexts().then((all) => all.slice(0, 3)), ['Look', 'Sessions a week', 'Backup']) && /Every session counts, also one of 5 minutes\./.test(await page.locator('.settings .goals').innerText()), 'They come after the look, with the sentence that every session counts');
+    await tools.shot('last-settings.png');
+    await tap('.goals .choice[aria-label*=guitar] >> text="2"');
+    await tap('.goals .choice[aria-label*=piano] >> text="5"');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Make a backup' }).click()]);
+    const written = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+    ok(written.goal === 2 && written.pianoGoal === 5 && written.lessons.firsts.changes['A–D'].n === 12, 'A backup holds both numbers, and the first numbers', JSON.stringify([written.goal, written.pianoGoal, written.lessons.firsts]));
+    await tap('[data-do=home]');
+    ok(/One of two sessions this week/.test(await say()) && (await page.locator('.bp-card .bp-week i').count()) === 2, 'The start page takes the new number at once', await say());
+    const end = await toTheEnd(tools, '', null);
+    ok(end.say === '15 minutes. This week is full: two sessions' && end.dots === 2, 'The last page says when the week is full', end.say);
+    await tap('[data-do=main]');
+    ok(/This week is full: two sessions/.test(await say()), 'And so does the start page', await say());
+    await close();
+
+    // Another device, where the player has chosen a number for the piano only.
+    const other = await openAt('guitar', player('guitar', 1), { stored: { 'guitair.goal.piano': '3' } });
+    const restore = async (data) => {
+      // The words about the last backup go first, or they would be taken for those of this one.
+      await other.tap('[data-do=home]');
+      await other.tap('[data-do=settings]');
+      await other.page.locator('.settings input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+      await other.page.getByText(/^Added from the backup: /).waitFor();
+      return (await pressed(other.page)).map(([, , number]) => number).join();
+    };
+    const { goal: _, pianoGoal: __, lessons: { firsts, ...lessons }, ...before } = written;
+    ok(firsts && (await restore({ ...before, lessons })) === '3,3', 'A backup of the app of before, without the numbers, still restores');
+    ok((await restore({ ...written, goal: 'x' })) === '3,3', 'A damaged number of a backup changes nothing');
+    ok((await restore(written)) === '2,3', 'A backup brings the number that was not chosen here, and leaves the one that was');
+    ok((await other.read('guitair.lessons')).firsts.changes['A–D'].n === 12, 'The first numbers are there after restoring');
+    await other.close();
+  }
+
+  /** The list of songs after the end of the road, read for a while: without a tap nothing was played there. */
+  async function onlyRead() {
+    const { page, tap, close } = await openWith('guitar', [{ part: 'song', kind: 'old', minutes: 4 }, { part: 'fun', kind: 'liked', minutes: 3 }], player('guitar', 18));
+    for (const seconds of [40, 40]) { for (let i = 0; i < seconds; i += 1) await page.clock.runFor(1000); await tap('[data-do=main]:visible'); }
+    const { rows } = await lookAt(page);
+    ok(rows.some((row) => /^Song .* skipped$/.test(row)) && rows.some((row) => /^For fun /.test(row) && !/skipped/.test(row)), 'Songs that were only looked at are skipped, and a page to play for oneself is not', JSON.stringify(rows));
+    await close();
+  }
+
+  /** The names of the parts can be long: "Go on: Rudolph the Red-Nosed Reindeer" stays inside its button on Today and on the Road. */
+  async function longNames() {
+    for (const instrument of ['guitar', 'piano']) {
+      const own = roads[instrument].filter(({ winter }) => !winter);
+      const { at, nth, title } = own.flatMap((step, at) => step.songs.map((entry, nth) => ({ at, nth, title: songs[instrument].find(({ id }) => id === entry.id).title }))).filter(({ at }) => at < own.length - 1).sort((a, b) => b.title.length - a.title.length)[0];
+      const progress = player(instrument, at);
+      const day = { length: 'long', blocks: [{ part: 'ready', kind: 'ready', minutes: 2 }, { part: 'song', kind: 'song', step: own[at].id, nth, minutes: 4 }, { part: 'end', kind: 'end', minutes: 0 }], index: 1, seconds: 120, before: progress, at: NOW, went: {} };
+      for (const size of [[1376, 894], [1376, 1032], [1032, 1238], [1194, 834]]) {
+        const tools = await openAt(instrument, progress, { size, stored: { [`guitair.session${suffix(instrument)}`]: JSON.stringify(day) } });
+        const faults = [];
+        for (const place of ['home', 'road']) {
+          await tools.tap(`[data-do=${place}]`);
+          const button = await tools.page.locator('[data-do=start]:visible').innerText();
+          if (!button.includes(title)) faults.push(`${place}: the button says ${button}`);
+          faults.push(...(await tools.layoutFaults()).map((fault) => `${place}: ${fault}`));
+        }
+        ok(!faults.length, `${instrument} ${size.join('×')}: "Go on: ${title}" stays inside its button`, faults.slice(0, 4).join('; '));
+        await tools.close();
+      }
+    }
+  }
+
+  /** Six weeks later, on the same evening of the week but an hour earlier, the last session was six weeks ago. */
+  async function away() {
+    const progress = player('guitar', 5);
+    const { page, tap, close } = await openAt('guitar', { ...progress, sessions: [{ ...progress.sessions[0], at: NOW - 42 * DAY + 3_600_000 }] });
+    const says = await page.locator('.bp-card:visible').innerText();
+    ok(/Your last session was 6 weeks ago/.test(says), 'After six weeks Today does not say five', says.replace(/\s+/g, ' '));
+    await close();
+  }
+
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(away).then(longNames)]);
+};

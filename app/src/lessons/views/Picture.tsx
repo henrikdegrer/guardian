@@ -9,7 +9,7 @@ import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
 import { PianoPicture, isPianoShow } from '../piano/Pictures';
 import type { Point, Show } from '../types';
-import { Moving, useCalm, useMove } from './Moving';
+import { Moving, movesIn, useCalm, useMove } from './Moving';
 import { useStage } from './stage';
 import { Strings } from './Strings';
 
@@ -29,6 +29,13 @@ const panelsOf = (name: string): Panel[] => {
   return one ? [{ svg: one }] : [];
 };
 
+/** Is this picture one drawing: one that stands alone, or a pair that moves? */
+export function isOneDrawing(show: Show | undefined, calm: boolean): boolean {
+  if (!show || !('art' in show)) return false;
+  const names = [show.art].flat();
+  return names.length === 1 && (panelsOf(names[0]).length === 1 || (!calm && movesIn(show).length > 0));
+}
+
 /** These hands at the piano are drawn as the music stand sees them, because only from there every fingertip shows. */
 const FACING = /^piano-(chord|ghost|thumb|walk)/;
 
@@ -41,8 +48,9 @@ function Drawings({ names, width, height }: { names: string[]; width: number; he
   const gap = 24;
   const label = panels.some((p) => p.good !== undefined) ? 48 : 0;
   const facing = names.some((name) => FACING.test(name));
-  // Every drawing is made in a field of 400 × 300.
-  const each = Math.min((width - gap * (panels.length - 1)) / panels.length, ((height - label - (facing ? 40 : 0)) * 4) / 3);
+  // Every drawing is made in a field of 400 × 300. A pair that moves is one drawing and has the whole room.
+  const count = move ? 1 : panels.length;
+  const each = Math.min((width - gap * (count - 1)) / count, ((height - label - (facing ? 40 : 0)) * 4) / 3);
   const drawings = (
     <div className="ls-drawings" style={{ gap }}>
       {move ? <Moving key={move.name} move={move} width={each} /> : panels.map(({ svg, good }, i) => (
@@ -60,7 +68,8 @@ function Drawings({ names, width, height }: { names: string[]; width: number; he
 function Either({ shapes, width, height, onChoose }: { shapes: string[]; width: number; height: number; onChoose?: () => void }) {
   const [, again] = useState(0);
   const mine = fingering(chordOf(shapes[0]));
-  const size = Math.min(230, (width - 40 * shapes.length) / shapes.length, (height - 70) * 0.8);
+  // A box is a quarter higher than wide, and its button adds 80 around it. On a low page the whole button has to fit.
+  const size = Math.min(230, (width - 40 * shapes.length) / shapes.length, (height - 82) * 0.8);
   return (
     <div className="ls-either" role="group" aria-label="Tap the one you use">
       {shapes.map((shape) => (

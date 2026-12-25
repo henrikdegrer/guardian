@@ -30,10 +30,10 @@ export const part4: Step[] = [
       task: 'Play bars 1 to 4 of O Christmas Tree with both hands, two notes in the left. Then play the first four bars of Joy to the World in the same way. Hold every long note for its whole length.',
       tools: [TREE, WORLD],
       items: [
-        { ask: 'In “Christmas”, was the second note much shorter than the first?', card: 2, alone: SING_TREE },
-        { ask: 'Did you hold “world” in bar 2 until after the second beat?', card: 1, alone: { task: 'Play the first four bars of Joy to the World with two notes in the left hand.', tools: [WORLD], show: { staff: { r: 'C5:1,5 B4:0.75,4 A4:0.25,3 | G4:1.5,2 F4:0.5,1', beats: 2, words: ['Joy', 'to', 'the', 'world', 'the'] } } } },
-        { ask: 'Was the note after each short one together with the click?', fix: 1, alone: SING_TREE },
-        { ask: 'Did your left hand hold its two keys while the short notes were played?', fix: 2, alone: SING_TREE },
+        { drill: 1, ask: 'In “Christmas”, was the second note much shorter than the first?', card: 2, alone: SING_TREE },
+        { drill: 2, ask: 'Did you hold “world” in bar 2 until after the second beat?', card: 1, alone: { task: 'Play the first four bars of Joy to the World with two notes in the left hand.', tools: [WORLD], show: { staff: { r: 'C5:1,5 B4:0.75,4 A4:0.25,3 | G4:1.5,2 F4:0.5,1', beats: 2, words: ['Joy', 'to', 'the', 'world', 'the'] } } } },
+        { drill: 1, ask: 'Was the note after each short one together with the click?', fix: 1, alone: SING_TREE },
+        { drill: 1, ask: 'Did your left hand hold its two keys while the short notes were played?', fix: 2, alone: SING_TREE },
       ],
     },
     points: [
@@ -87,8 +87,8 @@ export const part4: Step[] = [
       items: [
         { ask: 'Did the left hand play one even note on every beat, through all eight bars?', fix: 0, alone: EIGHT_BARS },
         { ask: 'Was the little finger on B at the start of bar 5 without a wait?', card: 1, alone: EIGHT_BARS },
-        { ask: 'Was the tune clearly louder than the left hand?', card: 2, alone: EIGHT_BARS },
-        { ask: 'Does your left forearm feel as loose as before you started?', fix: 2, alone: EIGHT_BARS },
+        { drill: 2, ask: 'Was the tune clearly louder than the left hand?', card: 2, alone: EIGHT_BARS },
+        { drill: 1, ask: 'Does your left forearm feel as loose as before you started?', fix: 2, alone: EIGHT_BARS },
       ],
     },
     points: [
@@ -145,8 +145,8 @@ export const part4: Step[] = [
       items: [
         { ask: 'Did you count 26 or more changes with Am and E7?', card: 1 },
         { ask: 'Did all three notes of E7 sound together in bar 13?', fix: 0, alone: { task: 'Play E7 with the left hand, take the hand away and play it again, five times. Then play the last four bars of Vem kan segla.', tools: [WIND] } },
-        { ask: 'Did the right hand get through bar 14, with its two black keys, without a stop?', card: 3, alone: { task: 'Play the last four bars of Vem kan segla with both hands.', tools: [WIND] } },
-        { ask: 'Did you find Dm without looking it up?', card: 2, alone: { task: 'Play Am with your left hand, then Dm, then Am again. Do not look them up.', tools: [], show: null } },
+        { drill: 2, ask: 'Did the right hand get through bar 14, with its two black keys, without a stop?', card: 3, alone: { task: 'Play the last four bars of Vem kan segla with both hands.', tools: [WIND] } },
+        { drill: 1, ask: 'Did you find Dm without looking it up?', card: 2, alone: { task: 'Play Am with your left hand, then Dm, then Am again. Do not look them up.', tools: [], show: null } },
       ],
     },
     points: [
@@ -196,9 +196,9 @@ export const part4: Step[] = [
       tools: [BELLS],
       first: 'First put both hands on the keys for bar 9 and begin there, without the app. Then answer.',
       items: [
-        { ask: 'Did you get from the first bar to the last without stopping or going back?', card: 0, alone: ALL_OF_IT },
-        { ask: 'Was every slip over within one bar (no slip at all is a yes)?', fix: 0, alone: ALL_OF_IT },
-        { ask: 'Were you as fast in the last line as in the first?', fix: 1, alone: ALL_OF_IT },
+        { drill: 1, ask: 'Did you get from the first bar to the last without stopping or going back?', card: 0, alone: ALL_OF_IT },
+        { drill: 1, ask: 'Was every slip over within one bar (no slip at all is a yes)?', fix: 0, alone: ALL_OF_IT },
+        { drill: 2, ask: 'Were you as fast in the last line as in the first?', fix: 1, alone: ALL_OF_IT },
         { ask: 'Could you begin in bar 9 straight away, with both hands?', card: 2, alone: { task: 'Put both hands on the keys for bar 9 of Jingle Bells and begin there. Then do the same with bar 13.', tools: [] } },
       ],
     },
@@ -253,10 +253,10 @@ export const part4: Step[] = [
       tools: [NIGHT],
       first: 'First play your three other carols, one after the other. Then answer.',
       items: [
-        { ask: 'Did you get to the end of every carol without a stop?', fix: 1, alone: { task: 'Play Silent Night with broken chords from the first bar to the last. Then play one more carol of your choice.', tools: [NIGHT] } },
+        { drill: 1, ask: 'Did you get to the end of every carol without a stop?', fix: 1, alone: { task: 'Play Silent Night with broken chords from the first bar to the last. Then play one more carol of your choice.', tools: [NIGHT] } },
         { ask: 'Did you play the first line of each one without looking at the page?', card: 1, alone: FIRST_LINES },
         { ask: 'Was the first bar right at once, in at least three of the four?', fix: 0, alone: FIRST_LINES },
-        { ask: 'Could you play the quickest bars of each carol without slowing down?', card: 3, alone: { task: 'Play the quickest bars of two carols, and then both carols from the start.', tools: [] } },
+        { drill: 2, ask: 'Could you play the quickest bars of each carol without slowing down?', card: 3, alone: { task: 'Play the quickest bars of two carols, and then both carols from the start.', tools: [] } },
       ],
     },
     points: [
@@ -313,9 +313,9 @@ export const part4: Step[] = [
       tools: [FAIR],
       items: [
         { ask: 'Is there a song you can play to the end that no lesson has given you?', card: 3, alone: { task: 'Play a song that you chose and learned by yourself.', tools: [] } },
-        { ask: 'Could you play the four bars with both hands after a few minutes?', card: 2, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair, with one low note for each chord. Try them in your own order, and then play them once with the app.', tools: [FAIR_NEXT] } },
+        { drill: 1, ask: 'Could you play the four bars with both hands after a few minutes?', card: 2, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair, with one low note for each chord. Try them in your own order, and then play them once with the app.', tools: [FAIR_NEXT] } },
         { ask: 'Did you know which bar would be the hardest before you played it?', card: 1, alone: { task: 'Here come bars 9 to 12 of Scarborough Fair. Choose the hardest bar before you play a note. Then play all four once with the app.', tools: [FAIR_LATER], show: null } },
-        { ask: 'When a bar went wrong, did you work on that bar instead of starting again?', fix: 0, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair. Try them by yourself first, and watch what you do after a mistake. Then play them once with the app.', tools: [FAIR_NEXT] } },
+        { drill: 1, ask: 'When a bar went wrong, did you work on that bar instead of starting again?', fix: 0, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair. Try them by yourself first, and watch what you do after a mistake. Then play them once with the app.', tools: [FAIR_NEXT] } },
       ],
     },
     points: [

@@ -1,4 +1,4 @@
-// Makes the drawings of the piano road: node tools/lessons/art.mjs [names]
+// Makes the drawings of the piano road, and one of the guitar (close): node tools/lessons/art.mjs [names]
 //
 // A pair (the right way and the wrong way of the same thing) is drawn by ONE description that takes a number: 0 is the
 // wrong way, 1 the right way, and every number between them is the same body on its way from one to the other. From that
@@ -14,7 +14,7 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classed } from './paint.mjs';
+import { classed, edged } from './paint.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../app/src/art');
 
@@ -65,6 +65,9 @@ const poly = (points) => soft(points.map(([x, y]) => [x, y, 1]), true);
 const fill = (d, color, more = '') => `<path d="${d}" fill="${color}"${more}/>`;
 const line = (d, width = 1.8, color = LINE, more = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}"${more}/>`;
 const guide = (d) => line(d, 2, MARK, ' stroke-dasharray="7 7" opacity=".75"');
+
+/** A ring round what matters. A dark rim lets it be seen on skin too. */
+const ring = ([x, y], r) => [[3.9, '#171C22'], [2.4, MARK]].map(([width, color]) => `<circle cx="${num(x)}" cy="${num(y)}" r="${r}" fill="none" stroke="${color}" stroke-width="${width}" stroke-dasharray="7 7"/>`).join('');
 
 /** An arrow along a soft line, with its head at the end. A dark rim keeps it clear of what lies behind. */
 function arrow(points, width = 5) {
@@ -425,8 +428,11 @@ function chainOf({ joints: [a, b, c, d], back: [u, v, w], thick: t, thumb }) {
   return [k(a, 11.5), k(low(mix(a, b, 0.5), u, 1.2), 9.6), k(b, 9.7), k(low(mix(b, c, 0.5), v, 0.9), 8), k(c, 8.1), k(low(mix(c, d, 0.5), w, 0.9), 7.9), k(mix(c, d, 0.98), 6)];
 }
 
-/** The nail lies on the back of the last bone. Only the part that faces the camera is seen. */
-function nailOf(cam, { joints, back, thick: t, thumb }, chain) {
+/**
+ * The nail lies on the back of the last bone. Only the part that faces the camera is seen. Two settings for a nail that is
+ * seen large: round (of the finger) ends it in a round edge, and noCorners takes the corners off all round.
+ */
+function nailOf(cam, { joints, back, thick: t, thumb, round }, chain, noCorners = false) {
   const [c, d] = [joints[2], joints[3]];
   const axis = unit(sub(d, c));
   const up = unit(back[2]);
@@ -434,7 +440,8 @@ function nailOf(cam, { joints, back, thick: t, thumb }, chain) {
   const len = size(sub(d, c));
   const r = 7.4 * t * (thumb ? 1.16 : 1);
   const base = chain.at(-2).p;
-  const rows = [[0, 0.5], [0.04, 0.74], [0.12, 0.92], [0.26, 1], [0.55, 1], [0.84, 0.97], [0.95, 0.84], [1, 0.62]];
+  // A nail that is seen from above ends in a round edge.
+  const rows = [[0, 0.5], [0.04, 0.74], [0.12, 0.92], [0.26, 1], [0.55, 1], ...(round ? [[0.74, 0.97], [0.86, 0.86], [0.95, 0.66], [1, 0.38]] : [[0.84, 0.97], [0.95, 0.84], [1, 0.62]])];
   const point = ([v, k], g) => {
     const out = add(mul(up, Math.cos(g * DEG)), mul(side, Math.sin(g * DEG)));
     const rr = r * (0.98 - 0.2 * v * v);
@@ -444,10 +451,14 @@ function nailOf(cam, { joints, back, thick: t, thumb }, chain) {
   const seen = (row) => { const g = []; for (let a = -width; a <= width; a += 4) { const o = point(row, a * (row[1])); if (o.see > -0.02) g.push(o.p); } return g; };
   const lines = rows.map(seen).filter((g) => g.length > 2);
   if (lines.length < 4) return '';
-  const ring = [...lines.map((g) => g[0]), mix(lines.at(-1)[0], lines.at(-1).at(-1), 0.5), ...lines.map((g) => g.at(-1)).reverse()].map(cam.project);
+  let ring = [...lines.map((g) => g[0]), mix(lines.at(-1)[0], lines.at(-1).at(-1), 0.5), ...lines.map((g) => g.at(-1)).reverse()].map(cam.project);
   let area = 0;
   ring.forEach(([x, y], i) => { const q = ring[(i + 1) % ring.length]; area += x * q[1] - q[0] * y; });
   if (Math.abs(area) / 2 < 9 * cam.scale * cam.scale) return '';
+  if (noCorners) {
+    const close = ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])); return Array.from({ length: n }, (_, j) => [p[0] + ((q[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * j) / n]); });
+    ring = close.map((_, i) => [0, 1].map((c) => { let sum = 0; for (let j = -5; j <= 5; j++) sum += close[(i + j + close.length) % close.length][c]; return sum / 11; }));
+  }
   return `<path d="${fit(ring, true, 0.3)}" fill="${NAIL}" stroke="${LINE}" stroke-width="1.1"/>`;
 }
 
@@ -466,8 +477,9 @@ function folds(cam, { joints, back, thick }) {
   }).join('');
 }
 
-/** One finger. palm: the outlines of the hand, when the finger is drawn over it: no line there, so that it grows out of the hand. */
-function drawFinger(cam, finger, { far = false, beside, palm } = {}) {
+/** One finger. palm: the outlines of the hand, when the finger is drawn over it: no line there, so that it grows out of the hand.
+ * light: as in `solid`, for a finger that turns its back to the eye. */
+function drawFinger(cam, finger, { far = false, beside, palm, light } = {}) {
   const chain = chainOf(finger);
   const l = limb(cam, chain, 4);
   const base = cam.project(chain[0].p);
@@ -477,7 +489,7 @@ function drawFinger(cam, finger, { far = false, beside, palm } = {}) {
   // The palm side of a finger lies in shade.
   const palmar = mul(finger.back[1], -1);
   const under = [dot(palmar, cam.right) * 3.4 * k, -dot(palmar, cam.up) * 3.4 * k];
-  return solid([around(l)], { color: far ? FAR : SKIN, shade: far ? FAR_SHADE : SHADE, light: [-1.6 - under[0], -1.6 - under[1]], beside: beside ?? palm, slack: 0.6, hide: inside ? (p) => inside(p) < -0.6 && Math.hypot(p[0] - base[0], p[1] - base[1]) < near : undefined })
+  return solid([around(l)], { color: far ? FAR : SKIN, shade: far ? FAR_SHADE : SHADE, light: light ?? [-1.6 - under[0], -1.6 - under[1]], beside: beside ?? palm, slack: 0.6, hide: inside ? (p) => inside(p) < -0.6 && Math.hypot(p[0] - base[0], p[1] - base[1]) < near : undefined })
     + nailOf(cam, finger, chain) + folds(cam, finger);
 }
 const fingerOutline = (cam, finger) => around(limb(cam, chainOf(finger), 4));
@@ -498,9 +510,9 @@ function palmLimbs(cam, hand) {
   return parts;
 }
 
-/** The hand without its fingers. grown: the fingers that come out of it on this side, and that were drawn before. */
-function drawPalm(cam, hand, { grown = [], light = [-1, -9], more = [], melt = 7 } = {}) {
-  const beside = [...grown, 5].map((k) => fingerOutline(cam, hand.fingers[k]));
+/** The hand without its fingers. grown: the fingers that come out of it on this side, and that were drawn before; front: the one that is drawn after it. */
+function drawPalm(cam, hand, { grown = [], light = [-1, -9], more = [], melt = 7, front = 5 } = {}) {
+  const beside = [...grown, front].map((k) => fingerOutline(cam, hand.fingers[k]));
   const roots = beside.slice(0, -1).map(polygonField);
   return solid([...palmLimbs(cam, hand).map(around), ...more], { least: 230, light: light.map((v) => v * cam.scale), melt: melt * cam.scale, beside, slack: 0.6, hide: roots.length ? (p) => roots.some((f) => f(p) < -0.4) : undefined });
 }
@@ -624,6 +636,41 @@ pair('piano-hand', [
   return sideKeys(cam) + sideHand(cam, easy(pose(claw, {}, k)));
 });
 
+pair('piano-flat', [
+  'A right hand on the keys, seen from the right: the knuckles are the highest place, like the top of a bridge, and the fingers hang from them.',
+  'The same hand lying flat: the knuckles have sunk lower than the wrist, the fingers are stretched out and lie on the keys.',
+], (k) => {
+  const cam = camera({ ...SIDE, scale: 1.75, at: [0, -28, 26], to: [200, 150] });
+  const last = { 2: { share: 0.2 }, 3: { share: 0.2 }, 4: { share: 0.2 }, 5: { share: 0.2 } };
+  const flat = { wrist: [2, -121, 33.4], pitch: -10, last, tips: { 1: [-46, -14, 6], 2: [-24, 54, 7], 3: [0, 61, 7], 4: [23.5, 53, 7], 5: [44, 25, 7] } };
+  // The thumb of the flat hand bends to the side, not up: it would look over the back of the hand.
+  const hand = easy({ ...pose(flat, {}, k), thumbPole: tween([-1, -0.2, -0.9], [-1, -0.2, 0.5], k) });
+  // A line that follows the hand from the wrist over the knuckle to the end of finger 3: a hollow over the flat hand, a bridge over the good one.
+  const { joints: g, back } = hand.fingers[3];
+  const over = [hand.local([0, -12, 31]), hand.local([0, 38, 30]), add(g[0], mul(unit(add(hand.n, back[0])), 26)), add(g[1], mul(unit(add(back[0], back[1])), 24)), add(g[2], mul(unit(add(back[1], back[2])), 21))].map(cam.project);
+  return sideKeys(cam) + sideHand(cam, hand) + guide(soft(over));
+});
+
+pair('piano-five', [
+  'A right hand from the right: fingers 2 and 3 play, and the little finger lies curved and loose on its own key.',
+  'The same hand, but while fingers 2 and 3 play, the little finger stands stiff and straight in the air.',
+], (k) => {
+  const cam = camera({ ...SIDE, scale: 1.75, at: [0, -30, 40], to: [190, 150] });
+  // Further out on the keys than the other hands here, so that no finger stands behind the black key in front of it.
+  const play = { 1: [-44, -2, 9], 2: [-23.5, 28, -1], 3: [0, 33, -2] };
+  const wrist = [2, -114, 47];
+  const stiff = { wrist, tips: { ...play, 4: [23.5, 27, 10], 5: [48, 25, 86] }, last: { 5: { share: 0.1 } } };
+  const loose = { wrist, tips: { ...play, 4: [23.5, 27, 7], 5: [46, 5, 7] } };
+  const at = pose(stiff, loose, k);
+  // The little finger turns about its knuckle. On a straight way down its tip would come too near to the hand, and the finger would fold.
+  const root = easy(stiff).fingers[5].joints[0];
+  at.tips[5] = add(root, swing(sub(stiff.tips[5], root), sub(loose.tips[5], root), k));
+  const hand = easy(at);
+  const tip = cam.project(hand.fingers[5].joints[2]);
+  return sideKeys(cam, { down: { '-1': 8, 0: 9 }, to: 2 }) + sideHand(cam, hand)
+    + mark(k < 0.5 ? ring(tip, 42) : '');
+});
+
 /** The upper arm hangs from the shoulder to the elbow, with the sleeve of a T-shirt. */
 function upperArm(cam, elbow, shoulder) {
   const go = (t) => mix(elbow, shoulder, t);
@@ -646,8 +693,8 @@ pair('piano-wrist', [
     + guide(soft([top([30, -300, 44], 48), top([0, 90, 76], 26)]));
 });
 
-/** Where the hand was a moment ago. */
-const silhouette = (cam, hand) => `<path d="${edges(melted([...palmLimbs(cam, hand).map(around), ...[2, 3, 4, 5].map((k) => fingerOutline(cam, hand.fingers[k]))], 30).field, [0, 0, 400, 300], 2).filter((l) => areaOf(l) > 400).map((l) => fit(l, true, 0.6)).join('')}" fill="${SKIN}" opacity=".16"/>`;
+/** Where the hand was a moment ago, with these fingers. */
+const silhouette = (cam, hand, fingers = [2, 3, 4, 5]) => `<path d="${edges(melted([...palmLimbs(cam, hand).map(around), ...fingers.map((k) => fingerOutline(cam, hand.fingers[k]))], 30).field, [0, 0, 400, 300], 2).filter((l) => areaOf(l) > 400).map((l) => fit(l, true, 0.6)).join('')}" fill="${SKIN}" opacity=".16"/>`;
 const moment = (hand, down, more = '', before = '') => {
   const cam = camera({ ...SIDE, scale: 1.3, at: [0, -50, 40], to: [200, 165] });
   return sideKeys(cam, { down: { 0: down } }) + (before ? silhouette(cam, before) : '') + sideHand(cam, hand) + more;
@@ -658,6 +705,31 @@ draw('piano-lift', 'The arm lifts, and the hand hangs loose above the keys.', ()
 draw('piano-drop', 'The arm falls, and finger 3 lands on its key and takes it down.', () => moment(easy(landed), 9, arrow([[110, 20], [110, 80]]), easy(hang)));
 draw('piano-rest', 'Finger 3 keeps its key down, the arm rests, and nothing pushes.', () => moment(easy({ wrist: [2, -104, 46], tips: { 3: landed.tips[3] } }), 9));
 draw('piano-float', 'The wrist floats up and forward and takes the finger off the key.', () => moment(easy({ wrist: [2, -92, 96], pitch: -12, elbow: [30, -345, 62], tips: { 1: [-40, -4, 28], 2: [-22, 34, 20], 3: [0, 40, 12], 4: [22, 32, 20], 5: [40, 14, 26] } }), 0, arrow([[80, 58], [125, 30], [185, 28]])));
+
+/** A quarter note, its head in the middle of a place. */
+const quarter = (x, y) => `<ellipse cx="${num(x)}" cy="${num(y)}" rx="8.4" ry="6.2" transform="rotate(-20 ${num(x)} ${num(y)})" fill="${MARK}"/>` + line(`M${nums([x + 7.2, y - 2.4])}v-29`, 2.4, MARK);
+
+// Three notes one after the other stand over the arm, and under them runs the way of the wrist: down at every note and up
+// again between them, or down once and then level.
+pair('piano-bob', [
+  'A right hand from the right, and three notes: the arm falls once, on the first note, and then the wrist stays level while the fingers go on.',
+  'The same hand, but the wrist is pushed down again at each of the three notes.',
+], (k) => {
+  const cam = camera({ ...SIDE, turn: 8, scale: 1.15, at: [0, -70, 62], to: [200, 160] });
+  const elbow = [30, -372, 46];
+  const level = { elbow, tips: { 2: [-23.5, 43, 14], 3: [0, 48, -2], 4: [23.5, 41, 13], 5: [45, 23, 15] } };
+  const at = (z, pitch) => ({ ...level, wrist: [2, -104 + Math.abs(50 - z) * 0.4, z], pitch });
+  const notes = [70, 150, 230];
+  // Between two pushes the wrist comes up. The fingers stay on their keys, so only the arm and the back of the hand are shown.
+  const ghosts = [at(46, 12), at(74, -4)].map((one) => silhouette(cam, easy(one), [])).join('');
+  const push = (x) => arrow([[x, 64], [x, 88]], 4);
+  const dashes = (d) => line(d, 2.8, MARK, ' stroke-dasharray="6.6 7"');
+  const way = k < 0.5
+    ? notes.map(push).join('') + notes.slice(1).map((x) => dashes(`M${nums([x - 62, 97])}c${nums([20, 0, 26, -34, 45, -34])}`)).join('')
+    : push(notes[0]) + dashes(`M${nums([notes[0] + 18, 97])}H244`);
+  return sideKeys(cam, { down: { 0: 9 } }) + (k < 0.5 ? mark(ghosts) : '') + sideHand(cam, easy(pose(at(14, 28), at(50, 8), k)))
+    + notes.map((x) => quarter(x, 48)).join('') + mark(way);
+});
 
 // ---- The hand from inside the piano: the fingers come towards you ----
 
@@ -686,6 +758,32 @@ pair('piano-chord', [
   return frontKeys(cam, { 0: 9, ...(k > 0 ? { 2: tween(0, 9, k) } : {}), 4: 9 }) + sideHand(cam, easy({ left: true, ...pose(stiff, rounded, k) }), { far: [1] })
     + keyNumber(cam, -2, 5, true) + keyNumber(cam, 0, 3, k) + keyNumber(cam, 2, 1, true);
 });
+/** Draws a right hand from the player's left: the little finger behind, the thumb in front. From inside the piano the keys
+ * would hide a thumb that hangs in front of them, and from the right the hand itself hides it. */
+function thumbHand(cam, hand, { far = [5, 4] } = {}) {
+  const g = hand.fingers;
+  const palm = palmLimbs(cam, hand).map(around);
+  const behind = [5, 4, 3, 2].map((k) => drawFinger(cam, g[k], far.includes(k) ? { far: true } : { beside: palm })).join('');
+  return behind + drawPalm(cam, hand, { grown: [3, 2], front: 1 }) + drawFinger(cam, { ...g[1], round: true }, { palm, light: [2, -6] });
+}
+
+pair('piano-edge', [
+  'A right hand seen from the side of the thumb: finger 3 plays, and the thumb lies on its own key on the side of its tip, a little bent.',
+  'The same hand, but while finger 3 plays, the thumb hangs in the air in front of the keys.',
+], (k) => {
+  const cam = camera({ turn: 157, rise: 15, scale: 1.75, at: [0, -30, 40], to: [206, 136] });
+  const play = { 2: [-23.5, 28, 7], 3: [0, 29, -2], 4: [23.5, 22, 7], 5: [46, 3, 7] };
+  const wrist = [2, -107, 49];
+  const inAir = { wrist, tips: { ...play, 1: [-50, -26, -18] } };
+  const onKey = { wrist, tips: { ...play, 1: [-46, 6, 9] } };
+  const at = pose(inAir, onKey, k);
+  // The thumb comes up first and then goes forward over the edge, not through the key.
+  at.tips[1] = [tween(-50, -46, k), tween(-26, 6, k * k), tween(-18, 9, 1 - (1 - k) ** 2) + 7 * Math.sin(Math.PI * k)];
+  const hand = easy(at);
+  // The keys end on this side with the one of the thumb, so that you see what is in front of it.
+  const keys = block(cam, [-60, -14, -60], [130, 330, -23]) + keyboard(cam, { from: 0, to: 7, zero: 2, cut: 160, down: { 2: 9 }, reverse: true }) + block(cam, [-60, 150, -23], [130, 330, 60]);
+  return keys + thumbHand(cam, hand) + mark(k < 0.5 ? ring(cam.project(mix(hand.fingers[1].joints[2], hand.fingers[1].joints[3], 0.6)), 42) : '');
+});
 draw('piano-ghost', 'A left hand with all five fingers lying on the keys, and no key is down.', () => {
   const cam = front(LEFT_SIDE);
   return frontKeys(cam) + sideHand(cam, easy({ left: true, tips: { 1: [-48, 7, 9] } }), { far: [1] });
@@ -701,6 +799,46 @@ pair('piano-thumb', [
   const place = pose({ wrist: [36, -78, 66], yaw: -20, roll: -28, elbow: [230, -230, 110], tips }, { wrist: [12, -84, 54], elbow: [40, -340, 50], tips }, k);
   return frontKeys(cam, { 2: 9 }, [-2, 6]) + sideHand(cam, easy({ ...place, thumbPole: [-1, -0.2, -0.3] }), { far: [1] })
     + arrow([from, [(from[0] + to[0]) / 2, from[1] + 9], to], 4.4);
+});
+
+// ---- The hand from above, as the player sees it ----
+
+/** A right hand from above: the back of the hand lies over the thumb, and the fingers grow out of it. */
+function topHand(cam, hand) {
+  const g = hand.fingers;
+  const palm = palmLimbs(cam, hand).map(around);
+  return drawFinger(cam, g[1], { far: true }) + drawPalm(cam, hand, { grown: [2, 3, 4], light: [-7, -2] }) + [2, 3, 4, 5].map((k) => drawFinger(cam, g[k], { palm })).join('');
+}
+
+pair('piano-reach', [
+  'A right hand and forearm from above: the arm has gone along the keys, so that forearm, wrist and middle finger lie on one line.',
+  'The forearm has stayed where it was, and the hand is bent outwards at the wrist to reach the same key with the little finger.',
+], (k) => {
+  const cam = camera({ turn: -90, rise: 80, scale: 1, at: [22, -43, 0], to: [200, 150] });
+  const key = [3 * KEY, 30, -1];
+  // Where the fingertips are over the keys. In the right way they lie over D, E, F, G and A, as in bar 1 of Twinkle. In the
+  // wrong one the thumb is still over C, and only the little finger has its new key.
+  const right = { 1: [-17, 8, 10], 2: [-3, 53, 12], 3: [20, 65, 12], 4: [45, 58, 12], 5: key };
+  const wrong = { 1: [-42, 12, 16], 2: [4, 63, 19], 3: [27, 68, 19], 4: [50, 60, 18], 5: key };
+  // The elbow is outside the ribs, so a right arm comes from the right. `lean` is the forearm, `yaw` the hand: the difference
+  // is what the wrist has to bend.
+  const place = (t) => {
+    const [lean, yaw] = [tween(20, 11, t), tween(5, -10, t)];
+    const wrist = [...tween([16, -94], [51.5, -98], t), 50];
+    const flat = { share: 0.35 };
+    return { wrist, yaw, pitch: 3, tips: tween(wrong, right, t), last: { 2: flat, 3: flat, 4: flat }, elbow: add(wrist, mul([Math.sin(lean * DEG), -Math.cos(lean * DEG), 0], 270)) };
+  };
+  const hand = easy(place(k));
+  // The line goes along the forearm to the wrist, and from there along the middle finger. In the right way it is straight.
+  const over = (one) => [one.elbow, one.wrist, one.fingers[3].joints[1]].map((p) => cam.project(add(p, [0, 0, 12])));
+  const [elbow, wrist, three] = over(hand);
+  const [, rightWrist, rightThree] = over(easy(place(1)));
+  const arm = tween(norm(minus(wrist, elbow)), norm(minus(rightThree, rightWrist)), k);
+  const through = soft([[wrist[0] - arm[0] * 170, wrist[1] - arm[1] * 170], [...wrist, 1], three]);
+  const pressed = [[-10.8, 0], [10.8, 0], [10.8, 49], [5, 49], [5, 150], [-5, 150], [-5, 49], [-10.8, 49]].map(([x, y]) => cam.project([key[0] + x, y, -9 * (1 - y / HINGE)]));
+  return block(cam, [-300, -26, -60], [340, 0, -22]) + keyboard(cam, { from: -8, to: 11, zero: 2, down: { 5: 9 }, cut: 150 }) + fill(poly(pressed), '#C9C4B9')
+    + topHand(cam, hand) + line(through, 4.8, '#171C22', ' stroke-dasharray="9 9"') + line(through, 2.4, MARK, ' stroke-dasharray="9 9"')
+    + (k >= 0.5 ? mark(arrow([[136, 240], [174, 240]])) : '');
 });
 
 // ---- One finger, very near ----
@@ -744,20 +882,33 @@ const HEAD = {
   ear: [[-4.6, -2.4], [-1, -3.4], [1, 0], [-0.6, 5], [-3.4, 6.4], [-5, 2]],
 };
 
+/** Where the joint between two bones is, seen from the side as [y, z]. way: 1 = the joint is in front of the line between the ends, -1 = behind it or below. */
+function joint(from, to, a, b, way) {
+  const [dy, dz] = minus(to, from);
+  const d = Math.hypot(dy, dz);
+  const along = (a * a - b * b + d * d) / (2 * d);
+  const out = Math.sqrt(Math.max(0, a * a - along * along)) * way;
+  return [from[0] + (dy * along - dz * out) / d, from[1] + (dz * along + dy * out) / d];
+}
+
 /**
  * The player sits at the piano. low: how much too low the bench is, in mm. sunk: the arm has given in to a low bench, the
  * elbow hangs and the wrist is bent. down: bent over the keys. sunk and down are 0 (no) to 1 (yes), and between them the
  * player is on the way from one to the other.
+ * away: the bench stands so many mm further from the keys than the usual place (below zero: nearer). The fingertips
+ * stay where they are, and knee and elbow find their places from the length of the limbs. bent: the wrist gives in, 0 to 1.
+ * plumb: a line that hangs from the shoulder, to see whether the elbow is behind it or in front of it.
  */
-function player({ low = 0, sunk = low > 0 ? 1 : 0, down = 0, scale = 0.2, at = [0, -200, -60], to = [200, 150], gaze = false, level = false }) {
+function player({ low = 0, away = 0, bent: kink = 0, plumb = false, sunk = low > 0 ? 1 : 0, down = 0, scale = 0.2, at = [0, -200, -60], to = [200, 150], gaze = false, level = false }) {
   const cam = camera({ turn: 0, rise: 0, scale, at, to });
   const P = ([y, z]) => cam.project([0, y, z]);
   const paint = (points, color, stroke = WOOD_DARK) => `<path d="${poly(points.map(P))}" fill="${color}" stroke="${stroke}" stroke-width="1.6"/>`;
   const piece = (chain) => around(limb(cam, chain.map(([y, z, r]) => ({ p: [0, y, z], r })), 5));
-  const shoulder = tween([-388, 330 - low], [-352, 312], down);
+  const shoulder = tween([-388 - away, 330 - low], [-352, 312], down);
   // The upper arm hangs from the shoulder and swings there: it keeps its length when the bench is on its way up.
   const hangs = swing([0, 16, -304], [0, 36, -296], sunk);
-  const elbow = [-388 + hangs[1], 330 - low + hangs[2]];
+  const reaching = away ? pose({ wrist: [2, -104, 50] }, { wrist: [2, -96, 14], pitch: 34 }, kink) : null;
+  const elbow = reaching ? joint(shoulder, reaching.wrist.slice(1), 304.4, 269, -1) : [-388 + hangs[1], 330 - low + hangs[2]];
   long('upper arm', [0, ...shoulder], [0, ...elbow]);
 
   const piano = paint([[40, -120], [40, FLOOR], [78, FLOOR], [78, -120]], WOOD_DARK)
@@ -769,35 +920,39 @@ function player({ low = 0, sunk = low > 0 ? 1 : 0, down = 0, scale = 0.2, at = [
   const sheet = paint([[170, 84], [232, 372], [242, 370], [184, 82]], '#ECEAE4', '#A9A59B') + paint([[150, 66], [150, 84], [192, 90], [192, 74]], WOOD_LIGHT);
 
   const top = -240 - low;
-  const bench = paint([[-700, top - 62], [-700, FLOOR], [-668, FLOOR], [-668, top - 62]], WOOD_DARK) + paint([[-432, top - 62], [-432, FLOOR], [-400, FLOOR], [-400, top - 62]], WOOD_DARK)
-    + paint([[-716, top - 34], [-716, top - 74], [-384, top - 74], [-384, top - 34]], WOOD_LIGHT);
-  const cushion = solid([dense([[-700, top - 2], [-540, top + 2], [-396, top - 4], [-388, top - 20], [-396, top - 36], [-540, top - 36], [-704, top - 36], [-712, top - 18]].map(P))], { color: SHIRT_DARK, shade: null, slack: 0.4 });
+  const moved = (points, ...colors) => paint(points.map(([y, z]) => [y - away, z]), ...colors);
+  const bench = moved([[-700, top - 62], [-700, FLOOR], [-668, FLOOR], [-668, top - 62]], WOOD_DARK) + moved([[-432, top - 62], [-432, FLOOR], [-400, FLOOR], [-400, top - 62]], WOOD_DARK)
+    + moved([[-716, top - 34], [-716, top - 74], [-384, top - 74], [-384, top - 34]], WOOD_LIGHT);
+  const cushion = solid([dense([[-700, top - 2], [-540, top + 2], [-396, top - 4], [-388, top - 20], [-396, top - 36], [-540, top - 36], [-704, top - 36], [-712, top - 18]].map(([y, z]) => P([y - away, z])))], { color: SHIRT_DARK, shade: null, slack: 0.4 });
 
-  const hip = [-452, -152 - low];
-  const knee = [tween(-18, -4, sunk), -218];
+  const hip = [-452 - away, -152 - low];
+  // Who sits nearer draws the feet back under the bench, so that the knees stay in front of the piano.
+  const ankle = -48 + Math.min(0, away) * 0.6;
+  const knee = away ? joint(hip, [ankle, -668], 439, 451, 1) : [tween(-18, -4, sunk), -218];
+  const shin = (z) => knee[0] + ((ankle - knee[0]) * (z - knee[1])) / (-668 - knee[1]) - 11;
   long('thigh', [0, ...hip], [0, ...knee]);
-  long('shin', [0, ...knee], [0, -48, -668]);
-  const leg = (dy, color, shade) => solid([piece([[hip[0] + dy, hip[1], 92], [(hip[0] + knee[0]) / 2 + dy, (hip[1] + knee[1]) / 2 + 4, 82], [knee[0] + dy, knee[1], 60]]), piece([[knee[0] + dy, knee[1], 60], [knee[0] - 22 + dy, -380, 60], [-52 + dy, -560, 44], [-48 + dy, -668, 42]])], { color, shade, light: [2, -5], melt: 6 });
-  const shoe = (dy) => solid([dense([[-100, -652], [-96, -712], [-60, -719], [60, -719], [172, -719], [180, -700], [150, -676], [70, -660], [10, -630], [-50, -626]].map(([y, z]) => P([y + dy, z])))], { color: '#59636F', shade: null });
+  long('shin', [0, ...knee], [0, ankle, -668]);
+  const leg = (dy, color, shade) => solid([piece([[hip[0] + dy, hip[1], 92], [(hip[0] + knee[0]) / 2 + dy, (hip[1] + knee[1]) / 2 + 4, 82], [knee[0] + dy, knee[1], 60]]), piece([[knee[0] + dy, knee[1], 60], [(away ? shin(-380) : knee[0] - 22) + dy, -380, 60], [(away ? shin(-560) : -52) + dy, -560, 44], [ankle + dy, -668, 42]])], { color, shade, light: [2, -5], melt: 6 });
+  const shoe = (dy) => solid([dense([[-100, -652], [-96, -712], [-60, -719], [60, -719], [172, -719], [180, -700], [150, -676], [70, -660], [10, -630], [-50, -626]].map(([y, z]) => P([y + dy + ankle + 48, z])))], { color: '#59636F', shade: null });
 
   const back = tween(
     [[-446, 408], [-500, 340], [-522, 210], [-502, 40], [-520, -100], [-552, -190], [-520, -238], [-420, -238], [-352, -150], [-338, -20], [-310, 160], [-322, 290], [-362, 384]].map(([y, z]) => [y, z - low]),
     [[-420, 402], [-498, 330], [-540, 200], [-528, 40], [-524, -100], [-552, -190], [-520, -238], [-420, -238], [-352, -150], [-340, -20], [-312, 150], [-300, 260], [-318, 350]],
     down,
   );
-  const torso = solid([dense(back.map(P))], { color: SHIRT, shade: SHIRT_DARK, light: [5, -1] });
+  const torso = solid([dense(back.map(([y, z]) => P([y - away, z])))], { color: SHIRT, shade: SHIRT_DARK, light: [5, -1] });
 
   // The head turns around the top of the neck, and the neck swings from where it leaves the back: it keeps its length.
   const turn = tween(-2, 52, down);
-  const root = [tween(-424, -400, down), tween(350, 340, down) - low];
+  const root = [tween(-424, -400, down) - away, tween(350, 340, down) - low];
   const napeFrom = (middle, by) => [middle[0] + (-5 * Math.cos(by * DEG) - 12 * Math.sin(by * DEG)) * 5, middle[1] - (-5 * Math.sin(by * DEG) + 12 * Math.cos(by * DEG)) * 5];
-  const [upright, bent] = [[-376, 562 - low], [-222, 470]];
-  const along = swing([0, ...minus(napeFrom(upright, -2), [-424, 350 - low])], [0, ...minus(napeFrom(bent, 52), [-400, 340 - low])], down).slice(1);
+  const [upright, bent] = [[-376 - away, 562 - low], [-222, 470]];
+  const along = swing([0, ...minus(napeFrom(upright, -2), [-424 - away, 350 - low])], [0, ...minus(napeFrom(bent, 52), [-400, 340 - low])], down).slice(1);
   const middle = down <= 0 ? upright : down >= 1 ? bent : minus([root[0] + along[0], root[1] + along[1]], napeFrom([0, 0], turn));
   const H = ([x, y]) => { const [c, k] = [Math.cos(turn * DEG), Math.sin(turn * DEG)]; return P([middle[0] + (x * c - y * k) * 5, middle[1] - (x * k + y * c) * 5]); };
   const nape = napeFrom(middle, turn);
   long('neck', [0, ...root], [0, ...nape]);
-  const neck = piece([[root[0], root[1], 66], [(nape[0] + tween(-418, -385, down)) / 2, (nape[1] + 370 - low) / 2, 56], [nape[0], nape[1], 54]]);
+  const neck = piece([[root[0], root[1], 66], [(nape[0] + tween(-418, -385, down) - away) / 2, (nape[1] + 370 - low) / 2, 56], [nape[0], nape[1], 54]]);
   const eye = H([12.6, -3]);
   const head = solid([neck, dense(HEAD.face.map(H), 5)], { light: [2, -4], melt: 3, slack: 0.3 })
     + solid([dense(HEAD.hair.map(H))], { color: HAIR, shade: null, slack: 0.3, stroke: '#7A5232', width: 1.4 })
@@ -805,16 +960,20 @@ function player({ low = 0, sunk = low > 0 ? 1 : 0, down = 0, scale = 0.2, at = [
     + line(soft([[9.6, -7.6], [13, -8.8], [15.4, -7.6]].map(H)), 1.8, HAIR) + `<circle cx="${num(eye[0])}" cy="${num(eye[1])}" r="${num(scale * 8)}" fill="${WOOD_DARK}"/>`
     + line(soft([[17.4, 12.2], [14.6, 12.6], [13, 12]].map(H)), 1.3);
 
-  const hand = easy(pose({ elbow: [0, ...elbow] }, { elbow: [0, ...elbow], wrist: [0, -92, -14], pitch: 40 }, sunk));
+  const hand = easy(reaching ? { ...reaching, elbow: [0, ...elbow] } : pose({ elbow: [0, ...elbow] }, { elbow: [0, ...elbow], wrist: [0, -92, -14], pitch: 40 }, sunk));
   const upper = [{ p: [0, ...elbow], r: 37 }, { p: [0, (elbow[0] * 2 + shoulder[0]) / 3, (elbow[1] * 2 + shoulder[1]) / 3], r: 43 }, { p: [0, ...shoulder], r: 50 }];
   const arm = (dy, color, shade) => { const c2 = camera({ turn: 0, rise: 0, scale, at: sub(at, [0, dy, 0]), to }); return solid([...palmLimbs(c2, hand).map(around), ...Object.values(hand.fingers).map((f) => fingerOutline(c2, f)), ...(dy ? [] : [around(limb(c2, upper, 4))])], { color, shade, light: [0, -4], melt: 2, step: 1.2, slack: 0.35, least: 30 }); };
   const mid = mix([0, ...shoulder], [0, ...elbow], 0.52);
   const sleeve = solid([piece([[shoulder[0] - 4, shoulder[1] + 4, 66], [(mid[1] + shoulder[0]) / 2, (mid[2] + shoulder[1]) / 2, 62], [mid[1], mid[2], 58]])], { color: SHIRT, shade: SHIRT_DARK, light: [5, -1] });
 
+  // On the shirt the line needs a dark rim to be seen.
+  const hanging = soft([P([shoulder[0], shoulder[1] - 10]), P([shoulder[0], -150])]);
+
   const see = ([y, z]) => { const q = P([y, z]); const d = norm(minus(q, eye)); return guide(soft([[eye[0] + d[0] * 26, eye[1] + d[1] * 26], [q[0] - d[0] * 5, q[1] - d[1] * 5]])); };
   return paint([[-1600, FLOOR], [1600, FLOOR], [1600, -900], [-1600, -900]], '#232A33', 'none')
     + piano + sheet + shoe(34) + leg(34, '#232931', null) + bench + arm(30, FAR, null) + cushion + head + shoe(0) + leg(0, TROUSERS, '#232931') + torso
     + (level ? guide(soft([P([-860, 0]), P([-8, 0])])) : '') + arm(0, SKIN, SHADE) + sleeve
+    + (plumb ? [line(hanging, 4.8, '#171C22', ' stroke-dasharray="9 9"'), line(hanging, 2.4, MARK, ' stroke-dasharray="9 9"')].join('') : '')
     + (gaze ? mark(see(down < 0.5 ? [205, 235] : [70, 20])) : '');
 }
 
@@ -822,6 +981,11 @@ pair('piano-seat', [
   'A player at an upright piano, seen from the right: on the front half of the bench, feet flat, back upright, and the elbow as high as the white keys.',
   'The same player on a bench that is too low: the elbow hangs below the keys, the forearm climbs and the wrist sinks.',
 ], (k) => player({ low: tween(120, 0, k), sunk: tween(1, 0, k), level: true, scale: 0.205, at: [0, -230, -28] }));
+pair('piano-near', [
+  'A player at the piano, seen from the right: the bench is far enough back, and the elbow hangs a little in front of the body.',
+  'The same player on a bench that is too close: the elbow is behind the back, and the wrist is bent.',
+], (k) => player({ away: tween(-170, 80, k), bent: tween(1, 0, k), plumb: true, scale: 0.25, at: [0, -270, 108] })
+  + (k >= 0.5 ? mark(arrow([[62, 262], [28, 262]])) : ''));
 pair('piano-look', [
   'A player at the piano with the back upright, looking at the music on the stand.',
   'The same player with the back round and the head bent down, looking at the keys.',
@@ -922,12 +1086,176 @@ pair('piano-pedal', [
     + mark(arrow(k >= 0.5 ? [[toe[0] - 6, toe[1] - 26], [toe[0] + 6, toe[1] - 10], [toe[0] + 8, toe[1] + 10]] : [[toe[0] + 4, 14], [toe[0] + 4, 50]]));
 });
 
+// ---- The left hand on the neck of a guitar ----
+
+// The same bones hold a guitar. The player looks at the neck from his own side, the headstock on the left: that is what
+// one sees of a LEFT hand from inside the piano (turn 90). Finger 1 is on the left, the fingers come up from behind the
+// neck, bend over the strings and stand on their tips, with the nails towards the player.
+//
+// Directions here: the top of the wood is z = 0, the string that is played lies at y = 0 and y runs towards the player.
+// The frets are counted to the right in the picture, so a place `d` mm away from the nut is x = -d.
+const GOOD = '#5CB8FF';
+const BAD = '#FF7A59';
+const EDGE = [-29, 15]; // the far and the near edge of the fretboard
+/** How far the wire of a fret is from the nut, on a string of 650 mm. */
+const wireAt = (fret) => 650 * (1 - 2 ** (-fret / 12));
+const STRING = 2.9; // how high the string lies over the wood, a little more than in life so that one sees it bend
+
+/** The neck with the nut and the first wires, and one string that a finger holds down in fret 1. */
+function neck(cam, { frets = 5, held }) {
+  const P = (d, y, z) => cam.project([-d, y, z]);
+  const face = (points, color, stroke = '#5E3B20', width = 2) => `<path d="${poly(points)}" fill="${color}" stroke="${stroke}" stroke-width="${width}"/>`;
+  const [far, near] = EDGE;
+  const [from, to] = [-60, 260];
+  const flat = (y0, z0, y1, z1, color, a = from, b = to) => face([P(a, y0, z0), P(b, y0, z0), P(b, y1, z1), P(a, y1, z1)], color);
+  const grain = line([-10.5, -15].map((z, i) => soft([[from, z], [-8, z + 0.5 - i], [40, z - 0.4 + i], [92, z + 0.5], [to, z - 0.4]].map(([d, h]) => P(d, near - 2, h)))).join(''), 1.2, '#5E3B20', ' opacity=".5"');
+  let out = flat(near, -6, near - 4, -22, WOOD_LIGHT) + grain + flat(near, 0, near, -6, '#3A2A20') + flat(far, 0, near, 0, '#3A2A20');
+  for (let fret = 1; fret <= frets; fret++) {
+    const d = wireAt(fret);
+    // A wire is a low round bar across the wood: its near end and the light on its back.
+    out += line(poly([P(d, far, 0.7), P(d, near - 0.6, 0.7)]), 6.4, LINE) + line(poly([P(d, far, 0.9), P(d, near - 0.6, 0.9)]), 4, '#C9CED6');
+  }
+  out += face([P(-5, near, 0), P(0, near, 0), P(0, near, 3.4), P(-5, near, 3.4)], '#C9C4B9', '#A9A59B', 1.4) + face([P(-5, far, 3.4), P(0, far, 3.4), P(0, near, 3.4), P(-5, near, 3.4)], '#ECEAE4', '#A9A59B', 1.4);
+  const string = [P(from, 0, 3.4), P(-2, 0, 3.6), P(held - 5, 0, 1.4), P(held + 3, 0, 1.4), P(wireAt(1), 0, 1.9), P(to, 0, STRING + 1.6)];
+  return out + line(soft(string.map(([x, y]) => [x, y, 1])), 3.4, '#D9DDE3');
+}
+
+/** A thin arrow with two heads, straight up and down: how far something is. */
+const span = (x, low, high, color, head = 7) => line(`M${nums([x, low])}V${num(high)}M${nums([x - head + 1, low - head])}L${nums([x, low])}L${nums([x + head - 1, low - head])}M${nums([x - head + 1, high + head])}L${nums([x, high])}L${nums([x + head - 1, high + head])}`, 3.2, color);
+/** Words of a mark, one line under the other. */
+const says = (lines, x, y, color) => lines.map((words, i) => `<text x="${num(x)}" y="${num(y + i * 24)}" fill="${color}" font-size="21" font-weight="600" text-anchor="middle">${words}</text>`).join('');
+
+/** The lines across the inside of a finger, in its joints: one sees them when the finger is stretched and shows its pads. */
+function creases(cam, { joints, back, thick }) {
+  return [[1, 9.4], [2, 7.9]].map(([j, r]) => {
+    // A bent joint hides them in its fold.
+    if (dot(back[j - 1], back[j]) < 0.86) return '';
+    const down = mul(unit(add(back[j - 1], back[j])), -1);
+    const side = cross(unit(sub(joints[j + 1], joints[j - 1])), down);
+    const seen = [];
+    for (let g = -52; g <= 52; g += 8) {
+      const out = add(mul(side, Math.sin(g * DEG)), mul(down, Math.cos(g * DEG)));
+      if (dot(out, cam.eye) > 0.3) seen.push(cam.project(add(joints[j], mul(out, r * thick))));
+    }
+    return seen.length > 5 ? line(fit(seen), 1.3) : '';
+  }).join('');
+}
+
+/** Two small folds on the back of the last joint, over the nail, when the finger is bent and shows its nail. */
+function lastFolds(cam, { joints, back, thick }) {
+  const up = unit(add(back[1], back[2]));
+  if (dot(back[2], cam.eye) < 0.5) return '';
+  const axis = unit(sub(joints[3], joints[1]));
+  const side = cross(axis, up);
+  return [-5.5, -2.5].map((by, i) => {
+    const seen = [];
+    for (let g = -34 - 6 * i; g <= 34 + 6 * i; g += 8) {
+      const out = add(mul(side, Math.sin(g * DEG)), mul(up, Math.cos(g * DEG)));
+      if (dot(out, cam.eye) > 0.15) seen.push(cam.project(add(joints[2], mul(axis, by + Math.abs(g) / 30), mul(out, 7.9 * thick))));
+    }
+    return seen.length > 5 ? line(fit(seen), 1.1) : '';
+  }).join('');
+}
+
+/** The round slices along a finger: where they are, in space and in the picture, and how large. */
+function slicesOf(cam, chain) {
+  const at = (i) => chain[Math.max(0, Math.min(chain.length - 1, i))];
+  const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  const out = [];
+  for (let i = 0; i < chain.length - 1; i++) {
+    for (let j = 0; j < 12 || (i === chain.length - 2 && j === 12); j++) {
+      const four = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+      const p = [0, 1, 2].map((c) => cat(...four.map((k) => k.p[c]), j / 12));
+      out.push({ p, q: cam.project(p), r: cat(...four.map((k) => k.r), j / 12) * cam.scale });
+    }
+  }
+  return out;
+}
+/**
+ * The outline of all these slices together. (`limb` walks along the two sides of a finger, and a finger that points at
+ * the camera has none.)
+ */
+function roundOutline(slices) {
+  const box = boxOf(slices.flatMap(({ q: [x, y], r }) => [[x - r, y - r], [x + r, y + r]]));
+  return edges(([x, y]) => Math.min(...slices.map(({ q, r }) => Math.hypot(x - q[0], y - q[1]) - r)), box, 1.2).sort((a, b) => areaOf(b) - areaOf(a))[0];
+}
+
+/** The four fingers of the left hand, `at` = where the hand is held (the knuckle of finger 2), tips for fingers 1 to 4. */
+function neckFingers({ at, pitch, tilt, tips, last = {} }) {
+  const [a, b] = [pitch * DEG, tilt * DEG];
+  const n = [0, -Math.sin(a), Math.cos(a)];
+  const up = [0, Math.cos(a), Math.sin(a)];
+  // Towards finger 4 along the knuckles, which is to the right in the picture and a little up.
+  const s = add(mul([-1, 0, 0], Math.cos(b)), mul(up, Math.sin(b)));
+  const f = add(mul([1, 0, 0], Math.sin(b)), mul(up, Math.cos(b)));
+  const middle = FINGERS[3].knuckle;
+  return [1, 2, 3, 4].map((finger) => {
+    const { knuckle, bones, thick } = FINGERS[finger + 1];
+    const [x, y, z] = knuckle.map((v, i) => v - middle[i]);
+    const from = add(at, mul(s, x), mul(f, y), mul(n, z));
+    return { ...reach(from, bones, tips(finger, from, bones[0] + bones[1] + bones[2]), add(n, mul(up, 0.5)), last[finger]), thick };
+  });
+}
+
+/** What is behind the neck is drawn before it, what is over the strings after it. */
+function neckHand(cam, fingers, wood) {
+  // The first slices are the knuckle, which the neck hides.
+  const slices = fingers.map((f) => slicesOf(cam, chainOf(f)).slice(8));
+  const all = slices.map(roundOutline);
+  const fields = all.map(polygonField);
+  const look = { slack: 0.5, light: [-4.5, -2], step: 1.2, melt: 0.1 };
+  const back = all.map((outline) => solid([outline], look)).join('');
+  const edge = cam.project([0, EDGE[0], 0])[1];
+  const front = fingers.map((f, k) => {
+    // The outline of the whole finger once more, as far as it is above the wood and no other finger lies on it.
+    const outline = open([all[k]], (p) => p[1] > edge - 1 || fields.some((other, i) => i > k && other(p) < 0)).map((l) => line(fit(l, false, 0.5))).join('');
+    const more = nailOf(cam, f, chainOf(f), true) + folds(cam, f) + lastFolds(cam, f) + creases(cam, f);
+    // It is cut a little inside the edge, because the cut end is round and must not hang over the wood.
+    const i = slices[k].findIndex(({ p }) => p[1] > EDGE[0] + 8);
+    if (i < 0) return outline + more;
+    const over = roundOutline(slices[k].slice(i));
+    // Lines only where the finger bends back over itself, and over the wood: not where it was cut in two, and not twice.
+    const { q: [x, y], r } = slices[k][i];
+    const hide = (p) => (fields[k](p) > -1.8 && p[1] < edge - 1) || (fields[k](p) < 0 && Math.hypot(p[0] - x, p[1] - y) < r * 1.3);
+    // The tip that hangs in front of its own finger throws a shadow on it, as far as that finger goes. A stretched one has nothing to throw it on.
+    const bent = Math.max(0, Math.min(1, (dot(sub(f.joints[1], f.joints[3]), cam.up) - 4) / 14));
+    const [dx, dy] = [6 * bent, 4 * bent];
+    const shadow = over.map(([px, py]) => { let s = 1; while (s > 0 && fields[k]([px + s * dx, py + s * dy]) > -0.9) s -= 0.05; return [px + Math.max(0, s) * dx, py + Math.max(0, s) * dy]; });
+    return (bent > 0.1 ? fill(soft(shadow, true), FAR_SHADE) : '') + solid([over], { ...look, beside: [all[k]], hide }) + outline + more;
+  }).join('');
+  return back + wood + front;
+}
+
+pair('close', [
+  'The neck of a guitar from the player\'s side, headstock to the left: finger 1 of the left hand presses a string at fret 1. Fingers 2, 3 and 4, the little finger too, hang curved over their own frets, about a centimetre above the string.',
+  'The same left hand: finger 1 presses the string at fret 1, but fingers 2, 3 and 4 stand stretched in the air, four to five centimetres above it, the little finger highest.',
+], (k) => {
+  const cam = camera({ turn: 90, rise: 17, scale: 2.35, at: [-76, 0, 20], to: [200.4, 186] });
+  // Where a fingertip is: over its own fret, or stretched out from its knuckle, so high (in degrees) and so far to the side.
+  const near = { 1: [28, 7.4], 2: [60, 15], 3: [90, 14.2], 4: [118, 16.2] };
+  const far = { 2: [55, -3], 3: [57, 1], 4: [86, 6] };
+  const tips = (finger, from, length) => {
+    const right = [-near[finger][0], 0, near[finger][1]];
+    if (finger === 1) return right;
+    const [high, side] = far[finger].map((v) => v * DEG);
+    const wrong = add(from, mul([-Math.sin(side), Math.cos(side) * Math.cos(high), Math.cos(side) * Math.sin(high)], length * 0.975));
+    return tween(wrong, right, k);
+  };
+  const fingers = neckFingers({ at: [-67, -52, -16], pitch: 70, tilt: 28, tips });
+  const [x, low] = cam.project([-140.5, 0, STRING]);
+  const marks = k < 0.5
+    ? span(x, low - 6, cam.project(fingers[3].joints[3])[1] - 12, BAD) + says(['far away'], x - 9, 46, BAD)
+    : span(x, low - 6, low - 25, GOOD, 6) + says(['close', 'and loose'], x - 11, 98, GOOD);
+  return neckHand(cam, fingers, neck(cam, { held: 28 })) + mark(marks);
+});
+
 // ---- Write ----
 
 const wanted = process.argv.slice(2);
 const asked = (name) => !wanted.length || wanted.includes(name);
 // The colours become classes, so that the look of the app decides them (see paint.mjs).
-const written = (name, inside, more = '') => classed(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" stroke-linecap="round" stroke-linejoin="round"${more}>\n${inside.replaceAll('/><', '/>\n<')}\n</svg>\n`, name);
+// Green and red marks, which only the guitar has, get their dark edge.
+const written = (name, inside, more = '') => edged(classed(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" stroke-linecap="round" stroke-linejoin="round"${more}>\n${inside.replaceAll('/><', '/>\n<')}\n</svg>\n`, name), name);
 mkdirSync(OUT, { recursive: true });
 for (const [name, { label, make }] of Object.entries(pictures)) {
   if (!asked(name) && !asked(name.replace(/-(good|bad)$/, ''))) continue;

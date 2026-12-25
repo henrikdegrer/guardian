@@ -3,7 +3,7 @@ import { keyFor } from '../lib/instrument';
 import { read, write } from '../lib/store';
 import { saveProgress, toProgress, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
-import { afterAnswers, afterLeftOut, answered, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, type Block, type SongFacts } from './plan';
+import { afterAnswers, afterLeftOut, answered, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, watched, type Block, type SongFacts } from './plan';
 import type { Step } from './types';
 
 export interface Day {
@@ -16,7 +16,15 @@ export interface Day {
   before: Progress;
   /** When it was last touched. */
   at: number;
+  /**
+   * How the player went through the parts so far, by their place in `blocks`. A part that is missing is not known, and in a
+   * session that an earlier version of the app began none is.
+   */
+  went?: Record<number, Went>;
 }
+
+/** Was the part gone through, or passed over with "Skip"? And the songs that were played in it. */
+export interface Went { done: boolean; songs?: string[] }
 
 /** What a tap in a session leads to: the session goes on and the progress changes. */
 export interface Next { day: Day; progress: Progress }
@@ -25,7 +33,18 @@ export interface Next { day: Day; progress: Progress }
 export interface Course { instrument: Instrument; steps: Step[]; songs: SongFacts[] }
 
 export const begin = ({ instrument, steps, songs }: Course, progress: Progress, now: number, length: 'long' | 'short'): Day =>
-  ({ length, blocks: planSession(steps, songs, progress, now, length, instrument), index: 0, seconds: 0, before: progress, at: now });
+  ({ length, blocks: planSession(steps, songs, progress, now, length, instrument), index: 0, seconds: 0, before: progress, at: now, went: {} });
+
+/**
+ * A song has begun in the part that is open, or something was counted or answered in it. So this part is not passed over any
+ * more, however the player leaves it, and also when the app was closed in between.
+ */
+export function sounded(day: Day, song?: string): Day {
+  const { done = false, songs = [] } = day.went?.[day.index] ?? {};
+  if (!day.went || (done && (!song || songs.includes(song)))) return day;
+  const all = song && !songs.includes(song) ? [...songs, song] : songs;
+  return { ...day, went: { ...day.went, [day.index]: { done: true, ...(all.length ? { songs: all } : {}) } } };
+}
 
 export const blockOf = (day: Day): Block => day.blocks[Math.min(day.index, day.blocks.length - 1)];
 
@@ -75,28 +94,29 @@ export function lessonInstead(day: Day, course: Course, progress: Progress, now:
   return { day: planRest(day, course, next, now), progress: next };
 }
 
-/** On to the next step, or longer with this one. */
-export function decided(day: Day, course: Course, progress: Progress, goOn: boolean, now: number): Next {
+/** On to the next step, or longer with this one. `all`: every question was answered with yes. */
+export function decided(day: Day, course: Course, progress: Progress, goOn: boolean, now: number, all = true): Next {
   const block = blockOf(day);
   const step = block.kind === 'enough' ? course.steps.find((s) => s.id === block.step) : undefined;
   if (!step) return { day, progress };
-  const next = enoughAnswered(progress, step, goOn, now);
+  const next = enoughAnswered(progress, step, goOn, now, all);
   return { day: goOn ? planRest(day, course, next, now) : day, progress: next };
 }
 
-/** What a part leaves behind when the player goes on from it: a card was shown, a song had its turn. */
-function leaves(block: Block, steps: Step[], progress: Progress): Progress {
+/** What a part leaves behind when the player goes on from it: a card or a mistake was shown, a song had its turn. */
+function leaves(block: Block, steps: Step[], progress: Progress, now: number): Progress {
   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
   if (!step) return progress;
   if (block.kind === 'card') return shown(progress, step, block.points);
+  if (block.kind === 'watch') return watched(progress, step, block.mistake, now);
   return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth]) : progress;
 }
 
-/** On to the next part. The session is written down before the last word. */
-export function onward(day: Day, { steps }: Course, progress: Progress, now: number): Next {
-  const seen = leaves(blockOf(day), steps, progress);
+/** On to the next part. The session is written down before the last word. `passed`: the player passed this part over. */
+export function onward(day: Day, { steps }: Course, progress: Progress, now: number, passed = false): Next {
+  const seen = leaves(blockOf(day), steps, progress, now);
   const index = Math.min(day.index + 1, day.blocks.length - 1);
-  const next = { ...day, index, at: now };
+  const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: day.went[day.index] ?? { done: !passed } } } : {}) };
   if (day.blocks[index].kind !== 'end' || day.index === index) return { day: next, progress: seen };
   return { day: next, progress: closed(seen, day.blocks, currentStep(steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
 }
@@ -115,7 +135,7 @@ export const counts = (day: Day): boolean =>
 function left(day: Day, { steps }: Course, progress: Progress, now: number): Progress {
   if (!counts(day)) return progress;
   const block = blockOf(day);
-  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(block, steps, progress) : progress;
+  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(block, steps, progress, now) : progress;
   return closed(seen, day.blocks.slice(0, day.index + 1), currentStep(steps, seen, now), now, Math.round(day.seconds / 60), day.length);
 }
 
@@ -147,12 +167,19 @@ function exists(block: Block, steps: Step[]): boolean {
   }
 }
 
+/** How the parts went, as it was stored. */
+function toWent(value: unknown): Day['went'] {
+  if (typeof value !== 'object' || value === null) return undefined;
+  return Object.fromEntries(Object.entries(value as Record<string, Partial<Went> | null>).flatMap(([i, one]) => (typeof one?.done === 'boolean'
+    ? [[i, { done: one.done, ...(Array.isArray(one.songs) ? { songs: one.songs.filter((id) => typeof id === 'string') } : {}) }]] : [])));
+}
+
 /** The session that was not brought to its end, whenever that was, or null. */
 function stored({ instrument, steps }: Course): Day | null {
   try {
     const kept = JSON.parse(read(keyFor(KEY, instrument)) || 'null') as Day | null;
     if (!kept || !Number.isFinite(kept.at) || !Number.isFinite(kept.seconds) || !Array.isArray(kept.blocks) || !kept.blocks[kept.index] || kept.index < 1) return null;
-    return kept.blocks.every((block) => exists(block, steps)) ? { ...kept, before: toProgress(kept.before) } : null;
+    return kept.blocks.every((block) => exists(block, steps)) ? { ...kept, before: toProgress(kept.before), went: toWent(kept.went) } : null;
   } catch {
     return null;
   }
@@ -176,8 +203,7 @@ export function settle(course: Course, progress: Progress, now: number, all = fa
   if (!kept || (!all && keptDay(course, now))) return progress;
   keepDay(null, course.instrument);
   const after = left(kept, course, progress, kept.at);
-  if (after !== progress) saveProgress(after, course.instrument);
-  return after;
+  return after === progress ? progress : saveProgress(after, course.instrument);
 }
 
 /** For the start of the app and for a backup: a new version may no longer have the question of an open gap. */

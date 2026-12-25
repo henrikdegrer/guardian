@@ -34,12 +34,14 @@ export function waiting(lessons: Lessons, progress: Progress, now: number): Wait
   return { blocks, index, kept: !!kept, text: kept ? `Go on: ${nameOf(blocks[index], steps, songs)}` : 'Start', minutes: Math.max(1, Math.round(left)), first };
 }
 
-/** The sessions of this week. One that was left counts already when it would count if it ended now. */
-export function thisWeek(lessons: Lessons, progress: Progress, now: number): number {
+/** The progress with the session that was left, when that one would count if it ended now. */
+export function withKept(lessons: Lessons, progress: Progress, now: number): Progress {
   const kept = keptDay(lessons, now);
-  const sessions = kept && counts(kept) ? [...progress.sessions, { at: kept.at, step: '', minutes: 0, long: true }] : progress.sessions;
-  return sessionsThisWeek({ ...progress, sessions }, now);
+  return kept && counts(kept) ? { ...progress, sessions: [...progress.sessions, { at: kept.at, step: '', minutes: 0, long: true }] } : progress;
 }
+
+/** The sessions of this week. One that was left counts already. */
+export const thisWeek = (lessons: Lessons, progress: Progress, now: number): number => sessionsThisWeek(withKept(lessons, progress, now), now);
 
 export function BeginButton({ session: { text, minutes, kept, first }, onClick }: { session: Waiting; onClick: () => void }) {
   // A session that was left may go on at a page with a drawing that moves. Its movement is fetched while the button

@@ -1,14 +1,18 @@
 // The new thing of today: one card at a time, or one mistake and how to get rid of it.
 import { useState } from 'react';
-import { Picture, wordsOf } from './Picture';
+import { useCalm } from './Moving';
+import { Picture, isOneDrawing, wordsOf } from './Picture';
 import { currentStep, road } from '../plan';
 import { stepOf, useStage, type Act, type Stage } from './stage';
+
+/** The number the step has on the Road, or 0 when it is not there. */
+const numberOf = ({ steps, progress, now }: Stage, id: string): number => road(steps, now(), progress).findIndex((step) => step.id === id) + 1;
 
 /** At the piano: what is explained belongs to a question of an earlier step that was still open. */
 function openQuestion(stage: Stage, id: string): string {
   const { instrument, steps, progress } = stage;
   const step = currentStep(steps, progress, stage.now());
-  return instrument === 'piano' && progress.gaps[id] && step?.id !== id ? `This belongs to the question that is still open from step ${road(steps, stage.now(), progress).findIndex((s) => s.id === id) + 1}. ` : '';
+  return instrument === 'piano' && progress.gaps[id] && step?.id !== id ? `This belongs to the question that is still open from step ${numberOf(stage, id)}. ` : '';
 }
 
 export function CardPart({ step: id, points, then }: { step: string; points: number[]; then: string }) {
@@ -30,19 +34,23 @@ export function CardPart({ step: id, points, then }: { step: string; points: num
   );
 }
 
-export function WatchPart({ step: id, mistake, then }: { step: string; mistake: number; then: string }) {
+/** One mistake. An old habit says first which step it is from. */
+export function WatchPart({ step: id, mistake, old, then }: { step: string; mistake: number; old?: boolean; then: string }) {
   const stage = useStage();
+  const from = !old ? openQuestion(stage, id) : numberOf(stage, id) ? `From step ${numberOf(stage, id)}. ` : '';
   const step = stepOf(stage, id);
   const { mistake: name, notice, fix, show } = step.mistakes[mistake] ?? step.mistakes[0];
-  // Hands and two staves need height. On a low page they stand beside the words.
-  const tall = stage.instrument === 'piano' && show && ('art' in show || ('staff' in show && show.staff.r && show.staff.l));
+  // Hands and two staves need height. On a low page they stand beside the words, and one drawing alone does so on every page
+  // that is wider than high.
+  const tall = show && ('art' in show || ('staff' in show && show.staff.r && show.staff.l));
+  const beside = isOneDrawing(show, useCalm());
   return (
     <stage.Screen
       title={name.replace(/[.]$/, '')}
-      say={<>{openQuestion(stage, id)}This happens to many players. {notice}</>}
+      say={<>{from}This happens to many players. {notice}</>}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
-      <div className={`ls-watch${tall ? ' tall' : ''}`}>
+      <div className={`ls-watch${tall ? ' tall' : ''}${beside ? ' beside' : ''}`}>
         {show && <Picture show={show} />}
         <p><b>What helps:</b> {fix}</p>
       </div>

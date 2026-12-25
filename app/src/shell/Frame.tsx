@@ -2,7 +2,7 @@
 // runs there is nothing on the page but the music, a thin line and the pause sign, and a tap anywhere stops it.
 import { useRef, type MouseEvent } from 'react';
 import type { Day } from '../lessons/day';
-import { SMALL, type SessionState } from '../lessons/views/Session';
+import { kindOf, type SessionState } from '../lessons/views/Session';
 import type { ScreenProps } from '../lessons/views/stage';
 import { CheckIcon, CloseIcon, LoopIcon, NextIcon, PlayIcon, StopIcon } from '../music/icons';
 import type { Music } from '../music/useMusic';
@@ -62,7 +62,7 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
         {!over && <button type="button" className="bp-close" data-do="leave" aria-label="Leave the session" onClick={out(leave)}><CloseIcon size={30} /></button>}
       </nav>
       <header className="bp-head" hidden={running}>
-        {!over && <p className="bp-small">{SMALL[block.kind]}{minutes > 0 ? `, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ', the time is up'}</p>}
+        {!over && <p className="bp-small">{kindOf(block)}{minutes > 0 ? `, ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : ', the time is up'}</p>}
         <h1 className={title.length > 24 ? 'long' : ''}>{title}</h1>
         {say && <p className="bp-say">{say}</p>}
       </header>

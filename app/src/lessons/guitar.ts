@@ -152,7 +152,7 @@ export const steps: Step[] = [
       { title: 'As light as it will ring', text: 'Press one note. Ease off slowly until it buzzes, then add just enough to make it clear again. That is all you need. Most players press much harder, and that tires the hand and slows every change.', show: { art: 'press' } },
     ],
     mistakes: [
-      { mistake: 'You press too hard.', notice: 'White fingertips, deep grooves and a tired hand within one song. Or a chord sounds wrong although every open string has its right note.', fix: 'For a week, begin with one minute of the exercise. If only one of your guitars is hard to press, ask a guitar shop to check how high its strings are.', show: { art: 'press' } },
+      { mistake: 'You press too hard.', notice: 'White fingertips, deep grooves and a tired hand within one song. Or a chord sounds wrong although every open string has its right note.', fix: 'For a week, begin with one minute of this: press less until a note buzzes, then just enough to ring. If only one of your guitars is hard to press, ask a guitar shop to check how high its strings are.', show: { art: 'press' } },
       { mistake: 'One string stays dead, so you press everything harder.', notice: 'It is always the same string that thuds.', fix: 'Go through this order: nails short? Guitar upright? Finger curved? Close to the wire? Then move only the finger that causes it.', show: { art: 'wire' } },
     ],
     drills: [
@@ -272,9 +272,9 @@ export const steps: Step[] = [
     sessions: 8,
     begin: 2,
     from: [
-      ['Andy Crowley', 'https://www.andyguitar.co.uk/videos/lesson-1-easy-power-chords-e5-and-a5'],
+      ['Andy Crowley on power chords', 'https://www.andyguitar.co.uk/videos/lesson-1-easy-power-chords-e5-and-a5'],
       ['Justin Sandercoe', 'https://www.justinguitar.com/guitar-lessons/how-to-use-anchor-fingers-b1-109'],
-      ['Andy Crowley', 'https://www.andyguitar.co.uk/online-lessons/03-changing-between-e-a-chords/'],
+      ['Andy Crowley on E and A', 'https://www.andyguitar.co.uk/online-lessons/03-changing-between-e-a-chords/'],
     ],
   },
   {
@@ -304,6 +304,7 @@ export const steps: Step[] = [
     mistakes: [
       { mistake: 'You go back to bar 1 after every slip.', notice: 'The first bars are perfect and the last ones are not.', fix: 'Repeat only the two bars where it goes wrong until a set of five is clean. Then start one bar earlier and play on.', show: { sketch: 'loops' } },
       { mistake: 'You lift each finger too early.', notice: 'You hear a small gap after every note.', fix: 'Play four bars very slowly and listen to the end of each note, not to its start.', show: { sketch: 'blocks' } },
+      { mistake: 'The resting fingers fly up.', notice: 'Play four notes slowly and look at your left hand. The fingers that rest stand far from the strings, the little finger most of all.', fix: 'Do not force them down. Play four bars very slowly, and let the resting fingers hang over their frets, about a centimetre above the string. This takes months. Look at it now and then, not every day.', show: { art: 'close' } },
     ],
     drills: [
       { name: 'Two bars round', how: 'Bars from Jingle Bells, round and round. Five rounds are a set. It begins with two bars. When all five rounds are clean, the piece grows by one bar. When it cannot grow any more, it gets faster.', goal: 'Bars 1 to 4 clean at 80', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [60, 80], how: '' }, bars: 2, within: [1, 4], from: 60, target: 80 },
@@ -391,8 +392,8 @@ export const steps: Step[] = [
       ],
       items: [
         { ask: 'Did you count 30 or more changes with D and G?', card: 1 },
-        { ask: 'Do all six strings of G ring when you pick them one by one?', fix: 0, alone: { task: 'Play G and pick its six strings one by one. Take your hand off and do it again, five times.', tools: [{ kind: 'strings', chords: ['G'] }] } },
-        { ask: 'Did every bar of the song get its strum?', card: 1, alone: { task: 'Play Twist and Shout for one minute, one strum on each first beat.', tools: [{ kind: 'song', song: { id: 'ts', view: 'chords', wide: true, tempos: [100], how: '' }, minutes: 1 }] } },
+        { drill: 1, ask: 'Do all six strings of G ring when you pick them one by one?', fix: 0, alone: { task: 'Play G and pick its six strings one by one. Take your hand off and do it again, five times.', tools: [{ kind: 'strings', chords: ['G'] }] } },
+        { drill: 2, ask: 'Did every bar of the song get its strum?', card: 1, alone: { task: 'Play Twist and Shout for one minute, one strum on each first beat.', tools: [{ kind: 'song', song: { id: 'ts', view: 'chords', wide: true, tempos: [100], how: '' }, minutes: 1 }] } },
       ],
     },
     points: [
@@ -443,7 +444,7 @@ export const steps: Step[] = [
       items: [
         { ask: 'Did you count 30 or more changes with C and G?', card: 2 },
         { ask: 'Did you count 30 or more changes with Am and C?', fix: 1 },
-        { ask: 'Do all five strings of C ring, also string 1 and string 3?', fix: 0, alone: { task: 'Play C and pick strings 5 to 1 one by one. Take your hand off and do it again, five times.', tools: [{ kind: 'strings', chords: ['C'] }] } },
+        { drill: 2, ask: 'Do all five strings of C ring, also string 1 and string 3?', fix: 0, alone: { task: 'Play C and pick strings 5 to 1 one by one. Take your hand off and do it again, five times.', tools: [{ kind: 'strings', chords: ['C'] }] } },
         { ask: 'Does string 6 stay silent when you strum C and Am?', fix: 2, alone: { task: 'Strum C and Am a few times and listen to the thickest string.', tools: [] } },
       ],
     },
@@ -466,6 +467,7 @@ export const steps: Step[] = [
       { mistake: 'String 1 or string 3 is dead in C.', notice: 'Pick them alone and they only thud.', fix: 'String 1: stand finger 1 up. String 3: stand finger 2 up. A lower thumb gives both more room.', show: { art: 'tip' } },
       { mistake: 'You let go of the whole chord between Am and C.', notice: 'All your fingers leave the strings, although two of them could stay.', fix: 'Make ten very slow changes in which fingers 1 and 2 never leave the strings.', show: { chords: ['Am', 'C'], way: true } },
       { mistake: 'The thickest string hums under C.', notice: 'Hold C and pick string 6 alone: it rings on.', fix: 'Let the very tip of finger 3 touch string 6, so that it only clicks. For A, Am and D begin the strum at the right string. Later the tip of your thumb can touch string 6 from above.', show: { art: 'mute' } },
+      { mistake: 'Your shoulder creeps up at the hard chord.', notice: 'When C comes, a shoulder rises, the neck of the guitar sinks, you bend over it, or you hold your breath.', fix: 'Stop on C. Breathe out and let both shoulders sink. Take your left hand off and let it hang for a moment. Then set C again, only as firmly as it needs to ring.', show: { art: 'hold' } },
     ],
     drills: [
       { name: 'Two pairs', how: 'One minute of Am and C, one minute of C and G, then the slower pair once more.', goal: '30 with C and G. 20 is enough to go on.', kind: 'changes', pairs: [['Am', 'C'], ['C', 'G']], target: 20 },
@@ -503,8 +505,8 @@ export const steps: Step[] = [
       tools: [{ kind: 'song', song: { id: 'cr', view: 'chords', part: 'Chorus', strum: EVEN, tempos: [74], how: '' }, minutes: 3 }],
       items: [
         { ask: 'Did your right hand keep going the whole time?', card: 0, alone: CHORUS },
-        { ask: 'Did at most two chords in each round come late?', card: 1, alone: CHORUS },
-        { ask: 'Were you still together with the app at the end?', fix: 0, alone: CHORUS },
+        { drill: 1, ask: 'Did at most two chords in each round come late?', card: 1, alone: CHORUS },
+        { drill: 2, ask: 'Were you still together with the app at the end?', fix: 0, alone: CHORUS },
       ],
     },
     points: [
@@ -553,8 +555,8 @@ export const steps: Step[] = [
       ],
       items: [
         { ask: 'Did you count 30 or more changes with G and D7?', card: 3 },
-        { ask: 'In bars 7 and 8 of Jingle Bells, did you get from A7 to D7 without a stop?', card: 2, alone: { task: 'Play the chords of Jingle Bells for one minute, four strums down in each bar.', tools: [{ kind: 'song', song: { id: 'jb', view: 'chords', strum: EVERY, tempos: [80], how: '' }, minutes: 1 }] } },
-        { ask: 'In the blues, did you find E7, D7 and A7 without looking them up?', card: 1, alone: { task: 'Play the last four bars of the blues.', tools: [{ kind: 'loop', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, bars: 4, within: [9, 12], from: 74, target: 74 }] } },
+        { drill: 2, ask: 'In bars 7 and 8 of Jingle Bells, did you get from A7 to D7 without a stop?', card: 2, alone: { task: 'Play the chords of Jingle Bells for one minute, four strums down in each bar.', tools: [{ kind: 'song', song: { id: 'jb', view: 'chords', strum: EVERY, tempos: [80], how: '' }, minutes: 1 }] } },
+        { drill: 1, ask: 'In the blues, did you find E7, D7 and A7 without looking them up?', card: 1, alone: { task: 'Play the last four bars of the blues.', tools: [{ kind: 'loop', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, bars: 4, within: [9, 12], from: 74, target: 74 }] } },
       ],
     },
     points: [
@@ -608,10 +610,10 @@ export const steps: Step[] = [
         { kind: 'strum', marks: GAP, beats: 4, chords: ['G', 'C'], from: 80, target: 80, click: 'drop' },
       ],
       items: [
-        { ask: 'Did the strum go on while you read?', card: 1, alone: { task: 'Hold G and play the strum for one minute. After half a minute read the text out loud and keep playing.', read: BREAD, tools: [{ kind: 'strum', marks: GAP, beats: 4, chords: ['G'], from: 80, target: 80 }] } },
+        { drill: 2, ask: 'Did the strum go on while you read?', card: 1, alone: { task: 'Hold G and play the strum for one minute. After half a minute read the text out loud and keep playing.', read: BREAD, tools: [{ kind: 'strum', marks: GAP, beats: 4, chords: ['G'], from: 80, target: 80 }] } },
         { ask: 'On beat 3, did your hand swing past the strings without touching them?', fix: 0, alone: { task: 'Hold G and play the strum for one minute.', tools: [{ kind: 'strum', marks: GAP, beats: 4, chords: ['G'], from: 80, target: 80 }] } },
-        { ask: 'Did you get through every chord change without a stop?', card: 2, alone: WITH_CHANGES },
-        { ask: 'Were you still together when the click came back, at least four times out of five?', card: 0, alone: WITH_CHANGES },
+        { drill: 1, ask: 'Did you get through every chord change without a stop?', card: 2, alone: WITH_CHANGES },
+        { drill: 2, ask: 'Were you still together when the click came back, at least four times out of five?', card: 0, alone: WITH_CHANGES },
       ],
     },
     points: [
@@ -658,15 +660,15 @@ export const steps: Step[] = [
       items: [
         { ask: 'Did every quick note have its own click?', card: 1, alone: SAILOR },
         { ask: 'Was every quick note between two beats a stroke up?', fix: 0, alone: SAILOR },
-        { ask: 'Did you get through twice without a stop?', card: 0, alone: SAILOR },
+        { drill: 1, ask: 'Did you get through twice without a stop?', card: 0, alone: SAILOR },
         { ask: 'Were the other strings quiet?', fix: 1, alone: SAILOR },
       ],
     },
     points: [
       { title: 'The same swing, much smaller', text: 'Notes on the beat go down, notes on the “and” go up, just as in strumming. Keep the movement tiny: the pick only just passes the string. A big swing is what makes quick notes hard.', show: { sketch: 'small' } },
       { title: 'Count the tune first', text: 'The first bar of Drunken Sailor is one, two-and, three, four-and, all on the same note. Say it, tap it, then pick it. Under the tab stand the counts, with an arrow for each stroke.', show: { tab: 'ds', bars: [1, 2], under: 'strokes' } },
-      { title: 'Swap parts', text: 'First the app strums softly and you play the tune. Then the app plays the tune and you strum. That way you hear how the two fit together, as if you played with a friend.', show: { sketch: 'swap' } },
-      { title: 'Long and short on purpose', text: 'In a blues the two notes of a beat are not equal: the first is long, the second short. Here that is right, and musicians call it swing. Let the app play one round first, then copy it.', show: { tab: 'bl', bars: [1, 1], under: 'counts' } },
+      { title: 'Swap parts', text: 'Play the tune while the app strums softly. Then strum while the app plays the tune. That way you hear how the two fit together, as if you played with a friend.', show: { sketch: 'swap' } },
+      { title: 'Long and short on purpose', text: 'In a blues the two notes of a beat are not equal: the first is long, the second short. Here that is right, and musicians call it swing. Listen to one round of the song before you play it.', show: { tab: 'bl', bars: [1, 1], under: 'counts' } },
     ],
     mistakes: [
       { mistake: 'Every quick note is a stroke down.', notice: 'Your hand gets tight and the quick notes come too late.', fix: 'Go down to 60 and say “down, up” out loud as you pick.', show: { tab: 'ds', bars: [1, 1], under: 'strokes' } },
@@ -709,7 +711,7 @@ export const steps: Step[] = [
       items: [
         { ask: 'Did you count 25 or more changes with Em and B7?', card: 0 },
         { ask: 'Do five strings ring in B7, while string 6 stays silent?', fix: 0, alone: { task: 'Play B7 and pick strings 5 to 1 one by one. Take your hand off and do it again, five times.', tools: [{ kind: 'strings', chords: ['B7'] }] } },
-        { ask: 'Did you get through the song without a stop?', card: 2, alone: { task: 'Play We Wish You a Merry Christmas for one minute, one strum on each first beat.', tools: [{ kind: 'song', song: { id: 'ww', view: 'chords', swap: { 'C D7': 'D7' }, tempos: [80], how: '' }, minutes: 1 }] } },
+        { drill: 2, ask: 'Did you get through the song without a stop?', card: 2, alone: { task: 'Play We Wish You a Merry Christmas for one minute, one strum on each first beat.', tools: [{ kind: 'song', song: { id: 'ww', view: 'chords', swap: { 'C D7': 'D7' }, tempos: [80], how: '' }, minutes: 1 }] } },
       ],
     },
     points: [
@@ -757,7 +759,7 @@ export const steps: Step[] = [
         { ask: 'Did you play the song without looking at the chart?', card: 1, alone: BY_HEART },
         { ask: 'Did you get through without a stop?', fix: 0, alone: BY_HEART },
         { ask: 'After the start in the middle, were you together with the song within one bar?', card: 1, alone: { task: 'Start one of your songs in the middle, without the chart.', tools: [] } },
-        { ask: 'Did you play the first lines of five songs?', card: 0, alone: { task: 'Play the first lines of five songs, one after the other, without a chart.', tools: [] } },
+        { drill: 1, ask: 'Did you play the first lines of five songs?', card: 0, alone: { task: 'Play the first lines of five songs, one after the other, without a chart.', tools: [] } },
       ],
     },
     points: [

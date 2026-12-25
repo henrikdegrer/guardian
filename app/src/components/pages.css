@@ -81,6 +81,8 @@
 .settings .note { color: var(--ink); font-weight: 600; } .settings .note.bad { color: var(--bad); }
 .settings .saved b { font-family: var(--display); font-size: 26px; color: var(--ink); }
 .settings .row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; } .settings .grow { flex: 1 1 320px; }
+/* The two instruments stand under each other, and their switches begin at the same line. */
+.settings section > .goals { padding-top: 0; gap: 14px; } .goals .row > span { width: 96px; color: var(--ink); }
 .settings .button { color: var(--ink); } .settings .field { display: grid; gap: 8px; } .settings select { width: 100%; max-width: 560px; }
 .licences { width: min(900px, calc(100vw - 48px)); height: calc(100dvh - 96px); padding: 28px 32px; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); color: var(--ink); }
 .licences[open] { display: flex; flex-direction: column; align-items: flex-end; gap: 20px; }

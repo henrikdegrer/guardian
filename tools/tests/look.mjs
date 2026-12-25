@@ -110,7 +110,7 @@ const BRASS = {
   // now: where the fingers are, and where they go next
   '.neck .dot circle': 'now', '.neck .dot text': 'now', '.neck .dot.next circle': 'now', '.bp-fingers .neck .dot.next circle': 'now',
   // now: the step and the part of the road the player is on
-  '.bp-stages .now i': 'now', '.ls-road .here': 'now', '.ls-road .here i': 'now', '.ls-five .now': 'now',
+  '.bp-stages .now i': 'now', '.weeks .now i': 'now', '.ls-road .here': 'now', '.ls-road .here i': 'now', '.ls-five .now': 'now',
   // the one exception: the "AI" of the name
   '.wordmark b': 'name',
 };
@@ -359,6 +359,37 @@ for (const file of walk('src').filter((f) => /\.(ts|tsx|json)$/.test(f))) {
     need(!BY_ITS_LOOK.test(line), `${file}:${i + 1} names a count by its look ("${BY_ITS_LOOK.exec(line)?.[0]}"). Say which count it is: "the last count".`);
     need(!RED_HAND.test(line), `${file}:${i + 1} calls the colour of the left hand "${RED_HAND.exec(line)?.[0]}". It is "rose": red means wrong.`);
   });
+}
+
+// ---------- a page with a stylesheet of its own ----------
+
+// All stylesheets are loaded on every page. So a rule in the sheet of one page begins with a class that no other page has:
+// a plain ".weeks" of "So far" once drew its line through the settings, and a ".bp-way button" took the bar off a session.
+/** Every word that a file gives to className, also inside a condition. */
+const classesIn = (file) => {
+  const text = read(file);
+  const words = new Set();
+  for (const { index } of text.matchAll(/className=["{]/g)) {
+    let at = index + 'className='.length;
+    if (text[at] === '"') { for (const word of text.slice(at + 1, text.indexOf('"', at + 1)).split(/\s+/)) words.add(word); continue; }
+    const start = at;
+    for (let depth = 0; at < text.length; at += 1) { if (text[at] === '{') depth += 1; if (text[at] === '}') { depth -= 1; if (!depth) break; } }
+    for (const [word] of text.slice(start, at).matchAll(/[A-Za-z][\w-]*/g)) words.add(word);
+  }
+  return words;
+};
+const OWN = { 'src/shell/read.css': ['src/shell/Read.tsx'], 'src/shell/sofar.css': ['src/shell/SoFar.tsx'] };
+const pages = walk('src').filter((file) => file.endsWith('.tsx'));
+for (const [sheet, own] of Object.entries(OWN)) {
+  need(own.every((file) => pages.includes(file)), `${sheet} belongs to a page that is not there`);
+  const others = pages.filter((file) => !own.includes(file)).map((file) => [file, classesIn(file)]);
+  for (const { selector, line } of rulesOf(read(sheet))) {
+    for (const one of selector.split(/,(?![^(]*\))/).map((s) => s.trim())) {
+      const first = [...one.split(/[\s>+~]/)[0].matchAll(/\.([\w-]+)/g)].map(([, name]) => name);
+      const strange = others.find(([, words]) => first.every((name) => words.has(name)))?.[0];
+      need(!strange, `${sheet}:${line} "${one}" also reaches ${strange}`);
+    }
+  }
 }
 
 console.log(problems.length ? `PROBLEMS:\n${problems.join('\n')}` : 'no problems');

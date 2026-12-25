@@ -297,6 +297,12 @@ async function openPart(browser) {
           if (el.matches('button, select, .file') && !el.closest('svg') && box.height < 55.5) faults.add(`${name(el)} is ${Math.round(box.height)} px high`);
           if (el.childNodes.length && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(el).fontSize) < 20) faults.add(`${name(el)} is set in ${getComputedStyle(el).fontSize}`);
         }
+        // The bar over a page of a session, and over a step to read, reaches across the page, and every part of it is seen.
+        for (const way of document.querySelectorAll('nav.bp-way')) {
+          if (!way.getClientRects().length) continue;
+          const bar = way.querySelector('ol').getBoundingClientRect();
+          if (bar.width < way.clientWidth - 100 || [...way.querySelectorAll('li i')].some((one) => one.getBoundingClientRect().width < 30)) faults.add(`the bar of the parts is ${Math.round(bar.width)} px wide`);
+        }
         if (document.documentElement.scrollWidth > innerWidth) faults.add('the page scrolls sideways');
         return [...faults];
       }),

@@ -31,7 +31,7 @@ export const part2: Step[] = [
       items: [
         { ask: 'Did every note last until the next one began, without a gap?', card: 0, alone: AURA },
         { ask: 'Play three notes of the tune and stop on the third. Is only one key down?', fix: 0, alone: { task: 'Play G, A and B with fingers 1, 2 and 3, connected. Stop on B and look at the keys.', tools: [] } },
-        { ask: 'At the end of bar 4, did your wrist float up and take the finger off the key?', card: 2, alone: AURA },
+        { drill: 1, ask: 'At the end of bar 4, did your wrist float up and take the finger off the key?', card: 2, alone: AURA },
         { ask: 'Did the fingers that were not playing stay on their keys or just above them?', fix: 2, alone: AURA },
       ],
     },
@@ -45,8 +45,9 @@ export const part2: Step[] = [
     ],
     mistakes: [
       { mistake: 'Two keys stay down together.', notice: 'The tune sounds blurred. Stop anywhere, and you see two keys down.', fix: 'Think of the finger that leaves, not of the one that arrives. Go slowly, and say “up” whenever a new key goes down.', show: { art: 'piano-walk' } },
-      { mistake: 'Every note gets a push of its own.', notice: 'Your wrist dips on each note, and all the notes are equally heavy.', fix: 'Let the arm fall only on the first note of a line. After that the fingers step from key to key, and the wrist stays level.' },
-      { mistake: 'The fingers fly up.', notice: 'While one finger plays, others point into the air, most often the little finger.', fix: 'Lay all five fingertips on their keys before you begin. After its note, each finger goes back to the top of its key and rests there.' },
+      { mistake: 'Every note gets a push of its own.', notice: 'At every note your wrist dips and comes up again, and all the notes are equally heavy.', fix: 'Let the arm fall only on the first note of a line. After that the fingers step from key to key, and the wrist stays level.', show: { art: 'piano-bob' } },
+      { mistake: 'The fingers fly up.', notice: 'While one finger plays, others point into the air, most often the little finger.', fix: 'Lay all five fingertips on their keys before you begin. After its note, each finger rests on the top of its key again. Why? Lay your hand on your knee and lift only the little finger: the wrist gets tight.', show: { art: 'piano-five' } },
+      { mistake: 'You use other fingers every time.', notice: 'Play the same two bars three times and watch your hand. A key gets another finger.', fix: 'Choose one way. The numbers on the page are a good one. Play the two bars slowly three times with exactly these fingers. When a finger is wrong, stop and look, do not play on.' },
     ],
     drills: [
       { name: 'Five up and back', how: 'C D E F G F E D C with your right hand, one note for every two slow counts. It worked if you heard no gap and no two notes together. Do it five times.', goal: 'Five times without a gap and without a blur', kind: 'tries', show: { keys: { r: [[60, 1], [62, 2], [64, 3], [65, 4], [67, 5]] } } },
@@ -98,8 +99,9 @@ export const part2: Step[] = [
     ],
     mistakes: [
       { mistake: 'Finger 5 plays every G.', notice: 'In bar 2 of Twinkle you have no finger left for the A.', fix: 'Say “four” out loud when the first G comes. In bar 5 the G has a 5 again, because no A follows there. The same key can have different fingers.' },
-      { mistake: 'The finger moves, but the hand does not.', notice: 'Finger 4 is on G and the thumb still over C. The hand feels stretched.', fix: 'Take the thumb along. After each move all five fingers lie over five keys side by side. Stop there once and look.', show: { keys: { r: [[62, 1], [64, 2], [65, 3], [67, 4], [69, 5]] }, from: 60, to: 72 } },
+      { mistake: 'The finger moves, but the hand does not.', notice: 'In Twinkle your little finger reaches for the A. The hand bends outwards at the wrist, and the arm has stayed where it was.', fix: 'Take the arm along until the thumb lies over D and the little finger over A. Now all five fingers lie over five keys side by side, and the hand is straight again. Stop there once and look.', show: { art: 'piano-reach' } },
       { mistake: 'You stop before the move.', notice: 'In Twinkle you are in time until “star”, and the next bar comes late.', fix: 'Play only the long G and the first F, five times. Then bars 2 and 3. Then the whole line.' },
+      { mistake: 'You sit too close.', notice: 'Your elbows are behind your ribs, and your hands have no room to go sideways.', fix: 'Sit tall and stretch your arms, without leaning, until your knuckles touch the wood behind the keys. Are the arms almost straight? If they are bent, move the bench back. When you play, your elbows are a little in front of you.', show: { art: 'piano-near' } },
     ],
     drills: [
       { name: 'Up and back again', how: 'Bars from the beginning of Twinkle. The hand goes up one key for the first G, and down again for the first F in bar 3.', goal: 'Bars 1 to 4 clean at 84', kind: 'loop', song: { id: 'tw', view: 'tune', level: 1, tempos: [60, 84], how: '' }, bars: 2, within: [1, 4], from: 60, target: 84 },
@@ -142,8 +144,8 @@ export const part2: Step[] = [
       items: [
         { ask: 'Did you count 30 or more changes with C and G7?', card: 1 },
         { ask: 'Did the two notes of each chord sound at the same moment?', fix: 0, alone: ODE },
-        { ask: 'Was the tune louder than the chords all the time?', fix: 1, alone: ODE },
-        { ask: 'Did G7 come exactly on the 1 of bar 2 and bar 4?', card: 3, alone: ODE },
+        { drill: 1, ask: 'Was the tune louder than the chords all the time?', fix: 1, alone: ODE },
+        { drill: 1, ask: 'Did G7 come exactly on the 1 of bar 2 and bar 4?', card: 3, alone: ODE },
       ],
     },
     begin: 2,
@@ -157,7 +159,7 @@ export const part2: Step[] = [
     mistakes: [
       { mistake: 'The two notes come one after the other.', notice: 'You hear two sounds close together, not one. Often the thumb is first.', fix: 'Touch both keys, wait a moment, then sink. If one note is always late, listen for that one.', show: { keys: { l: [[48, 5], [55, 1]] } } },
       { mistake: 'With two notes the left hand gets louder.', notice: 'You have to search for the tune under the chords.', fix: 'Play a chord so softly that one of its notes fails to sound. Then add just a little weight. That is the right amount. The right hand plays as before.' },
-      { mistake: 'The hand stays stiff after the chord.', notice: 'The chord sounds already, but your thumb still pushes and the wrist feels locked.', fix: 'Keep the keys down and let your wrist go a little up and down. If it moves easily, you hold with just enough weight. Do this on every C for a while.' },
+      { mistake: 'The hand stays stiff after the chord.', notice: 'The chord sounds already, but your thumb still pushes and the wrist feels locked.', fix: 'Keep the keys down and let your wrist go a little up and down. If it moves easily, you hold with just enough weight. Do this on every C for a while.', show: { art: 'piano-rest' } },
     ],
     drills: [
       { name: 'One minute of changes', how: 'Left hand alone. The thumb plays G every time, and only finger 5 and finger 2 take turns. From C to G7 is one change, and back to C is the next. Count them for one minute. Rest a little, then do a second minute.', goal: '24 changes in a minute', kind: 'changes', pairs: [['C', 'G7']], target: 24, hand: 'l', notes: 2 },
@@ -198,7 +200,7 @@ export const part2: Step[] = [
       items: [
         { ask: 'Did you count 28 or more changes with C and F?', card: 1 },
         { ask: 'Did you count 28 or more changes with F and G7?', card: 2 },
-        { ask: 'Did F come on the 1 of bar 5, together with “Oh”?', fix: 1, alone: BELLS },
+        { drill: 1, ask: 'Did F come on the 1 of bar 5, together with “Oh”?', fix: 1, alone: BELLS },
         { ask: 'Did F sound smooth every time, and never rough like G7?', fix: 0, alone: BELLS },
       ],
     },
@@ -254,7 +256,7 @@ export const part2: Step[] = [
       items: [
         { ask: 'Were you still in time with the app in bar 8?', fix: 1, alone: MANGER },
         { ask: 'Did every low note last for all three beats?', fix: 2, alone: MANGER },
-        { ask: 'Did “sweet”, the last note of bar 7, come in time?', fix: 0, alone: MANGER },
+        { drill: 2, ask: 'Did “sweet”, the last note of bar 7, come in time?', fix: 0, alone: MANGER },
         { ask: 'Did the first note come alone, and the first low note with “way”?', card: 1, alone: MANGER },
       ],
     },

@@ -41,7 +41,8 @@
 .bp-foot .bp-main { flex: 0 1 720px; min-width: 216px; padding: 0 32px; white-space: normal; text-wrap: balance; }
 .bp-main svg { flex: none; }
 .bp-foot .bp-main .long { font-size: 36px; line-height: 1.1; }
-.app .bp-main.done { background: var(--raised); box-shadow: none; color: var(--ink); }
+/* The end of a session starts nothing, so its button has the colour of the letters and never brass. */
+.app .bp-main.done { background: var(--ink); box-shadow: none; color: var(--bg); }
 .bp-foot .bp-hint { align-self: center; flex: 0 1 520px; font-size: 24px; line-height: 1.35; color: var(--muted); }
 .bp-hint b { display: block; font: 700 34px/1.15 var(--display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
 .bp-foot .bp-tools { margin: 0; }
@@ -58,4 +59,6 @@
   .bp-foot .bp-tools, .bp-foot .bp-hint { flex: 1 0 100%; }
   .bp-foot .bp-tools { justify-content: space-between; min-height: 96px; }
   .bp-foot .bp-main { flex-basis: 480px; flex-grow: 1; }
+  /* On the last page the two buttons fill their row, under the words for next time. */
+  [data-kind='end'] .bp-room { display: none; } [data-kind='end'] .bp-hint { margin-bottom: 12px; }
 }

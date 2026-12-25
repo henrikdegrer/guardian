@@ -49,6 +49,7 @@ export function Read({ exercise, title, say, goal, once, keep, done, then }: Too
     setWrong([...wrong, called]);
   };
   const answer = (yes: boolean) => {
+    stage.played();
     if (yes) setRight(right + 1);
     else { setMisses(misses + 1); setSlower(true); }
     setPhase(yes || misses ? 'after' : 'say');
@@ -77,7 +78,7 @@ export function Read({ exercise, title, say, goal, once, keep, done, then }: Too
         title="Which note does it start on?"
         say={wrong.length ? `Not ${wrong[wrong.length - 1]}. ${helpFor(line.keys[0], line.lower)}` : lines === 1 ? say ?? `A new line for your ${line.lower ? 'left' : 'right'} hand.${goal ? ` Goal: ${goal}` : ''}` : 'Another new line.'}
         tools={<Answers names answers={tries.map((text) => ({ text, go: () => name(text) }))} />}
-        side={[{ text: 'Skip', go: leave }]}
+        side={[{ text: 'Skip', skip: lines === 1 && !right && !misses, go: leave }]}
       >
         {paper}
       </stage.Screen>

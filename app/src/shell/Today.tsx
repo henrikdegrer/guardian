@@ -1,12 +1,12 @@
 // The start screen: one card that says what today is about, one brass button, and below it three songs that start at once.
 import { useMemo } from 'react';
-import { currentStep, road, stillFinding, type Block } from '../lessons/plan';
+import { currentStep, partName, road, stillFinding, type Block } from '../lessons/plan';
 import type { Step } from '../lessons/types';
-import { GOAL } from '../lessons/views/Ends';
-import { PARTS } from '../lessons/views/Session';
+import { goalFor } from '../lib/goal';
 import { isLeftOut, sessionsOn, type Progress } from '../lib/progress';
 import type { AnyPiece } from '../music/piece';
 import { BeginButton, thisWeek, waiting, type Lessons } from './Begin';
+import { NextIcon } from '../music/icons';
 import { Three } from './Three';
 import { Top, type TopProps } from './Top';
 import { Week, weekWords } from './Week';
@@ -26,19 +26,21 @@ export interface TodayProps {
   onSkip: () => void;
   /** Opens the tiles of "Place me again". */
   onPlace: () => void;
+  /** Opens the player's own numbers over the weeks. */
+  onSoFar: () => void;
   /** The last skip or placement can still be taken back: the words for it. */
   back?: string;
   onBack: () => void;
 }
 
 /** The parts of a session with their minutes. Blocks of the same part count as one. */
-function partsOf(blocks: Block[]): { part: Block['part']; minutes: number; last: number }[] {
-  const out: { part: Block['part']; minutes: number; last: number }[] = [];
+function partsOf(blocks: Block[]): { part: Block['part']; blocks: Block[]; minutes: number; last: number }[] {
+  const out: ReturnType<typeof partsOf> = [];
   blocks.forEach((block, i) => {
     if (block.kind === 'end') return;
     const before = out[out.length - 1];
-    if (before?.part === block.part) { before.minutes += block.minutes; before.last = i; }
-    else out.push({ part: block.part, minutes: block.minutes, last: i });
+    if (before?.part === block.part) { before.blocks.push(block); before.minutes += block.minutes; before.last = i; }
+    else out.push({ part: block.part, blocks: [block], minutes: block.minutes, last: i });
   });
   return out;
 }
@@ -51,7 +53,8 @@ const FINDING = 'Find your place';
 function about(step: Step | undefined, blocks: Block[], progress: Progress, now: number, out: number): { title: string; say: string } {
   const last = progress.sessions.at(-1);
   if (last && blocks.some((block) => block.kind === 'old' && block.away)) {
-    const weeks = Math.floor((now - last.at) / WEEK);
+    // The same evening of the week is a whole week, also when it begins a little earlier than the last one ended.
+    const weeks = Math.floor((now - last.at) / WEEK + 1 / 14);
     return { title: 'Songs you know first', say: `Your last session was ${weeks < 2 ? 'more than a week' : weeks < 9 ? `${weeks} weeks` : 'some months'} ago. Today begins with songs you have played before.` };
   }
   // A step that was left out was not played, so the road is not called finished because of it.
@@ -62,12 +65,13 @@ function about(step: Step | undefined, blocks: Block[], progress: Progress, now:
   return { title: step.title, say: goalOf(step, false) };
 }
 
-export function Today({ top, lessons, progress, offers, now, onStart, onSong, onSkip, onPlace, back, onBack }: TodayProps) {
+export function Today({ top, lessons, progress, offers, now, onStart, onSong, onSkip, onPlace, onSoFar, back, onBack }: TodayProps) {
   const { steps } = lessons;
   const session = useMemo(() => waiting(lessons, progress, now), [lessons, progress, now]);
   const step = currentStep(steps, progress, now);
   const parts = partsOf(session.blocks);
   const done = thisWeek(lessons, progress, now);
+  const goal = goalFor(lessons.instrument);
   const onRoad = road(steps, now, progress);
   const out = onRoad.filter((s) => isLeftOut(progress, s.id)).length;
   const { title, say } = about(step, session.blocks.slice(session.index), progress, now, out);
@@ -84,13 +88,13 @@ export function Today({ top, lessons, progress, offers, now, onStart, onSong, on
           <span>{step ? `Step ${onRoad.indexOf(step) + 1} of ${onRoad.length}` : out ? `${onRoad.length - out} of ${onRoad.length} steps are done` : `All ${onRoad.length} steps are done`}</span>
           {finding ? <button type="button" className="bp-pill" data-do="place" onClick={onPlace}>Place me again</button> : canSkip && <button type="button" className="bp-pill" data-do="skip" onClick={onSkip}>Skip ahead</button>}
           {back && <button type="button" className="bp-pill" data-do="unmove" onClick={onBack}>{back}</button>}
-          {/* The words of the week give way when two pills and long words meet on a small iPad. The dots stay and say the same. */}
-          <span className="week"><span>{weekWords(done, GOAL)}</span><Week done={done} goal={GOAL} /></span>
+          {/* The week is the door to "So far". Its words give way when two pills and long words meet on a small iPad. The dots stay and say the same. */}
+          <button type="button" className="to-sofar" data-do="sofar" aria-label={`${weekWords(done, goal)}. So far`} onClick={onSoFar}><span className="week"><span>{weekWords(done, goal)}</span><Week done={done} goal={goal} /></span><NextIcon size={24} /></button>
         </p>
         <h1>{title}</h1>
         <p className="bp-say">{say}</p>
         <ol className="bp-plan" aria-label="The parts of today">
-          {parts.map((p, i) => <li key={i} style={{ flexGrow: p.minutes }} className={p.last < session.index ? 'past' : ''}><i />{PARTS[p.part]}</li>)}
+          {parts.map((p, i) => <li key={i} style={{ flexGrow: p.minutes }} className={p.last < session.index ? 'past' : ''}><i />{partName(p.part, p.blocks)}</li>)}
         </ol>
         <div className="bp-begin">
           {session.kept

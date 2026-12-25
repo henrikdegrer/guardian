@@ -131,7 +131,7 @@ export function CheckPart({ step: id, items, review = false, leftOut = false, th
         // Five tries at the piano need no page of their own: this one has their words and their picture.
         main={tools.length && !(piano && first.kind === 'tries') ? { text: `Start: ${toolName(tools[0])}`, sign: 'play', go: () => setAt(0) }
           : tools.length > 1 ? { text: `Next: ${toolName(tools[1])}`, sign: 'next', go: () => setAt(1) } : { text: 'I have tried it', sign: 'done', go: () => setAt(tools.length) }}
-        side={[items ? { text: 'Not today', go: stage.next } : leftOut ? { text: 'Not today', go: onPutOff } : { text: 'Take the lesson instead', go: onLesson }]}
+        side={[{ text: items || leftOut ? 'Not today' : 'Take the lesson instead', skip: true, go: items ? stage.next : leftOut ? onPutOff : onLesson }]}
       >
         {shapes ? <TwoShapes pair={shapes.pairs[0]} hand={shapes.hand ?? 'l'} notes={shapes.notes ?? 3} /> : show ? <Picture show={show} /> : items && <p className="ls-ask-alone">{asks.map((ask) => ask.ask).join(' ')}</p>}
       </stage.Screen>
@@ -214,7 +214,7 @@ function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnsw
 }
 
 /** Is it good enough to go on? These questions ask for less than the check, and the player decides. */
-export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (goOn: boolean) => void }) {
+export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (goOn: boolean, all: boolean) => void }) {
   const stage = useStage();
   const step = stepOf(stage, id);
   const [answers, setAnswers] = useState<(boolean | null)[]>(step.enough.map(() => null));
@@ -222,8 +222,8 @@ export function EnoughPart({ step: id, onDecide }: { step: string; onDecide: (go
   const all = answers.every((answer) => answer === true);
   const long = longEnough(step, stage.progress);
   const later = stepAfter(stage.steps, step, stage.progress, stage.now());
-  const goOn = { text: later ? `Go on to “${later.title}”` : 'The step is finished', sign: 'next' as const, off: open, go: () => onDecide(true) };
-  const stay = { text: open ? 'Stay with this step' : all ? 'Stay a little longer' : 'Stay with this step', go: () => onDecide(false) };
+  const goOn = { text: later ? `Go on to “${later.title}”` : 'The step is finished', sign: 'next' as const, off: open, go: () => onDecide(true, all) };
+  const stay = { text: open ? 'Stay with this step' : all ? 'Stay a little longer' : 'Stay with this step', go: () => onDecide(false, all) };
   const suggest = open || all || long;
   return (
     <stage.Screen

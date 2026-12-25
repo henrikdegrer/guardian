@@ -64,7 +64,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- by ear ----------
   {
     // The first try of the day is the exercise of last time, and it says which song it means.
-    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1));
+    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1, { tempos: { 'drill tune-by-ear 0': [{ at: NOW - DAY, n: 2 }] } }));
     let now = await read();
     for (let i = 0; i < 12 && now.kind !== 'cold'; i++) now = now.running || now.answers.length ? await tap(now.answers.length ? 'answer' : 'main') : await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
     const [first, second] = steps[stepAt('tune-by-ear')].drills;

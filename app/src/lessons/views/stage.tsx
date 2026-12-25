@@ -12,6 +12,8 @@ export interface Act {
   go: () => void;
   sign?: 'play' | 'stop' | 'next' | 'done' | 'loop';
   off?: boolean;
+  /** Leaves the part, or a piece of it, without having done it. The last page then says "skipped". */
+  skip?: boolean;
 }
 
 export interface ScreenProps {
@@ -42,6 +44,8 @@ export interface Stage {
   left: number;
   /** On to the next part. */
   next: () => void;
+  /** A song has begun in this part, or something was counted or answered in it. */
+  played: (song?: string) => void;
   /** The frame of the layout. */
   Screen: ComponentType<ScreenProps>;
   /** The music, as large as the layout has room for. With `taps` a tap on a bar chooses it while nothing plays. */

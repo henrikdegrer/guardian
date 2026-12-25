@@ -2,7 +2,7 @@
 // it gets a little harder, or the bars where the hand stopped get five rounds. The app never says that it heard anything.
 import { useEffect, useMemo, useState } from 'react';
 import { useAway } from '../../lib/awake';
-import { addScore, isFinished, playedWhole, sessionsOn, type Progress } from '../../lib/progress';
+import { addScore, endedWhole, isFinished, playedWhole, sessionsOn, type Progress } from '../../lib/progress';
 import { rungsTo } from '../../lib/strum';
 import { ChordBox } from '../../music/Pictures';
 import { useSize } from '../../music/Sheet';
@@ -23,10 +23,13 @@ import { Loop, barsText } from './tools';
 
 const NUMBERS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 
-/** What stands there after a song went through. The first times are counted, because every song is a step of its own. */
-function praise(before: Progress, id: string, tempo: number): string {
-  if (before.songs[id]) return `To the end without a stop, at ${tempo}.`;
-  const n = Object.keys(before.songs).length + 1;
+/** What stands there after a song went through. The first times are counted, because every song is a step of its own. One part, or a few bars, are not the song yet. */
+function praise(before: Progress, { id, part, bars }: StepSong, tempo: number): string {
+  if (bars) return `These bars without a stop, at ${tempo}.`;
+  if (part) return `The ${part.toLowerCase()} to the end without a stop, at ${tempo}.`;
+  const whole = endedWhole(before, 'guitar');
+  if (whole.has(id)) return `To the end without a stop, at ${tempo}.`;
+  const n = whole.size + 1;
   return `To the end without a stop. That is your ${NUMBERS[n] ? `${NUMBERS[n]} song` : `song number ${n}`}.`;
 }
 
@@ -87,6 +90,8 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   const [phase, setPhase] = useState<Phase>('look');
   const [word, setWord] = useState('');
   const [played, setPlayed] = useState(false);
+  /** Its hard bars were played, though not yet the song. */
+  const [tried, setTried] = useState(false);
   /** The bars that are hard in this song, offered when the player did not stop at a place of their own. */
   const [hard, setHard] = useState<{ a: number; b: number } | null>(null);
   const marks = tune ? undefined : climb[music.level - 1];
@@ -97,10 +102,10 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   const [due, setDue] = useState<Parameters<typeof music.play>[0] | null>(null);
   useEffect(() => { if (due) { setDue(null); music.play(due); } }, [due]);
 
-  const play = () => { music.setLoop(null); setPlayed(true); setPhase('playing'); setDue({ start: 0, rounds }); };
+  const play = () => { stage.played(song.id); music.setLoop(null); setPlayed(true); setPhase('playing'); setDue({ start: 0, rounds }); };
   const rest = () => { setPhase('look'); music.setLoop(null); };
   /** Some bars five times, with the click. After that the song begins again. */
-  const five = ({ a, b }: { a: number; b: number }) => { music.setLoop({ a, b }); setPhase('fixing'); setDue({ start: a, rounds: 5, click: 'beats' }); };
+  const five = ({ a, b }: { a: number; b: number }) => { stage.played(song.id); setTried(true); music.setLoop({ a, b }); setPhase('fixing'); setDue({ start: a, rounds: 5, click: 'beats' }); };
   const late = stage.left <= 0;
   const again = late ? 'Play it once more from the start, or go on.' : played ? 'Now play it from the start again.' : 'Now play it from the start.';
   const where = () => { if (free && late) { rest(); setWord(again); } else setPhase('where'); };
@@ -127,7 +132,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
 
   const through = () => {
     const key = songKey(entry, marks);
-    setWord(song.piano ? pianoPraise(stage.progress, entry, music.tempo) : praise(stage.progress, song.id, music.tempo));
+    setWord(song.piano ? pianoPraise(stage.progress, entry, music.tempo) : praise(stage.progress, entry, music.tempo));
     stage.change((p) => {
       const { at, times } = p.songs[song.id] ?? { at: 0, times: 0 };
       return {
@@ -158,7 +163,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
     );
   }
 
-  const skip: Act = { text: played ? then : 'Skip', go: done };
+  const skip: Act = played || tried ? { text: then, go: done } : { text: 'Skip', skip: true, go: done };
   if (phase === 'good') {
     // One thing harder. While chords are new the speed goes first, otherwise the strum of the step.
     const faster = nextTempo(entry, music.tempo);
@@ -338,7 +343,7 @@ export function OldPart({ then, away }: { then: string; away: boolean }) {
   return (
     <stage.Screen
       title={away ? 'Good to have you back' : 'Songs you can play'}
-      say={away ? 'Tap a song you know. Nothing is counted today. Your hands will remember.' : 'Tap a song. The ones that waited longest come first, so that they stay yours.'}
+      say={away ? 'Tap a song you know. There is no goal today. Your hands will remember.' : 'Tap a song. The ones that waited longest come first, so that they stay yours.'}
       main={{ text: then, sign: 'next', go: stage.next }}
     >
       <SongCards songs={choice} note={(s) => (stage.progress.songs[s.id] ? `Played ${daysAgo(stage.progress.songs[s.id].at, stage.now())}` : 'An easy one')} onPick={(s) => setEntry(funEntry(stage, s))} />

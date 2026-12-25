@@ -23,11 +23,14 @@ const SMALL = [1194, 834];
 /** Words that belong to the other instrument. */
 const GUITAR = /\b(guitar|strings?|frets?|strum\w*|pick|capo|neck|tab|tune the|chord box\w*)\b/i;
 
+/** The first day of every step that is finished, as the app itself keeps it, so that a state can be compared as a whole. */
+const firstsOf = (done) => ({ changes: {}, tempos: {}, songs: {}, steps: Object.fromEntries(Object.entries(done).map(([id, { at }]) => [id, at])), many: {} });
 /** Someone who has finished the first `n` steps and has begun the next one. */
 function player(n, now, { cards = {} } = {}) {
   const before = STEPS.slice(0, n);
+  const done = Object.fromEntries(before.map((id, i) => [id, { at: now - (n - i) * 3600_000, how: 'lesson' }]));
   return {
-    done: Object.fromEntries(before.map((id, i) => [id, { at: now - (n - i) * 3600_000, how: 'lesson' }])),
+    done, firsts: firstsOf(done),
     cards: { ...Object.fromEntries(before.map((id) => [id, 9])), ...cards },
     sessions: [2, 1].map((ago) => ({ at: now - ago * DAY, step: STEPS[n] ?? '', minutes: 15, long: true })), start: 'nothing',
   };

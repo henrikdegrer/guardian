@@ -15,14 +15,31 @@ export interface Score {
  */
 export type How = 'check' | 'nearly' | 'lesson' | 'skipped';
 
+/**
+ * What was there first, kept for good: the lists below keep only their newest numbers, and the day of a song or of a step
+ * moves on. An entry that is missing is not known, and nothing is guessed in its place.
+ */
+export interface Firsts {
+  /** The first count of each pair of chords. */
+  changes: Record<string, Score>;
+  /** The first speed, or the first result, under each name in `tempos`. */
+  tempos: Record<string, Score>;
+  /** The day each song first went through as a whole, from its start to its end. */
+  songs: Record<string, number>;
+  /** The day each step was first finished. A step that was left out has none. */
+  steps: Record<string, number>;
+  /** The day each pair of chords first had 30 changes in a minute, or 0 when nobody can know it any more. */
+  many: Record<string, number>;
+}
+
 export interface Progress {
   /**
    * The steps that are behind the player: finished, or left out. `at` is when the step was last looked at and `seen` how
    * often it came back since then. A step that was left out has no `seen` until its whole check has come back once.
    * Until then `at` is the day it was left out. When it stays left out and is looked at again, `at` moves on, and `out`
-   * keeps that day.
+   * keeps that day. `open`: the player went on although a question of “Good enough to go on?” got a “Not yet”.
    */
-  done: Record<string, { at: number; how: How; seen?: number; out?: number }>;
+  done: Record<string, { at: number; how: How; seen?: number; out?: number; open?: true }>;
   /** What a quick check found missing: the questions by their place in the check, and for how many sessions they are still worked on. */
   gaps: Record<string, { items: number[]; left: number; again?: boolean }>;
   /** The last answers to a step's quick check, in the order of its questions. */
@@ -49,12 +66,15 @@ export interface Progress {
   chosen?: string;
   /** When a step that was left out last came back with its whole check, or was put off. Only one in two sessions brings one. */
   back?: number;
+  /** When the page of a common mistake was last shown in a session, by the step and the place of the mistake in its list. */
+  watched: Record<string, number>;
+  firsts: Firsts;
 }
 
 const KEY = 'guitair.lessons';
-const KEEP = 60; // of each list of numbers, the newest
+export const KEEP = 60; // of each list of numbers, the newest
 
-export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {} });
+export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {}, watched: {}, firsts: { changes: {}, tempos: {}, songs: {}, steps: {}, many: {} } });
 
 /** Was this step left out? Then the road walks past it, but the player never had it. */
 export const isLeftOut = (p: Progress, id: string): boolean => p.done[id]?.how === 'skipped';
@@ -85,18 +105,21 @@ function entries<T>(value: unknown, one: (entry: unknown) => T | null): Record<s
 
 const number = (value: unknown): number | null => (isNumber(value) ? value : null);
 
+const score = (value: unknown): Score | null => (isObject(value) && isNumber(value.at) && isNumber(value.n) ? { at: value.at, n: value.n } : null);
+
 const scores = (value: unknown): Score[] | null => {
   if (!Array.isArray(value)) return null;
-  const good = value.filter((s): s is Score => isObject(s) && isNumber(s.at) && isNumber(s.n)).map(({ at, n }) => ({ at, n }));
+  const good = value.map(score).filter((s) => s !== null);
   return good.length ? good.slice(-KEEP) : null;
 };
 
 /** Makes progress out of anything, from this device or from a backup. What is damaged is left out. */
 export function toProgress(value: unknown): Progress {
   if (!isObject(value)) return noProgress();
+  const firsts = isObject(value.firsts) ? value.firsts : {};
   return {
     done: entries(value.done, (e) => (isObject(e) && isNumber(e.at)
-      ? { at: e.at, how: e.how === 'check' || e.how === 'nearly' || e.how === 'skipped' ? e.how : 'lesson', ...(isNumber(e.seen) ? { seen: e.seen } : {}), ...(e.how === 'skipped' && isNumber(e.out) ? { out: e.out } : {}) }
+      ? { at: e.at, how: e.how === 'check' || e.how === 'nearly' || e.how === 'skipped' ? e.how : 'lesson', ...(isNumber(e.seen) ? { seen: e.seen } : {}), ...(e.open === true ? { open: true as const } : {}), ...(e.how === 'skipped' && isNumber(e.out) ? { out: e.out } : {}) }
       : null)),
     gaps: entries(value.gaps, (e) => (isObject(e) && Array.isArray(e.items) && e.items.some(isNumber) && isNumber(e.left)
       ? { items: e.items.filter(isNumber), left: e.left, ...(e.again === true ? { again: true } : {}) }
@@ -108,31 +131,115 @@ export function toProgress(value: unknown): Progress {
     changes: entries(value.changes, scores),
     tempos: entries(value.tempos, scores),
     sessions: Array.isArray(value.sessions)
-      ? value.sessions.flatMap((s) => (isObject(s) && isNumber(s.at) && isNumber(s.minutes) && typeof s.step === 'string' ? [{ at: s.at, step: s.step, minutes: s.minutes, long: s.long === true }] : [])).slice(-500)
+      ? value.sessions.flatMap((s) => (isObject(s) && isNumber(s.at) && isNumber(s.minutes) && typeof s.step === 'string' ? [{ at: s.at, step: s.step, minutes: s.minutes, long: s.long === true }] : [])).slice(-3000)
       : [],
     songs: entries(value.songs, (e) => (isObject(e) && isNumber(e.at) && isNumber(e.times) ? { at: e.at, times: e.times } : null)),
     turns: entries(value.turns, number),
     ...(value.start === 'nothing' || value.start === 'finding' || value.start === 'found' ? { start: value.start } : {}),
     ...(typeof value.chosen === 'string' ? { chosen: value.chosen } : {}),
     ...(isNumber(value.back) ? { back: value.back } : {}),
+    watched: entries(value.watched, number),
+    firsts: { changes: entries(firsts.changes, score), tempos: entries(firsts.tempos, score), songs: entries(firsts.songs, number), steps: entries(firsts.steps, number), many: entries(firsts.many, number) },
   };
 }
 
+// ---------- what was there first ----------
+
+/** The first number of a list, as long as the list still has all of its numbers. A full one may have lost its first. */
+const firstOf = (list: Score[]): Score | undefined => (list.length < KEEP ? list[0] : undefined);
+
+/** The part of the song in the name of a speed: the Chorus in "song cr chords DUDUDUDU Chorus". The chords behind "mine" are no parts. */
+export const partOf = (key: string): string | undefined => key.split(' mine ')[0].split(' ').slice(3).find((word) => /^[A-Z][a-z]{2,}$/.test(word));
+
+/** Does a speed under this name belong to the whole song, and not to one part, to some of its bars or only to the low notes? */
+export const isWhole = (key: string): boolean => !/ bars | hand l/.test(key) && !partOf(key);
+
+/** So many changes in a minute are where a pair of chords is ready for most songs. */
+export const MANY = 30;
+
+const EVENING = 3 * 3_600_000;
+/** On how many evenings these moments were. */
+const evenings = (days: number[]): number => [...days].sort((a, b) => a - b).filter((at, i, all) => i === 0 || at - all[i - 1] >= EVENING).length;
+
+/**
+ * The day a song first went through as a whole. Every time it did left a speed behind, so the oldest speed tells the day.
+ * It stays open where a list is full, and where the song went through on evenings that left nothing older behind.
+ */
+function firstEnd({ songs, tempos }: Progress, id: string): number | undefined {
+  const { at, times } = songs[id];
+  const all = Object.entries(tempos).filter(([key]) => key.startsWith(`song ${id} `));
+  if (!all.length) return times === 1 ? at : undefined;
+  const whole = all.flatMap(([key, list]) => (isWhole(key) ? list.map((s) => s.at) : []));
+  if (!whole.length || all.some(([, list]) => list.length >= KEEP)) return undefined;
+  const first = Math.min(...whole);
+  return first < at || evenings(all.flatMap(([, list]) => list.map((s) => s.at))) >= times ? first : undefined;
+}
+
+/**
+ * The day a step was first finished. A quick check that went well keeps its day for good. Otherwise it is the day the step
+ * was finished, as long as the step was not looked at again since, and was not taken up a second time on the Road: then the
+ * sessions of other steps lie between its own. Such a day stays open.
+ */
+function firstFinish({ done, checks, asked, sessions }: Progress, id: string): number | undefined {
+  const { how, at, seen } = done[id];
+  if (how === 'skipped') return undefined;
+  const check = checks[id];
+  if (check?.yes.length && check.yes.filter((yes) => !yes).length < check.yes.length / 2) return sessions.some((s) => s.step === id && s.at < check.at) ? undefined : check.at;
+  const own = sessions.flatMap((s, i) => (s.step === id ? [i] : []));
+  const twice = asked[id] !== undefined && sessions.slice(own[0], own.at(-1)).some((s) => s.step && s.step !== id);
+  return seen !== undefined || twice ? undefined : at;
+}
+
+/** Keeps what is there for the first time. What is kept already never changes. The one place where first numbers are made. */
+export function withFirsts(p: Progress): Progress {
+  const add = <T, V>(kept: Record<string, T>, from: Record<string, V>, first: (value: V, name: string) => T | undefined): Record<string, T> => {
+    const found = Object.entries(from).flatMap(([name, value]): [string, T][] => {
+      const one = kept[name] === undefined ? first(value, name) : undefined;
+      return one === undefined ? [] : [[name, one]];
+    });
+    return found.length ? { ...kept, ...Object.fromEntries(found) } : kept;
+  };
+  const { changes, tempos, songs, steps, many } = p.firsts;
+  const firsts: Firsts = {
+    changes: add(changes, p.changes, firstOf),
+    tempos: add(tempos, p.tempos, firstOf),
+    songs: add(songs, p.songs, (_, id) => firstEnd(p, id)),
+    steps: add(steps, p.done, (_, id) => firstFinish(p, id)),
+    many: add(many, p.changes, (list, name) => { const at = list.find(({ n }) => n >= MANY)?.at; return at === undefined || list.length < KEEP || changes[name] ? at : 0; }),
+  };
+  return firsts.changes === changes && firsts.tempos === tempos && firsts.songs === songs && firsts.steps === steps && firsts.many === many ? p : { ...p, firsts };
+}
+
+// ---------- on this device ----------
+
+/** The progress of this device. What an older version of the app has stored gets its first numbers here. */
 export function loadProgress(instrument: Instrument): Progress {
   try {
-    return toProgress(JSON.parse(read(keyFor(KEY, instrument)) || 'null'));
+    return withFirsts(toProgress(JSON.parse(read(keyFor(KEY, instrument)) || 'null')));
   } catch {
     return noProgress();
   }
 }
 
-export const saveProgress = (progress: Progress, instrument: Instrument) => write(keyFor(KEY, instrument), JSON.stringify(progress));
+/** Stores the progress and gives it back as it is stored: every change comes through here, and what is new gets its place among the first numbers. */
+export function saveProgress(progress: Progress, instrument: Instrument): Progress {
+  const kept = withFirsts(progress);
+  write(keyFor(KEY, instrument), JSON.stringify(kept));
+  return kept;
+}
 
 const joined = (a: Score[] = [], b: Score[] = []): Score[] =>
   [...a, ...b.filter((s) => !a.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at).slice(-KEEP);
 
 /** Two lots of progress as one, for restoring a backup: nothing that is only in one of them gets lost. */
-export function mergeProgress(a: Progress, b: Progress): Progress {
+export function mergeProgress(one: Progress, two: Progress): Progress {
+  // Each side gets its first numbers before the two are mixed, because afterwards nobody could tell them any more.
+  const [a, b] = [withFirsts(one), withFirsts(two)];
+  const older = <T,>(x: Record<string, T>, y: Record<string, T>, at: (value: T) => number) => {
+    const out = { ...x };
+    for (const [key, value] of Object.entries(y)) if (out[key] === undefined || at(value) < at(out[key])) out[key] = value;
+    return out;
+  };
   const newer = <T extends { at: number }>(x: Record<string, T>, y: Record<string, T>) => {
     const out = { ...x };
     for (const [key, entry] of Object.entries(y)) if (!out[key] || entry.at > out[key].at) out[key] = entry;
@@ -152,6 +259,14 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const knows = (id: string) => (done[id] && done[id] !== a.done[id] ? b : a);
   const gaps = Object.fromEntries(Object.keys({ ...b.gaps, ...a.gaps }).flatMap((id) => { const gap = knows(id).gaps[id]; return gap ? [[id, gap]] : []; }));
   const songs = newer(a.songs, b.songs);
+  const changes = lists(a.changes, b.changes);
+  const tempos = lists(a.tempos, b.tempos);
+  // Where one side only knows that there was something before, the later first number of the other side is not the first one.
+  const only = <T,>(firsts: Record<string, T>, at: (value: T) => number, known: (name: string) => (number | undefined)[]) =>
+    Object.fromEntries(Object.entries(firsts).filter(([name, value]) => known(name).every((day) => day === undefined || day >= at(value))));
+  const open = (side: Progress, id: string) => (isFinished(side, id) && side.firsts.steps[id] === undefined ? side.done[id].at : undefined);
+  // Such a step has come back before, and with that noted its day stays open for good.
+  for (const id of Object.keys(done)) if (done[id].how !== 'skipped' && (open(a, id) ?? open(b, id)) !== undefined) done[id] = { seen: 0, ...done[id] };
   return {
     done,
     gaps,
@@ -159,8 +274,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ready: { ...b.ready, ...a.ready },
     cards: higher(a.cards, b.cards),
     asked: higher(a.asked, b.asked),
-    changes: lists(a.changes, b.changes),
-    tempos: lists(a.tempos, b.tempos),
+    changes,
+    tempos,
     sessions: [...a.sessions, ...b.sessions.filter((s) => !a.sessions.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at),
     songs: Object.fromEntries(Object.entries(songs).map(([id, song]) => [id, { ...song, times: Math.max(a.songs[id]?.times ?? 0, b.songs[id]?.times ?? 0) }])),
     turns: higher(a.turns, b.turns),
@@ -168,6 +283,15 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     ...(a.start || b.start ? { start: [a.start, b.start].includes('found') ? 'found' as const : a.start ?? b.start } : {}),
     ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),
     ...(a.back || b.back ? { back: Math.max(a.back ?? 0, b.back ?? 0) } : {}),
+    watched: higher(a.watched, b.watched),
+    firsts: {
+      changes: only(older(a.firsts.changes, b.firsts.changes, (s) => s.at), (s) => s.at, (name) => [changes[name]?.[0]?.at]),
+      tempos: only(older(a.firsts.tempos, b.firsts.tempos, (s) => s.at), (s) => s.at, (name) => [tempos[name]?.[0]?.at]),
+      songs: only(older(a.firsts.songs, b.firsts.songs, (at) => at), (at) => at, (id) => [a, b].map((side) => (side.firsts.songs[id] === undefined ? side.songs[id]?.at : undefined))),
+      steps: only(older(a.firsts.steps, b.firsts.steps, (at) => at), (at) => at, (id) => [open(a, id), open(b, id)]),
+      // A day that one side does not know is a 0, and that is older than every other day.
+      many: older(a.firsts.many, b.firsts.many, (at) => at),
+    },
   };
 }
 
@@ -178,15 +302,33 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 export const pairName = (a: string, b: string, { hand, notes }: { hand?: 'l' | 'r'; notes?: number } = {}) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–') + (hand && notes ? ` ${hand}${notes}` : '');
 
 export const addScore = (list: Score[] | undefined, n: number, at: number): Score[] => [...(list ?? []), { at, n }].slice(-KEEP);
+/**
+ * Keeps a count of a pair of chords. With `instead` it takes the place of the last one, which was tapped by mistake: such a
+ * number is not the first one either.
+ */
+export function addCount(p: Progress, name: string, n: number, at: number, instead = false): Progress {
+  const list = p.changes[name] ?? [];
+  const wrong = instead ? list.at(-1) : undefined;
+  const next = { ...p, changes: { ...p.changes, [name]: addScore(wrong ? list.slice(0, -1) : list, n, at) } };
+  if (!wrong) return next;
+  const without = <T,>(kept: Record<string, T>, at: (value: T) => number): Record<string, T> => Object.fromEntries(Object.entries(kept).filter(([key, value]) => key !== name || at(value) !== wrong.at));
+  return { ...next, firsts: { ...p.firsts, changes: without(p.firsts.changes, (s) => s.at), many: without(p.firsts.many, (at) => at) } };
+}
 export const lastOf = (list: Score[] | undefined): number | null => (list?.length ? list[list.length - 1].n : null);
 export const bestOf = (list: Score[] | undefined): number | null => (list?.length ? Math.max(...list.map((s) => s.n)) : null);
 
 /** The songs that went through as a whole, not only some of their bars or only the low notes. The names of the speeds say which it was. */
 export const playedWhole = (progress: Progress): Set<string> =>
-  new Set(Object.keys(progress.tempos).flatMap((key) => (key.startsWith('song ') && !/ bars | hand l/.test(key) ? [key.split(' ')[1]] : [])));
+  new Set(Object.keys(progress.tempos).flatMap((key) => (key.startsWith('song ') && isWhole(key) ? [key.split(' ')[1]] : [])));
+
+/** The same with the songs of an older app, which kept no speeds: nothing says that they were only a part. At the piano they were. */
+export const endedWhole = (progress: Progress, instrument: Instrument): Set<string> => {
+  const parts = new Set(Object.keys(progress.tempos).map((key) => key.split(' ')[1]));
+  return new Set([...playedWhole(progress), ...Object.keys(progress.firsts.songs), ...(instrument === 'guitar' ? Object.keys(progress.songs).filter((id) => !parts.has(id)) : [])].filter((id) => progress.songs[id]));
+};
 
 /** The Monday on which the week of a moment began. */
-function weekStart(at: number): number {
+export function weekStart(at: number): number {
   const day = new Date(at);
   day.setHours(0, 0, 0, 0);
   day.setDate(day.getDate() - ((day.getDay() + 6) % 7));

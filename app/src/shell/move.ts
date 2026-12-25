@@ -135,7 +135,7 @@ export interface Move {
   picked?: Change<Picked>;
 }
 
-const sameEntry = (a?: Entry, b?: Entry) => a?.at === b?.at && a?.how === b?.how && a?.seen === b?.seen && a?.out === b?.out;
+const sameEntry = (a?: Entry, b?: Entry) => a?.at === b?.at && a?.how === b?.how && a?.seen === b?.seen && a?.out === b?.out && a?.open === b?.open;
 const sameValue = <T,>(a?: T, b?: T) => a === b;
 const sameNote = (a?: Picked | null, b?: Picked | null) =>
   a?.step === b?.step && a?.from === b?.from && sameEntry(a?.done, b?.done) && a?.cards === b?.cards && a?.asked === b?.asked;

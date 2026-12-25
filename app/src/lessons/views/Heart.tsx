@@ -1,11 +1,12 @@
 // A song by heart: once with the chart, once without, once with. A covered bar opens when it is tapped, and the bars that
 // had to be opened are what is worked on next.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAway } from '../../lib/awake';
 import { lastOf } from '../../lib/progress';
 import { rungsTo } from '../../lib/strum';
 import { CountIn } from '../../music/Bits';
 import { useMusic, type Music } from '../../music/useMusic';
+import { DOUBLE_TAP } from '../../piano/hooks';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { songKey, tempoToday } from '../songs';
@@ -47,11 +48,19 @@ function HeartSong({ entry, song, once, then, done, onOther }: { entry: StepSong
   const [start] = useState(() => reachedWith(stage, song, entry) ?? { rung: 0, tempo: tempoToday(song, entry, rungsTo(song.beats, entry.strum)[0], stage.progress) });
   const music = useMusic(piece, { view: 'chords', level: start.rung + 1, tempo: start.tempo });
   const [round, setRound] = useState(once ? 1 : 0);
+  const [played, setPlayed] = useState(false);
   const [opened, setOpened] = useState<number[]>([]);
   useEffect(() => { if (music.finished) setRound((r) => (once ? 3 : r + 1)); }, [music.finished]);
   const { playing, now } = music;
   useAway(playing, music.stop);
   const over = round > 2;
+  const skipped = useRef(-DOUBLE_TAP);
+  const skip = () => {
+    // One tap too many must not skip two rounds.
+    if (performance.now() - skipped.current < DOUBLE_TAP) return;
+    skipped.current = performance.now();
+    setRound(round + 1);
+  };
   const covered = round === 1;
   const missed = [...opened].sort((a, b) => a - b).map((bar) => bar + 1);
   const strum = piece.levels.chords[start.rung];
@@ -62,8 +71,8 @@ function HeartSong({ entry, song, once, then, done, onOther }: { entry: StepSong
         : `${ROUNDS[round]}. ${covered ? 'Tap a bar only when you are lost. It opens.' : round === 0 ? `${strum.text}. Look for what comes back: most songs are made of two or three lines.` : 'Now look at the places where you were not sure.'}`}
       running={playing}
       line={lineOf(music)}
-      main={playing ? { text: 'Stop', sign: 'stop', go: music.stop } : over ? { text: then, sign: 'next', go: done } : { text: 'Play', sign: 'play', go: () => { if (covered) setOpened([]); music.play({ start: 0, rounds: 1 }); } }}
-      side={over ? [{ text: 'Once more', go: () => setRound(1) }, { text: 'Another song', go: onOther }] : [{ text: round === 0 || once ? 'Another song' : 'Skip this round', go: () => (round === 0 || once ? onOther() : setRound(round + 1)) }, { text: then, go: done }]}
+      main={playing ? { text: 'Stop', sign: 'stop', go: music.stop } : over ? { text: then, sign: 'next', go: done } : { text: 'Play', sign: 'play', go: () => { if (covered) setOpened([]); setPlayed(true); stage.played(); music.play({ start: 0, rounds: 1 }); } }}
+      side={over ? [{ text: 'Once more', go: () => setRound(1) }, { text: 'Another song', go: onOther }] : [{ text: round === 0 || once ? 'Another song' : 'Skip this round', go: () => (round === 0 || once ? onOther() : skip()) }, { text: then, skip: !played, go: done }]}
       tools={over ? undefined : <div className="bp-tools"><Speed music={music} /></div>}
     >
       <CoveredChart music={music} covered={covered} opened={opened} onOpen={(bar) => setOpened([...opened, bar])} />
@@ -87,7 +96,7 @@ export function Heart({ title, say, entries, once = false, then, done }: { title
   const found = chosen && stage.songs.find((song) => song.id === chosen.id);
   if (chosen && found) return <HeartSong key={chosen.id} entry={chosen} song={found} once={once} then={then} done={done} onOther={() => setChosen(null)} />;
   return (
-    <stage.Screen title={title} say={say} side={[{ text: then, go: done }]}>
+    <stage.Screen title={title} say={say} side={[{ text: then, skip: true, go: done }]}>
       <SongCards songs={list.map((x) => x.song)} note={(song) => { const { last } = list.find((x) => x.song === song)!; return last ? `Last at ${last}` : 'A good one to begin with'; }} onPick={(song) => setChosen(list.find((x) => x.song === song)!.entry)} />
     </stage.Screen>
   );

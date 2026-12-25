@@ -12,11 +12,13 @@ const DAY = 86_400_000;
 const SPRING = +new Date('2027-04-08T18:00:00'); // a Thursday
 const WINTER = +new Date('2027-12-09T18:00:00');
 
+/** The first day of every step that is finished, as the app itself keeps it, so that a state can be compared as a whole. */
+const firstsOf = (done) => ({ changes: {}, tempos: {}, songs: {}, steps: Object.fromEntries(Object.entries(done).map(([id, { at }]) => [id, at])), many: {} });
 /** A player who has finished the first `n` steps and has begun the next one. */
 function player(n, now) {
   const done = Object.fromEntries(STEPS.slice(0, n).map((id, i) => [id, { at: now - (n - i) * DAY, how: 'lesson' }]));
   const cards = Object.fromEntries(STEPS.slice(0, n).map((id) => [id, 9]));
-  return { done, cards, sessions: [2, 1].map((ago) => ({ at: now - ago * DAY, step: STEPS[n] ?? '', minutes: 20, long: true })), start: 'nothing' };
+  return { done, cards, sessions: [2, 1].map((ago) => ({ at: now - ago * DAY, step: STEPS[n] ?? '', minutes: 20, long: true })), start: 'nothing', firsts: firstsOf(done) };
 }
 const own = (id, title, from) => ({ ...library.songs.find((song) => song.id === from), id, title, shelf: 'mine', imported: true, addedAt: 1 });
 
@@ -143,7 +145,7 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=home]');
       const goOn = await text('.bp-begin [data-do=start]');
       ok(/^Go on: .+ minutes$/.test(goOn), 'After leaving, today names what comes next', goOn);
-      ok(/Three of three/.test(await text('.bp-card')) && (await page.locator('.bp-week .on').count()) === 3, 'What was played counts in the week already', await text('.bp-card .bp-small'));
+      ok(/This week is full: three sessions/.test(await text('.bp-card')) && (await page.locator('.bp-week .on').count()) === 3, 'What was played counts in the week already', await text('.bp-card .bp-small'));
       ok((await read('guitair.lessons')).sessions.length === 2, 'It is not written down as long as it can go on');
       await shot('shell-kept.png');
       await tap('[data-do=road]');
@@ -238,7 +240,10 @@ module.exports = async ({ ok, newPage, site }) => {
       const ground = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor);
       ok((await ground('.bp-stages li.now i')) === (await ground('.app')), 'The present step is an empty circle');
       ok(/New chords: Am, C, Fmaj7/.test(await text('.bp-about')), 'The new chords of a step', await text('.bp-about'));
-      ok(await page.locator('.bp-about a').evaluateAll((list) => list.length > 1 && list.every((a) => a.target === '_blank' && a.href.startsWith('https://'))), 'Whose ideas are in it, with links that open outside');
+      ok((await page.locator('.bp-about [data-read]').allInnerTexts()).join('|') === 'The 5 cards|4 common mistakes' && !(await page.locator('.bp-about a').count()), 'What can be read of a step, with its real numbers. Whose ideas are in it stands on the page that opens');
+      await tap('.bp-about [data-read=card]');
+      ok(await page.locator('.bp-read .from a').evaluateAll((list) => list.length > 1 && list.every((a) => a.target === '_blank' && a.href.startsWith('https://'))), 'Whose ideas are in it, with links that open outside');
+      await tap('.bp-read [data-do=leave]');
       await shot('shell-road.png');
       await tap('.bp-about [data-song=ag]');
       ok((await text('.bp-stage')).includes('Amazing Grace'), 'A song of the step opens');
@@ -825,14 +830,15 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('.bp-move [data-do=skip]');
       const seen = await page.evaluate(() => {
         const line = document.querySelector('.bp-card .bp-small');
-        const [step, pill1, pill2, week] = line.children;
+        const [step, pill1, pill2, door] = line.children;
+        const week = door.querySelector('.week');
         const title = document.querySelector('.bp-card h1');
         const [words, dots] = [week.firstElementChild, week.querySelector('.bp-week')];
         const base = { line: line.getBoundingClientRect().height, title: title.getBoundingClientRect().top };
         const bad = [];
         let hidden = 0;
         let all = 0;
-        for (const st of ['Step 8 of 19', 'Step 13 of 21']) for (const p1 of ['Skip ahead', 'Place me again']) for (const p2 of ['Back to step 8', 'Back to step 12', 'Back to how it was', 'Back to the beginning', 'Back to the end of the road']) for (const wk of ['No session yet this week', 'One of three sessions this week', 'Three of three sessions this week', 'Four sessions this week']) {
+        for (const st of ['Step 8 of 19', 'Step 13 of 21']) for (const p1 of ['Skip ahead', 'Place me again']) for (const p2 of ['Back to step 8', 'Back to step 12', 'Back to how it was', 'Back to the beginning', 'Back to the end of the road']) for (const wk of ['No session yet this week', 'One of three sessions this week', 'Three of five sessions this week', 'This week is full: three sessions', 'This week is full: seven sessions']) {
           step.textContent = st; pill1.textContent = p1; pill2.textContent = p2; words.textContent = wk;
           const [box, s, w, d, last] = [line, step, words, dots, pill2].map((el) => el.getBoundingClientRect());
           const shown = w.bottom <= box.bottom + 1;
@@ -848,7 +854,7 @@ module.exports = async ({ ok, newPage, site }) => {
         }
         return { bad, hidden, all, label: dots.getAttribute('aria-label') };
       });
-      ok(seen.bad.length === 0 && seen.all === 80, `Today's top line stays one line at ${width}x${height} with every combination of words, and the title does not move`, seen.bad.slice(0, 4).join('; '));
+      ok(seen.bad.length === 0 && seen.all === 100, `Today's top line stays one line at ${width}x${height} with every combination of words, and the title does not move`, seen.bad.slice(0, 4).join('; '));
       ok(width > 1300 ? seen.hidden === 0 : seen.hidden > 0 && seen.hidden < seen.all / 2, width > 1300 ? 'On the large iPad the words of the week are always there' : 'On the small iPad the words of the week give way only where two pills and long words meet, and the dots stay', `${seen.hidden} of ${seen.all}`);
       ok(/^\d+ of \d+ sessions this week$/.test(seen.label), 'The dots still say the week when read out', seen.label);
       await close();

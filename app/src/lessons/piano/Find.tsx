@@ -35,6 +35,7 @@ export function Find({ exercise: { keys }, title, say, once, last, keep, done, t
 
   const show = () => { player.tap(key); setOpen(true); };
   const answer = (yes: boolean) => {
+    stage.played();
     const now = [...asked, { key, found: yes }];
     player.stop();
     setAsked(now);
@@ -63,7 +64,7 @@ export function Find({ exercise: { keys }, title, say, once, last, keep, done, t
       title={open ? `It is ${called(key)}` : `${title}${/[?.!]$/.test(title) ? '' : ','} ${asked.length + 1} of ${all}`}
       say={open ? 'Was it this key? Play it once more and look at the note.' : (!asked.length && say) || 'Find this key on the piano and play it. Then look whether it was the right one.'}
       main={open ? undefined : { text: 'Show me', go: show }}
-      side={open ? [{ text: 'Hear it', go: () => player.tap(key) }] : [{ text: 'Skip', go: done }]}
+      side={open ? [{ text: 'Hear it', go: () => player.tap(key) }] : [{ text: 'Skip', skip: !asked.length, go: done }]}
       tools={open && <Answers answers={[{ text: 'I had it', go: () => answer(true) }, { text: 'Not yet', go: () => answer(false) }]} />}
     >
       <Room name="pl-find">

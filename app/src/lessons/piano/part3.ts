@@ -31,7 +31,7 @@ export const part3: Step[] = [
       items: [
         { ask: 'Were the eight keys connected, up and down, also where the thumb passes?', fix: 1, alone: UP_AND_DOWN },
         { ask: 'Did your elbow stay loose at your side when the thumb passed under?', fix: 2, alone: UP_AND_DOWN },
-        { ask: 'Did you get from bar 5 to bar 6 of Happy Birthday without a stop?', card: 2, alone: { task: 'Play bars 5 to 8 of Happy Birthday once with both hands.', tools: [{ kind: 'loop', song: { id: 'hb', view: 'tune', level: 3, tempos: [72], how: '' }, bars: 4, within: [5, 8], from: 72, target: 84 }] } },
+        { drill: 1, ask: 'Did you get from bar 5 to bar 6 of Happy Birthday without a stop?', card: 2, alone: { task: 'Play bars 5 to 8 of Happy Birthday once with both hands.', tools: [{ kind: 'loop', song: { id: 'hb', view: 'tune', level: 3, tempos: [72], how: '' }, bars: 4, within: [5, 8], from: 72, target: 84 }] } },
       ],
     },
     points: [
@@ -84,7 +84,7 @@ export const part3: Step[] = [
       task: 'First a new line with jumps that you have never seen. Say “step”, “jump” or “same” for each note, then play it. After that play Silent Night for a minute with one low note in each bar, and keep your eyes on the notes.',
       tools: [NEW_LINE, SILENT_NIGHT],
       items: [
-        { ask: 'Did you play the new line with at most one wrong key?', card: 0, alone: { task: 'Read one new line with jumps. Say “step”, “jump” or “same” first, then play it.', tools: [NEW_LINE] } },
+        { drill: 2, ask: 'Did you play the new line with at most one wrong key?', card: 0, alone: { task: 'Read one new line with jumps. Say “step”, “jump” or “same” first, then play it.', tools: [NEW_LINE] } },
         { ask: 'Did you play on without a stop at the wide jumps into bar 5 and bar 17?', card: 4, alone: { task: 'Play Silent Night for a minute with one low note in each bar. Watch the jumps into bar 5 and bar 17.', tools: [SILENT_NIGHT] } },
         { ask: 'Did your right hand stay in one place from bar 17 to bar 20?', fix: 1, alone: { task: 'Play bars 17 to 20 of Silent Night once with one low note in each bar. Watch your right hand.', tools: [{ kind: 'loop', song: { id: 'sn', view: 'tune', level: 2, tempos: [72], how: '' }, bars: 4, within: [17, 20], from: 72, target: 84 }] } },
       ],
@@ -145,7 +145,7 @@ export const part3: Step[] = [
       items: [
         { ask: 'Did you count 30 or more changes with C and G7?', card: 1 },
         { ask: 'Did you count 30 or more changes with C and F?', card: 2 },
-        { ask: 'Was the tune of Jingle Bells louder than the chords from start to end?', card: 7, alone: { task: 'Play Jingle Bells for a minute with three notes in each chord. Listen only to the tune.', tools: [JINGLE_BELLS], show: C_LEFT } },
+        { drill: 1, ask: 'Was the tune of Jingle Bells louder than the chords from start to end?', card: 7, alone: { task: 'Play Jingle Bells for a minute with three notes in each chord. Listen only to the tune.', tools: [JINGLE_BELLS], show: C_LEFT } },
         { ask: 'Can you move your wrist a little up and down while you hold a chord?', fix: 2, alone: { task: 'Play C with three notes in the left hand and hold it. Let your wrist move a little up and down. Then do the same with G7 and F.', tools: [] } },
       ],
     },
@@ -167,7 +167,7 @@ export const part3: Step[] = [
     drills: [
       { name: 'What stays, what moves', how: 'Left hand alone. One minute of C and G7: the thumb stays. Then one minute of C and F: the little finger stays.', goal: '26 with each pair. 20 is enough to go on.', kind: 'changes', pairs: [['C', 'G7'], ['C', 'F']], hand: 'l', notes: 3, target: 26 },
       { name: 'The first line with chords', how: 'Bars 1 to 4 of Ode to Joy. You begin with bars 1 and 2. When G7 comes in bar 2, the right hand only plays its G once more. So you can give all your attention to the left hand.', goal: 'Bars 1 to 4 clean at 72', kind: 'loop', song: { id: 'oj', view: 'tune', level: 4, tempos: [52, 72], how: '' }, bars: 2, within: [1, 4], from: 52, target: 72 },
-      { name: 'Finger 2 stays', how: 'Left hand alone, F and G7. Finger 2 keeps touching the F key and only plays it again. The little finger and the thumb move one key, both in the same direction.', goal: '24 in a minute', kind: 'changes', pairs: [['F', 'G7']], hand: 'l', notes: 3, target: 24 },
+      { name: 'Finger 2 stays', how: 'Left hand alone, F and G7. Finger 2 keeps touching the F key and only plays it again. The little finger and the thumb move one key, both in the same direction.', goal: '26 in a minute', kind: 'changes', pairs: [['F', 'G7']], hand: 'l', notes: 3, target: 26 },
     ],
     songs: [
       { id: 'jb', view: 'tune', level: 4, loop: [5, 8], tempos: [60, 72, 80], how: 'Bars 1 to 4 are all C, so listen for how soft the chords can be. Then come F, C, G7, G7. In the last line it is F, C, G7, C. Think of the next shape on beat 4.' },
@@ -217,7 +217,7 @@ export const part3: Step[] = [
       { title: 'Songs without the pedal', text: 'The pedal is good for long notes and for jumps. A tune that goes from one key to the next, like Ode to Joy, gets blurred by it, and a quick song sounds heavy. Play those without your foot.', show: { staff: { r: 'E4:1,3 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1' } } },
     ],
     mistakes: [
-      { mistake: 'Hand and foot go down together.', notice: 'Each chord still has something of the last one in it.', fix: 'They move in opposite directions: the hand goes down, the foot comes up. Try it without a sound, with your hand on your knee, ten times. Then play.' },
+      { mistake: 'Hand and foot go down together.', notice: 'Each chord still has something of the last one in it.', fix: 'They move in opposite directions: the hand goes down, the foot comes up. Try it without a sound, with your hand on your knee, ten times. Then play.', show: { pedal: ['C', 'F'] } },
       { mistake: 'There is a gap between the chords.', notice: 'It is silent for a moment before each new chord.', fix: 'The hand may leave early, but the foot may not. Keep the pedal down until the new keys are all the way down.', show: { pedal: ['C', 'F'] } },
       { mistake: 'The pedal knocks.', notice: 'You hear a thud with every change, also when you do not play.', fix: 'Move only the ankle, slowly in both directions, and never let the foot leave the pedal. Find the place where the sound begins to stay. You do not have to press much deeper than that.', show: { art: 'piano-pedal' } },
     ],
@@ -261,7 +261,7 @@ export const part3: Step[] = [
       items: [
         { ask: 'Did you count 30 or more changes with C and G?', card: 1 },
         { ask: 'Did you count 30 or more changes with Am and F?', card: 2 },
-        { ask: 'Did both hands play together at every chord of Let It Be?', fix: 0, alone: { task: 'Play Let It Be for a minute with both hands. Listen for whether the deep note and the chord come together.', tools: [LET_IT_BE] } },
+        { drill: 1, ask: 'Did both hands play together at every chord of Let It Be?', fix: 0, alone: { task: 'Play Let It Be for a minute with both hands. Listen for whether the deep note and the chord come together.', tools: [LET_IT_BE] } },
         { ask: 'Did you find Dm at once, without looking it up?', card: 4, alone: { task: 'Play C with your right hand, then Dm, then C again. Do not look them up.', tools: [], show: null } },
       ],
     },

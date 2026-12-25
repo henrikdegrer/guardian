@@ -3,10 +3,28 @@ import { addScore, isFinished, isLeftOut, lastOf, pairName, sessionsOn, type Pro
 import type { Instrument } from '../music/piece';
 import type { Song } from '../types';
 import { chordsNeeded, goalKey, hardBars, inSeason, isWinter, sameEvening, simplified, songKey } from './songs';
-import type { Exercise, Step, StepSong } from './types';
+import { movementOf } from './pairs';
+import type { Exercise, Point, Stage, Step, StepSong } from './types';
 
 /** The parts of a session as the player sees them, the same for guitar and piano. */
 export type Part = 'ready' | 'new' | 'drill' | 'read' | 'hard' | 'song' | 'other' | 'fun' | 'end';
+
+/** What the parts are called, on the start page, on the buttons and on the last page. */
+export const PARTS: Record<Part, string> = {
+  ready: 'Get ready', new: 'New today', drill: 'Exercise', read: 'A new line', hard: 'Hard bars', song: 'Song', other: 'Second song', fun: 'For fun', end: 'The end',
+};
+
+export const HABIT = 'An old habit';
+/**
+ * What a part is called by what is in it. An old habit is nothing new, unless a card came with it, and neither is a question
+ * about an earlier step or a first try that stands alone, as in every second session after the last step.
+ */
+export function partName(part: Part, blocks: Block[]): string {
+  if (part !== 'new' || blocks.some(({ kind }) => kind === 'card')) return PARTS[part];
+  if (blocks.some(({ kind }) => kind === 'watch')) return blocks.some((block) => block.kind === 'watch' && block.old) ? HABIT : PARTS.new;
+  if (blocks.every((block) => block.kind === 'check' && (block.items || block.leftOut))) return 'Quick check';
+  return blocks.every(({ kind }) => kind === 'cold') ? 'First try' : PARTS.new;
+}
 
 export type Block = { part: Part; minutes: number } & (
   /** Guitar: tune, let go of the neck, shoulders down, one breath. Piano: sit, one good sound, and a rhythm to echo. */
@@ -23,7 +41,8 @@ export type Block = { part: Part; minutes: number } & (
   | { kind: 'enough'; step: string }
   /** The new thing of today. */
   | { kind: 'card'; step: string; points: number[] }
-  | { kind: 'watch'; step: string; mistake: number }
+  /** A common mistake. With `old` it is an old habit: a mistake of a step that lies behind the player. */
+  | { kind: 'watch'; step: string; mistake: number; old?: true }
   | { kind: 'drill'; step: string; form: number }
   /** Piano: a new line to read. `nth` is its place in the list of the step. */
   | { kind: 'line'; step: string; nth: number }
@@ -46,6 +65,9 @@ export const MINUTES = { guitar: 20, piano: 15 };
 const DAY = 86_400_000;
 
 // ---------- the road ----------
+
+/** The stages of the road, by the names the player knows them by. */
+export const STAGES: { id: Stage; name: string }[] = [{ id: 'Foundations', name: 'First sounds' }, { id: 'Beginner', name: 'First songs' }, { id: 'Improver', name: 'More songs' }];
 
 /** The steps on the road at this time of the year. Their order is their number. With the progress also the winter steps that
  * the player has picked, begun or finished, so that nothing they did goes away. A step they only left out is nothing they did. */
@@ -104,10 +126,10 @@ export function gapAnswered(progress: Progress, step: Step, yes: boolean[], now:
 }
 
 /** After the questions about going on. A no is asked again two sessions later. */
-export function enoughAnswered(progress: Progress, step: Step, goOn: boolean, now: number): Progress {
+export function enoughAnswered(progress: Progress, step: Step, goOn: boolean, now: number, all = true): Progress {
   const { [step.id]: _, ...ready } = progress.ready;
   return goOn
-    ? { ...progress, ready, done: { ...progress.done, [step.id]: { at: now, how: 'lesson' } } }
+    ? { ...progress, ready, done: { ...progress.done, [step.id]: { at: now, how: 'lesson', ...(all ? {} : { open: true as const }) } } }
     : { ...progress, ready, asked: { ...progress.asked, [step.id]: sessionsOn(progress, step.id) } };
 }
 
@@ -133,7 +155,8 @@ export function leftOutAnswered(progress: Progress, step: Step, yes: boolean[], 
   if (!isLeftOut(progress, step.id)) return progress;
   const verdict = judge(yes);
   const next = { ...progress, back: now, checks: { ...progress.checks, [step.id]: { at: now, yes } } };
-  if (verdict !== 'lesson') return answered(next, step, yes, now);
+  // A step that was left out was never finished before, so today is its first day, also when it was begun long ago.
+  if (verdict !== 'lesson') return { ...answered(next, step, yes, now), firsts: { ...next.firsts, steps: { [step.id]: now, ...next.firsts.steps } } };
   const { [step.id]: _, ...open } = progress.done;
   return { ...next, done: back ? open : { ...progress.done, [step.id]: { at: now, how: 'skipped', seen: 0, ...outSince(progress.done[step.id]) } } };
 }
@@ -227,10 +250,30 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
     : [...finished].sort((a, b) => turns(a) - turns(b))[0];
 }
 
-/** The place in the step's list of the song for today. A song that a card explains waits for this card: `cards` are the ones that come today. */
+/** The chords a card shows. The shape "G 1-2-3-4" is a way to play G. */
+function chordsOn({ show }: Point): string[] {
+  const names = !show ? [] : [
+    ...('chords' in show ? show.chords : []), ...('either' in show ? show.either : []), ...('halves' in show ? [show.halves] : []),
+    ...('strum' in show ? show.strum.flatMap(({ chord }) => chord ?? []) : []),
+  ];
+  return names.map((name) => name.split(' ')[0]);
+}
+
+/** How many cards of its step come before a song: up to the last one with a chord that it needs, or as many as the step says. */
+function cardsBefore(step: Step, entry: StepSong, songs: SongFacts[]): number {
+  const song = songs.find(({ id }) => id === entry.id);
+  // At the piano the order of the songs and of the cards is written for each other.
+  const needed = !song || song.piano ? [] : chordsNeeded(song, entry).filter((chord) => step.chords.includes(chord));
+  return Math.max(entry.after ?? 0, ...needed.map((chord) => step.points.findIndex((point) => chordsOn(point).includes(chord)) + 1));
+}
+
+/**
+ * The place in the step's list of the song for today. A song waits for the card that explains it, or that shows a chord it
+ * needs: `cards` are the ones that come today.
+ */
 function nthToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number, cards = cardsToday(step, progress)): number {
   const seen = Math.max(progress.cards[step.id] ?? 0, ...cards.map((i) => i + 1));
-  const open = progress.done[step.id] ? list : list.filter(({ after = 0 }) => after <= seen);
+  const open = progress.done[step.id] ? list : list.filter((entry) => cardsBefore(step, entry, songs) <= seen);
   return Math.max(0, step.songs.indexOf(songToday(step, open.length ? open : list, songs, progress, now) ?? step.songs[0]));
 }
 
@@ -273,6 +316,19 @@ export function reached(step: Step, progress: Progress): boolean {
 const formAt = (step: Step, session: number): number => Math.floor(session / (step.turn ?? 3)) % step.drills.length;
 /** The form of the exercise for today. */
 export const formToday = (step: Step, progress: Progress): number => formAt(step, sessionsOn(progress, step.id));
+/** The chords of an exercise, called as the cards call them. */
+const chordsIn = (drill: Exercise): string[] => (drill.kind === 'changes' ? drill.pairs.flat() : drill.kind === 'strum' || drill.kind === 'strings' ? drill.chords ?? [] : []).map((name) => name.split(' ')[0]);
+/**
+ * The same, but never ahead of the cards; `cards` are the ones that come today. The exercise goes by the sessions, and a
+ * question of another step can have put a card off. Then it is the last one before it whose chords were all shown.
+ */
+function formShown(step: Step, progress: Progress, cards: number[] = []): number {
+  const seen = Math.max(progress.cards[step.id] ?? 0, ...cards.map((i) => i + 1));
+  const late = (form: number) => chordsIn(step.drills[form]).some((chord) => step.points.findIndex((point) => chordsOn(point).includes(chord)) >= seen);
+  let form = formToday(step, progress);
+  while (form > 0 && !progress.done[step.id] && late(form)) form -= 1;
+  return form;
+}
 
 const pairsIn = (step: Step) => step.drills.flatMap((drill) => (drill.kind === 'changes' ? drill.pairs.map((pair) => ({ pair, name: pairName(...pair, drill), hand: drill.hand })) : []));
 const changesOf = (step: Step) => step.drills.findIndex((drill) => drill.kind === 'changes');
@@ -298,7 +354,7 @@ const counts = (drill: Exercise) => drill.kind !== 'heart' && drill.kind !== 'tr
 /** Has the player ever ended this exercise with a number? */
 const wasTried = (step: Step, form: number, progress: Progress): boolean => {
   const drill = step.drills[form];
-  return !!progress.tempos[drillKey(step, form)] || (drill.kind === 'changes' && drill.pairs.some((pair) => progress.changes[pairName(...pair, drill)]));
+  return !!progress.tempos[drillKey(step, form)] || !!progress.tempos[grownKey(step, form)] || (drill.kind === 'changes' && drill.pairs.some((pair) => progress.changes[pairName(...pair, drill)]));
 };
 
 /** Only one thing: what is due again, or what was new last time, or the change that is the slowest. */
@@ -332,7 +388,7 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
     // exercise that never had its minute has nothing that could have stayed.
     const today = formToday(step, progress);
     const form = piano || !wasTried(step, today, progress) ? formAt(step, sessionsOn(progress, step.id) - 1) : today;
-    if (counts(step.drills[form])) return { ...one, step: step.id, form };
+    if (counts(step.drills[form]) && wasTried(step, form, progress)) return { ...one, step: step.id, form };
   }
   const weak = slowestPair(steps, progress, WEAK[instrument]);
   return weak && { ...one, step: weak.step.id, form: changesOf(weak.step), pair: weak.pair };
@@ -340,12 +396,56 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
 
 // ---------- the new thing ----------
 
-/** Which mistake to look at: first the ones that belong to a no in the check, then the others, one further in every session. */
-export function mistakeToWatch(step: Step, progress: Progress): number {
-  const answers = progress.checks[step.id]?.yes ?? [];
-  const missed = step.check.items.flatMap((item, i) => (answers[i] === false && item.fix !== undefined ? [item.fix] : []));
-  const order = [...new Set([...missed, ...step.mistakes.keys()])];
-  return order[Math.max(0, sessionsOn(progress, step.id) - 1) % order.length];
+/** The name of a mistake in `progress.watched`. */
+export const mistakeKey = (step: string, mistake: number): string => `${step}:${mistake}`;
+/** When the page of a mistake was last shown. One that was never shown comes before all others. */
+const watchedAt = (progress: Progress, step: string, mistake: number, now: number): number => past(progress.watched[mistakeKey(step, mistake)], now);
+/** A day that lies ahead comes from a clock that was wrong once. It counts as never. */
+const past = (at: number | undefined, now: number): number => (at !== undefined && at <= now ? at : -Infinity);
+/** After the page of a mistake was shown. */
+export const watched = (progress: Progress, step: Step, mistake: number, now: number): Progress =>
+  ({ ...progress, watched: { ...progress.watched, [mistakeKey(step.id, mistake)]: now } });
+
+/** Which mistake a session is about. */
+export interface Watch { step: string; mistake: number; old?: true }
+
+/** An old habit does not come again before this. */
+const REST = 28 * DAY;
+
+/**
+ * An old habit: a mistake of the body from a step that lies behind the player on the road, however it came to lie there.
+ * Who left steps out never saw the pages of their mistakes, and habits return. Only a mistake with a pair of drawings
+ * counts, because it is seen and not heard. First those that were never shown, in the order of the road, then the one shown
+ * longest ago.
+ */
+function oldHabit(steps: Step[], step: Step | undefined, progress: Progress, now: number): Watch | undefined {
+  const way = road(steps, now, progress);
+  const behind = (step ? way.slice(0, Math.max(0, way.indexOf(step))) : way).filter(({ id }) => progress.done[id]);
+  const [habit] = behind.flatMap(({ id, mistakes }) => mistakes.flatMap(({ show }, mistake) => (show && 'art' in show && [show.art].flat().some(movementOf) ? [{ step: id, mistake, at: watchedAt(progress, id, mistake, now) }] : [])))
+    .sort((a, b) => (a.at === b.at ? 0 : a.at - b.at));
+  return habit && now - habit.at >= REST ? { step: habit.step, mistake: habit.mistake, old: true } : undefined;
+}
+
+/** Was the last page of this kind an old habit? Then its mistake was of another step than the session it was in. */
+function hadHabit(step: Step, { watched: pages, sessions }: Progress, now: number): boolean {
+  const [name, at] = Object.entries(pages).filter(([, day]) => day <= now).reduce((a, b) => (b[1] > a[1] ? b : a), ['', -Infinity]);
+  // A session is written down at its end. One that is missing was too short to count, and was about the step of today.
+  const about = sessions.find((one) => one.long && one.at >= at)?.step ?? step.id;
+  return name.slice(0, name.lastIndexOf(':')) !== about;
+}
+
+/**
+ * Which mistake to look at: first the ones that belong to a no in the check, then the others of the step, each once. From
+ * then on an old habit and a mistake of the step take turns, and of those the one comes that was shown longest ago.
+ */
+export function mistakeToWatch(steps: Step[], step: Step, progress: Progress, now: number): Watch {
+  const at = (mistake: number) => watchedAt(progress, step.id, mistake, now);
+  const check = progress.checks[step.id];
+  const missed = step.check.items.flatMap(({ fix }, i) => (check?.yes[i] === false && fix !== undefined && at(fix) < check.at ? [fix] : []));
+  const turn = [...step.mistakes.keys()].reduce((a, b) => (at(b) < at(a) ? b : a), 0);
+  const own = missed[0] ?? turn;
+  const all = !missed.length && at(turn) > -Infinity;
+  return (all && !hadHabit(step, progress, now) ? oldHabit(steps, step, progress, now) : undefined) ?? { step: step.id, mistake: own };
 }
 
 /** The cards of today: one, but in the first session as many as its exercise and its song need. A step with more cards than sessions begins with the ones that would be left over. */
@@ -371,7 +471,7 @@ const gapFound = (steps: Step[], progress: Progress): Step | undefined => {
 export const cueToday = (steps: Step[], step: Step, progress: Progress): string => (gapFound(steps, progress) ?? step).cue;
 
 /** The new thing of today. A gap that was just found is explained first, after that the step goes on with its own cards. */
-function newThing(steps: Step[], step: Step, progress: Progress, minutes: number): Block {
+function newThing(steps: Step[], step: Step, progress: Progress, now: number, minutes: number): Block {
   const gap = gapFound(steps, progress);
   if (gap) {
     const item = gap.check.items[progress.gaps[gap.id].items[0]];
@@ -382,7 +482,7 @@ function newThing(steps: Step[], step: Step, progress: Progress, minutes: number
   const points = cardsToday(step, progress);
   return points.length
     ? { part: 'new', kind: 'card', step: step.id, points, minutes }
-    : { part: 'new', kind: 'watch', step: step.id, mistake: mistakeToWatch(step, progress), minutes };
+    : { part: 'new', kind: 'watch', ...mistakeToWatch(steps, step, progress, now), minutes };
 }
 
 /** The exercise of a gap: the one its question names, or the one with the chords of its question, or else the first of its step. */
@@ -396,7 +496,7 @@ function drillToday(steps: Step[], step: Step, progress: Progress, minutes: numb
   const gap = gapFound(steps, progress);
   return gap
     ? { part: 'drill', kind: 'drill', step: gap.id, form: gapForm(gap, progress.gaps[gap.id].items[0]), minutes }
-    : { part: 'drill', kind: 'drill', step: step.id, form: formToday(step, progress), minutes };
+    : { part: 'drill', kind: 'drill', step: step.id, form: formShown(step, progress, cardsToday(step, progress)), minutes };
 }
 
 /** The step whose songs are played today. While a gap is explained and nothing of the next step was shown yet, its chords are still unknown. */
@@ -449,33 +549,38 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
   const piano = instrument === 'piano';
   // Whoever has only a question of an earlier step left does not go back to the first bars of its song.
   const whole = piano && from !== step ? from.songs.filter(({ bars }) => !bars) : [];
-  const nth = nthToday(from, whole.length ? whole : songsFor(from, instrument), songs, progress, now);
+  // A question that was only just found takes the place of today's card. Then a song that waits for a card waits on.
+  const shown = gapFound(steps, progress) ? [] : undefined;
+  const nth = nthToday(from, whole.length ? whole : songsFor(from, instrument), songs, progress, now, shown);
   // At the piano a session is short. When a check has taken minutes, the exercise gives one of them.
   const tight = piano && left < 12;
   const gap = gapToday(steps, progress);
   const cards = cardsToday(step, progress).length;
   // While there are cards, a mistake gets a minute beside them, or nobody would see it before the step is over.
   const watch = cards > 0 && !gap && !tight && sessionsOn(progress, step.id) > 0;
-  // A new line to read has its small place in every session. Then the hard bars have to wait for the song itself.
-  const line = step.reads?.length && left >= 11 ? (cards > 1 ? 1 : 2) : 0;
+  // A new line to read has its small place in every session, once the first card of its step has come: not on an evening that
+  // begins with an open question of the step before. Then the hard bars have to wait for the song itself.
+  const line = step.reads?.length && left >= 11 && (progress.cards[step.id] || !gapFound(steps, progress)) ? (cards > 1 ? 1 : 2) : 0;
   const other = left - line >= (cards > 1 ? 18 : 16) && otherSongs(from).length > 0;
-  // A question that was only just found takes the place of today's card.
-  const second = nthToday(from, otherSongs(from), songs, progress, now, gapFound(steps, progress) ? [] : undefined);
+  const second = nthToday(from, otherSongs(from), songs, progress, now, shown);
   const long = tight || (piano && watch) ? 2 : 3;
   const drill = drillToday(steps, step, progress, long);
   const tool = steps.find(({ id }) => id === drill.step)!.drills[drill.form];
   // The exercise of a gap may be about a rare chord. Then its card comes before the exercise, and not only before the song.
-  const early = drill.step !== step.id && tool.kind === 'changes' ? rareCard(steps, tool.pairs.flat(), progress) : [];
-  const rare = early.length ? [] : rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress);
+  // When the question itself is about that chord, the new thing of today is this very card, and it comes once.
+  const first = newThing(steps, step, progress, now, 0);
+  const fresh = (block: Block) => !(block.kind === 'card' && first.kind === 'card' && first.step === block.step && first.points.includes(block.points[0]));
+  const early = drill.step !== step.id && tool.kind === 'changes' ? rareCard(steps, tool.pairs.flat(), progress).filter(fresh) : [];
+  const rare = early.length ? [] : rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress).filter(fresh);
   const spot = left - 2 * line >= 12 && hasSpot(from.songs[nth], songs, tool);
   const fixed = long + line + early.length + rare.length + (watch ? 1 : 0) + (spot ? 2 : 0) + (other ? 3 : 0) + 1 + 2;
   // With the guitar at least seven minutes are music. At the piano every card gets its minute, and the song three.
   const card = piano ? Math.max(1, Math.min(cards, left - fixed - 3)) : Math.max(1, Math.min(cards > 1 ? 2 * cards : 2, left - fixed - (spot || other ? 4 : 5)));
   return [
-    newThing(steps, step, progress, card),
+    newThing(steps, step, progress, now, card),
     ...early,
     drill,
-    ...(watch ? [{ part: 'drill', kind: 'watch', step: step.id, mistake: mistakeToWatch(step, progress), minutes: 1 } as const] : []),
+    ...(watch ? [{ part: 'drill', kind: 'watch', ...mistakeToWatch(steps, step, progress, now), minutes: 1 } as const] : []),
     ...(line ? [{ part: 'read', kind: 'line', step: step.id, nth: sessionsOn(progress, step.id) % step.reads!.length, minutes: line } as const] : []),
     ...rare,
     ...(spot ? [{ part: 'hard', kind: 'spot', step: from.id, nth, minutes: 2 } as const] : []),
@@ -520,7 +625,7 @@ function foundPlace(steps: Step[], songs: SongFacts[], step: Step, progress: Pro
   const nth = nthToday(from, list, songs, progress, now);
   const rare = rareChord(steps, [from.songs[nth]], songs, progress);
   return [
-    ...(card ? [newThing(steps, step, progress, card)] : []),
+    ...(card ? [newThing(steps, step, progress, now, card)] : []),
     ...(drill ? [drillToday(steps, step, progress, drill)] : []),
     ...rare,
     { part: 'song', kind: 'song', step: from.id, nth, minutes: left - 2 - card - drill - rare.length },
@@ -535,28 +640,42 @@ const checkFirst = (step: Step, progress: Progress) => progress.start !== 'nothi
 /** Do the quick checks that look for the player's place go on in the next session? */
 export const stillFinding = (step: Step, progress: Progress): boolean => progress.start === 'finding' && checkFirst(step, progress);
 
-/** A session when no step is left: songs the player can play. The open question of a check still gets its week of work first, when there is time for it today. */
-function noStep(steps: Step[], progress: Progress, left: number): Block[] {
+/**
+ * After the last step no session has a page about a mistake of its own, so an old habit comes in every second one. The page
+ * was shown at some moment, and a session is written down at its end: one session since then is the one that had the page.
+ */
+function habitDue({ watched: pages, sessions }: Progress, now: number): boolean {
+  const last = Math.max(-Infinity, ...Object.values(pages).filter((day) => day <= now));
+  return sessions.filter(({ long, at }) => long && at >= last).length > 1;
+}
+
+/**
+ * A session when no step is left: songs the player can play. The open question of a check still gets its week of work first,
+ * when there is time for it today. In the other sessions an old habit takes one of the last minutes now and then.
+ */
+function noStep(steps: Step[], progress: Progress, now: number, left: number): Block[] {
   const gap = left >= 11 ? gapToday(steps, progress) : undefined;
   const work: Block[] = gap ? [
-    ...(gapFound(steps, progress) ? [newThing(steps, gap, progress, 2)] : []),
+    ...(gapFound(steps, progress) ? [newThing(steps, gap, progress, now, 2)] : []),
     { part: 'drill', kind: 'drill', step: gap.id, form: gapForm(gap, progress.gaps[gap.id].items[0]), minutes: 3 },
   ] : [];
-  return [...work, { part: 'song', kind: 'old', minutes: left - 3 - work.reduce((sum, block) => sum + block.minutes, 0) }, liked(3), END];
+  const habit = !gap && left >= 11 && habitDue(progress, now) ? oldHabit(steps, undefined, progress, now) : undefined;
+  const page: Block[] = habit ? [{ part: 'new', kind: 'watch', ...habit, minutes: 1 }] : [];
+  return [...work, ...page, { part: 'song', kind: 'old', minutes: left - 3 - work.reduce((sum, block) => sum + block.minutes, 0) }, liked(3 - page.length), END];
 }
 
 /** The rest of a session after the whole check of a step that was left out, when its answers have changed what today is about. */
 export function afterLeftOut(steps: Step[], songs: SongFacts[], progress: Progress, now: number, used: number, instrument: Instrument): Block[] {
   const step = currentStep(steps, progress, now);
   const left = MINUTES[instrument] - used;
-  return step ? restOf(steps, songs, step, progress, now, left, instrument) : noStep(steps, progress, left);
+  return step ? restOf(steps, songs, step, progress, now, left, instrument) : noStep(steps, progress, now, left);
 }
 
 /** What comes after the answers to a check: the next check while it goes well, or else the rest of the session. */
 export function afterAnswers(steps: Step[], songs: SongFacts[], progress: Progress, now: number, used: number, asked: number, instrument: Instrument): Block[] {
   const step = currentStep(steps, progress, now);
   const left = MINUTES[instrument] - used;
-  if (!step) return noStep(steps, progress, left);
+  if (!step) return noStep(steps, progress, now, left);
   if (asked < CHECKS[instrument] && checkFirst(step, progress)) {
     return [{ part: 'new', kind: 'check', step: step.id, minutes: 2 }, ...afterAnswers(steps, songs, { ...progress, checks: { ...progress.checks, [step.id]: { at: now, yes: [] } } }, now, used + 2, CHECKS[instrument], instrument)];
   }
@@ -581,14 +700,15 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
     // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
     // left out has nothing to repeat, so it is the last one the player really had, or else the step of today.
     const one = step && progress.cards[step.id] ? step : lastFinished(steps, progress) ?? step ?? steps[0];
-    const nth = nthToday(one, songsFor(one, instrument), songs, progress, now);
+    // No card comes in five minutes, so a song that waits for one waits on.
+    const nth = nthToday(one, songsFor(one, instrument), songs, progress, now, []);
     const rare = step ? rareChord(steps, [one.songs[nth]], songs, progress) : [];
     return [
       { part: 'ready', kind: 'ready', minutes: 1 },
       weak
         ? { part: 'drill', kind: 'cold', step: weak.step.id, form: changesOf(weak.step), pair: weak.pair, minutes: 1 }
         // At the piano the exercise changes more often, and the next one would come before its card.
-        : { part: 'drill', kind: 'drill', step: one.id, form: instrument === 'piano' ? formAt(one, Math.max(0, sessionsOn(progress, one.id) - 1)) : formToday(one, progress), minutes: 1 },
+        : { part: 'drill', kind: 'drill', step: one.id, form: instrument === 'piano' ? formAt(one, Math.max(0, sessionsOn(progress, one.id) - 1)) : formShown(one, progress), minutes: 1 },
       ...rare,
       step ? { part: 'song', kind: 'song', step: one.id, nth, minutes: 3 - rare.length } : { part: 'song', kind: 'old', minutes: 3 },
       END,

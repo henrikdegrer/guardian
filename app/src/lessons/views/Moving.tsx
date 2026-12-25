@@ -4,15 +4,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CheckIcon, CloseIcon } from '../../music/icons';
 import { FROM_RIGHT, TIMES, WAYS, between, drawn, glides, mixes, momentAt, seenAt, strength, type Move, type Phase } from '../moving';
+import { movementOf } from '../pairs';
 
-// Each movement is a file of its own, fetched when a page shows its pair. The build names them all to the service worker,
-// so they are on the device with the rest of the app.
-const FILES = import.meta.glob<Move>('../../art/moves/*.json', { import: 'default' });
 const here = new Map<string, Move>();
 const coming = new Map<string, Promise<void>>();
 
 function fetchMove(name: string): Promise<void> {
-  const file = FILES[`../../art/moves/${name}.json`];
+  const file = movementOf(name);
   if (!file) return Promise.resolve();
   // One that did not come is asked for again by the next page that wants it.
   if (!coming.has(name)) coming.set(name, file().then((move) => { here.set(name, move); }, () => { coming.delete(name); }));
@@ -29,7 +27,7 @@ export function movesIn(shown: unknown): string[] {
   if (!shown || typeof shown !== 'object') return [];
   if (Array.isArray(shown)) return shown.flatMap(movesIn);
   const art = [(shown as { art?: unknown }).art].flat();
-  const own = art.length === 1 && typeof art[0] === 'string' && FILES[`../../art/moves/${art[0]}.json`] ? [art[0]] : [];
+  const own = art.length === 1 && typeof art[0] === 'string' && movementOf(art[0]) ? [art[0]] : [];
   return [...own, ...Object.values(shown).flatMap(movesIn)];
 }
 

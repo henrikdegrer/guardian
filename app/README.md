@@ -16,7 +16,8 @@ A new version comes by itself when you open the app with a connection. If you st
 
 - **Guitar or piano.** The switch at the top right changes the instrument. Each one has its own road, its own sessions and its own list of songs, and the app remembers where you were in both.
 - **Today.** The next 20 minutes, or 15 at the piano, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
-- **Road.** All steps from the first sound to whole songs. Each one has pictures of what your hands do, exercises, songs, and a check at the end.
+- **Road.** All steps from the first sound to whole songs. Each one has pictures of what your hands do, common mistakes with drawings that move from the wrong way to the right way, exercises, songs, and a check at the end. You can read a step without taking it, and you can skip ahead.
+- **So far.** Your own numbers over the weeks, for each instrument: sessions, the first and the newest count of every exercise, songs played to the end, and a few first times. You choose how many sessions make a full week.
 - **Songs.** Songs with tab or notes, chords and sound, first the ones you can play now. At the piano the list says how to begin a song: with the tune, one low note, two notes or whole chords. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
 - **Add a song.** Photograph a sheet and Claude reads it into chords and tab, or into notes for both hands.
 - **Settings.** Dark or light, backup, your Claude key, starting over.

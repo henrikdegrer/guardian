@@ -98,9 +98,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   };
   const shot = async (page, name) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: path.join(shots, name) }); } };
 
-  // --- the real app, used a little: a session begun, the piano and the light look chosen, a key, a song of one's own ---
+  // --- the real app, used a little: a session begun, the piano, the light look and five sessions a week chosen, a key, a song of one's own ---
   const real = await open('/guardian/app/');
-  await real.evaluate(() => { localStorage.setItem('guitair.look', 'light'); localStorage.setItem('guitair.instrument', 'piano'); localStorage.setItem('guitair.apiKey', 'not-a-real-key'); });
+  await real.evaluate(() => { localStorage.setItem('guitair.look', 'light'); localStorage.setItem('guitair.instrument', 'piano'); localStorage.setItem('guitair.apiKey', 'not-a-real-key'); localStorage.setItem('guitair.goal', '5'); });
   await real.evaluate(() => new Promise((done, fail) => {
     const request = indexedDB.open('guitair', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('songs', { keyPath: 'id' });
@@ -144,6 +144,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await preview.waitForTimeout(700); // a tap that follows a change of page at once is not taken, as with a finger that is still down
   await preview.locator('[data-do=settings]:visible').click();
   await preview.locator('.settings').waitFor();
+  const goal = preview.locator('.settings .choice[aria-label="Sessions a week, guitar"] button');
+  const chosen = await goal.filter({ has: preview.locator('xpath=self::*[@aria-pressed="true"]') }).innerText();
+  await goal.filter({ hasText: '2' }).click();
   await preview.getByRole('button', { name: 'Light', exact: true }).click();
   await preview.waitForTimeout(300);
   ok((await preview.evaluate(() => document.documentElement.dataset.look)) === 'light', 'The look can be changed in the preview');
@@ -153,6 +156,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const after = await stored(preview);
   ok(same(only(after, REAL), before), 'Nothing of the real app was changed by using the preview', Object.keys(before).filter((key) => only(after, REAL)[key] !== before[key]).join(', '));
   const mine = only(after, OWN);
+  ok(chosen === '3' && mine['local musicai-preview.goal'] === '2' && after['local guitair.goal'] === '5', 'The sessions of a week are a number of its own', JSON.stringify([chosen, mine['local musicai-preview.goal'], after['local guitair.goal']]));
   ok(Object.keys(mine).some((key) => key.startsWith('local musicai-preview.lessons')) && mine['local musicai-preview.look'] === 'light' && 'database musicai-preview' in mine, 'What the preview stores has names of its own', Object.keys(mine).join(', '));
   ok(Object.keys(after).every((key) => key in mine || key in before), 'Nothing is stored under any other name', Object.keys(after).filter((key) => !(key in mine) && !(key in before)).join(', '));
 

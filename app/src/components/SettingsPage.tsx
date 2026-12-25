@@ -1,8 +1,9 @@
-// Settings, for someone who opens them twice a year: the look, the backup, the Claude key, starting again, and what this app is.
+// Settings, for someone who opens them twice a year: the look, the sessions of a week, the backup, the Claude key, starting again, and what this app is.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DEFAULT_MODEL, explain, listModels, type ModelChoice } from '../lib/claude';
 import { giveFile } from '../lib/files';
 import { chooseFingering, chordOf, chosenShapes, fingering } from '../lib/fingers';
+import { GOALS, goalFor, restoreGoal, saveGoal } from '../lib/goal';
 import { library } from '../lib/library';
 import { loadLook, saveLook, type Look } from '../lib/look';
 import { toPlayed, type Played } from '../lib/played';
@@ -45,6 +46,8 @@ function placeIn(practised: Instrument[]): string | false {
 
 export function SettingsPage({ instrument, settings, onChange, imported, sides, onRestore, onDeleteAll, onStartOver }: Props) {
   const [look, setLook] = useState(loadLook);
+  const goalsNow = () => ({ guitar: goalFor('guitar'), piano: goalFor('piano') });
+  const [goals, setGoals] = useState(goalsNow);
   const [songsNote, setSongsNote] = useState('');
   const [againNote, setAgainNote] = useState('');
   const [kept, setKept] = useState<boolean | null>(null);
@@ -71,14 +74,14 @@ export function SettingsPage({ instrument, settings, onChange, imported, sides, 
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
     const { guitar, piano } = sides;
     const name = `musicai-backup-${day}.json`;
-    const way = await giveFile(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: guitar.progress, played: guitar.played, fingers: chosenShapes(), pianoLessons: piano.progress, pianoPlayed: piano.played }, null, 1));
+    const way = await giveFile(name, JSON.stringify({ app: 'MusicAI', version: 1, songs: imported, lessons: guitar.progress, played: guitar.played, fingers: chosenShapes(), pianoLessons: piano.progress, pianoPlayed: piano.played, goal: goals.guitar, pianoGoal: goals.piano }, null, 1));
     if (way === 'closed') return setSongsNote('');
     setSongsNote(`The file ${name} was made.${way === 'downloaded' ? ' Look for it in Files, under Downloads.' : ''} It holds ${together([songCount(imported.length), placeIn(lessons)])}. Keep it outside this device too.`);
   };
 
   const restore = async (file: File) => {
     if (file.size > MAX_BACKUP_BYTES) return setSongsNote('That file is too big to be a backup of this app.');
-    let data: { songs?: unknown; lessons?: unknown; played?: unknown; fingers?: unknown; pianoLessons?: unknown; pianoPlayed?: unknown } = {};
+    let data: { songs?: unknown; lessons?: unknown; played?: unknown; fingers?: unknown; pianoLessons?: unknown; pianoPlayed?: unknown; goal?: unknown; pianoGoal?: unknown } = {};
     try {
       const read: unknown = JSON.parse(await file.text());
       if (Array.isArray(read)) data = { songs: read }; // the first backups were only a list of songs
@@ -98,6 +101,9 @@ export function SettingsPage({ instrument, settings, onChange, imported, sides, 
       await onRestore(songs, back);
       // What was chosen on this device stays.
       if (Array.isArray(data.fingers)) for (const shape of data.fingers) if (typeof shape === 'string' && shape in library.shapes && fingering(chordOf(shape)) === chordOf(shape)) chooseFingering(shape);
+      restoreGoal(data.goal, 'guitar');
+      restoreGoal(data.pianoGoal, 'piano');
+      setGoals(goalsNow());
       setSongsNote(`Added from the backup: ${together([(songs.length > 0 || !begun.length) && songCount(songs.length), placeIn(begun)])}.${left ? ` ${songCount(left)} could not be read and ${left === 1 ? 'was' : 'were'} left out.` : ''}`);
     } catch {
       setSongsNote('This device would not store the songs. Check that the browser is not in private mode and has free space.');
@@ -121,6 +127,21 @@ export function SettingsPage({ instrument, settings, onChange, imported, sides, 
         <h2>Look</h2>
         <div className="choice" role="group" aria-label="Look">
           {LOOKS.map(([id, name]) => <button type="button" key={id} aria-pressed={look === id} onClick={() => { saveLook(id); setLook(id); }}>{name}</button>)}
+        </div>
+      </section>
+
+      <section>
+        <h2>Sessions a week</h2>
+        <div className="goals">
+          {INSTRUMENTS.map((id) => (
+            <div className="row" key={id}>
+              <span>{id === 'piano' ? 'Piano' : 'Guitar'}</span>
+              <div className="choice" role="group" aria-label={`Sessions a week, ${id}`}>
+                {GOALS.map((goal) => <button type="button" key={goal} aria-pressed={goals[id] === goal} onClick={() => { saveGoal(goal, id); setGoals(goalsNow()); }}>{goal}</button>)}
+              </div>
+            </div>
+          ))}
+          <p className="aside">Every session counts, also one of 5 minutes.</p>
         </div>
       </section>
 

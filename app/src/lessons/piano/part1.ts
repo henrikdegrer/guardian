@@ -39,12 +39,13 @@ export const part1: Step[] = [
       { title: 'Your hand has its shape already', text: 'Let your right arm hang and look at your hand. The fingers are a little round, all by themselves. Bring exactly this hand to the keys. Do not pull the fingers in. The thumb touches its key with the side of its tip.', show: { art: 'piano-hand' } },
       { title: 'Find C and D', text: 'The black keys come in groups of two and three. The white key just left of a group of two is C. The one between the two is D. This repeats all along the piano. The C nearest the middle is called middle C.', show: { keys: { r: [60, 62], l: [48, 50] }, from: 48, to: 71 } },
       { title: 'One good sound', text: 'Lift your forearm a little and let the hand hang. Now let the arm fall, so that the middle finger lands on a D. When you hear the note, all the work is done. Rest there, then let the wrist float up and take the finger along.', show: { art: ['piano-lift', 'piano-drop', 'piano-rest'] } },
-      { title: 'The thumb is 1', text: 'In both hands the thumb is 1 and the little finger is 5. On some other instruments the index finger is 1, here it is 2. For both songs today, put your right thumb on middle C and one finger on each white key up to G.', show: { hands: true } },
+      { title: 'The thumb is 1', text: 'In both hands the thumb is 1 and the little finger is 5. On some other instruments the index finger is 1, here it is 2. For your first songs, put your right thumb on middle C and one finger on each white key up to G.', show: { hands: true } },
     ],
     mistakes: [
       { mistake: 'You sit too low.', notice: 'Your wrist hangs below the keys, or your shoulders creep up after a few minutes.', fix: 'Raise the bench by two or three centimetres, or add a cushion. Then play five notes and look again: from the elbow to the back of the hand it is almost one straight line.', show: { art: 'piano-seat' } },
       { mistake: 'You go on pushing after the note has sounded.', notice: 'Your fingertip turns white, and the forearm stays hard while the note rings.', fix: 'Pushing cannot change a note that already sounds. Keep only the little weight that holds the key down. Test it: take your wrist with the other hand and move it up and down. It should follow easily.', show: { art: 'piano-rest' } },
       { mistake: 'The last joint of the finger gives way.', notice: 'It bends inwards when the key goes down.', fix: 'Press thumb and finger 3 together so that they make a round O. That is how firm the fingertip should be. Keep that feeling and play five soft notes.', show: { art: 'piano-tip' } },
+      { mistake: 'The hand lies flat.', notice: 'Look from the side: are your knuckles lower than your wrist, or do your fingers lie flat on the keys?', fix: 'Let the arm hang and look at your hand. Bring exactly this hand back to the keys. Do not pull the fingers in. The back of the hand is a bridge, and the fingers only hang from it.', show: { art: 'piano-flat' } },
     ],
     drills: [
       { name: 'Five slow notes', how: 'Use your middle finger, number 3. Lift, let it fall on the D beside middle C, listen until the note gets quieter, float up. Then the same with the left hand, on the next D to the left. That is one try. Stop if something hurts.', goal: 'Five full notes, all about equally loud.', ...FALLING_D },
@@ -79,12 +80,12 @@ export const part1: Step[] = [
       items: [
         { ask: 'Did you get from bar 1 to bar 16 without stopping?', fix: 0, alone: BELLS_TUNE },
         { ask: 'Were at most three notes wrong?', card: 4, alone: BELLS_TUNE },
-        { ask: 'Did “way” in bar 4 last until the next 1?', fix: 1, alone: BELLS_TUNE },
+        { drill: 2, ask: 'Did “way” in bar 4 last until the next 1?', fix: 1, alone: BELLS_TUNE },
         { ask: 'Did you look at your hand only once or twice?', fix: 2, alone: BELLS_TUNE },
       ],
     },
     points: [
-      { title: 'Ears first', text: 'You hear a few notes three times. The first time, only listen. Then hum along. Now find them on the piano. Was it the same? You decide, because the app cannot hear you. Only after that do you see the notes.', show: { keys: { r: [[64, 3]] } } },
+      { title: 'Ears first', text: 'In an exercise by ear you hear a few notes three times. The first time, only listen. Then hum along. Then find them on the piano. Was it the same? You decide, because the app cannot hear you. Only after that do you see the notes.', show: { keys: { r: [[64, 3]] } } },
       { title: 'Five fingers, five keys', text: 'All of Jingle Bells lies on these five keys, so your hand never has to move. Fingers that are not playing rest on their keys. In bar 3, “jingle all”, you jump from finger 5 to finger 1. Do not look: the thumb is already there.', show: { keys: { r: RIGHT_FIVE } } },
       { title: 'Let the key come up', text: 'Bar 1 is three times the same key. The key has to come almost all the way up before it can sound again. Go up with it, then let the hand fall a few centimetres. Small gaps between notes are fine. Connected notes come in step 6.', show: { art: 'piano-drop' } },
       { title: 'Count to four', text: 'A beat is the steady pulse you could walk to. Here four beats make one bar. “All” starts on 3 and lasts a little past 4. “The” is short and comes just before the next 1. “Way” fills a whole bar.', show: { staff: { r: 'E4:1,3 G4:1,5 C4:1.5,1 D4:0.5,2 | E4:4,3', words: ['1', '2', '3, 4', 'and', '1, 2, 3, 4'] } } },
@@ -94,6 +95,7 @@ export const part1: Step[] = [
       { mistake: 'You start again from bar 1 after every slip.', notice: 'Bar 1 is perfect, and you have hardly played bar 8.', fix: 'Leave the slip behind and come in again on the next 1. When the tune is over, go back to that one bar, and then play it together with the bar before it.' },
       { mistake: 'Long notes are too short.', notice: 'After “bells” or “way” you are ahead of the app.', fix: 'Keep the key down and count out loud until the note is over: 3, 4 for “bells”, and 1, 2, 3, 4 for “way”.', show: { staff: { r: 'E4:1,3 E4:1 E4:2 | E4:4', words: ['1', '2', '3, 4', '1, 2, 3, 4'] } } },
       { mistake: 'You look at your hand for every note.', notice: 'Your head goes up and down all the time.', fix: 'Look once, put the thumb on C, and then look straight ahead. Play 1 2 3 4 5 and back until your fingers trust their keys. Then play the tune.', show: { keys: { r: RIGHT_FIVE } } },
+      { mistake: 'The thumb hangs off the keys.', notice: 'While the other fingers play, your thumb hangs in the air in front of the keys.', fix: 'Lay it back on its C, on the side of its tip, and do not press. All five fingers stay over their five keys.', show: { art: 'piano-edge' } },
     ],
     drills: [
       { name: 'The first line by ear', how: 'Finger 3 begins on E. First bar 1. Bar 2 is the same, so bar 3 comes next, then bars 3 and 4, then the whole line. In bar 3, listen for the jump up and the big jump down.', goal: 'Bars 1 to 4 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 1], [3, 3], [3, 4], [1, 4]] },
@@ -129,10 +131,10 @@ export const part1: Step[] = [
       show: { staff: { r: 'C4:2 G4:2', words: ['middle C', 'G'] } },
       tools: [NEW_LINE, ...ODE_TUNE.tools],
       items: [
-        { ask: 'Did you play the new line with at most one wrong key?', card: 1, alone: { task: 'Read one new line. Say “up”, “down” or “same” first, then play it.', tools: [NEW_LINE] } },
+        { drill: 1, ask: 'Did you play the new line with at most one wrong key?', card: 1, alone: { task: 'Read one new line. Say “up”, “down” or “same” first, then play it.', tools: [NEW_LINE] } },
         { ask: 'Did your eyes stay on the notes nearly all the time?', card: 4, alone: ODE_TUNE },
-        { ask: 'Did you get to the end of Ode to Joy without stopping?', fix: 2, alone: ODE_TUNE },
-        { ask: 'Did the low G in bar 12 come right on beat 3?', fix: 1, alone: { task: 'Play bars 9 to 12 of Ode to Joy, round and round. Listen to the low G in bar 12.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 1, bars: [9, 12], tempos: [72], how: '' }, minutes: 1 }] } },
+        { drill: 2, ask: 'Did you get to the end of Ode to Joy without stopping?', fix: 2, alone: ODE_TUNE },
+        { drill: 2, ask: 'Did the low G in bar 12 come right on beat 3?', fix: 1, alone: { task: 'Play bars 9 to 12 of Ode to Joy, round and round. Listen to the low G in bar 12.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 1, bars: [9, 12], tempos: [72], how: '' }, minutes: 1 }] } },
       ],
     },
     points: [
@@ -190,7 +192,7 @@ export const part1: Step[] = [
         { ask: 'Did both hands come down together on the 1, in nearly every bar?', card: 1, alone: BELLS_LINES },
         { ask: 'Did each low note last until the next bar?', fix: 0, alone: BELLS_LINES },
         { ask: 'Did you get through the eight bars at least once without stopping?', card: 4, alone: BELLS_LINES },
-        { ask: 'Was the low note softer than the tune?', card: 5, alone: BELLS_LINES },
+        { drill: 2, ask: 'Was the low note softer than the tune?', card: 5, alone: BELLS_LINES },
       ],
     },
     points: [
@@ -205,6 +207,7 @@ export const part1: Step[] = [
       { mistake: 'The left hand lets go when the right hand moves.', notice: 'In Jingle Bells the low note is gone by beat 3.', fix: 'Play bar 1, stop on beat 3 and look at your left hand. Is the key still down? Do the same in bar 3, where the right hand jumps and the left hand most wants to go along.' },
       { mistake: 'The left hand copies the right hand.', notice: 'In bar 1 of Jingle Bells you hear the low C three times and not once.', fix: 'Play only the first two beats of bar 1: both hands, then right alone. Say “both, right” as you play. When that is safe, add the long note.', show: { staff: { r: 'E4:1,3 E4:1 E4:2', l: 'C3:4,5', words: ['both', 'right', 'right'] } } },
       { mistake: 'You wait until each hand is perfect by itself.', notice: 'Each hand can play its part, but you have hardly tried them together.', fix: 'Playing together is a skill of its own. Two bars are enough to begin with. The first day feels slow and clumsy. That is normal, and what you learn with both hands stays well overnight.' },
+      { mistake: 'Your shoulders creep up.', notice: 'After a line with both hands your shoulders are nearer to your ears than before.', fix: 'Before a hard bar, pull both shoulders up on purpose while you breathe in. Breathe out and let them sink. Then play the bar, a little slower. Feel where your shoulders are after it.', show: { art: 'piano-shoulders' } },
     ],
     drills: [
       { name: 'First line, both hands', how: 'The left hand plays the same low C on every 1, so you can think of the tune. Watch bar 3: the right hand jumps to finger 5 and then to the thumb, and the left hand stays down.', goal: 'Bars 1 to 4 clean at 72', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [52, 72], how: '' }, bars: 2, within: [1, 4], from: 52, target: 72 },
@@ -248,8 +251,8 @@ export const part1: Step[] = [
       tools: [...BELLS_WHOLE.tools, { kind: 'song', song: { id: 'oj', view: 'tune', level: 2, tempos: [72], how: 'Now Ode to Joy with both hands at 72. In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3.' }, minutes: 1 }],
       items: [
         { ask: 'Did you play Jingle Bells to the end without stopping?', card: 3, alone: BELLS_WHOLE },
-        { ask: 'Did the low note change on beat 3 in bars 8 to 11 of Ode to Joy?', card: 2, alone: { task: 'Play bars 8 to 11 of Ode to Joy with both hands, round and round. G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, bars: [8, 11], tempos: [72], how: '' }, minutes: 1 }] } },
-        { ask: 'Was the tune louder than the low notes all the time?', card: 4, alone: BELLS_WHOLE },
+        { drill: 1, ask: 'Did the low note change on beat 3 in bars 8 to 11 of Ode to Joy?', card: 2, alone: { task: 'Play bars 8 to 11 of Ode to Joy with both hands, round and round. G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, bars: [8, 11], tempos: [72], how: '' }, minutes: 1 }] } },
+        { drill: 2, ask: 'Was the tune louder than the low notes all the time?', card: 4, alone: BELLS_WHOLE },
         { ask: 'Did the left hand find its keys without your eyes?', card: 0, alone: BELLS_WHOLE },
       ],
     },

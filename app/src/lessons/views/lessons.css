@@ -1,6 +1,7 @@
 /* What stands inside a part of a lesson. The frame around it is in session.css. Sizes are for a tablet on a music stand:
    read from an arm's length, tapped with a guitar on the lap. */
-.ls-picture { flex: 1; width: 100%; height: 100%; min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden; }
+/* The one row is as high as its place and not as what stands in it, so a picture gets smaller again when the iPad is turned. */
+.ls-picture { grid-template-rows: minmax(0, 1fr); flex: 1; width: 100%; height: 100%; min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden; }
 .ls-middle { width: 100%; height: 100%; display: grid; place-items: center; }
 .ls-picture .link { width: 116px; font-size: 20px; }
 
@@ -23,8 +24,9 @@
    (data-mix): with the strengths that the player gives them (seenAt in ../moving.ts) every point goes straight from its
    colour in the wrong drawing to its colour in the right one. The group stands alone, so that nothing under it is added in. */
 .ls-drawings figure.moving .art [data-mix] { isolation: isolate; } .ls-drawings figure.moving .art [data-mix] > [data-m='good'] { mix-blend-mode: plus-lighter; }
-.ls-drawings figure.moving figcaption { gap: 0; }
-.ls-drawings figure.moving button { flex: 1 1 0; min-width: 0; height: 56px; min-height: 0; margin-top: -8px; padding: 8px 0 0; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 16px; background: none; font: inherit; color: var(--faint); }
+/* Under a small drawing the two labels may be wider than it is. They never lie on each other. */
+.ls-drawings figure.moving figcaption { gap: 0; width: max-content; min-width: 100%; margin-left: 50%; transform: translateX(-50%); }
+.ls-drawings figure.moving button { flex: 1 0 auto; min-width: 0; height: 56px; min-height: 0; margin-top: -8px; padding: 8px 10px 0; display: flex; align-items: center; justify-content: center; gap: 0; border: 0; border-radius: 16px; background: none; font: inherit; color: var(--faint); }
 .ls-drawings figure.moving button.now { color: var(--ink); }
 .ls-drawings figure.moving button span { display: flex; align-items: center; gap: 10px; height: 40px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
 .ls-drawings figure.moving button[aria-pressed='true'] span { border-bottom-color: currentColor; }
@@ -45,6 +47,7 @@
 .ls-watch { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
 .ls-watch > p { flex: none; max-width: 1140px; font-size: 30px; line-height: 1.3; text-align: center; text-wrap: balance; } .ls-watch > p:only-child { font-size: 44px; }
 @media (max-height: 920px) { .ls-watch.tall { flex-direction: row; gap: 48px; } .ls-watch.tall > .ls-picture { flex: 1.6 1 0; } .ls-watch.tall > p { flex: 1 1 0; text-align: left; } }
+@media (orientation: landscape) { .ls-watch.beside { flex-direction: row; gap: 48px; } .ls-watch.beside > .ls-picture { flex: 1.6 1 0; } .ls-watch.beside > p { flex: 1 1 0; text-align: left; } }
 
 /* ---- answers ---- */
 .ls-questions { display: grid; align-content: center; height: 100%; width: 100%; }
@@ -63,6 +66,8 @@
 .ls-numbers { height: 100%; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(56px, 92px); align-content: center; gap: 8px; }
 .ls-numbers button { border-radius: 16px; background: var(--panel); font: 700 34px/1 var(--display); font-variant-numeric: tabular-nums; }
 .ls-numbers .last { outline: 4px solid var(--ink); outline-offset: -4px; }
+/* On a low page seven rows of numbers would reach into the text above and the buttons below. */
+@media (max-height: 900px) { .ls-numbers { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
 
 .ls-five { display: flex; gap: 14px; }
 .ls-five i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line2); }
@@ -133,9 +138,14 @@
 .ls-road { height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(8, auto); gap: 6px 40px; align-content: center; font-size: 24px; }
 .ls-road li { display: flex; align-items: center; gap: 18px; padding: 6px 14px; border-radius: 16px; color: var(--muted); } .ls-road i { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line2); font: 700 20px/1 var(--display); }
 .ls-road .out i { border-style: dashed; border-color: var(--muted); } .ls-road .done i { background: var(--ink); border-color: var(--ink); color: var(--bg); } .ls-road .here { color: var(--ink); font-weight: 600; background: var(--accent-soft); } .ls-road .here i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.ls-grown li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 3fr); gap: 24px; align-items: center; min-height: 88px; padding: 8px 0; border-top: 2px solid var(--line); font-size: 28px; line-height: 1.2; }
+.ls-grown li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(256px, 3fr); gap: 24px; align-items: center; min-height: 88px; padding: 8px 0; border-top: 2px solid var(--line); font-size: 28px; line-height: 1.2; }
 .ls-grown li:last-child { border-bottom: 2px solid var(--line); }
-.ls-grown b { font: 600 32px/1.15 var(--display); } .ls-grown span { color: var(--soft); } .ls-grown em { font-style: normal; text-align: right; color: var(--muted); }
+.ls-grown b { padding-bottom: 6px; font: 600 32px/1.15 var(--display); text-wrap: balance; } .ls-grown span { color: var(--soft); } .ls-grown em { font-style: normal; text-align: right; color: var(--muted); }
+/* A part of today has only a tick or one word at the right, so its name may use that room. */
+.ls-grown [data-went] span { margin-right: -130px; }
+.ls-grown small { display: block; font-size: 24px; } .ls-grown svg { display: block; margin-left: auto; color: var(--ink); }
+/* A sentence has the line for itself. */
+.ls-grown .whole { grid-template-columns: minmax(0, 1fr); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 1100px) {
@@ -148,7 +158,10 @@
 /* ---- a low page, as in Safari with its bars ---- */
 @media (max-height: 980px) {
   .ls-questions li { padding: 10px 0; } .ls-questions button { height: 84px; }
+  .ls-grown li { min-height: 80px; padding: 5px 0; }
   .ls-road { gap: 3px 40px; } .ls-road li { padding: 4px 14px; } .ls-road i { width: 38px; height: 38px; }
 }
+/* On a smaller iPad five lines still have to fit. */
+@media (max-height: 860px) { .ls-grown li { min-height: 70px; padding: 4px 0; } .ls-grown b { font-size: 28px; } }
 /* Even lower, as in a page of Claude: four questions and two lines above them. */
 @media (max-height: 870px) { .ls-questions li { padding: 8px 0; } .ls-questions button { height: 74px; } }

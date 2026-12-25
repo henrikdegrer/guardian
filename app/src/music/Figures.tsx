@@ -392,7 +392,7 @@ export function Figure({ show, width, height = 262 }: { show: Exclude<Show, { ar
   }
   if ('halves' in show) return <Halves name={show.halves} first={show.first} size={Math.min(largest, (width - LINK) / 2)} />;
   if ('strum' in show) return <StrumBars bars={show.strum} width={width} most={Math.max(48, Math.min(104, (height - 130) / 3))} />;
-  if ('tab' in show) return <TabPicture song={show.tab} from={show.bars[0]} to={show.bars[1]} level={show.level} under={show.under} width={width} most={Math.max(34, Math.min(48, height / 9))} />;
+  if ('tab' in show) return <TabPicture song={show.tab} from={show.bars[0]} to={show.bars[1]} level={show.level} under={show.under} width={width} most={Math.max(22, Math.min(48, height / 9))} />;
   if ('say' in show) return <p className="say" style={{ maxWidth: width }}>{show.say.split('\n').map((line) => <span key={line}>{line}</span>)}</p>;
   return <SketchPicture name={show.sketch} width={width} height={height} />;
 }

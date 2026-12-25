@@ -7,6 +7,7 @@
 // The players in lessons.json are made up: they went the road in the computer, each one is at another step.
 // At the end come the drawings that move (ONLY=moves): a card of the guitar and a mistake of the piano that show a pair, the
 // wrong way and the right way, as one drawing. They are opened as a session that was interrupted at that page.
+// After them comes a mistake of an earlier step, an old habit, once for each instrument (ONLY=habit).
 const fs = require('fs');
 const path = require('path');
 const PLAYERS = require('./lessons.json');
@@ -44,6 +45,11 @@ function readPage() {
   const rows = all('nav.bp-way, header.bp-head, section.bp-part, footer.bp-foot').map((e) => e.getBoundingClientRect());
   rows.forEach((r, i) => { if (i && r.top < rows[i - 1].bottom - 1) wrong.push(`row ${i + 1} of the page lies over the one before it`); });
   for (const e of all('button')) { const r = e.getBoundingClientRect(); if (r.height < 55 || r.width < 55) wrong.push(`${name(e)} is only ${Math.round(r.width)}x${Math.round(r.height)}`); }
+  // The bar of the parts reaches across the page to the X, and every part of it is seen.
+  for (const way of all('nav.bp-way')) {
+    const { width } = way.querySelector('ol').getBoundingClientRect();
+    if (width < way.clientWidth - 100 || [...way.querySelectorAll('li i')].some((i) => i.getBoundingClientRect().width < 30)) wrong.push(`the bar of the parts is only ${Math.round(width)} wide`);
+  }
   for (const e of all('h1, p, span, b, small, li, button, figcaption, q')) {
     const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
     if (own && !e.closest('.page, .hidden') && parseFloat(getComputedStyle(e).fontSize) < 20) wrong.push(`${name(e)} is only ${getComputedStyle(e).fontSize} high`);
@@ -270,8 +276,10 @@ function readMove() {
   const figure = figures.find((one) => one.classList.contains('moving'));
   const still = figures.filter((one) => one !== figure).map((one) => ({ way: one.className, says: one.querySelector('figcaption')?.innerText.trim() ?? '', svgs: one.querySelectorAll('.art svg').length, art: box(one.querySelector('.art')), ...box(one) }));
   // Everything else on the page, to see that it stays where it is.
-  const places = JSON.stringify([...document.querySelectorAll('main.bp-look :is(header, h1, .bp-say, footer, button:not(figure button), .ls-picture)')].map(box));
-  if (!figure) return { moving: false, still, places };
+  const places = JSON.stringify([...document.querySelectorAll('main.bp-look :is(header, h1, .bp-say, footer, button:not(figure button))')].map(box));
+  // The place of the drawing and, on the page of a mistake, that of the words that go with it.
+  const [place, words] = ['.ls-picture', '.ls-watch > p'].map((what) => { const el = document.querySelector(`main.bp-look ${what}`); return el && box(el); });
+  if (!figure) return { moving: false, still, places, place, words };
   const shown = (e) => e.getAttribute('display') !== 'none';
   // How strongly what belongs to one way is there: 1 in full, 0 not at all, null when the pair has nothing of that kind.
   const strong = (way) => { const all = [...figure.querySelectorAll(`[data-m=${way}]`)]; return !all.length ? null : all.every(shown) ? Number(all[0].getAttribute('opacity') ?? 1) : all.some(shown) ? -1 : 0; };
@@ -327,7 +335,7 @@ function readMove() {
     shape: Math.round((r.width / r.height) * 10000) / 10000,
   };
   return {
-    moving: true, still, places, phase: figure.dataset.phase, resting: figure.dataset.resting === 'true', far: marks ? far : -2, pictures: bodies[0]?.of ?? 0,
+    moving: true, still, places, place, words, phase: figure.dataset.phase, resting: figure.dataset.resting === 'true', far: marks ? far : -2, pictures: bodies[0]?.of ?? 0,
     label: art.getAttribute('aria-label'), role: art.getAttribute('role'), sheets: art.querySelectorAll(':scope > svg').length,
     // Nothing that was written into the page as markup may carry a style: the drawing (every <svg> and all in it) and the captions.
     inline: figure.querySelectorAll('.art [style], .art style, figcaption [style], figcaption style').length,
@@ -378,6 +386,53 @@ function watchStyles() {
  * in a drawing. For these pages a second policy is laid on that refuses every style attribute in markup.
  */
 const STRICT = `<meta http-equiv="Content-Security-Policy" content="style-src-attr 'none'">`;
+
+/**
+ * An old habit: when the mistakes of the step of today were all shown, the session has one of an earlier step. The app plans
+ * the session itself, and then it is opened at that page, as after an interruption.
+ */
+async function oldHabit(part, { instrument, progress, now, title, from, art }) {
+  const wrong = [];
+  const need = (fine, text) => { if (!fine) wrong.push(text); };
+  const key = (name) => (instrument === 'piano' ? `${name}.piano` : name);
+  const tools = await part.newPage({ viewport: { width: 1376, height: 1032 }, reducedMotion: 'reduce' });
+  const { page } = tools;
+  page.setDefaultTimeout(5000);
+  await page.clock.install({ time: now });
+  await page.addInitScript(fakeSound);
+  await page.addInitScript(([which, name, saved]) => { if (localStorage.getItem(name)) return; localStorage.setItem('guitair.instrument', which); localStorage.setItem(name, saved); }, [instrument, key('guitair.lessons'), JSON.stringify(progress)]);
+  const stored = (name) => page.evaluate((one) => JSON.parse(localStorage.getItem(one) || 'null'), key(name));
+  const tap = async (what) => { await page.locator(`[data-do=${what}]`).first().click(); await page.clock.runFor(700); };
+  await page.goto(part.site.url);
+  await page.clock.runFor(300);
+  const parts = await page.locator('.bp-plan:visible li').allInnerTexts();
+  await tap('start');
+  await tap('leave');
+  const day = await stored('guitair.session');
+  const index = day.blocks.findIndex(({ kind }) => kind === 'watch');
+  const block = day.blocks[index];
+  need(block?.old === true, `the session has ${JSON.stringify(block)}`);
+  need(parts.includes('An old habit'), `Today lists ${parts.join(', ')}`);
+  await page.evaluate(([name, kept]) => localStorage.setItem(name, kept), [key('guitair.session'), JSON.stringify({ ...day, index })]);
+  // Twice: a reload in between keeps the page.
+  for (const time of ['at first', 'after a reload']) {
+    await page.reload();
+    await page.clock.runFor(300);
+    await tap('start');
+    const { title: name, say, text, wrong: bad } = await page.evaluate(readPage);
+    need(name === title && say.startsWith(`From step ${from}. This happens`) && /An old habit, \d minutes?/.test(text) && !text.includes('A common mistake'), `${time} the page says: ${text.slice(0, 160)}`);
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.ls-drawings figure > .art')].map((one) => one.getAttribute('aria-label')));
+    need(drawn.length === 2 && drawn.some((label) => label.includes(art)), `${time} it shows ${drawn.join(' | ') || 'no drawing'}`);
+    need(!bad.length, bad.join(', '));
+    need(!Object.keys((await stored('guitair.lessons')).watched ?? {}).includes(`${block.step}:${block.mistake}`), `${time} its day is stored before the player went on`);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `old-habit-${instrument}.png`) });
+  }
+  await tap('main');
+  const at = (await stored('guitair.lessons')).watched[`${block.step}:${block.mistake}`];
+  need(at > now && at < now + minute, `going on stores ${at}, and it is ${now}`);
+  await tools.context.close();
+  part.ok(!wrong.length, `${instrument}: an old habit has its page, keeps it after a reload, and going on stores its day`, wrong.join('\n     '));
+}
 
 /**
  * A page that shows one pair, with motion allowed and with "Reduce Motion". `block` is the part of the session with the pair,
@@ -474,27 +529,32 @@ async function moves({ ok, newPage, site }, { instrument, pair, progress, now, b
   ok(at.captions.length === 2 && at.captions[0].way === 'bad' && at.captions[0].says === 'Not like this' && at.captions[1].way === 'good' && at.captions[1].says === 'Like this' && at.captions[0].left + at.captions[0].width <= at.captions[1].left + 1
     && at.captions.every((one) => one.icons === 1 && one.held === 'false' && one.height >= 55 && one.top >= at.art.top + at.art.height - 9),
   `${name}: under it both captions as buttons, "Not like this" on the left and "Like this" on the right, each with its sign`, JSON.stringify(at.captions));
-  // Its room is exactly the place of a still drawing. In it the drawing lies on whole pixels of the screen, for which it
-  // may be up to four of them narrower and three lower (see usePlace in Moving.tsx).
-  ok(at.room.height === quiet.still[0].art.height && at.room.width === quiet.still[0].art.width && at.height === quiet.still[0].height && Math.abs(at.middle) <= 1 && at.top === quiet.still[0].top
+  // One drawing has the whole place that the two still ones share, so it is never smaller than one of them. In its room it lies
+  // on whole pixels of the screen, for which it may be up to four of them narrower and three lower (see usePlace in Moving.tsx).
+  const under = at.height - at.room.height + (await page.locator('.ls-facing > p').count()) * 40;
+  ok(at.room.height >= quiet.still[0].art.height && (Math.abs(at.room.width - at.place.width) <= 2 || Math.abs(at.room.height + under - at.place.height) <= 10) && Math.abs(at.middle) <= 1
     && at.fit.inside && at.fit.lost[0] >= -0.01 && at.fit.lost[0] < 5 && at.fit.lost[1] >= -0.01 && at.fit.lost[1] < 4.5 && Math.abs(at.fit.shape - 4 / 3) < 0.001,
-  `${name}: the drawing is as high as the two still ones and stands in the middle`, `${JSON.stringify(at.art)} in the room ${JSON.stringify(at.room)}, ${JSON.stringify(at.fit)}, the figure ${at.height} high at ${at.top}, ${at.middle} px from the middle; still: ${JSON.stringify(quiet.still[0])}`);
+  `${name}: the drawing is as large as its place allows, never smaller than one of the two still ones, and stands in the middle`, `${JSON.stringify(at.art)} in the room ${JSON.stringify(at.room)}, the place ${JSON.stringify(at.place)}, ${JSON.stringify(at.fit)}, the figure ${at.height} high at ${at.top}, ${at.middle} px from the middle; still: ${JSON.stringify(quiet.still[0])}`);
   ok(at.fit.whole && at.fit.sheets, `${name}: the drawing and every sheet of it lie on whole pixels of the screen, so no rim is cut off and nothing is blurred`, JSON.stringify(at.fit));
   const [lit, unlit] = [at.captions.find((one) => one.now), at.captions.find((one) => !one.now)];
   ok(lit && unlit && unlit.contrast >= 4.5 && lit.contrast >= 2 * unlit.contrast, `${name}: the caption that is not true at the moment is faint but can be read (4.5 to 1 or more), the true one stands out`, `faint ${unlit?.contrast} to 1, in full ink ${lit?.contrast} to 1`);
-  ok(at.places === quiet.places, `${name}: everything else on the page is where it is with the two still drawings`, `${at.places}\n     ${quiet.places}`);
+  ok(at.places === quiet.places, `${name}: head, buttons and foot are where they are with the two still drawings`, `${at.places}\n     ${quiet.places}`);
+  // The words of a mistake stand beside the one drawing on a page that is wider than high, and under it on one that is higher.
+  const wide = page.viewportSize().width > page.viewportSize().height;
+  ok(!at.words || (wide ? at.words.left >= at.place.left + at.place.width + 40 : at.words.top >= at.place.top + at.place.height + 10), `${name}: the words of a mistake stand beside the drawing on a wide page, under it on a high one`, JSON.stringify([at.place, at.words]));
+  const standing = JSON.stringify([at.places, at.place, at.words]);
   ok(tools.asked.length === 1, `${name}: the movement is fetched when the page needs it, once`, tools.asked.join(', '));
   ok(new RegExp(`^Not like this: .{20,} Like this: .{20,}$`).test(at.label), `${name}: a screen reader hears what both ways show`, at.label);
   const faults = await tools.faults();
   ok(!faults.length && !calmFaults.length, `${name}: nothing sticks out, is cut off or too small, with the drawing that moves and with the two still ones`, [...faults, ...calmFaults].join('; '));
 
   // ---- the times: from the moment it is there, in steps of 50 ms ----
-  const places = new Set([at.places]);
+  const places = new Set([standing]);
   const seen = [];
   for (let t = 50; t <= ROUND + WRONG + CHANGE + 250; t += 50) {
     await go(50);
     at = await read();
-    places.add(at.places);
+    places.add(JSON.stringify([at.places, at.place, at.words]));
     seen.push({ t, phase: at.phase, far: at.far, now: at.captions.filter((one) => one.now).map((one) => one.way).join(), faint: at.captions.filter((one) => one.faint).length, resting: at.resting });
   }
   const runs = [];
@@ -584,7 +644,8 @@ async function moves({ ok, newPage, site }, { instrument, pair, progress, now, b
   await go(1200);
   const rested = await read();
   ok(anew.phase === 'wrong' && anew.far === 0 && !anew.resting && third.phase === 'change' && !third.resting && rested.resting && rested.far === 1, `${name}: a tap on the drawing at rest starts three more rounds`, JSON.stringify([anew, third, rested].map((one) => [one.phase, one.far, one.resting])));
-  ok((await read()).places === quiet.places, `${name}: held, let go and at rest, everything else on the page is still where it was`);
+  const ended = await read();
+  ok(JSON.stringify([ended.places, ended.place, ended.words]) === standing, `${name}: held, let go and at rest, everything else on the page is still where it was`);
 
   // ---- the page is not shown: time stands still ----
   await tools.fromStart();
@@ -624,7 +685,8 @@ async function moves({ ok, newPage, site }, { instrument, pair, progress, now, b
   const meanwhile = await slow.until(isStill);
   await slow.go(2000);
   const waits = await slow.read();
-  ok(meanwhile && isStill(waits) && JSON.stringify(waits.still) === JSON.stringify(quiet.still) && waits.places === quiet.places, `${name}: until the movement has come, the page shows the two still drawings as before`, JSON.stringify(waits.still));
+  ok(meanwhile && isStill(waits) && waits.still.every((one, i) => one.way === quiet.still[i].way && one.art.left >= waits.place.left - 1 && one.left + one.width <= waits.place.left + waits.place.width + 1 && one.top + one.height <= waits.place.top + waits.place.height + 1)
+    && JSON.stringify([waits.places, waits.place, waits.words]) === standing, `${name}: until the movement has come, the page shows the two still drawings, and everything else already stands where it stays`, JSON.stringify([waits.still, waits.place, waits.words]));
   slow.release();
   const came = await slow.until(isMoving);
   await slow.go(3000);
@@ -737,6 +799,14 @@ module.exports = async (part) => {
     const now = PLAYERS.strum.now;
     const piano = { done: {}, cards: { 'sit-and-sound': 2 }, sessions: [1, 2].map((days) => ({ at: now - days * 86_400_000, step: 'sit-and-sound', minutes: 15, long: true })), start: 'nothing', chosen: 'sit-and-sound', tempos: {}, songs: {} };
     await moves(part, { instrument: 'piano', pair: 'piano-seat', progress: piano, now, block: { part: 'new', kind: 'watch', step: 'sit-and-sound', mistake: 0, minutes: 1 } });
+  }
+  if (!only || only.includes('habit')) {
+    // The step of today is one with all its mistakes shown, and nothing of the steps before it was: they were left out.
+    const now = PLAYERS.strum.now;
+    const player = (step, before) => ({ start: 'found', chosen: step, checks: { [step]: { at: now - 5 * 86_400_000, yes: [] } }, cards: { [step]: 9 }, done: Object.fromEntries(before.map((id) => [id, { at: now - 86_400_000, how: 'skipped' }])),
+      sessions: [{ at: now - 86_400_000, step, minutes: 20, long: true }], watched: Object.fromEntries([0, 1, 2, 3].map((nth) => [`${step}:${nth}`, now - 2 * 86_400_000])) });
+    await oldHabit(part, { instrument: 'guitar', progress: player('steady-hand', ['two-chords-one-song', 'light-clean-touch']), now, title: 'A finger leans on the string next to it', from: 2, art: 'the finger lies flat' });
+    await oldHabit(part, { instrument: 'piano', progress: player('both-hands', ['sit-and-sound']), now, title: 'You sit too low', from: 1, art: 'a bench that is too low' });
   }
   if (only && !only.includes('taps')) return;
   const tools = await openAt(part, PLAYERS.strum);

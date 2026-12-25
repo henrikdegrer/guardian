@@ -69,8 +69,8 @@ Steps 17 to 20 are for a hand that has the open chords. Step 17 changes a chord 
 |---|---|---|
 | Get ready | 2 | Give each string its right note, let go of the neck, shoulders down |
 | One thing from last time | 1 | Once, cold, before anything was practised today. Every second time a question from a finished step instead, 2 minutes |
-| New today | 2 | One card. When all cards are shown, one common mistake |
-| Watch for this | 1 | One common mistake and its cure, beside the card, when there is time |
+| New today | 2 | One card. When all cards are shown, one common mistake, or an old habit |
+| Watch for this | 1 | One common mistake and its cure, or an old habit, beside the card, when there is time |
 | Exercise | 3 | The exercise of the step |
 | Hard bars | 2 | The bars where your hand stops. Songs without a hard bar skip this, and so do evenings whose exercise is these very bars |
 | The song | 3 to 6 | Straight through, as simple as you need it |
@@ -78,13 +78,19 @@ Steps 17 to 20 are for a hand that has the open chords. Step 17 changes a chord 
 | Once more | 1 | The new thing again |
 | Just play | 2 | Something you like. Nothing is counted. |
 
+The mistake of a session is first the one that belongs to a no in the quick check, then each mistake of the step once. After that an old habit and a mistake of the step take turns. An old habit is a mistake with a drawing of the wrong and the right way, from a step that lies behind you, also when you left it out or its check went well: first those never shown, in the order of the road, then the one shown longest ago, and none again within four weeks. The guitar road has 52 common mistakes, 25 of them with such a drawing. The piano road has 69, 12 of them with one. Somebody who comes to step 9 by quick checks has seen the drawings of the steps before it after about three months: 36 sessions on the guitar, 57 at the piano. After the last step an old habit comes in every second session and takes one of the minutes for fun, so nobody who went fast misses them.
+
 So 9 to 11 of the 20 minutes are music: songs, tunes and the hard bars of the song. Never less than 7, also when a question or a big card takes its time.
 
 The 5-minute version has nothing new in it. It repeats one exercise and one song.
 
 Pauses do no harm. Whoever plays every other week walks the same road as everybody else. After a break that is long for this player, at least ten days, the first evening only brings back what is already known. A question that is still open costs one more week at most, and then the road goes on.
 
-There is no daily streak. In seven studies people were less likely to carry on after a broken one. The app counts sessions a week, out of three.
+There is no daily streak. In seven studies people were less likely to carry on after a broken one. The app counts sessions a week. The player chooses how many make a full week, from two to five, for each instrument; without a choice it is three for the guitar and four for the piano. Every session counts, also one of 5 minutes. When the number is reached the app says that the week is full, and more sessions are neither asked for nor held back.
+
+The last page of a session says what has grown, in numbers the player counted, tapped or said, and never in more than five lines. Beside the number of last time it shows the first one with its month ("12 in September"), once that is three weeks old and today's is higher. The first count of each pair of chords, the first speed of each song and exercise, and the days a song first went through and a step was first finished are kept for good. A day that nobody can know any more is left open. When there is little news the page lists the parts of today, with a tick for what was gone through and the word "skipped" for what was passed over. An exercise in which something was counted, answered or played is never called skipped. The session that finishes the last step of a stage says so, with up to three sentences about what the player can do now. They are the goals of steps that were worked through and whose questions all got a yes: after a "Not yet" the page does not say "You can".
+
+The page "So far" shows the player's own numbers over the weeks, for each instrument. It opens from the week on Today and from the Road. On top stands one sentence, then and now, from the pair of chords that has gained most between its first and its newest count, at least two weeks apart. When no pair has grown it is a song, and otherwise the number of sessions. Below it are the sessions of the last twelve weeks as dots, with a line at the player's own number, the first and the newest number of every pair and, at the piano, of every exercise that ends with a number, the songs that were played to the end with their first and newest speed, the steps, and a few first times with their dates. A verse, a chorus or some bars are not the song. When the last twelve weeks have no session, the picture goes and the number of weeks stays. A number that went down is shown as it is, without a word about it. Nothing is said about weeks without a session, there is no average and no percentage, and nothing lists what is still to be reached. A number older than six weeks is given with its month and is not called "now". The speeds of a song are only compared when it was played with the same strum or on the same level. A first day is kept from the time it happens, so it never moves, and a first day that nobody can know is left out.
 
 ## Leaving steps out
 
@@ -97,7 +103,9 @@ A step that is left out is not finished, and the app never says it is. On the Ro
 
 Until the first session at the new place is over, Today offers the way back. It puts back exactly what the move changed, and a step you had picked on the Road is picked again. What you earned since stays.
 
-What a step would have taught is not caught up. Its cards are not shown, and a song may name a chord whose card you never saw.
+What a step would have taught is not caught up. Its cards are not shown in a session, only the one card of a rare chord before the first song that needs it. Otherwise a song may name a chord whose card you never saw. In a step you did not leave out, a song and an exercise wait for the card with their chord, also when a question about an earlier step has put a card off.
+
+The cards and the common mistakes of any step can be read on the Road, behind "Read" in the box of the step, without taking it. Your place on the Road does not change: a card you read there still comes in its session. Only the fingers you choose for a chord are kept. The teachers whose ideas are in a step are named on these pages.
 
 ## What is my own idea and has not been tested
 
