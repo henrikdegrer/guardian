@@ -45,6 +45,35 @@
 # High, O Little Town of Bethlehem (Redner's tune), I Saw Three Ships and Ding Dong
 # Merrily on High were converted from the scores in their English Wikipedia articles
 # with tools/melodies/ly2tab.py. Frère Jacques is written from the well-known round.
+#
+# Sources for the eleven easy tunes, from Gubben Noak to Spring. They were converted by a script, which compared the sources note by
+# note, and moved to G. The chords are simple ones. "Agree" means that all notes and lengths are the same.
+# Gubben Noak: Bellman's song, printed in 1791 (Fredmans sånger, no. 35), in the simpler form that is sung today. Four versions on
+#   github.com agree (a page of a Swedish teacher, Meister, pling, lilla-piano), but for bar 6: it has the three notes that these words need.
+#   Words: Swedish Wikipedia.
+# Largo from the New World: the woodwind part of Symphony no. 9, second movement, in the Mutopia Project, after the first print of
+#   1894. Lengths doubled.
+# Mary Had a Little Lamb: words printed in 1830, tune in 1867. visualnotes, pling and feza-piyano on github.com agree. Words: English
+#   Wikipedia.
+# Imse vimse spindel: the score in the English Wikipedia article Itsy Bitsy Spider, without its upbeats, because the Swedish words
+#   have none, and with two notes joined into one in bars 2 and 14, where these words have one syllable less. A Swedish print
+#   (musicnotes.com MN0198215) has the same keys in bars 1 to 4. The words were first printed in 1943 and are not here.
+# Big Ben: the bells of the full hour, as the English Wikipedia article Westminster Quarters describes them. The fourth bell lasts three
+#   beats, as in a print (musicnotes.com MN0249944). The article gives it two, and a remark in its text calls that disputed.
+# Vi äro musikanter: traditional, in print between 1908 and 1934. lilla-piano on github.com, after Mama Lisa's World. abc-solfege-tool
+#   there has the same bars 9 to 16, and the same chords. Words: Swedish Wikisource.
+# Små grodorna: traditional, printed in 1922. lilla-piano on github.com, lengths doubled, with its chords. A print (musicnotes.com
+#   MN0195018, bars 1 to 16) has the same dotted notes and the same chords. Only the note before bar 9 is another one there, B here in G.
+#   Words: Swedish Wikisource.
+# Can-can: the second half of the theme, from a ringtone. A print agrees, and a MIDI file but for its first note, which is an octave
+#   lower there. Lengths doubled.
+# Morning Mood: the first four bars. A ringtone, compared with a print, without its grace notes and with two plain notes at the end of bar 2.
+#   The minor chord in bar 3 as in a version for four guitars (abc_search on github.com).
+# Old MacDonald Had a Farm: the score in the Swedish Wikipedia article. pling on github.com agrees. The words were printed in 1917.
+#   Mac-Don-ald is divided as in two prints (musicnotes.com MN0127907 and MN0251428).
+# Spring: the first violin in the Mutopia Project, after the print of 1725, from the soft repeat of the theme on. Lengths doubled. In bars
+#   5, 7 and 9 the second violin decides about the second chord.
+# Gubben Noak is sung at about 160 and Små grodorna danced at about 200. Here they have 120: on the guitar a song opens at this speed.
 
 song sn | Silent Night | Gruber, 1818 · G major · 3/4
 shelf xmas
@@ -826,6 +855,199 @@ bar A3:in-:.5 A3:te:.5 B3:än:.75 C4:men:.25
 bar B3:stjär-:.5 A3:nor-:.5 G3:na:.5 F#3:på:.5
 bar G3:him-:.5 A3:me-:.5 B3:len:.5 G3:de:.5
 bar F#3:blän-:1 E3:ka:1
+
+# Eleven easy tunes for the first steps, also shared by both instruments. Their sources stand at the top of this file.
+song gn | Gubben Noak | Carl Michael Bellman, 1791 · G major · 4/4 · the tune of “Björnen sover”
+shelf famous
+time 4 | tempo 120 | strum D-D-D-D
+chords G | D7 | G D7 | G | G | D7 | D7 | D7 G | G | D7 | G D7 | G
+bar G3:Gub-:1 G3:ben:1 G3:No-:1 B3:ak:1
+bar A3:gub-:1 A3:ben:1 A3:No-:1 C4:ak:1
+bar B3:var:1 B3:en:1 A3:he-:1 A3:ders-:1
+bar G3:man:4
+bar B3:När:1 B3:han:1 B3:gick:1 B3:ur:1
+bar D4:ar-:2 C4:ken:1 C4:plan-:1
+bar A3:te-:1 A3:ra:1 A3:han:1 A3:på:1
+bar C4:mar-:2 B3:ken:2
+bar G3:myc-:1 G3:ket:1 G3:vin:1 B3:ja:1
+bar A3:myc-:1 A3:ket:1 A3:vin:1 C4:ja:1
+bar B3:det-:1 B3:ta:1 A3:gjor-:1 A3:de:1
+bar G3:han:4
+
+song nw | Largo from the New World | Antonín Dvořák, 1893 · G major · 4/4 · from the New World Symphony
+shelf famous
+time 4 | tempo 80 | strum D-D-D-D
+chords G | G | D7 | D7 | G | G | D7 | G
+bar B3::1.5 D4::.5 D4::2
+bar B3::1.5 A3::.5 G3::2
+bar A3::1.5 B3::.5 D4::1.5 B3::.5
+bar A3::4
+bar B3::1.5 D4::.5 D4::2
+bar B3::1.5 A3::.5 G3::2
+bar A3::1 B3::1 A3::1.5 G3::.5
+bar G3::4
+
+song ml | Mary Had a Little Lamb | Words by Sarah Josepha Hale, 1830 · G major · 4/4
+shelf famous
+time 4 | tempo 120 | strum D-D-D-D
+chords G | G | D7 | G | G | G | D7 | G
+bar B3:Ma-:1 A3:ry:1 G3:had:1 A3:a:1
+bar B3:lit-:1 B3:tle:1 B3:lamb:2
+bar A3:lit-:1 A3:tle:1 A3:lamb:2
+bar B3:lit-:1 D4:tle:1 D4:lamb:2
+bar B3:Ma-:1 A3:ry:1 G3:had:1 A3:a:1
+bar B3:lit-:1 B3:tle:1 B3:lamb:1 B3:its:1
+bar A3:fleece:1 A3:was:1 B3:white:1 A3:as:1
+bar G3:snow:4
+
+song iv | Imse vimse spindel | Traditional American · G major · 6/8 · “Itsy Bitsy Spider” in English
+shelf famous
+time 6 | tempo 180 | strum down on 1 and 4, light strokes between
+chords G | G | D7 | G | G | G | D7 | G | G | G | D7 | G | G | G | D7 | G
+bar G3::2 G3::1 G3::2 A3::1
+bar B3::3 B3::3
+bar A3::2 G3::1 A3::2 B3::1
+bar G3::6
+bar B3::3 B3::2 C4::1
+bar D4::3 D4::3
+bar C4::2 B3::1 C4::2 D4::1
+bar B3::6
+bar G3::3 G3::2 A3::1
+bar B3::3 B3::3
+bar A3::2 G3::1 A3::2 B3::1
+bar G3::6
+bar G3::2 G3::1 G3::2 A3::1
+bar B3::3 B3::3
+bar A3::2 G3::1 A3::2 B3::1
+bar G3::6
+
+song bb | Big Ben | Westminster chimes, 1793 · G major · 3/4
+shelf famous
+time 3 | tempo 80 | strum D-DU-DU
+chords G | D7 | G | G | G | D7 | D7 | G
+bar G3::1 B3::1 A3::1
+bar D3::3
+bar G3::1 A3::1 B3::1
+bar G3::3
+bar B3::1 G3::1 A3::1
+bar D3::3
+bar D3::1 A3::1 B3::1
+bar G3::3
+
+song vm | Vi äro musikanter | Traditional · G major · 4/4
+shelf famous
+time 4 | tempo 108 | strum D-DU-UDU
+chords G | G | D7 | G | G | G | D7 | G | G | G | D7 | G | G | G | D7 | G
+pick D3:Vi:1
+bar G3:ä-:1.5 G3:ro:.5 G3:mu-:1 A3:si-:1
+bar B3:kan-:2 B3:ter:1 B3:allt:1
+bar A3:i-:1 G3:från:1 A3:Ska-:1 B3:ra-:1
+bar G3:borg:3 D3:Vi:1
+bar G3:ä-:1.5 G3:ro:.5 G3:mu-:1 A3:si-:1
+bar B3:kan-:2 B3:ter:1 B3:allt:1
+bar A3:i-:1 G3:från:1 A3:Ska-:1 B3:ra-:1
+bar G3:borg:4
+bar B3:Vi:2 D4:kan:2
+bar B3:spe-:2 D4:la:2
+bar A3:fi-:1.5 A3:o-:.5 A3:li-:1 A3:o-:1
+bar B3:li-:1 A3:o-:1 G3:lej:2
+bar B3:vi:2 D4:kan:2
+bar B3:spe-:2 D4:la:2
+bar A3:bas-:1.5 A3:fi-:.5 A3:ol:1 A3:och:1
+bar G3:flöjt:2 r:1
+
+song sg | Små grodorna | Traditional · G major · 4/4
+shelf famous
+time 4 | tempo 120 | strum bass-strum
+chords G | G | G | D7 | D7 | D7 | D7 | G | G | G | G | D7 | D7 | D7 | D7 | G | G | G | G | D7 | D7 | D7 | D7 | G
+parts 1 Små grodorna, 9 Ej öron, 17 Kou ack ack ack
+pick D4:Små:1
+bar B3:gro-:1.5 B3:dor-:.5 B3:na:1 D4:små:1
+bar B3:gro-:1.5 B3:dor-:.5 B3:na:1 D4:är:1
+bar E4:lus-:1 D4:ti-:1 C4:ga:1 B3:att:1
+bar A3:se:2 r:1 C4:Små:1
+bar A3:gro-:1.5 A3:dor-:.5 A3:na:1 C4:små:1
+bar A3:gro-:1.5 A3:dor-:.5 A3:na:1 C4:är:1
+bar D4:lus-:1 C4:ti-:1 B3:ga:1 A3:att:1
+bar G3:se:2 r:1 D4:Ej:1
+bar B3:ö-:2 B3:ron:1 D4:ej:1
+bar B3:ö-:2 B3:ron:1 D4:ej:1
+bar E4:svan-:1 D4:sar:1 C4:ha-:1 B3:va:1
+bar A3:de:2 r:1 C4:Ej:1
+bar A3:ö-:2 A3:ron:1 C4:ej:1
+bar A3:ö-:2 A3:ron:1 C4:ej:1
+bar D4:svan-:1 C4:sar:1 B3:ha-:1 A3:va:1
+bar G3:de:2 r:1 D4:Kou:1
+bar B3:ack:1 B3:ack:1 B3:ack:1 D4:kou:1
+bar B3:ack:1 B3:ack:1 B3:ack:1 D4:kou:1
+bar E4:ack:1 D4:ack:1 C4:ack:1 B3:ack:1
+bar A3:aa:2 r:1 C4:Kou:1
+bar A3:ack:1 A3:ack:1 A3:ack:1 C4:kou:1
+bar A3:ack:1 A3:ack:1 A3:ack:1 C4:kou:1
+bar D4:ack:1 C4:ack:1 B3:ack:1 A3:ack:1
+bar G3:aa:2 r:1
+
+song cc | Can-can | Jacques Offenbach, 1858 · G major · 4/4 · from Orpheus in the Underworld
+shelf famous
+time 4 | tempo 132 | strum bass-strum
+chords G | D7 | G | G | D7 | D7 | G D7 | G
+bar G3::4
+bar A3::1 C4::1 B3::1 A3::1
+bar D4::2 D4::2
+bar D4::1 E4::1 B3::1 C4::1
+bar A3::2 A3::2
+bar A3::1 C4::1 B3::1 A3::1
+bar G3::1 D4::1 A3::1 B3::1
+bar G3::4
+
+song mm | Morning Mood | Edvard Grieg, 1875 · G major · 6/8 · from Peer Gynt
+shelf famous
+time 6 | tempo 144 | strum down on 1 and 4, light strokes between
+chords G | G | G Em | G
+bar D4::1 B3::1 A3::1 G3::1 A3::1 B3::1
+bar D4::1 B3::1 A3::1 G3::1 A3::1 B3::1
+bar D4::1 B3::1 D4::1 E4::1 B3::1 E4::1
+bar D4::1 B3::1 A3::1 G3::3
+
+song po | Old MacDonald Had a Farm | Traditional American · G major · 4/4
+shelf famous
+time 4 | tempo 120 | strum bass-strum
+chords G | C G | G D7 | G | G | C G | G D7 | G | G | G | G | G | G | C G | G D7 | G
+bar G3:Old:1 G3:Mac-:1 G3:Don-:1 D3:ald:1
+bar E3:had:1 E3:a:1 D3:farm:2
+bar B3:E-:1 B3:I-:1 A3:E-:1 A3:I-:1
+bar G3:O:3 D3:And:1
+bar G3:on:1 G3:that:1 G3:farm:1 D3:he:1
+bar E3:had:1 E3:a:1 D3:cow:2
+bar B3:E-:1 B3:I-:1 A3:E-:1 A3:I-:1
+bar G3:O:3 D3:With:.5 D3:a:.5
+bar G3:moo:1 G3:moo:1 G3:here:1 D3:and:.5 D3:a:.5
+bar G3:moo:1 G3:moo:1 G3:there:2
+bar G3:Here:.5 G3:a:.5 G3:moo:1 G3:there:.5 G3:a:.5 G3:moo:1
+bar G3:eve-:.5 G3:ry-:.5 G3:where:.5 G3:a:.5 G3:moo:1 G3:moo:1
+bar G3:Old:1 G3:Mac-:1 G3:Don-:1 D3:ald:1
+bar E3:had:1 E3:a:1 D3:farm:2
+bar B3:E-:1 B3:I-:1 A3:E-:1 A3:I-:1
+bar G3:O!:4
+
+song vs | Spring, from The Four Seasons | Antonio Vivaldi, 1725 · G major · 4/4
+shelf famous
+time 4 | tempo 112 | strum D-D-D-D
+chords G | G | G | G | G D7 | D7 | G D7 | G | G D7 | G | G | G D7 | G
+pick G3::1
+bar B3::1 B3::1 B3::1 A3::.5 G3::.5
+bar D4::3 D4::.5 C4::.5
+bar B3::1 B3::1 B3::1 A3::.5 G3::.5
+bar D4::3 D4::.5 C4::.5
+bar B3::1 C4::.5 D4::.5 C4::1 B3::1
+bar A3::2 r:1 G3::1
+bar D4::1 C4::.5 B3::.5 C4::1 D4::1
+bar E4::1 D4::2 G3::1
+bar D4::1 C4::.5 B3::.5 C4::1 D4::1
+bar E4::1 D4::2 G3::1
+bar E4::1 D4::2 C4::1
+bar B3::1 A3::.5 G3::.5 A3::2
+bar G3::3
 
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).

@@ -31,6 +31,8 @@ export interface Written {
   key?: string;
   /** A word under each note of the upper hand, like "step", "same", "jump". */
   words?: string[];
+  /** The rests have a word as well, so that the count goes on through the silence. */
+  rests?: true;
   /** The names of the chords above each bar, like "G7 C". */
   chords?: string[];
 }
@@ -157,6 +159,8 @@ export interface CheckItem {
   fix?: number;
   /** The exercise that trains it after a no, by its place in the step. Without it: the one with the chords of the question, or else the first. */
   drill?: number;
+  /** No later step trains it, so the app does not say that one does. */
+  apart?: true;
   /**
    * When this question comes back alone: what to do for it, and with which exercises. An empty list: the player only tries it
    * with the guitar. `read` is a text to read out loud meanwhile. Without all this it is the exercise of the check that has the

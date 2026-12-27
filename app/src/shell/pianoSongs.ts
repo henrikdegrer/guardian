@@ -17,6 +17,8 @@ const WHOLE_CHORDS = 'whole-chords';
 /** In these tunes a finger goes over the thumb, or the thumb under the hand. A step of its own teaches that. */
 const CROSSING = 'thumb-under';
 const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st'];
+/** The left thumb takes notes of the tune, on the G below middle C. This step shows where it lies, and the page has two staves for it. */
+const LEFT_THUMB = 'read-by-step';
 
 /** What the player's hands can do after some steps. */
 interface Hands {
@@ -65,6 +67,9 @@ export function pianoSkill(steps: Step[], finished: Step[], road: Step[], progre
 /** The note that names a chord, or the one after the stroke in a chord like "D/F#". */
 const lowOf = (chord: string): string => (/\/([A-G][#b]?)$/.exec(chord) ?? /^([A-G][#b]?)/.exec(chord))?.[1] ?? chord;
 
+/** So many notes of a tune are for the left thumb. One alone, as in Ode to Joy, does not keep a tune waiting. */
+const forThumb = (song: PianoSong): number => [...song.pickup, ...song.tune.flat()].filter((note) => note.left).length;
+
 /** The level on which the player can begin a song of the app, or 0 when it is too early for it. */
 function reached(song: PianoSong, chords: string[], { finished, stage, chords: taught, known }: Hands): number {
   const met = known.get(song.id) ?? 0;
@@ -74,7 +79,7 @@ function reached(song: PianoSong, chords: string[], { finished, stage, chords: t
     // The low notes of a chart are single white keys with a name the player knows.
     return Math.max(met, finished.has(WHOLE_CHORDS) && all ? 3 : finished.has(LOW_NOTE) && low.every((name) => name.length === 1) ? 1 : 0);
   }
-  if (stage < song.stage || (CROSSED.includes(song.id) && !finished.has(CROSSING))) return met;
+  if (stage < song.stage || (CROSSED.includes(song.id) && !finished.has(CROSSING)) || (forThumb(song) > 1 && !finished.has(LEFT_THUMB))) return met;
   if (finished.has(WHOLE_CHORDS) && all) return Math.max(met, 4);
   if (finished.has(TWO_NOTES) && all) return Math.max(met, 3);
   // Under a tune the first low notes are C, F and G. Others come with their chords.

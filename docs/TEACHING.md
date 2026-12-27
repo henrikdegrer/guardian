@@ -82,7 +82,7 @@ The mistake of a session is first the one that belongs to a no in the quick chec
 
 So 9 to 11 of the 20 minutes are music: songs, tunes and the hard bars of the song. Never less than 7, also when a question or a big card takes its time.
 
-The 5-minute version has nothing new in it. It repeats one exercise and one song.
+The 5-minute version has nothing new in it. It repeats one exercise and one song. At the piano these are the ones of last time, so no song has its first evening there.
 
 Pauses do no harm. Whoever plays every other week walks the same road as everybody else. After a break that is long for this player, at least ten days, the first evening only brings back what is already known. A question that is still open costs one more week at most, and then the road goes on.
 
@@ -114,6 +114,7 @@ The cards and the common mistakes of any step can be read on the Road, behind "R
 - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
 - The first speed of a song, worked out from your own count of changes.
 - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+- At the piano, steps 2 to 7: five or six songs, or parts of songs, in a step, and one evening for each. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one evening is enough for a tune with both hands.
 - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
 - The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
 
@@ -134,6 +135,6 @@ Under every step the app names the teachers or the pages behind it, with a link.
 - Lisa McCormick: [Guitar Tricks fundamentals](https://www.guitartricks.com/course/fundamentals1_lisa), [the second course](https://www.guitartricks.com/course/fundamentals2_lisa)
 - Steve Stine: [how to change chords smoothly](https://guitarzoom.com/blog/how-to-change-chords-smoothly-on-guitar)
 - Tom Hess: [how to solve student problems](https://tomhess.net/TeachingGuitarHowToSolveStudentProblems.aspx)
-- A book and four pages of Wikipedia, for steps 17 to 20: [Hal Leonard Guitar Method, book 2](https://www.halleonard.com/product/699020/hal-leonard-guitar-method-book-2), [the capo](https://en.wikipedia.org/wiki/Capo), [the strum](https://en.wikipedia.org/wiki/Strum), [strokes between the beats](https://en.wikipedia.org/wiki/Skank_(guitar)), [a bass note and a strum](https://en.wikipedia.org/wiki/Carter_Family_picking)
+- A book and four pages of Wikipedia, for steps 17 to 20: [Hal Leonard Guitar Method, book 2](https://www.halleonard.com/product/699020/hal-leonard-guitar-method-book-2), [the capo](https://en.wikipedia.org/wiki/Capo_(musical_device)), [the strum](https://en.wikipedia.org/wiki/Strum), [strokes between the beats](https://en.wikipedia.org/wiki/Skank_(guitar)), [a bass note and a strum](https://en.wikipedia.org/wiki/Carter_Family_picking)
 - Exams: [RGT, early stages](http://www.rgt.org/blog/early-stages-rgt-acoustic-exams), [Trinity, guitar syllabus](https://trinitycollege.com/resource?id=8862)
 - Studies: [Simmons 2012](https://www.bohrium.com/paper-details/distributed-practice-and-procedural-memory-consolidation-in-musicians-skill-learning/813362932149649409-5172), [Moulton 2006](https://pmc.ncbi.nlm.nih.gov/articles/PMC1856544), [Kruse 2006](https://digitalcommons.lib.uconn.edu/vrme/vol8/iss1/3/), [Simon and Bjork 2001](https://www.gwern.net/docs/spaced-repetition/2001-simon.pdf), [Abushanab and Bishara 2013](https://pubmed.ncbi.nlm.nih.gov/23508339/), [broken streaks](https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions)

@@ -263,7 +263,7 @@ export const steps: Step[] = [
       { id: 'wt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 88, 104], how: 'One finger keeps its string in every change and leads the way. The full strum is four strokes down in each bar.' },
       { id: 'tb', view: 'chords', wide: true, strum: EVERY, tempos: [74], how: 'Each chord lasts at least two bars, so there is time. Think of the next shape before its bar comes.' },
       { id: 'wt', view: 'chords', wide: true, strum: EVERY, swap: { A: 'A5', E: 'E5' }, electric: true, tempos: [80, 104], how: 'The same song on the electric: A5 for A, E5 for E, and D as you know it.' },
-      { id: 'uh', view: 'chords', last: true, swap: { E7: 'E' }, tempos: [52, 66, 80], how: 'One strum on each first beat. Bars 3, 7, 8 and 16 have two chords: there you change in the middle of the bar and strum again.' },
+      { id: 'uh', view: 'chords', last: true, swap: { E7: 'E' }, tempos: [52, 66, 80], how: 'One strum on each first beat. Bars 3, 7, 8 and 16 have two chords. There the second chord comes on beat 3: change while you count 2, then strum again.' },
       { id: 'oj', view: 'tune', level: 2, bars: [1, 4], tempos: [60, 72], how: 'The first four bars, every note. Say string and fret before you play them.' },
       { id: 'jb', view: 'tune', level: 2, bars: [1, 8], tempos: [72, 84], how: 'The first eight bars, every note.' },
     ],
@@ -617,7 +617,7 @@ export const steps: Step[] = [
       ],
     },
     points: [
-      { title: 'Miss on beat three', text: 'Start with D‑DU‑DU‑DU. On beat 3 let your hand swing down past the strings without touching them. What you hear is down, down-up, up-down-up. That is D‑DU‑UDU, the strum of a great many songs.', show: { strum: [{ marks: GAP, beats: 4 }] } },
+      { title: 'Miss on beat three', text: 'Start with D‑DU‑DU‑DU. On beat 3 let your hand swing down past the strings without touching them. What you hear is down, down-up, up-down-up. That is D‑DU‑UDU, the strum of a great many songs. The last group, UDU, fills beats 3 and 4.', show: { strum: [{ marks: GAP, beats: 4 }] } },
       { title: 'Say it, then play it', text: 'Say it in time: one, two-and, and-four-and. Clap it. Then strum it with the left hand flat on the strings. Only then add a chord. A new strum belongs on chords you already know well.', show: { say: 'one, two-and,\nand-four-and' } },
       { title: 'When the strum breaks', text: 'If you lose the strum at a change, play four strums down in that bar and go back to the pattern in the next one. Four plain strums in time sound better than a pattern with a hole in it.', show: { strum: [{ marks: EVERY, beats: 4, label: 'The bar with the change' }, { marks: GAP, beats: 4, label: 'The next bar' }] } },
     ],
@@ -684,7 +684,7 @@ export const steps: Step[] = [
       { id: 'os', view: 'tune', level: 2, tempos: [72, 88, 100], how: 'You know this tune. Now play it with strokes down and up.' },
       { id: 'dh', view: 'tune', level: 2, last: true, both: true, tempos: [70, 90], how: 'Bars 3, 7, 11 and 15 are the quickest. The app strums the chords softly under your tune.' },
       { id: 'dh', view: 'chords', strum: EVERY, first: true, both: true, tempos: [70, 90], how: 'Swap parts: the app plays the tune and you strum.' },
-      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. The full strum is D‑DU‑UDU. In bars 4 and 8 two chords share the bar: C, then G.' },
+      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. In bars 4 and 8 two chords share the bar: C for beats 1 and 2, then G. The full strum is D‑DU‑UDU: its gap on beat 3 is your time to change.' },
     ],
     enough: ['Did you play one tune with quick notes at 80, with the right strokes and without a stop?'],
     sessions: 8,
@@ -717,7 +717,7 @@ export const steps: Step[] = [
     points: [
       { title: 'Finger 2 is already there', text: 'From Em, finger 2 stays on string 5, fret 2. Finger 1 goes to string 4, fret 1. Fingers 3 and 4 go to strings 3 and 1, both at fret 2. String 2 rings open. Strum from string 5.', show: { chords: ['Em', 'B7'], way: true }, rare: 'B7' },
       { title: 'Learn it in two halves', text: 'First put down only fingers 2 and 1. Then add 3 and 4 together. When both halves are safe, hold the whole shape in the air and put it down all at once.', show: { halves: 'B7', first: [1, 2] } },
-      { title: 'B7 leads home to Em', text: 'B7 does for Em what D7 does for G: it pulls you home. Carols in a minor key, which means built around a minor chord, are full of it. Play Em, B7, Em slowly and listen.', show: { chords: ['B7', 'Em'], way: true } },
+      { title: 'B7 leads home to Em', text: 'B7 does for Em what D7 does for G: it pulls you home. Carols in a minor key, which means built around a minor chord, are full of it. Play Em, B7, Em slowly and listen. In Swedish books B7 is H7, and Bm is Hm.', show: { chords: ['B7', 'Em'], way: true } },
     ],
     mistakes: [
       { mistake: 'String 2 is dead.', notice: 'The open string between fingers 3 and 4 only thuds.', fix: 'Stand both fingers up and bring your wrist a little forward.', show: { art: 'tip' } },
@@ -731,7 +731,7 @@ export const steps: Step[] = [
     songs: [
       { id: 'ww', view: 'chords', strum: WALTZ, swap: { 'C D7': 'D7' }, loop: [4, 6], tempos: [60, 80, 100], how: 'It counts to three. Bars 4 to 6 are the hardest: D, B7, Em. The full strum is D‑DU‑DU.' },
       { id: 'wk', view: 'chords', strum: WALTZ, first: true, tempos: [60, 84], how: 'It counts to three. B7 comes in bars 3 and 7. The full strum is D‑DU‑DU.' },
-      { id: 'gr', view: 'chords', tempos: [48, 60], how: 'Many bars have two chords, so there is more to do here. Such a bar gets two strums, one for each chord.' },
+      { id: 'gr', view: 'chords', tempos: [48, 60], how: 'Many bars have two chords, so there is more to do here. Such a bar gets two strums, the first chord on beat 1 and the second on beat 3.' },
       { id: 'zo', view: 'chords', strum: GAP, full: true, tempos: [66, 84], how: 'Something else between the carols: Em, C, G and D go round and round.' },
       { id: 'gr', view: 'tune', level: 2, tempos: [72, 90], how: 'The tune, steady and not too slow.' },
       { id: 'wk', view: 'tune', level: 2, tempos: [84, 108], how: 'The tune. It has no quick notes.' },
@@ -779,7 +779,7 @@ export const steps: Step[] = [
       { id: 'hb', view: 'chords', strum: WALTZ, first: true, tempos: [80, 100], how: 'The song you will need most often. In bar 7 stay on G, as before. When that is easy, play one single strum of D7 on beat 3.' },
       { id: 'hn', view: 'chords', strum: EVEN, tempos: [100, 122], how: 'Light strums, down and up, on two easy chords. Have you got a film from step 2? Then watch it before you play.' },
       { id: 'cr', view: 'chords', strum: GAP, tempos: [74, 82], how: 'Verse and chorus by heart.' },
-      { id: 'kh', view: 'chords', strum: EVERY, tempos: [60, 70], how: 'Only four bars, again and again. This time as on the record: in bars 1 and 3 G and D share the bar.' },
+      { id: 'kh', view: 'chords', strum: EVERY, tempos: [60, 70], how: 'Only four bars, again and again. This time as on the record: in bars 1 and 3 G and D share the bar, two beats each.' },
       { id: 'bl', view: 'chords', strum: EVERY, tempos: [90, 100], how: 'Every guitarist you meet knows the twelve bars.' },
       { id: 'ag', view: 'tune', level: 2, tempos: [72], how: 'The tune by heart. Let every note ring until the next one.' },
       { id: 'ds', view: 'tune', level: 2, tempos: [88, 100, 112], how: 'By heart, with strokes down and up. It has only eight bars.' },
@@ -832,7 +832,7 @@ export const steps: Step[] = [
       { id: 'ds', view: 'chords', strum: EVEN, tempos: [72, 90], how: 'You know the tune. These are its chords: Dm, C and Am.' },
       { id: 'rn', view: 'chords', strum: GAP, tempos: [84, 100, 116], how: 'The verse has only C and G. The chorus begins on F in bar 17, so set your hand in time.' },
       { id: 'hr', view: 'chords', strum: SIX, tempos: [88, 120, 160], how: 'It counts to six in each bar. Strum down on 1 and 4. F comes in bars 4, 12 and 18.' },
-      { id: 'hl', view: 'chords', strum: SIX, tempos: [100, 132, 171], how: 'Six in each bar again. F comes in bars 5, 10 and 12, and at the start of the chorus.' },
+      { id: 'hl', view: 'chords', strum: SIX, tempos: [100, 132, 171], how: 'Six in each bar again. F comes in bars 5, 10 and 12, and at the start of the chorus. In bar 10 G follows on 4.' },
       { id: 'ag', view: 'tune', level: 5, tempos: [48, 60, 72], how: 'The blue numbers are the chord, the number above them is the tune. Strum down through them and stop at the string of the tune, so that it sings on top. Keep the chord down as long as you can.' },
       { id: 'sf', view: 'tune', level: 2, tempos: [84, 96], how: 'Now at a flowing speed.' },
     ],
@@ -859,6 +859,7 @@ export const steps: Step[] = [
         { ask: 'Did you count 40 or more changes with D and Dsus4, and 40 or more with A and Asus4?', card: 0 },
         { drill: 0, ask: 'Did fingers 1 and 3 stay on their strings while finger 4 came and went?', fix: 0, alone: { task: 'Hold D. Put finger 4 on string 1 at fret 3 and take it off again, ten times, with a strum for each. Watch fingers 1 and 3.', tools: [] } },
         { drill: 1, ask: 'Did the strum go on without a stop through D, Dsus4, D and Dsus2?', card: 3, alone: { task: 'Play D, Dsus4, D and Dsus2 for one minute, one bar each, with the strum D‑DU‑UDU.', tools: [{ kind: 'strum', marks: GAP, beats: 4, chords: ['D', 'Dsus4', 'D', 'Dsus2'], from: 72, target: 72 }] } },
+        { drill: 3, apart: true, ask: 'Do you know where a capo goes, and what it does to your chords?', card: 4, alone: { task: 'Put a capo right behind the wire of fret 2 and play G. Does it sound higher, and does every string ring? No capo? Then say out loud where it goes and what it does to your chords.', tools: [] } },
       ],
     },
     points: [
@@ -881,6 +882,7 @@ export const steps: Step[] = [
       { name: 'On and off', how: 'D, Dsus4, D, Dsus4: one strum for each, and only finger 4 moves. Count the changes for one minute. Then one minute of A and Asus4, then the slower pair once more.', goal: '40 with D and Dsus4. 30 is enough to go on.', kind: 'changes', pairs: [['D', 'Dsus4'], ['A', 'Asus4']], target: 30 },
       { name: 'A small tune in D', how: 'One bar each of D, Dsus4, D and Dsus2, with the strum D‑DU‑UDU. Listen to string 1: up, home, down, home. After a clean minute go up by 4.', goal: 'One minute at 84 without a stop', kind: 'strum', marks: GAP, beats: 4, chords: ['D', 'Dsus4', 'D', 'Dsus2'], from: 64, target: 84 },
       { name: 'The same in A', how: 'One bar each of A, Asus4, A and Asus2. Now the small tune is on string 2. The fingers on strings 4 and 3 stay down all the time.', goal: 'One minute at 84 without a stop', kind: 'strum', marks: GAP, beats: 4, chords: ['A', 'Asus4', 'A', 'Asus2'], from: 64, target: 84 },
+      { name: 'Capo on', how: 'Put the capo on at fret 2, right behind the wire and straight across. Pick the six strings one by one, then take it off. Five times. No capo? Play D, Dsus4, D and Dsus2 instead, one strum for each.', goal: 'Four of five times all six strings ring', kind: 'tries', show: { sketch: 'capo' } },
     ],
     songs: [
       { id: 'ff', view: 'chords', wide: true, strum: GAP, full: true, tempos: [60, 72, 84], how: 'Four bars, round and round: D, Dsus4, D, Asus4. From D to Asus4 fingers 1 and 3 stay. Only finger 2 hops, from string 1 over to string 4. The box shows other fingers for Asus4: here yours are there already.' },
@@ -897,7 +899,7 @@ export const steps: Step[] = [
     from: [
       ['Justin Sandercoe', 'https://www.justinguitar.com/classes/beginner-guitar-course-grade-two'],
       ['Guitar Tricks', 'https://www.guitartricks.com/course/fundamentals2_lisa'],
-      ['Wikipedia: Capo', 'https://en.wikipedia.org/wiki/Capo'],
+      ['Wikipedia: Capo', 'https://en.wikipedia.org/wiki/Capo_(musical_device)'],
     ],
   },
   {

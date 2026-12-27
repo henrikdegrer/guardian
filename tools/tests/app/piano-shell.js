@@ -5,7 +5,7 @@
 //   SEEDS=<folder>-piano node tools/tests/app.js piano-shell, with ONLY=01,02 for the first two steps and SIZE=1376x940.
 const fs = require('fs');
 const path = require('path');
-const { KEY, brassy } = require('./kit');
+const { KEY, brassy, signsIn } = require('./kit');
 
 const app = path.resolve(__dirname, '../../../app/src');
 const STEPS = [1, 2, 3, 4].flatMap((n) => [...fs.readFileSync(`${app}/lessons/piano/part${n}.ts`, 'utf8').matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id));
@@ -343,7 +343,7 @@ module.exports = async ({ ok, newPage, site }) => {
 
       // The page before the skip.
       await twice('.bp-card [data-do=skip]');
-      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Jingle Bells, Ode to Joy, Let It Be You did 2 of about 8 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
+      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Ode to Joy, Jingle Bells, Vi äro musikanter and 2 more You did 2 of about 8 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
       ok(!(await wordsOf(page)) && (await page.locator('.bp-move .chordbox').count()) === 0, 'The page has no word and no picture of the guitar', await wordsOf(page));
       await tap(`[data-stop=${STEPS[7]}]`);
       ok((await text('.bp-move h1')) === 'Skip to step 8?' && /You leave out 5 · Two whole songs 6 · Notes without a gap 7 · The hand moves You land on Step 8 · Two notes: C and G7 Goal: .* New chords: C, G7 Tap a later stop/.test(await text('.bp-move .bp-card')), 'A later stop moves the landing place, and the new chords of the step are named', await text('.bp-move .bp-card'));
@@ -563,13 +563,21 @@ module.exports = async ({ ok, newPage, site }) => {
     const NOW = 'You can play these now';
     const LOW = 'You can play the low notes';
     {
-      const { list, of, close } = await listAt(0);
+      const { page, list, of, close } = await listAt(0);
       ok(list[0].name === 'Soon' && of('Soon').jb === 'step 1' && of('Later').lb === 'step 5', 'Who has learned nothing yet is promised nothing, and sees which step brings a song', JSON.stringify(list).slice(0, 300));
+      const melodies = SONGS.filter(({ tune }) => tune.length).map(({ id }) => id).sort();
+      const same = (ids) => JSON.stringify([...ids].sort()) === JSON.stringify(melodies);
+      const all = await signsIn(page);
+      ok(melodies.length === 45 && same(all.marked) && all.all.length === SONGS.length && !all.wrong.length, 'Every song with a melody has the sign for it, and no chart has it', [...all.wrong, all.marked.join(' ')].join('\n     '));
+      await page.getByRole('button', { name: 'With melody', exact: true }).click();
+      const shelf = await signsIn(page);
+      ok(same(shelf.all) && same(shelf.marked), '"With melody" shows exactly these', shelf.all.join(' '));
       await close();
     }
     {
       const { page, of, text, tap, shot, close } = await listAt(at('read-by-step'));
       ok(of(NOW).jb === 'tune' && of(NOW).oj === 'tune' && !of(NOW).tw && !of(NOW).lb, 'After the first steps there are the tunes of the first stage', JSON.stringify(of(NOW)));
+      ok(!of(NOW).bb && of('Soon').bb === `step ${at('read-by-step') + 1}`, 'A tune in which the left thumb has many notes comes with the step that shows its place', JSON.stringify(of('Soon')));
       await tap('[data-song=jb]');
       ok(/Level 1/.test(await text('.bp-tools')) && new RegExp(`${songOf('jb').learn} beats`).test(await text('.bp-tempo')), 'A song opens with the tune alone, slowly', await text('.bp-tools'));
       await shot('piano-list-stand.png');
@@ -586,6 +594,10 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-do=leave]');
       await page.getByLabel('Search all songs').fill('stilla natt');
       ok((await page.locator('.bp-list [data-song=sn]').count()) === (songOf('sn').swedish ? 1 : 0), 'The search knows the Swedish names');
+      await page.getByLabel('Search all songs').fill('itsy bitsy');
+      ok((await page.locator('.bp-list [data-song=iv]').count()) === 1, 'and the other names from the line under a title at the guitar');
+      await page.getByLabel('Search all songs').fill('g major');
+      ok(!(await page.locator('.bp-list [data-song]').count()), 'but not the key there, which is the one of the guitar');
       await close();
     }
     {
@@ -595,9 +607,10 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(['dh', 'ds', 'ww', 'hb'].every((id) => of('Soon')[id] === thumb), 'Tunes in which a finger goes over the thumb come with the step that teaches it', JSON.stringify(of('Soon')));
       await close();
     }
-    const { of, list, text, tap, close } = await listAt(at('songs-from-chords') + 1, [ownPiano('my-1', 'Test for Two Hands'), ownGuitar('my-2', 'A Guitar Song')]);
+    const { page, of, list, text, tap, close } = await listAt(at('songs-from-chords') + 1, [ownPiano('my-1', 'Test for Two Hands'), ownGuitar('my-2', 'A Guitar Song')]);
     ok(of(NOW).lb === 'whole chords' && of(NOW).jb === 'whole chords' && 'hl' in of(LOW), 'With its chords a chart is played whole', JSON.stringify(of(NOW)));
     ok(list[0].name === 'Your own songs' && of('Your own songs')['my-1'] === 'as printed' && !JSON.stringify(list).includes('my-2'), 'An own song stands first, and those of the guitar are not here', JSON.stringify(list[0]));
+    ok((await signsIn(page)).marked.includes('my-1'), 'The notes of an own song are a melody as well');
     await tap('[data-song=lb]');
     ok(/Level 3/.test(await text('.bp-tools')), 'A chart opens with bass and chords', await text('.bp-tools'));
     await tap('[data-do=leave]');

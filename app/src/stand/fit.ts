@@ -1,5 +1,5 @@
 // How large the music can be: how many bars stand in a row, how many rows are in view, and the size that comes out.
-import { fitStaves } from '../music/Staves';
+import { fitStaves, pressed } from '../music/Staves';
 import { barNeeds, tabHeight } from '../music/Tab';
 import type { AnyPiece, GuitarPiece, PianoPiece } from '../music/piece';
 import type { Music } from '../music/useMusic';
@@ -161,6 +161,8 @@ function fitNotes(music: Music, box: Box, range: Range, inView: number): Fit {
   const short = count > 8 && inView > 4 && !long && height < width;
   const ways: Way[] = long ? [[4, 3, 1], [4, 2, 1.15], [2, 3, 1.2]] : short ? [[4, 2, 1], [2, 2, 1.2]] : waysFor(count, inView, box);
   const enough = long ? height / SHARE : ENOUGH;
+  // The page before "Play" shows four bars. When they press each other in one row, two rows are easier to read, and need not be larger.
+  let tight = false;
   for (const [perRow, wanted, gain] of ways) {
     // Six bars are only for a song whose notes would be small otherwise.
     if (long && perRow === 2 && best && best.size * STAFF >= ENOUGH) break;
@@ -169,9 +171,10 @@ function fitNotes(music: Music, box: Box, range: Range, inView: number): Fit {
     const list: [number, number][] = [];
     for (let b = first; b < first + count; b += perRow) list.push([b, Math.min(first + count, b + perRow) - 1]);
     const size = fitStaves(music.piece as PianoPiece, music.level, music.sounds, list, width, tall, { most: MOST / STAFF, least: SMALLEST });
-    if (best && size <= best.size * gain) continue;
+    if (best && size <= best.size * (tight ? 0.9 : gain)) continue;
     best = { ...plain, kind: 'staves', perRow, rows, size, row: tall, gap };
-    if (size * STAFF >= enough) break;
+    tight = inView > 2 && inView <= 4 && count > 2 && pressed(music.piece as PianoPiece, music.level, music.sounds, list[0], width, size);
+    if (size * STAFF >= enough && !tight) break;
   }
   return best!;
 }

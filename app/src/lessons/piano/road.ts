@@ -6,4 +6,17 @@ import { part2 } from './part2';
 import { part3 } from './part3';
 import { part4 } from './part4';
 
-export const steps: Step[] = [...part1, ...part2, ...part3, ...part4];
+/** A row of finger numbers, like "3 5 1 2", is one bar for the eye. The page must not break it at the end of a line. */
+const inOnePiece = (text: string) => text.replace(/\b[1-5](?: [1-5])+\b/g, (row) => row.replaceAll(' ', '\u00a0'));
+
+/** A step with the rows of numbers in its words in one piece: in its check, its cards and mistakes, and beside its exercises and songs. */
+const printed = (step: Step): Step => ({
+  ...step,
+  check: { ...step.check, task: inOnePiece(step.check.task), ...(step.check.first && { first: inOnePiece(step.check.first) }) },
+  points: step.points.map((point) => ({ ...point, text: inOnePiece(point.text) })),
+  mistakes: step.mistakes.map((one) => ({ ...one, notice: inOnePiece(one.notice), fix: inOnePiece(one.fix) })),
+  drills: step.drills.map((drill) => ({ ...drill, how: inOnePiece(drill.how) })),
+  songs: step.songs.map((entry) => ({ ...entry, how: inOnePiece(entry.how) })),
+});
+
+export const steps: Step[] = [...part1, ...part2, ...part3, ...part4].map(printed);

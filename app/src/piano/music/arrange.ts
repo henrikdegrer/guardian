@@ -253,8 +253,10 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
   const tune = song.left && !asPrinted ? song.tune.map(tuneOnly) : song.tune;
   const before = song.left && !asPrinted ? tuneOnly(song.pickup) : song.pickup;
   const lead = beatsOf(before);
+  // The left hand can take a note of the tune before bar 1 as well.
+  const upbeat = tuneOf(before, -1, flats, hold);
   const pickup: Bar | null = before.length
-    ? { beats: lead, right: printable(tuneOf(before, -1, flats, hold).right, unit, lead), left: printable(asPrinted && song.pickupLeft?.length ? printedLeft(song.pickupLeft, -1) : withRests([], lead, 'l', -1), unit, lead), chords: [] }
+    ? { beats: lead, right: printable(upbeat.right, unit, lead), left: printable(asPrinted && song.pickupLeft?.length ? printedLeft(song.pickupLeft, -1) : withRests(upbeat.taken, lead, 'l', -1), unit, lead), chords: [] }
     : null;
   /** The last bar with a note in it. */
   const end = tune.map((notes) => !notes.every(isRest)).lastIndexOf(true);
@@ -265,7 +267,11 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     const silent = notes.every(isRest) || song.quiet?.includes(bar + 1) === true;
     // A broken chord comes to rest: the last bar is a held chord.
     const now = level === 5 && bar >= end ? 4 : level;
-    const played = taken.length ? taken : silent ? [] : shapes[bar].flatMap((shape) => leftOf(shape, now).map((one) => ({ ...one, signs: signsIn(readChord(shape.name), one.keys) })));
+    const own = () => shapes[bar].flatMap((shape) => named(shape, leftOf(shape, now)));
+    // Where the left hand takes a note of the tune, it plays only that, unless the song gives it something before it.
+    const first = taken[0]?.at ?? 0;
+    const under = song.under?.includes(bar + 1) ? own().filter((step) => step.at < first).map((step) => ({ ...step, beats: Math.min(step.beats, first - step.at) })) : [];
+    const played = taken.length ? [...under, ...taken] : silent ? [] : own();
     // The last bar is shorter in a song with a pickup.
     const inside = played.filter((step) => step.at < beats).map((step) => ({ ...step, beats: Math.min(step.beats, beats - step.at) }));
     return {
@@ -291,11 +297,14 @@ function chordOf(shape: Shape, level: Level, beats: number): Played[] {
   return played;
 }
 
+/** The black keys of a chord are written as its name has them: Fm has an A flat, also in a song in C. */
+const named = ({ name }: Shape, played: Played[]): Played[] => played.map((one) => ({ ...one, signs: signsIn(readChord(name), one.keys) }));
+
 function arrangeChart(song: PianoSong, level: Level): Arrangement {
   const bars = shapesOf(song).map((shapes, bar): Bar => ({
     beats: song.beats,
-    left: printable(withRests(level === 2 ? [] : shapes.map(({ at, until, deep }) => ({ at, beats: until - at, keys: [deep], fingers: [deepFinger(deep)] })), song.beats, 'l', bar), song.unit, song.beats),
-    right: printable(withRests(level === 1 ? [] : shapes.flatMap((shape) => chordOf(shape, level, song.beats)), song.beats, 'r', bar), song.unit, song.beats),
+    left: printable(withRests(level === 2 ? [] : shapes.flatMap((shape) => named(shape, [{ at: shape.at, beats: shape.until - shape.at, keys: [shape.deep], fingers: [deepFinger(shape.deep)] }])), song.beats, 'l', bar), song.unit, song.beats),
+    right: printable(withRests(level === 1 ? [] : shapes.flatMap((shape) => named(shape, chordOf(shape, level, song.beats))), song.beats, 'r', bar), song.unit, song.beats),
     chords: shapes.map(({ at, name }) => ({ at, name })),
   }));
   return { song, level, pickup: null, bars };
@@ -306,8 +315,9 @@ export const arrange = (song: PianoSong, level: Level): Arrangement => (isChart(
 /** The same music for the right hand alone. */
 export const rightHandOnly = (arrangement: Arrangement): Arrangement => ({
   ...arrangement,
+  pickup: arrangement.pickup && { ...arrangement.pickup, left: withRests([], arrangement.pickup.beats, 'l', -1) },
   bars: arrangement.bars.map((bar, i) => ({ ...bar, left: withRests([], bar.beats, 'l', i) })),
 });
 
-/** A hand has something to do. */
-export const plays = ({ bars }: Arrangement, hand: Hand) => bars.some((bar) => (hand === 'r' ? bar.right : bar.left).some((step) => step.keys.length > 0));
+/** A hand has something to do, before bar 1 or in one of the bars. */
+export const plays = ({ pickup, bars }: Arrangement, hand: Hand) => [...(pickup ? [pickup] : []), ...bars].some((bar) => (hand === 'r' ? bar.right : bar.left).some((step) => step.keys.length > 0));

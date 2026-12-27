@@ -90,13 +90,19 @@ module.exports = async ({ ok, newPage, site }) => {
       for (const [i, wanted] of all.entries()) {
         for (const [width, height] of SIZES) {
           await page.setViewportSize({ width, height });
-          await page.waitForTimeout(25); // until the picture has its new size
-          const seen = await lookAt(page);
+          // The picture gets its new size a moment after the page, and later on a busy machine. Only what is still wrong after half a second is a fault.
+          let seen, off;
+          for (let look = 0; look < 20; look++) {
+            await page.waitForTimeout(25);
+            seen = await lookAt(page);
+            off = [...seen.wrong, ...await layoutFaults()];
+            if (!off.length) break;
+          }
           const last = i === all.length - 1;
           const foot = [...(last ? [] : ['Back to the Road']), ...(i ? ['Back'] : []), last ? 'Back to the Road' : `Next: ${all[i + 1].title}`];
           if (seen.title !== wanted.title || seen.small !== wanted.small || !seen.part.includes(wanted.words.replace(/\s+/g, ' ')) || seen.stops !== all.length || seen.at !== i) faults.push(`${name}, page ${i + 1}: ${JSON.stringify(seen).slice(0, 300)}`);
           if (seen.foot.join('|') !== foot.join('|')) faults.push(`${name}, page ${i + 1}: the foot says ${seen.foot.join('|')}`);
-          for (const fault of [...seen.wrong, ...await layoutFaults()]) faults.push(`${name}, page ${i + 1} at ${width}x${height}: ${fault}`);
+          for (const fault of off) faults.push(`${name}, page ${i + 1} at ${width}x${height}: ${fault}`);
           if (brassy(seen.grounds)) faults.push(`${name}, page ${i + 1}: something is brass`);
           if (/still open/.test(seen.say)) says.push(`${name}, page ${i + 1}`);
           spots.add(`${width}: ${seen.next}`);

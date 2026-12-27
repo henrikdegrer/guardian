@@ -64,6 +64,8 @@ export interface PianoSong {
   pickupLeft?: Note[];
   /** Bars, from 1, where the left hand rests on every level. */
   quiet?: number[];
+  /** Bars, from 1, where the left hand has its low note or its chord until its thumb takes over a note of the tune. In the others it waits for that note. */
+  under?: number[];
   /** Where the parts of a chord chart begin, as bars from 1. */
   parts?: { bar: number; name: string }[];
 }

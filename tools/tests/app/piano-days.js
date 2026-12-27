@@ -172,7 +172,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- a song ----------
   {
     // The words speak of bars that are not on the page, so there is a button that leads to them.
-    const { page, tap, until, pass, read, close, faults } = await openAt(before('two-whole-songs', 3), song('two-whole-songs', 1, 9));
+    const { page, tap, until, pass, read, close, faults } = await openAt(before('two-whole-songs', 3), song('two-whole-songs', steps[stepAt('two-whole-songs')].songs.findIndex(({ id }) => id === 'oj'), 9));
     let now = await read();
     ok(/^Bars 8 to 11 first/.test(now.say) && now.side.includes('Bars 8 to 11 first'), 'The bars that come first are one tap away', now.side.join());
     await tap('side', 'Bars 8 to 11 first');
@@ -348,6 +348,41 @@ module.exports = async ({ ok, newPage, site }) => {
     now = await again.read();
     ok(/Jingle Bells/.test(now.say), '“Once more” says what to play', now.say);
     await again.close();
+  }
+
+  // ---------- a row full of notes ----------
+  {
+    // Four bars of Morning Mood press 21 notes into one row of the upright iPad. There they stand in two rows, as they do while it plays.
+    const { songs } = steps[stepAt('connected-notes')];
+    const nth = songs.findIndex(({ id }) => id === 'mm');
+    for (const [size, rows] of [[[1032, 1238], 2], [[1376, 894], 1]]) {
+      const { page, read, close, faults } = await openAt(before('connected-notes', nth), song('connected-notes', nth), { size });
+      const now = await read();
+      const seen = await page.locator('.bp-peek:visible svg.p-staff').count();
+      ok(now.title === 'Morning Mood' && seen === rows, `Before it plays, ${now.title} has ${rows} ${rows > 1 ? 'rows' : 'row'} at ${size.join('x')}`, `${seen}`);
+      fits(faults, `Morning Mood at ${size.join('x')}`);
+      await close();
+    }
+  }
+
+  // ---------- five minutes after a song that broke off ----------
+  {
+    // A song that did not go through has no speed, only its turn. It is still the one of last time.
+    const { id, songs } = steps[stepAt('both-hands')];
+    const key = ({ id: name, view, level, bars, hand }) => `${id} song ${name} ${view} ${level}${bars ? ` bars ${bars.join('-')}` : ''}${hand ? ` hand ${hand}` : ''}`;
+    const names = { ml: 'Mary Had a Little Lamb', oj: 'Ode to Joy' };
+    for (const order of [['ml', 'oj'], ['oj', 'ml']]) {
+      const turns = Object.fromEntries(order.map((name) => [key(songs.find((entry) => entry.id === name)), 1]));
+      // Only the song of the evening before went through.
+      const tempos = { [key(songs.find((entry) => entry.id === order[0])).slice(id.length + 1)]: [{ at: NOW - 2 * DAY, n: 60 }] };
+      const { page, pass, read, tap, close } = await openAt(before(id, 2, { turns, tempos }), null, { start: false });
+      await page.locator('[data-do=short]').click();
+      await pass(900);
+      let now = await read();
+      for (let i = 0; i < 12 && now.kind !== 'song'; i++) now = await tap(now.answers.length ? 'answer' : now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
+      ok(now.title === names[order[1]], `Five minutes after ${names[order[1]]} broke off bring it again`, now.title);
+      await close();
+    }
   }
 
   // ---------- nothing on the notes ----------

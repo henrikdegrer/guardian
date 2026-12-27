@@ -2,7 +2,7 @@
 // The clock of the page is turned forward, so nothing here waits for music.
 const fs = require('fs');
 const path = require('path');
-const { library, KEY, brassy } = require('./kit');
+const { library, KEY, brassy, signsIn } = require('./kit');
 
 const guitar = fs.readFileSync(path.resolve(__dirname, '../../../app/src/lessons/guitar.ts'), 'utf8');
 const STEPS = [...guitar.matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id);
@@ -122,6 +122,8 @@ module.exports = async ({ ok, newPage, site }) => {
       await close();
     }
     const { page, text, tap, close } = await openAt(SPRING, { songs: [own('my-1', 'Test Waltz', 'sn')] });
+    // They are read from the device after the page has come up.
+    await page.locator('.bp-card', { hasText: 'Your own song is still here' }).waitFor({ timeout: 4000 }).catch(() => undefined);
     ok(/Your own song is still here/.test(await text('.bp-card')), 'Songs from before are still there, and the first screen says so');
     const list = await offers(page);
     ok(list.length === 3 && list[0].id === 'my-1' && list[0].label === 'Your own song', 'They can be played from the first screen', JSON.stringify(list));
@@ -305,13 +307,35 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(JSON.stringify((await ids('now')).sort()) === JSON.stringify(all.sort()), '"You can play these now" holds exactly the songs whose chords are known', `${await ids('now')} / ${all}`);
       ok((await ids('tune')).length === 0, 'Tunes are not promised before the step about tab');
       ok(/ G step 8$/.test(await text('section.near [data-song=ts]')), 'The missing chord and its step stand beside the song', await text('section.near [data-song=ts]'));
-      for (const [word, id] of [['frere', 'fj'], ['im yours', 'iy'], ["I'm Yours", 'iy'], ['jingle  bells', 'jb'], ['beatles shout', 'ts'], ['raven', 'rr']]) {
+      for (const [word, id] of [['frere', 'fj'], ['im yours', 'iy'], ["I'm Yours", 'iy'], ['jingle  bells', 'jb'], ['beatles shout', 'ts'], ['raven', 'rr'], ['stilla natt', 'sn'], ['björnen sover', 'gn'], ['itsy bitsy', 'iv'], ['morgonstämning', 'mm']]) {
         await page.getByLabel('Search all songs').fill(word);
         ok((await page.locator(`.bp-list [data-song=${id}]`).count()) === 1, `The search finds "${word}"`);
       }
+      // The key, the time and the hints under a title are no names: "jo" is not to find every song in a major key.
+      await page.getByLabel('Search all songs').fill('jo');
+      const jo = await page.locator('.bp-list [data-song]').count();
+      const beside = [];
+      for (const word of ['major', '4/4', 'chorus']) { await page.getByLabel('Search all songs').fill(word); if (await page.locator('.bp-list [data-song]').count()) beside.push(word); }
+      ok(jo >= 5 && jo < 15 && !beside.length, 'It looks only for names and artists', `"jo" finds ${jo} songs; found something: ${beside}`);
       await page.getByRole('button', { name: 'Clear the search' }).click();
       await page.getByRole('button', { name: 'Christmas', exact: true }).click();
       ok((await page.locator('.bp-list [data-song=sb]').count()) === 0, 'A shelf shows only its songs');
+      // The songs with a melody have a sign, everywhere in the list. A riff, a picking pattern and an exercise have a tab, but no melody.
+      const melodies = library.songs.filter(({ tab, meta }) => tab.length && !/riff|picking pattern|exercise/i.test(meta)).map(({ id }) => id).sort();
+      const same = (ids) => JSON.stringify([...ids].sort()) === JSON.stringify(melodies);
+      await page.getByRole('button', { name: 'All', exact: true }).click();
+      const list = await signsIn(page);
+      ok(melodies.length === 45 && same(list.marked) && list.all.length === library.songs.length && !list.wrong.length, 'Every song with a melody has the sign for it, and no other song', [...list.wrong, list.marked.join(' ')].join('\n     '));
+      ok(['oj', 'gn', 'vm'].every((id) => list.marked.includes(id)) && !['wy', 'kh', 'bl', 'rf', 'bw', 'hr'].some((id) => list.marked.includes(id)), 'Not a song with chords only, not a riff and not a picking pattern', list.marked.join(' '));
+      await page.getByRole('button', { name: 'With melody', exact: true }).click();
+      const shelf = await signsIn(page);
+      ok(same(shelf.all) && same(shelf.marked) && !shelf.wrong.length, '"With melody" shows exactly these', [...shelf.wrong, shelf.all.join(' ')].join('\n     '));
+      await tap(`.bp-list [data-song=${shelf.all[0]}]`);
+      await tap('[data-do=leave]');
+      ok((await page.getByRole('button', { name: 'With melody', exact: true }).getAttribute('aria-pressed')) === 'true' && same((await signsIn(page)).all), 'After a song it still shows them');
+      await page.getByLabel('Search all songs').fill('jingle bell');
+      const found = await signsIn(page);
+      ok(found.all.includes('jr') && found.marked.join() === 'jb', 'What the search finds has the sign as well', JSON.stringify(found));
       await page.getByLabel('Search all songs').fill('stand');
       ok((await page.locator('.bp-list [data-song=sb]').count()) === 1, 'The search looks through all songs, also from a shelf');
       await page.getByLabel('Search all songs').fill('nothing like this');

@@ -303,6 +303,23 @@ module.exports = async ({ ok, newPage, site }) => {
     await other.close();
   }
 
+  /** A question that no later step trains, such as the one about the capo, comes back alone: the app does not promise that one does. */
+  async function apart() {
+    const said = [];
+    for (const [id, item] of [['one-finger-more-or-less', 3], ['one-finger-more-or-less', 1]]) for (const again of [false, true]) {
+      const step = roads.guitar.find((one) => one.id === id);
+      const at = roads.guitar.indexOf(step) + 1;
+      const progress = player('guitar', at, { gaps: { [id]: { items: [item], left: 0, again } } });
+      const { page, tap, close } = await openWith('guitar', [{ part: 'step', kind: 'check', step: id, items: [item], minutes: 2 }], progress);
+      for (let i = 0; i < 4 && !(await page.getByRole('button', { name: 'Not yet', exact: true }).count()); i += 1) await tap('[data-do=main]:visible');
+      await page.getByRole('button', { name: 'Not yet', exact: true }).click();
+      await page.clock.runFor(900);
+      said.push({ item, later: /later steps/.test(await page.locator('.bp-say:visible').innerText()), title: await page.locator('main.bp-look:visible h1').innerText() });
+      await close();
+    }
+    ok(said.length === 4 && said.every(({ item, later, title }) => title === 'Not quite yet' && later === (item !== 3)), 'After "Not yet" to the question about the capo the app does not promise that later steps train it', JSON.stringify(said));
+  }
+
   /** The list of songs after the end of the road, read for a while: without a tap nothing was played there. */
   async function onlyRead() {
     const { page, tap, close } = await openWith('guitar', [{ part: 'song', kind: 'old', minutes: 4 }, { part: 'fun', kind: 'liked', minutes: 3 }], player('guitar', 18));
@@ -343,5 +360,5 @@ module.exports = async ({ ok, newPage, site }) => {
     await close();
   }
 
-  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(away).then(longNames)]);
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames)]);
 };

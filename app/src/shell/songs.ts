@@ -3,9 +3,10 @@ import { judge, road } from '../lessons/plan';
 import { inSeason, isWinter } from '../lessons/songs';
 import type { Course } from '../lessons/day';
 import type { Step } from '../lessons/types';
+import { partOf } from '../lib/library';
 import type { Played } from '../lib/played';
 import { isLeftOut, type Progress } from '../lib/progress';
-import { chordsOf, guitarPiece, pianoPiece, type AnyPiece } from '../music/piece';
+import { chordsOf, guitarPiece, guitarPieces, pianoPiece, pianoPieces, type AnyPiece } from '../music/piece';
 import type { Song } from '../types';
 import { besidePiano, comesWith, levelNow, pianoGroups, pianoSkill, saidPiano, type PianoSkill } from './pianoSongs';
 import { pickedStep } from './road';
@@ -19,6 +20,9 @@ export function pieceOf(song: Song): AnyPiece {
 }
 
 export const isOwn = (piece: AnyPiece): boolean => (piece.instrument === 'guitar' ? !!piece.song.imported : !!piece.song.addedAt);
+
+/** The melody of the song is there to play, as tab or as notes. A riff, a picking pattern and an exercise have a tab too, but no melody. */
+export const hasMelody = (piece: AnyPiece): boolean => piece.views.includes('notes') && (piece.instrument === 'piano' || partOf(piece.song) === 'melody');
 
 /** What the player can do already, and where on the road the rest comes. */
 export type Skill = GuitarSkill | PianoSkill;
@@ -145,10 +149,15 @@ export function groupsOf(pieces: AnyPiece[], skill: Skill): Group[] {
 
 /** Only letters and digits, without accents, so that "frere", "im yours" and "jingle  bells" find their songs. */
 const bare = (text: string) => text.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
-/** Songs whose name and artist hold every word of the text. */
+/** The other names in the line under a title: “Itsy Bitsy Spider”, or from Peer Gynt. Its key, its time and its hints are no names. */
+const namesIn = (meta: string) => (meta.match(/“[^”]+”|\bfrom [^·]+/g) ?? []).map((name) => name.replace(/^from /, '')).join(' ');
+/** What else the songs of the app are called: in Swedish, from the list of the piano, and in that line, from the one of the guitar. A song has the same id in both. */
+const called = new Map<string, string>(pianoPieces.map(({ id, song }) => [id, song.swedish ?? '']));
+for (const { id, song } of guitarPieces) called.set(id, `${called.get(id) ?? ''} ${namesIn(song.meta)}`);
+/** Songs whose names and artist hold every word of the text. */
 export function search(pieces: AnyPiece[], text: string): AnyPiece[] {
   const words = text.split(/\s+/).map(bare).filter(Boolean);
-  return pieces.filter((p) => { const all = bare(`${p.title} ${p.by} ${p.instrument === 'piano' ? p.song.swedish ?? '' : ''}`); return words.every((word) => all.includes(word)); });
+  return pieces.filter((p) => { const all = bare(`${p.title} ${p.by} ${called.get(p.id) ?? ''}`); return words.every((word) => all.includes(word)); });
 }
 
 // ---------- three songs for one tap ----------

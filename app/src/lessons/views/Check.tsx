@@ -180,6 +180,8 @@ const TAKE = 'On the Road you can take it after all.';
 function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnswers }: { step: Step; yes: boolean[]; asks: CheckItem[]; items?: number[]; review: boolean; leftOut: boolean; counts: ReturnType<typeof countsOf>; then: string; onAnswers: CheckPartProps['onAnswers'] }) {
   const stage = useStage();
   const all = yes.every(Boolean);
+  /** What is still open is something that no later step trains. */
+  const apart = asks.length > 0 && asks.every((item, i) => yes[i] || item.apart);
   const later = stepAfter(stage.steps, step, stage.progress, stage.now());
   let title: string;
   let say: string;
@@ -189,7 +191,7 @@ function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnsw
     const numbers = counts.map(({ pair, n, before }) => `${n} changes with ${pair}${before === undefined ? '' : `, ${before} before`}. `).join('');
     // A step that was left out was never finished and never there: its words say what happened today and that it stays left out.
     if (isLeftOut(stage.progress, step.id)) [title, say] = all ? ['It worked today', `${numbers}The step stays left out and comes back only in some weeks. ${TAKE}`] : ['Not yet', `${numbers}The step stays left out and comes back in a week. ${TAKE}`];
-    else [title, say] = all ? ['It is still there', `${numbers}It comes back only in some weeks.`] : ['Not all of it today', `${numbers}That is normal. The step stays finished, and the later songs keep training it.`];
+    else [title, say] = all ? ['It is still there', `${numbers}It comes back only in some weeks.`] : ['Not all of it today', `${numbers}That is normal. The step stays finished${apart ? '' : ', and the later songs keep training it'}.`];
   } else if (leftOut) {
     const verdict = judge(yes);
     if (verdict === 'known') [title, say] = ['You know this', 'The step is finished.'];
@@ -197,7 +199,7 @@ function Outcome({ step, yes, asks, items, review, leftOut, counts, then, onAnsw
     else [title, say] = ['This step is for you', `${afterwards(step.goal)} It takes about ${step.sessions} sessions. ${whenBack(stage, step, yes)}`];
   } else if (items) {
     [title, say] = all ? ['Now you have it', 'The step is complete.']
-      : ['Not quite yet', stage.progress.gaps[step.id]?.again ? 'That is fine. From now on the songs of the later steps train it.' : 'One more week with a little of it in every session. After that the later steps keep training it.'];
+      : ['Not quite yet', stage.progress.gaps[step.id]?.again ? `That is fine. ${apart ? 'The step stays finished, and its cards are on the Road whenever you want them.' : 'From now on the songs of the later steps train it.'}` : `One more week with a little of it in every session.${apart ? '' : ' After that the later steps keep training it.'}`];
   } else {
     const verdict = judge(yes);
     if (verdict === 'known') [title, say] = ['You know this already', later ? `So the next step is “${later.title}”.` : 'That was the last step of the road.'];

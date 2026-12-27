@@ -91,6 +91,7 @@
 .bp-shelves { display: flex; gap: 4px; }
 .bp-shelves button { height: 60px; padding: 0 18px; border-radius: 18px; font-size: 21px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .bp-shelves button[aria-pressed='true'] { background: var(--raised); color: var(--ink); }
+.bp-shelves button:has(svg) { display: flex; align-items: center; gap: 10px; }
 .bp-add { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; height: 60px; padding: 0 24px; border-radius: 18px; border: 2px solid var(--line2); font-size: 21px; font-weight: 600; white-space: nowrap; }
 .bp-list { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 40px; }
 .bp-list section + section { margin-top: 44px; }
@@ -99,10 +100,12 @@
 .bp-list header p { font-size: 22px; color: var(--muted); }
 .bp-list ul { column-count: 3; column-gap: 40px; }
 .bp-list li { break-inside: avoid; border-top: 1px solid var(--line); }
-.bp-list li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 72px; text-align: left; }
-.bp-list li button > b { font-size: 26px; font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+/* The names stand below each other in one line, whether the sign for a melody stands in front of them or not. */
+.bp-list li button { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; align-items: center; column-gap: 9px; width: 100%; height: 72px; text-align: left; }
+.bp-list li button > svg { grid-area: 1 / 1; color: var(--soft); }
+.bp-list li button > b { grid-area: 1 / 2; font-size: 26px; font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
 .bp-list em { margin-left: 10px; font: 500 20px/1 Inter, sans-serif; letter-spacing: 0; color: var(--muted); }
-.bp-list li span { flex: none; display: grid; justify-items: end; gap: 6px; }
+.bp-list li span { grid-area: 1 / 3; display: grid; justify-items: end; gap: 6px; margin-left: 3px; }
 .bp-list li span b { font: 600 22px/1 var(--display); color: var(--soft); } .bp-list li span small { font-size: 20px; line-height: 1; color: var(--muted); }
 .bp-none { padding-top: 60px; display: grid; justify-items: start; gap: 28px; font-size: 30px; text-wrap: balance; }
 

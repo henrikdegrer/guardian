@@ -4,10 +4,10 @@ import type { Library, Song } from '../types';
 
 export const library = data as unknown as Library;
 
-/** What kind of part the song has, for the list and the buttons. */
+/** What kind of part the song has. */
 export function partOf(song: Song): 'melody' | 'riff' | 'picking' | 'chords' {
   if (song.tab.length === 0) return 'chords';
   if (/picking pattern/.test(song.meta)) return 'picking';
-  if (/riff/i.test(song.meta)) return 'riff';
+  if (/riff|exercise/i.test(song.meta)) return 'riff';
   return 'melody';
 }

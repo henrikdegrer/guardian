@@ -351,8 +351,8 @@ export function OldPart({ then, away }: { then: string; away: boolean }) {
   );
 }
 
-/** For someone who has played nothing in the app yet: songs that many people know. */
-const WELL_KNOWN = { guitar: ['oj', 'sn', 'am'], piano: ['jb', 'oj', 'sa'] };
+/** For someone who has played nothing in the app yet: songs that many people know. At the piano they are the same all year, so none of them is a carol. */
+const WELL_KNOWN = { guitar: ['oj', 'sn', 'am'], piano: ['gn', 'oj', 'sa'] };
 
 /** The last minutes: anything the player likes. */
 export function LikedPart({ then, step, first }: { then: string; step?: string; first?: boolean }) {

@@ -1,5 +1,7 @@
 // Checks the road for the piano without a browser: the words are short enough for their pages, every song, bar, key,
 // drawing and rhythm it names exists, no step asks for a chord before it was taught, and the speeds and sessions add up.
+// What the words beside a tune say about its fingers and about bars that come again is compared with its notes.
+// And every tune is whole on each of its five levels: no note is lost between the two hands.
 //   node tools/tests/piano-road.mjs [id of a step …]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +12,7 @@ globalThis.window = { localStorage: { getItem: () => null, setItem: () => {}, re
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, { pianoLibrary, excerpt }, { arrange, isChart }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts'].map(load));
+const [{ steps }, { pianoLibrary, excerpt }, { arrange, isChart, plays, rightHandOnly }, { written }, { spell }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts', 'lessons/piano/made.ts', 'piano/music/keys.ts'].map(load));
 const songs = new Map(pianoLibrary.map((song) => [song.id, song]));
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((file) => file.endsWith('.svg')).map((file) => file.slice(0, -4)));
 /** Drawings that are being made: a name with "-good" and "-bad" is a pair. */
@@ -34,19 +36,29 @@ const KEY = /^([A-G])(#|b)?([1-7])$/;
 const numberOf = (name) => { const [, letter, sign, octave] = name.match(KEY) ?? []; return letter ? 12 * (Number(octave) + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0) : NaN; };
 function checkHand(text, beats, what) {
   const bars = text.split('|').map((bar) => bar.trim().split(/\s+/));
-  let notes = 0;
+  let [notes, silent] = [0, 0];
   bars.forEach((bar, i) => {
     let sum = 0;
     for (const note of bar) {
       const [, keys, long, fingers] = note.match(/^([A-Gb#0-9+-]+):(\d*\.?\d+)(?:,([\d-]+))?$/) ?? [];
       if (!need(keys, `${what}: cannot read "${note}"`)) return;
-      if (keys !== '-') { notes++; for (const key of keys.split('+')) need(!Number.isNaN(numberOf(key)), `${what}: no key "${key}"`); }
+      if (keys !== '-') { notes++; for (const key of keys.split('+')) need(!Number.isNaN(numberOf(key)), `${what}: no key "${key}"`); } else silent++;
       if (fingers) need(fingers.split('-').length === keys.split('+').length && fingers.split('-').every((f) => /^[1-5]$/.test(f)), `${what}: fingers of "${note}"`);
       sum += Number(long);
     }
     need(Math.abs(sum - beats) < 1e-6, `${what}: bar ${i + 1} has ${sum} beats, not ${beats}`);
   });
-  return { bars: bars.length, notes };
+  return { bars: bars.length, notes, silent };
+}
+/** A black key has two names. The page writes the one that stands here, and the names under the notes say the same. */
+function checkNames(show) {
+  const { r, l, key = 'C', words: under, rests } = show;
+  const here = (r ?? l).split('|').flatMap((bar) => bar.trim().split(/\s+/)).map((note) => note.split(':')[0]).filter((keys) => keys !== '-').map((keys) => keys.split('+').map((name) => name.slice(0, -1)).join('+'));
+  const drawn = written(show).music.bars.flatMap((bar) => bar.right).filter(({ keys }) => keys.length)
+    .map(({ keys, signs }) => keys.map((one, i) => { const { letter, sign } = spell(one, key, signs?.[i]); return letter + ['b', '', '#'][sign + 1]; }).join('+'));
+  need(here.join(' ') === drawn.join(' '), `the page writes ${drawn.join(' ')} for ${here.join(' ')}`);
+  const said = !rests && under?.map((word) => /^(?:middle |low |high )?([A-G])(?: (sharp|flat))?$/.exec(word));
+  if (said && said.every(Boolean)) need(said.map(([, letter, sign]) => letter + ({ sharp: '#', flat: 'b' }[sign] ?? '')).join(' ') === here.join(' '), `the names ${under.join(', ')} stand under ${here.join(' ')}`);
 }
 function checkShow(show) {
   if (!show) return;
@@ -58,13 +70,17 @@ function checkShow(show) {
     const keys = placed.map(([key]) => key);
     if (keys.length) need(Math.max(...keys, show.to ?? 0) - Math.min(...keys, show.from ?? 200) <= 41, 'the keyboard is too wide to read');
   } else if ('staff' in show) {
-    const { r, l, beats = 4, words: under, chords } = show.staff;
+    const { r, l, beats = 4, words: under, rests, chords } = show.staff;
     need(r || l, 'an empty staff');
     const [right, left] = [r && checkHand(r, beats, 'the upper staff'), l && checkHand(l, beats, 'the lower staff')];
     if (right && left) need(right.bars === left.bars, 'the two staves have different numbers of bars');
     need(Math.max(right?.bars ?? 0, left?.bars ?? 0) <= 4, 'more than four bars in a picture');
     if (chords) need(chords.length === (right ?? left).bars, `the names of the chords are for ${chords.length} bars, and there are ${(right ?? left).bars}`);
-    if (under) need(under.length === (right ?? left).notes, `${under.length} words for ${(right ?? left).notes} notes`);
+    // A rest has a word only where the picture says so, and then every rest has one.
+    const { notes, silent } = right ?? left;
+    if (under) need(under.length === notes + (rests ? silent : 0), `${under.length} words for ${notes} notes${rests ? ` and ${silent} rests` : ''}`);
+    if (rests) need(under && silent > 0, 'words for rests, and there is no rest or no word');
+    checkNames(show.staff);
   } else if ('pedal' in show) need(show.pedal.length >= 2 && show.pedal.length <= 5, 'the pedal needs two to five chords');
   else need(show.hands === true || 'say' in show, `the piano has no picture of this kind: ${Object.keys(show)}`);
 }
@@ -100,6 +116,21 @@ function checkSong(entry, taught, what = entry.id) {
   // Without a number on its first note nobody knows where the hand begins.
   const first = [...cutOut.pickup, ...cutOut.tune.flat()].find((note) => note.keys.length);
   need(chart || entry.hand === 'l' || first?.fingers?.[0], `${name}${entry.bars ? `, bars ${entry.bars}` : ''} begins without a finger`);
+}
+/** What the words beside a tune say about its notes: a row of finger numbers is one of its bars, and bars that are said to come again are the same. */
+function checkWords(text, { id }, what) {
+  const song = songs.get(id)?.piano;
+  if (!song || isChart(song)) return;
+  // The numbers of a row are held together by spaces that do not break. A row that could break would be cut at the end of a line.
+  need(!/\b[1-5] [1-5]\b/.test(text), `${what}: a row of fingers that the end of a line can cut: ${text.match(/\b[1-5](?: [1-5])+\b/)?.[0]}`);
+  const how = text.replaceAll('\u00a0', ' ');
+  const bars = arrange(song, 1).bars.map(({ right, left }) => [...right, ...left].filter((step) => step.keys.length).sort((a, b) => a.at - b.at));
+  for (const [row] of how.matchAll(/\b[1-5](?: [1-5]){2,}\b/g)) need(bars.some((bar) => bar.map((step) => step.fingers[0]).join(' ') === row), `${what}: no bar of ${song.title} has the fingers ${row}`);
+  const notes = (n) => bars[n - 1]?.map(({ hand, keys, at, beats }) => `${hand}${keys}@${at}:${beats}`).join(' ');
+  for (const [said, a, b, c, d] of how.matchAll(/Bars (\d+) (?:to|and) (\d+) are (?:the same as |like )?(?:bars )?(\d+) (?:to|and) (\d+)/g)) {
+    const [from, to, first, last] = [a, b, c, d].map(Number);
+    need(to - from === last - first && Array.from({ length: to - from + 1 }, (_, i) => notes(from + i) && notes(from + i) === notes(first + i)).every(Boolean), `${what}: it is not so in ${song.title}: "${said}"`);
+  }
 }
 const known = (taught) => (chord) => need(taught.has(chord), `${chord} was not taught yet`);
 function checkExercise(drill, taught, name) {
@@ -149,9 +180,9 @@ for (const step of steps) {
   // Every exercise has its turn within the usual number of sessions.
   need((step.turn ?? 3) >= 1 && Math.ceil(step.sessions / (step.turn ?? 3)) >= step.drills.length || step.id === 'sit-and-sound', `with ${step.turn ?? 3} sessions for each exercise ${step.drills.length} exercises do not fit into ${step.sessions}`);
   need(step.drills.length >= 1 && (step.sessions <= 6 || step.drills.length > 1), `${step.drills.length} exercises for ${step.sessions} sessions`);
-  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); }
+  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
   need(step.songs.length >= 2 && step.songs.length <= 7, `${step.songs.length} songs`);
-  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); }
+  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); }
   need(new Set(step.songs.map((s) => `${s.id} ${s.level} ${s.bars} ${s.part} ${s.hand}`)).size === step.songs.length, 'the same song twice in the same way');
   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
@@ -162,6 +193,61 @@ for (const step of steps) {
   step.reads?.forEach((read, i) => checkExercise(read, taught, `line ${i + 1} to read`));
   need(step.from.length >= 2 && step.from.every(([name, page]) => name && /^https:\/\//.test(page)), 'the sources');
   need(!GUITAR.test(JSON.stringify([step.title, step.goal, step.cue, step.points, step.mistakes, step.drills.map((d) => [d.name, d.how, d.goal]), step.songs.map((s) => s.how), step.enough, step.fun, step.check.task, step.check.items])), `a word of the guitar: ${JSON.stringify(step).match(GUITAR)?.[0]}`);
+}
+
+// ---------- the questions of the first steps come back in every month, so none of them asks for a carol ----------
+if (!wanted.length) for (const { id, check } of steps.slice(0, 5)) for (const { ask, alone } of check.items) for (const { song } of alone?.tools ?? []) {
+  where = id;
+  need(!song || songs.get(song.id)?.shelf !== 'xmas', `"${ask}" comes back alone in summer with ${songs.get(song?.id)?.title}`);
+}
+
+// ---------- the signs for silence come before the first tune that begins its bars with one ----------
+if (!wanted.length) {
+  const step = steps.find(({ id }) => id === 'read-by-step');
+  const saints = step.songs.find(({ id }) => id === 'sa');
+  where = step.id;
+  need(saints?.after === step.points.findIndex(({ show }) => show && 'staff' in show && show.staff.rests) + 1, 'When the Saints does not wait for the card that explains its rests');
+}
+
+// ---------- the tunes: on every level each note is struck, by the right hand or, where the song says so, by the left thumb ----------
+if (!wanted.length) {
+  const { standPiece } = await load('piano/stand.ts');
+  for (const { piano: song } of pianoLibrary.filter(({ piano }) => !isChart(piano))) for (const level of [1, 2, 3, 4, 5]) {
+    where = `${song.title}, level ${level}`;
+    const sounds = standPiece(song).sounds('notes', level).filter((sound) => !sound.silent);
+    let at = -song.pickup.reduce((sum, note) => sum + note.beats, 0);
+    for (const { keys, beats, left } of [...song.pickup, ...song.tune.flat()]) {
+      need(!keys.length || sounds.some((sound) => sound.hand === (left ? 'l' : 'r') && Math.abs(sound.at - at) < 1e-6 && keys.every((key) => sound.pitches.includes(key))), `the key ${keys} on beat ${at} of the tune is not struck`);
+      at += beats;
+    }
+    const [right, low] = ['r', 'l'].map((hand) => sounds.filter((sound) => sound.hand === hand));
+    need(!right.some((r) => low.some((l) => r.at < l.at + l.beats - 1e-6 && l.at < r.at + r.beats - 1e-6 && r.pitches.some((key) => l.pitches.includes(key)))), 'both hands want the same key at the same time');
+    need(!plays(rightHandOnly(arrange(song, level)), 'l'), 'with the right hand alone the left hand still has a note');
+    // In a bar where the left thumb takes a note of the tune, the left hand waits for it. Only where the song says so it has its low note or its chord before that.
+    if (level > 1) arrange(song, level).bars.forEach((bar, i) => {
+      const nth = song.tune[i]?.findIndex((note) => note.left) ?? -1;
+      if (nth < 0) return;
+      const from = song.tune[i].slice(0, nth).reduce((sum, note) => sum + note.beats, 0);
+      const early = bar.left.filter((step) => step.keys.length && step.at < from);
+      need(early.length > 0 === !!song.under?.includes(i + 1) && early.every((step) => step.at + step.beats <= from), `bar ${i + 1}: before the left thumb takes over on beat ${from + 1} the left hand has ${early.length} notes`);
+    });
+  }
+}
+
+// ---------- the chord songs: every note is written as its chord has it, so Fm has an A flat and no G sharp ----------
+if (!wanted.length) {
+  const { spell } = await load('piano/music/keys.ts');
+  const LETTERS = 'CDEFGAB';
+  for (const { piano: song } of pianoLibrary.filter(({ piano }) => isChart(piano))) for (const level of [2, 3, 4, 5]) {
+    where = `${song.title}, level ${level}`;
+    for (const { right, left, chords } of arrange(song, level).bars) for (const step of [...right, ...left]) step.keys.forEach((key, i) => {
+      const { name } = chords.filter(({ at }) => at <= step.at).at(-1);
+      const { letter, sign } = spell(key, song.key, step.signs?.[i]);
+      // Counted from the letter of its name, the notes of a chord are two, four and six letters up. Only chords with a number like sus4 or 6 have others.
+      const up = (LETTERS.indexOf(letter) - LETTERS.indexOf(name[0]) + 7) % 7;
+      need(up % 2 === 0 || /sus|add|6|9|11|13/.test(name), `${name} is written with ${letter}${['b', '', '#'][sign + 1]}`);
+    });
+  }
 }
 
 // ---------- leaving steps out on this road: the tiles of "Place me again", the carols, and the first step ----------

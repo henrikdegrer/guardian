@@ -313,4 +313,16 @@ async function openPart(browser) {
   return { ok, newPage, site: { ...site, stop }, lines, problems, count: () => count, close: stop };
 }
 
-module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy };
+/** What the list of songs says about melodies: which songs have the sign, and whatever is wrong with it on the page. */
+const signsIn = (page) => page.locator('.bp-list:visible').evaluate((list) => {
+  const rows = [...list.querySelectorAll('[data-song]')].map((row) => ({ id: row.dataset.song, name: row.querySelector('b').getBoundingClientRect(), row: row.getBoundingClientRect(), signs: [...row.querySelectorAll('[aria-label="with melody"]')] }));
+  const wrong = [];
+  for (const { id, name, row, signs } of rows) {
+    if (Math.abs(name.left - row.left - (rows[0].name.left - rows[0].row.left)) > 0.5) wrong.push(`${id}: its name does not stand in line with the others`);
+    if (signs.length > 1) wrong.push(`${id}: ${signs.length} signs`);
+    for (const sign of signs.map((one) => one.getBoundingClientRect())) if (sign.width < 12 || sign.height < 22 || sign.left < row.left - 0.5 || sign.right > name.left || sign.top < row.top || sign.bottom > row.bottom) wrong.push(`${id}: the sign is not in front of its name`);
+  }
+  return { all: rows.map(({ id }) => id), marked: rows.filter(({ signs }) => signs.length).map(({ id }) => id), wrong };
+});
+
+module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy, signsIn };

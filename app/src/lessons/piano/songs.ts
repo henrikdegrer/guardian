@@ -57,6 +57,7 @@ export function excerpt(song: PianoSong, { part, bars }: Pick<StepSong, 'part' |
     ...(song.left && { left: song.left.slice(from, to), pickupLeft: from ? [] : song.pickupLeft }),
     early: inside(song.early),
     quiet: inside(song.quiet),
+    under: inside(song.under),
     parts: parts.flatMap(({ bar, name }) => (bar > from && bar <= to ? [{ bar: bar - from, name }] : [])),
   };
 }

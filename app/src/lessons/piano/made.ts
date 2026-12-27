@@ -34,11 +34,13 @@ function keyOf(name: string): number {
   return 12 * (Number(octave) + 1) + STEP[letter] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0);
 }
 
-/** "E4:1,3 G4:2 | -:4" as bars of notes. */
+/** "E4:1,3 G4:2 | -:4" as bars of notes. A black key keeps the name that stands here: Eb4 is written as E flat, and not as D sharp. */
 const barsOf = (text: string): Note[][] => text.split('|').map((bar) => bar.trim().split(/\s+/).map((note): Note => {
   const [keys, rest] = note.split(':');
   const [beats, fingers] = rest.split(',');
-  return { keys: keys === '-' ? [] : keys.split('+').map(keyOf), beats: Number(beats), ...(fingers && { fingers: fingers.split('-').map(Number) }) };
+  const names = keys === '-' ? [] : keys.split('+');
+  const signs = names.map((name) => (name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0));
+  return { keys: names.map(keyOf), beats: Number(beats), ...(fingers && { fingers: fingers.split('-').map(Number) }), ...(signs.some(Boolean) && { signs }) };
 }));
 
 const bare = (id: string, beats: number, tune: Note[][], more: Partial<PianoSong> = {}): PianoSong => ({
@@ -52,10 +54,10 @@ export interface OnPaper {
 }
 
 /** The notes of a card. A left hand that is alone is written as the only voice, and its staff gets the other clef. */
-export function written({ r, l, beats = 4, key = 'C', words = [], chords }: Written): OnPaper {
+export function written({ r, l, beats = 4, key = 'C', words = [], rests, chords }: Written): OnPaper {
   const upper = barsOf((r ?? l)!);
   let next = 0;
-  for (const note of upper.flat()) if (note.keys.length) note.word = words[next++];
+  for (const note of upper.flat()) if (note.keys.length || rests) note.word = words[next++];
   const song = bare('card', beats, upper, { key, ...(chords && { chords }), ...(r && l && { left: barsOf(l), pickupLeft: [] }) });
   return { music: onLevel(song, song.left ? 5 : 1), lower: !r };
 }

@@ -1,16 +1,17 @@
 // All songs, like the index of a songbook: three columns of names, first the ones that can be played now.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CloseIcon } from '../music/icons';
+import { CloseIcon, MelodyIcon } from '../music/icons';
 import type { AnyPiece } from '../music/piece';
 import type { Song } from '../types';
 import { Top, type TopProps } from './Top';
-import { beside, groupsOf, isOwn, pieceOf, search, type Group, type Skill } from './songs';
+import { beside, groupsOf, hasMelody, isOwn, pieceOf, search, type Group, type Skill } from './songs';
 
-export type Shelf = 'mine' | 'christmas' | 'famous' | 'folk';
-const SHELVES: Record<Shelf, string> = { mine: 'My songs', christmas: 'Christmas', famous: 'Famous', folk: 'Traditional' };
+export type Shelf = 'mine' | 'christmas' | 'famous' | 'folk' | 'melody';
+const SHELVES: Record<Shelf, string> = { mine: 'My songs', christmas: 'Christmas', famous: 'Famous', folk: 'Traditional', melody: 'With melody' };
 /** Only the player's own songs are "mine". What came with the app under that name is older music. */
 const shelfOf = (piece: AnyPiece): Shelf => (isOwn(piece) ? 'mine' : piece.shelf === 'mine' ? 'folk' : piece.shelf);
-export const inShelf = (pieces: AnyPiece[], shelf: Shelf | ''): AnyPiece[] => (shelf ? pieces.filter((p) => shelfOf(p) === shelf) : pieces);
+/** The last shelf goes across the others. Its sign stands in front of every song with a melody, in all lists. */
+export const inShelf = (pieces: AnyPiece[], shelf: Shelf | ''): AnyPiece[] => (shelf ? pieces.filter((p) => (shelf === 'melody' ? hasMelody(p) : shelfOf(p) === shelf)) : pieces);
 
 /** How the list was left, so that one comes back to the same place after a song. */
 export interface ListLeft { top: number; shelf: Shelf | ''; text: string }
@@ -58,7 +59,7 @@ export function Songs({ top, songs, skill, left, onLeft, onOpen, onAdd }: SongsP
           {text && <button type="button" aria-label="Clear the search" onClick={() => show({ text: '', shelf: '' })}><CloseIcon size={26} /></button>}
         </div>
         <div className="bp-shelves" role="group" aria-label="Show">
-          {(['', ...shelves] as const).map((s) => <button type="button" key={s} aria-pressed={!searching && shelf === s} onClick={() => show({ text: '', shelf: s })}>{s ? SHELVES[s] : 'All'}</button>)}
+          {(['', ...shelves] as const).map((s) => <button type="button" key={s} aria-pressed={!searching && shelf === s} onClick={() => show({ text: '', shelf: s })}>{s === 'melody' && <MelodyIcon size={25} />}{s ? SHELVES[s] : 'All'}</button>)}
         </div>
         <button type="button" className="bp-add" data-do="add" onClick={onAdd}>{top.mark && <i className="bp-mark" />}{top.mark ?? 'Add a song'}</button>
       </div>
@@ -71,6 +72,7 @@ export function Songs({ top, songs, skill, left, onLeft, onOpen, onAdd }: SongsP
                 <li key={p.id}>
                   <button type="button" data-song={p.id} onClick={() => { onLeft({ top: list.current?.scrollTop ?? 0, shelf, text }); onOpen(p); }}>
                     <b>{p.title}{isOwn(p) && shelf !== 'mine' && g.id !== 'own' && <em>yours</em>}</b>
+                    {hasMelody(p) && <MelodyIcon size={25} role="img" aria-hidden={undefined} aria-label="with melody" />}
                     <Beside piece={p} skill={skill} group={g.id} />
                   </button>
                 </li>
