@@ -109,13 +109,13 @@ export const part2: Step[] = [
       { name: 'Oh! Susanna, the middle', how: 'In bar 9 finger 3 takes the F, so the little finger gets the A in bar 10. In bar 11 the hand comes back: finger 2 on E, thumb on C.', goal: 'Bars 9 to 12 clean at 76', kind: 'loop', song: { id: 'os', view: 'tune', level: 1, tempos: [56, 76], how: '' }, bars: 2, within: [9, 12], from: 56, target: 76 },
       { name: 'Which key is it?', how: 'Start from the nearest note you know: middle C, the G above it, or the next C. A is one white key above G. B is one key below the upper C.', goal: 'Nine of ten', kind: 'find', keys: [60, 64, 67, 69, 71, 72] },
     ],
-    // The Can-can is only the second half of its theme here. The first half runs down a whole scale and comes in step 11.
+    // The Can-can is only the second half of its theme here. The first half runs down a whole scale, so the whole dance comes in step 11.
     songs: [
       { id: 'tw', view: 'tune', level: 1, tempos: [66, 80, 92], loop: [1, 4], how: 'There are only four moves: up in bars 1 and 9, down in bars 3 and 11. In bars 5 to 8 the hand lies still, from C to G. Keep counting while it moves. After Play, a ring shows where the hand goes next.' },
       { id: 'os', view: 'tune', level: 1, tempos: [66, 80], loop: [8, 11], how: 'It starts with two quick notes on beat 4. Bar 8 is one long C for the thumb. While it sounds, find the F for bar 9 with finger 3.' },
       { id: 'fj', view: 'tune', level: 1, tempos: [72, 88], loop: [4, 7], how: 'The whole song this time. In bar 5 finger 4 takes the G, so that 5 gets the A. In bar 7 finger 4 is on C, and the thumb plays the G below.' },
       { id: 'tw', view: 'tune', level: 2, tempos: [56, 66, 76], loop: [2, 4], how: 'Now the right hand moves and the left one stays: C with 5, F with 2, G with 1. Low notes come on 1 and on 3, and in bars 1 and 9 only on 1.' },
-      { id: 'cc', view: 'tune', level: 1, bars: [9, 16], tempos: [66, 80, 96], loop: [2, 5], how: 'It begins with one long C. The hand moves twice, each time when a key comes again: G with 5, then 4, in bar 3, and D with 1, then 2, in bar 5. Is the second G as soft as the first?' },
+      { id: 'cc', view: 'tune', level: 1, bars: [9, 16], tempos: [66, 80, 96], loop: [2, 5], how: 'The second half. Step 11 brings the rest. The hand moves twice, each time when a key comes again: G with 5, then 4, in bar 3, and D with 1, then 2, in bar 5. Is the second G as soft as the first?' },
       { id: 'sg', view: 'tune', level: 1, tempos: [72, 88, 104], loop: [5, 8], how: 'Your hand lies on D to A, and finger 4 begins on G. Only the thumb goes down, for the C in bars 8, 16 and 24, and back in the rest after it. The tune comes three times, each time with another rhythm.' },
     ],
     enough: ['Did you play Twinkle once from start to end, at 66 or faster, without stopping at a move?'],
@@ -170,7 +170,7 @@ export const part2: Step[] = [
     ],
     songs: [
       { id: 'fj', view: 'tune', level: 3, tempos: [66, 80], loop: [4, 7], how: 'Here the left hand never changes: C on every 1, eight times. So you can listen to it closely. Do both notes come together each time?' },
-      { id: 'oj', view: 'tune', level: 3, bars: [1, 8], tempos: [56, 66, 76], loop: [1, 4], how: 'The first half. In bars 1 to 7 there is one chord in each bar, C and G7 in turn. Only bar 8 has two. Listen to the tune while you play, not to the chords.' },
+      { id: 'oj', view: 'tune', level: 3, bars: [1, 8], tempos: [56, 66, 76], loop: [5, 8], how: 'The first half. In bars 1 to 7 there is one chord in each bar, C and G7 in turn. Only bar 8 has two. Listen to the tune while you play, not to the chords.' },
       { id: 'bd', view: 'tune', level: 3, bars: [1, 4], tempos: [54, 64], how: 'The first line of a hymn, on four keys with fingers 1 to 4: the B just below middle C, then C, D and E. Play it alone first, then with C, G7, G7, C. In bar 3 only the A lies between your thumbs.' },
       { id: 'oj', view: 'tune', level: 3, tempos: [56, 66, 76], loop: [9, 12], how: 'Bars 13 to 16 are the same as bars 5 to 8, so the real work is in bars 9 to 12. Listen to the tune while you play, not to the chords.' },
     ],
@@ -271,7 +271,7 @@ export const part2: Step[] = [
       { title: 'It begins on 3', text: 'The song begins “My Bonnie”, and the weight is on “Bon-”. So “My” comes on 3, before the first full bar. Count “one, two” and play. The left hand waits for the 1. Amazing Grace begins in the same way.', show: { staff: { r: '-:2 G4:1,1 | E5:1,5 D5:1,4 C5:1,3', l: '-:3 | C3:3,5', beats: 3, words: ['My', 'Bon-', 'nie', 'lies'] } } },
       { title: 'A rest is time to move', text: 'In bar 3 of My Bonnie the thumb plays G and then E, two keys down. In bar 4 the tune is silent for two beats. Use them: take the thumb back to G and let it wait. On beat 3 it only has to go down.', show: { staff: { r: 'G4:1,1 E4:2,1 | -:2 G4:1,1', beats: 3, words: ['o-', 'cean.', 'back to G', 'My'], rests: true } } },
       { title: 'A note that fills the bar', text: 'The low notes are hollow, with a stem and a dot. Without the dot they last two beats. The dot makes it three, a whole bar. Play these four bars and count aloud. Each key stays down until just before the next 1.', show: { staff: { l: 'C3:3,5 | F3:3,2 | G3:3,1 | C3:3,5', beats: 3 } } },
-      { title: 'Listen until the note ends', text: 'A piano note fades from the moment you play it. In bar 2 of Amazing Grace, “grace” lasts two beats. Listen to it all the way, then play “how” only as loud as what is left. So a slow tune holds together.', show: { staff: { r: 'E5:2,5 D5:1,4 | C5:2,3 A4:1,2', beats: 3 } } },
+      { title: 'Listen until the note ends', text: 'A piano note fades from the moment you play it. In bar 2 of Amazing Grace, “grace” lasts two beats. Listen to it all the way, then play “how” only as loud as what is left. So a slow tune holds together.', show: { staff: { r: 'E5:2,5 D5:1,4 | C5:2,3 A4:1,2', beats: 3, words: ['grace', 'how', 'sweet', 'the'] } } },
     ],
     mistakes: [
       { mistake: 'Beat 3 is late, because the hand has to move.', notice: 'In My Bonnie the “My” at the end of bar 4 comes late, and so does the “Bon-” after it.', fix: 'Take only the last note of bar 4 and the first one of bar 5: G with the thumb, E with finger 5. Play them five times, then bars 4 and 5, then bars 3 to 5.' },
@@ -281,7 +281,7 @@ export const part2: Step[] = [
     drills: [
       { name: 'Low notes in three', how: 'The left hand plays C, F, C, C, one in each bar. Bar 3 is the hard one: the left hand comes back from F to C, and right after it the right thumb goes down to E.', goal: 'Bars 1 to 4 clean at 76', kind: 'loop', song: { id: 'bon', view: 'tune', level: 2, tempos: [56, 76], how: '' }, bars: 2, within: [1, 4], from: 56, target: 76 },
       { name: 'Echo in three', how: 'The rhythms of this step, on one key. Make the first note of every bar a little heavier than the rest. Then you always know where the 1 is.', goal: 'Every rhythm right on the second try', kind: 'echo', rhythms: ['1 1 1 | 3', '2 1 | 2 1', '3 | 2 1', '2 0.5 0.5 | 2 1'], tempo: 76 },
-      { name: 'Chords in three', how: 'The beginning of the chorus of My Bonnie: C, C, F, G7, two notes on each 1. In bar 18 the right hand moves one key up, and finger 3 takes high C. From F to G7 only the left thumb moves, from A to G.', goal: 'Bars 17 to 20 clean at 72', kind: 'loop', song: { id: 'bon', view: 'tune', level: 3, tempos: [52, 72], how: '' }, bars: 2, within: [17, 20], from: 52, target: 72 },
+      { name: 'Chords in three', how: 'The beginning of the chorus of My Bonnie: C, C, F, G7, two notes on each 1. In bar 18 the right hand moves one key up, and finger 3 takes high C. From F to G7 only the left thumb moves, from A to G.', goal: 'Bars 17 to 20 clean at 72', kind: 'loop', song: { id: 'bon', view: 'tune', level: 3, tempos: [52, 72], how: '' }, bars: 4, within: [17, 20], from: 52, target: 72 },
     ],
     // After the verse with one low note comes the chorus with two, and not the verse once more: its long notes leave room for the first
     // chords in three, and then the whole song is known for step 17. The lullaby comes in without work for the left hand.
@@ -289,7 +289,7 @@ export const part2: Step[] = [
       { id: 'bon', view: 'tune', level: 2, bars: [1, 16], tempos: [66, 80, 96], loop: [2, 5], how: 'The low note is C in most bars. F comes in bars 2, 10 and 13, G in bars 7, 8 and 14. Your right hand begins with the thumb on the G above middle C, and finger 5 takes the high E.' },
       { id: 'ag', view: 'tune', level: 2, tempos: [56, 66, 72], loop: [5, 8], how: 'The hand moves in bars 5, 6, 10 and 13. The finger numbers show where to. In bar 8 the left hand plays the 1 alone, and “I” comes on 3. Bars 5 to 8 are a good place to begin.' },
       { id: 'bon', view: 'tune', level: 3, bars: [17, 32], tempos: [66, 80], loop: [3, 6], how: 'The chorus, with two low notes on each 1, as soft as the single note was. Half of the bars have one long note in the right hand, so there is time to look ahead. F comes twice, with the second “bring” of a line.' },
-      { id: 'bra', view: 'tune', level: 5, hand: 'r', tempos: [60, 72], loop: [8, 10], how: 'You play only the tune, and the app plays the left hand. Begin with an open hand: thumb on E, finger 5 on high C. In bars 8 and 12 the thumb plays middle C twice, and next finger 5 takes high C.' },
+      { id: 'bra', view: 'tune', level: 5, hand: 'r', tempos: [60, 72], loop: [8, 10], how: 'You play only the tune, and the app plays the left hand. Begin with an open hand: thumb on E, finger 5 on high C. In bars 8 and 12 the thumb plays middle C twice, and then finger 5 takes high C.' },
     ],
     enough: ['Did you play the verse of My Bonnie with low notes from start to end without losing the count?'],
     note: 'Slow songs may stay slow.',

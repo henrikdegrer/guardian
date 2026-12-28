@@ -84,7 +84,7 @@ The mistake of a session is first the one that belongs to a no in the quick chec
 
 So 9 to 11 of the 20 minutes are music: songs, tunes and the hard bars of the song. Never less than 7, also when a question or a big card takes its time.
 
-The 5-minute version has nothing new in it. It repeats one exercise and one song. At the piano these are the ones of last time, so no song has its first evening there. While a change of chords is still slow, the exercise is that change.
+The 5-minute version has nothing new in it. It repeats one exercise and one song. At the piano these are the ones of last time, so no song has its first evening there, and after the last step its exercises take turns. While a change of chords is still slow, the exercise is that change.
 
 Pauses do no harm. Whoever plays every other week walks the same road as everybody else. After a break that is long for this player, at least ten days, the first evening only brings back what is already known. A question that is still open costs one more week at most, and then the road goes on.
 
@@ -115,7 +115,7 @@ One thing went with the carols: no tune from step 8 on has a row of keys upwards
 
 Every composer of these tunes, and every writer of their words, died before 1956, and every tune was printed before 1931. Where the notes come from stands at the top of `tools/melodies/songs.txt`. Morning Has Broken has no words, because those of 1931 are not free.
 
-The winter step, "Four carols in a row", is step 20 and comes only from November to early January. Before, the player knew five of its seven songs from earlier steps. Now only the tune of Jingle Bells is known. So every song begins one or two speeds slower than before, its words say where the hands go, and the exercise with the whole of Silent Night waits until this song had an evening. It has fourteen evenings and not ten as before, so every song comes on two of them: the last question of the step asks for four carols on two days each. When the winter is over, the finished step rests until the next November: its question does not come back, and five minutes do not go back to its songs. With the guitar that is as before, because the question of its winter step is about a change of chords.
+The winter step, "Four carols in a row", is step 20 and comes only from November to early January. Before, the player knew five of its seven songs from earlier steps. Now only the tune of Jingle Bells is known. So every song begins one or two speeds slower than before, its words say where the hands go, and the exercise with the whole of Silent Night waits until this song had an evening. It has fourteen evenings and not ten as before, so every song comes on two of them: the last question of the step asks for four carols on two days each. When the winter is over, the step rests until the next November, also one that was begun and then left out: its question does not come back, and five minutes do not go back to its songs. With the guitar that is as before, because the question of its winter step is about a change of chords.
 
 ## Leaving steps out
 

@@ -1218,6 +1218,40 @@ if (piano.steps.length) {
       cards: { [before.id]: before.points.length, [cold.id]: cold.points.length }, sessions: Array.from({ length: 10 }, (_, i) => ({ at: JANUARY - (9 - i) * DAY, step: cold.id, minutes: 15, long: true })),
     };
   };
+  /** A session from its first part to the last one, every question answered with a yes. `each` gets every part. */
+  const through = (course, progress, now, length, each) => {
+    let next = { day: days.begin(course, progress, now, length), progress };
+    while (!days.isOver(next.day)) {
+      const block = days.blockOf(next.day);
+      each(block);
+      if (block.kind === 'check') next = days.checked(next.day, course, next.progress, block.items.map(() => true), now);
+      next = days.onward({ ...next.day, seconds: length === 'long' ? 60 * plan.MINUTES[course.instrument] : 300 }, course, next.progress, now);
+    }
+    return next.progress;
+  };
+  {
+    where = 'piano, a winter step that was begun and then left out';
+    const cold = piano.steps.find((step) => step.winter);
+    const next = piano.steps[piano.steps.indexOf(cold) + 1];
+    const ended = endedWith(piano, piano.steps.indexOf(cold));
+    const asked = (now) => days.begin(piano, {
+      ...ended, done: { ...ended.done, [cold.id]: { at: JANUARY + 5 * DAY, how: 'skipped' } }, cards: { ...ended.cards, [next.id]: 1 },
+      sessions: [...ended.sessions, ...[4, 2].map((ago) => ({ at: now - ago * DAY, step: next.id, minutes: 15, long: true }))],
+    }, now, 'long').blocks.some(({ kind, step }) => kind === 'check' && step === cold.id);
+    need(!asked(JANUARY + 13 * DAY), 'in the middle of January its check asks for four carols');
+    need(asked(Date.UTC(2027, 10, 5, 18)), 'its check does not come in the next winter either');
+  }
+  {
+    // The step is over, so no session counts for it any more. Its exercises take turns all the same.
+    where = 'piano, five minutes after the last step';
+    const last = piano.steps.at(-1);
+    for (const lengths of [['long', 'short'], ['short', 'short']]) {
+      const forms = [];
+      let progress = endedWith(piano, piano.steps.length);
+      for (let i = 0; i < 24; i++) progress = through(piano, progress, JANUARY + (3 + i) * DAY, lengths[i % 2], ({ kind, form }) => { if (lengths[i % 2] === 'short' && kind === 'drill') forms.push(form); });
+      need(last.drills.every((_, form) => forms.includes(form)), `with ${lengths.join(' and ')} evenings in turn they bring only ${[...new Set(forms)].map((form) => last.drills[form].name).join(', ')}`);
+    }
+  }
   {
     where = 'piano, five minutes after the winter step';
     const at = piano.steps.findIndex((step) => step.winter);
@@ -1238,14 +1272,7 @@ if (piano.steps.length) {
     const came = [];
     let progress = endedWith(course, course.steps.length);
     for (let now = JANUARY + 3 * DAY; now < JANUARY + 360 * DAY; now += 3 * DAY) {
-      let next = { day: days.begin(course, progress, now, 'long'), progress };
-      while (!days.isOver(next.day)) {
-        const block = days.blockOf(next.day);
-        if (block.step) came.push({ step: block.step, now });
-        if (block.kind === 'check') next = days.checked(next.day, course, next.progress, block.items.map(() => true), now);
-        next = days.onward({ ...next.day, seconds: 60 * plan.MINUTES[course.instrument] }, course, next.progress, now);
-      }
-      progress = next.progress;
+      progress = through(course, progress, now, 'long', ({ step }) => { if (step) came.push({ step, now }); });
     }
     const back = came.filter(({ step }) => step === cold.id).map(({ now }) => now);
     need(back.some(pieces.isWinter), 'it does not come back in the next winter');

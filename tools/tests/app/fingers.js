@@ -240,7 +240,7 @@ module.exports = async ({ ok, newPage, site }) => {
   /** The iPad is turned while a page is open. It gets the width of the screen again, and so does everything on it. */
   const turned = async () => {
     const wrong = [];
-    for (const [instrument, id, step] of [['piano', 'sn', 'play-through'], ['piano', 'lb', 'two-whole-songs'], ['guitar', 'ag'], ['guitar', 'cr'], ['guitar', 'jb', 'tune-from-tab']]) for (const where of step ? ['stand', 'lesson'] : ['stand']) {
+    for (const [instrument, id, step] of [['piano', 'bra', 'play-through'], ['piano', 'lb', 'two-whole-songs'], ['guitar', 'ag'], ['guitar', 'cr'], ['guitar', 'jb', 'tune-from-tab']]) for (const where of step ? ['stand', 'lesson'] : ['stand']) {
       const tools = where === 'stand' ? await open(instrument, SIZES[0]) : await lesson(instrument, step, roads[instrument].find((one) => one.id === step).songs.findIndex((one) => one.id === id && !one.bars), SIZES[0]);
       if (where === 'stand') await tools.song(id);
       const wide = () => tools.page.evaluate(() => { const [sheet, area] = [document.querySelector('.bp-page'), document.querySelector('.bp-paper, .bp-peek')].map((el) => el.getBoundingClientRect()); return sheet.right > area.right + 1 || sheet.right > innerWidth; });
@@ -259,7 +259,7 @@ module.exports = async ({ ok, newPage, site }) => {
   /** A song that goes round twice in a lesson: the bar that sounds is on the page in the second round as well, and the line at the
    * edge says where the next row stands until the last bar of all. */
   const TWICE = [
-    ['piano', 'tune-by-ear', ({ id, bars }) => id === 'jb' && !bars, SIZES[0]], ['piano', 'pedal', ({ id }) => id === 'am', SIZES[1]],
+    ['piano', 'tune-by-ear', ({ id, bars }) => id === 'jb' && !bars, SIZES[0]], ['piano', 'pedal', ({ id }) => id === 'bra', SIZES[1]],
     ['guitar', 'tune-from-tab', ({ id, view }) => id === 'jb' && view === 'tune', SIZES[1]], ['guitar', 'c-and-am', ({ id, view }) => id === 'ag' && view === 'chords', SIZES[0]],
   ];
   const theSecondRound = async ([instrument, step, is, size]) => {

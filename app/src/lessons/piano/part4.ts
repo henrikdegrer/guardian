@@ -11,6 +11,8 @@ const FAIR: Exercise = { kind: 'loop', song: { id: 'sf', view: 'tune', level: 2,
 const FAIR_NEXT: Exercise = { ...FAIR, within: [5, 8] };
 const FAIR_LATER: Exercise = { ...FAIR, within: [9, 12] };
 
+/** How Vintern rasat begins. The card has only its second bar, and the check begins with the first. */
+const RASAT_BEGINS: Show = { staff: { r: 'C5:1,2 C5:1 E5:1.5,4 D5:0.5,3 | D5:0.75,3 C5:0.25,2 B4:0.75,1 C5:0.25,2 D5:1,3 D5:1', words: ['Vin-', 'tern', 'ra-', 'sat', 'ut', 'bland', 'vå-', 'ra', 'fjäl-', 'lar,'] } };
 const SING_RASAT: CheckItem['alone'] = { task: 'Play bars 1 to 4 of Vintern rasat with two notes in the left hand. Sing the words, or say them in time.', tools: [RASAT] };
 /** Where both hands lie when Brahms’ Lullaby begins. */
 const LULLABY_STARTS: Show = { keys: { r: [[64, 1]], l: [[48, 5], [52, 3], [55, 1]] } };
@@ -28,9 +30,10 @@ export const part4: Step[] = [
     chords: [],
     check: {
       task: 'Play bars 1 to 4 of Vintern rasat with both hands, two notes in the left. Then play the first four bars of La donna è mobile in the same way. Hold every long note for its whole length.',
+      show: RASAT_BEGINS,
       tools: [RASAT, MOBILE],
       items: [
-        { drill: 1, ask: 'In “ut bland”, was the second note much shorter than the first?', card: 2, alone: SING_RASAT },
+        { drill: 1, ask: 'In “ut bland”, was the second note much shorter than the first?', card: 2, alone: { ...SING_RASAT!, show: RASAT_BEGINS } },
         { drill: 2, ask: 'Did you hold “le”, the end of “mobile”, until bar 2 was over?', card: 4, alone: { task: 'Play the first four bars of La donna è mobile with two notes in the left hand.', tools: [MOBILE], show: { staff: { r: 'E5:1,3 E5:1 E5:1 | G5:0.75,5 F5:0.25,4 D5:2,2', beats: 3, words: ['La', 'don-', 'na è', 'mo-', 'bi-', 'le'] } } } },
         { drill: 1, ask: 'Was the note after each short one together with the click?', fix: 1, alone: SING_RASAT },
         { drill: 1, ask: 'Did your left hand hold its two keys while the short notes were played?', fix: 2, alone: SING_RASAT },
@@ -39,7 +42,7 @@ export const part4: Step[] = [
     points: [
       { title: 'The dot adds half', text: 'A quarter note lasts one beat. With a dot after it, it lasts one and a half. The short note after it fills up the second beat. You have played this many times, for example at the beginning of the Largo from the New World.', show: { staff: { r: 'E4:1.5,3 G4:0.5,5 G4:2,5 | E4:1.5,3 D4:0.5,2 C4:2,1', words: ['one (two)', 'and', 'three', 'one (two)', 'and', 'three'] } } },
       { title: 'Say “one, two-and”', text: 'Say “one, two-and, three, four” as evenly as a clock. Play on “one”, hold the key through “two”, and play the short note on “and”. This is bar 1 of Auld Lang Syne. Tap it on your knee before you play it.', show: { staff: { r: 'C5:1.5,2 C5:0.5 C5:1 E5:1,4', words: ['one (two)', 'and', 'three', 'four'] } } },
-      { title: 'The same pair, smaller', text: 'In Vintern rasat the words “ut bland våra” are two pairs, and each pair fits into one single beat: long, then very short. You know this from “Happy” in Happy Birthday. Do not count it. Sing the words and play what you sing.', show: { staff: { r: 'C5:1,2 C5:1 E5:1.5,4 D5:0.5,3 | D5:0.75,3 C5:0.25,2 B4:0.75,1 C5:0.25,2 D5:1,3 D5:1', words: ['Vin-', 'tern', 'ra-', 'sat', 'ut', 'bland', 'vå-', 'ra', 'fjäl-', 'lar,'] } } },
+      { title: 'The same pair, smaller', text: 'In Vintern rasat the words “ut bland våra” are two pairs, and each pair fits into one single beat: long, then very short. You know this from “Happy” in Happy Birthday. Do not count it. Sing the words and play what you sing.', show: { staff: { r: 'D5:0.75,3 C5:0.25,2 B4:0.75,1 C5:0.25,2 D5:1,3 D5:1', words: ['ut', 'bland', 'vå-', 'ra', 'fjäl-', 'lar,'] } } },
       { title: 'The short note leads on', text: 'A short note belongs to the note after it. In La donna è mobile “bi” leads on to “le”: “mo-bi-le”. Play only these two notes a few times, short and long. Then put the notes before them back.', show: { staff: { r: 'E5:1,3 E5:1 E5:1 | G5:0.75,5 F5:0.25,4 D5:2,2', beats: 3, words: ['La', 'don-', 'na è', 'mo-', 'bi-', 'le'] } } },
       { title: 'Slow, and still long', text: 'At a slow speed a long note seems endless, and most people leave it too early. Near the end of Vintern rasat, “och i lunden” has two of them. “Lun-” starts on beat 3. Count “three, four-and”. The short “den” comes on that “and”, not before.', show: { staff: { r: 'D5:1.5,2 D5:0.5 D5:1.5 D5:0.5', l: 'F3+G3:4,2-1', words: ['one (two)', 'and', 'three (four)', 'and'] } } },
     ],
@@ -56,7 +59,7 @@ export const part4: Step[] = [
     // La donna è mobile waits for the card that speaks of it. It stands first, so it comes a second time, and the check asks for it.
     // Vintern rasat comes in halves: sixteen bars with a new rhythm are too much for one evening.
     songs: [
-      { id: 'don', view: 'tune', level: 3, bars: [1, 8], after: 4, loop: [5, 8], tempos: [72, 84, 96], how: 'Three beats in a bar. The small pair comes in every second bar and runs into a long note. In bar 5 the thumb plays C, and in bar 6 finger 4 takes the same key, so that the hand can go down to G.' },
+      { id: 'don', view: 'tune', level: 3, bars: [1, 8], after: 4, loop: [5, 8], tempos: [72, 84, 96], how: 'The first half, in three. The small pair comes in every second bar and runs into a long note. In bar 5 the thumb plays C, and in bar 6 finger 4 takes the same key, so that the hand can go down to G.' },
       { id: 'au', view: 'tune', level: 3, loop: [5, 7], tempos: [66, 84], how: 'Long and short at the start of almost every bar, until the rhythm goes by itself. In bars 5, 9 and 13 the thumb goes down to C, so that the hand lies ready for the next bar.' },
       { id: 'vin', view: 'tune', level: 3, bars: [1, 8], tempos: [60], how: 'The first half. The right hand lies on B, C, D, E and F until bar 7, where the thumb goes down to G. In bar 3 the F chord comes on beat 3, with “blom-”. Sing along, and the quick notes come by themselves.' },
       { id: 'vin', view: 'tune', level: 3, bars: [9, 16], loop: [1, 4], tempos: [60], how: 'The second half. The hand jumps at the end of three bars: from G up to E, up to F, and up to E again. Each time you have one beat. Find the key with your eyes while the thumb plays its last G.' },
@@ -104,7 +107,7 @@ export const part4: Step[] = [
     ],
     mistakes: [
       { mistake: 'The three notes are not even.', notice: 'Count aloud: only the low note comes on its beat. The other two come too soon or too late.', fix: 'Left hand alone: play the chord once with all three keys together, then broken, then together again. Say the finger numbers aloud and evenly.' },
-      { mistake: 'The left hand waits for the short notes of the tune.', notice: 'In bar 1 of Brahms’ Lullaby the thumb comes late, after the short E.', fix: 'The short E falls between beats 2 and 3. Tap it on your knees and count “one, two-and, three”. The left hand taps every beat. The right hand taps on “one”, “and” and “three”. Then play that one bar.', show: { staff: { r: 'G4:1.5,2 E4:0.5,1 E4:1', l: 'C3:1,5 E3:1,3 G3:1,1', beats: 3, words: ['one (two)', 'and', 'three'] } } },
+      { mistake: 'The left hand waits for the short notes of the tune.', notice: 'In bar 1 of Brahms’ Lullaby the left thumb comes late, after the short E.', fix: 'The short E falls between beats 2 and 3. Tap it on your knees and count “one, two-and, three”. The left hand taps every beat. The right hand taps on “one”, “and” and “three”. Then play that one bar.', show: { staff: { r: 'G4:1.5,2 E4:0.5,1 E4:1', l: 'C3:1,5 E3:1,3 G3:1,1', beats: 3, words: ['one (two)', 'and', 'three'] } } },
       { mistake: 'The left forearm gets stiff.', notice: 'After a line it feels tight, and the little finger hits its key instead of sinking in.', fix: 'Stop and let the arm hang. Then play only the low note of each bar for one line, and let the wrist float up after it. Now add the other two notes.', show: { art: 'piano-float' } },
     ],
     drills: [
@@ -119,9 +122,9 @@ export const part4: Step[] = [
       { id: 'ag', view: 'tune', level: 5, loop: [6, 8], tempos: [56, 66, 72], how: 'In bars 7 and 8 the tune holds a long note and then rests. The left hand goes on alone with B, F, G. Keep it as soft and even as before.' },
       { id: 'bon', view: 'tune', level: 5, loop: [12, 15], tempos: [72, 88, 104], how: 'The whole song, verse and chorus. From bar 12 to bar 15 every bar has a new chord: C, F, G7, C. In bar 16 the left hand plays alone. In the chorus the tune has long notes: listen there to the left hand.' },
       { id: 'oj', view: 'tune', level: 5, loop: [8, 11], tempos: [56, 66, 76], how: 'In bars 8 to 11 each chord has only two notes: B and G, then C and G. In bar 12 the left hand rests for two beats and then plays the last note of that line, the low G.' },
-      { id: 'osg', view: 'tune', level: 3, bars: [9, 16], loop: [2, 3], tempos: [52, 60], how: 'The refrain, with two notes for each chord. In bar 5 only the left thumb moves, to A: that is Am. After the first “O store” the right thumb goes far down to D. When that is safe, add the pedal, on 1 and 3.' },
+      { id: 'osg', view: 'tune', level: 3, bars: [9, 16], loop: [2, 3], tempos: [52, 60], how: 'The refrain. The small hook on beat 3 is half a beat of silence: come in on “and”. In bars 1 and 5 the left hand goes to F on beat 3. After the first “O store” the right thumb goes far down to D.' },
       { id: 'lb', view: 'chords', level: 5, after: 6, tempos: [56, 66], how: 'Here the right hand breaks the chord, two notes for each. The low note is in the left hand already, so for C the right hand only plays E and G.' },
-      { id: 'osg', view: 'tune', level: 3, loop: [8, 11], tempos: [56, 66, 75], how: 'Now with the verse. There the right hand lies on E, F, G and A with fingers 1 to 4, until the rest in bar 8. Bars 5 to 7 are the same as bars 1 to 3. From bar 9 on you know it.' },
+      { id: 'osg', view: 'tune', level: 3, loop: [8, 11], tempos: [56, 66, 75], how: 'Now with the verse. There the right hand lies on E, F, G and A with fingers 1 to 4, until the rest in bar 8. Bars 5 to 7 are the same as 1 to 3. Add the pedal last, on 1 and 3.' },
     ],
     enough: ['Did you play bars 1 to 8 of Brahms’ Lullaby with broken chords at 60, without a stop?'],
     fun: 'Hold the right pedal down. Left hand C, E, G, right hand the next C, E, G. Then the left hand crosses over to the C above.',
@@ -178,8 +181,8 @@ export const part4: Step[] = [
     songs: [
       { id: 'vk', view: 'tune', level: 2, loop: [13, 15], tempos: [60, 74, 90], how: 'One low note in each bar: A with the thumb, D with finger 4, E with finger 3. Play four bars as one long line, as if you sang them in one breath.' },
       { id: 'vk', view: 'tune', level: 4, loop: [13, 15], tempos: [56, 68, 80], how: 'Now whole chords. Every chord lasts for at least two bars, so there is time. Think of the next shape while the second bar goes by.' },
-      { id: 'gre', view: 'tune', level: 3, bars: [9, 24], loop: [4, 7], tempos: [66, 80], how: 'A very old English song, from the middle: the verse ends, and the refrain begins, bright, on C. G is new for the left hand: B and G, with 5 and 1. In bar 6 the two black keys come again, with 3 and 2.' },
-      { id: 'fe', view: 'tune', level: 2, bars: [1, 8], loop: [2, 4], tempos: [54, 66, 80], how: 'The famous beginning. Count three in a bar, two quick notes to each count. Fingers 5 and 4 take turns on E and D sharp, and the left hand waits. Then it plays A, E and A: Am and E7 with one note each.' },
+      { id: 'gre', view: 'tune', level: 3, bars: [9, 24], loop: [4, 7], tempos: [66, 80], how: 'An old English song, from the middle: the verse ends, the refrain begins, bright, on C. G is new for the left hand: B and G, with 5 and 1. Bar 6 has both black keys, with 3 and 2. E7 leaves the end open.' },
+      { id: 'fe', view: 'tune', level: 2, bars: [1, 8], loop: [2, 4], tempos: [54, 66, 80], how: 'The famous beginning. Count three in a bar, two quick notes to each count. The sign with two hooks is half a count of silence. Fingers 5 and 4 take turns on E and D sharp. Left hand: Am, E7, Am, one note each.' },
       { id: 'var', view: 'tune', level: 2, loop: [9, 12], tempos: [60, 72, 84], how: 'Minor does not have to be slow or sad. This one dances. Nearly every bar has small pairs, long and very short. In bars 9 and 11 finger 5 follows right after the thumb, so open your hand in time.' },
       { id: 'mou', view: 'tune', level: 3, loop: [1, 4], tempos: [44, 54, 66, 80], how: 'The tune is from step 11. The left hand has two notes now: Am for three bars, and in bar 4 only the thumb moves, from A to G: that is C. Bar 2 sounds strange, and that is right.' },
       { id: 'zo', view: 'chords', level: 3, tempos: [60, 72, 84], how: 'Four chords that go round: Am, F, C, G. The right thumb stays on middle C for three of them and goes down to B only for G.' },
@@ -298,7 +301,7 @@ export const part4: Step[] = [
       { id: 'jw', view: 'tune', level: 3, loop: [12, 15], tempos: [44, 54, 66], how: 'The brightest of them. Both hands begin together, with the little finger on high C. In bar 3 finger 3 goes over the thumb to E, as in the Can-can. Let the first chord sound full, and be softer again from bar 8 on.' },
       { id: 'ot', view: 'tune', level: 4, loop: [4, 5], tempos: [50, 58, 66, 84], how: 'Good for the end, because many people know it. In bars 4, 5 and 12 the left hand changes on beat 2. The last line is the first line again. Let it be the fullest.' },
       { id: 'nt', view: 'tune', level: 2, loop: [4, 5], tempos: [52, 60, 68, 76], how: 'Everybody can sing this one. Both lines begin with fingers 1, 5 5 4 4, 3 2 1 1. During the rest in bar 4 look at the high G: your little finger jumps there. Bars 1, 3, 5 and 6 have two low notes.' },
-      { id: 'rr', view: 'tune', level: 3, loop: [6, 8], tempos: [60, 72, 84, 110], how: 'The quick one. In bar 5 finger 2 takes the G, so the little finger gets high C. The left hand changes on beat 2 in bars 2, 4 and 8, and on 3 in bar 7. Bars 13 to 15 repeat 5 to 7.' },
+      { id: 'rr', view: 'tune', level: 3, loop: [6, 8], tempos: [60, 72, 84, 110], how: 'The quick one. In bar 5 finger 2 takes the G, so the little finger gets high C. The left hand changes on beat 2 in bars 2, 4, 8 and 16, in bar 7 on 3. Bars 13 to 15 repeat 5 to 7.' },
       { id: 'fn', view: 'chords', level: 4, tempos: [72, 84, 110], how: 'Sing it, or ask someone to. Keep the chords light, although they come on every beat. F, G, C, C goes round, and only bar 12 has Am in place of the second C.' },
     ],
     enough: ['Can you play four carols to the end without a stop, each one on two different days?', 'Can you begin two of them by heart?'],
@@ -329,7 +332,7 @@ export const part4: Step[] = [
       items: [
         { ask: 'Is there a song you can play to the end that no lesson has given you?', card: 3, alone: { task: 'Play a song that you chose and learned by yourself.', tools: [] } },
         { drill: 1, ask: 'Could you play the four bars with both hands after a few minutes?', card: 2, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair, with one low note for each chord. Try them in your own order, and then play them once with the app.', tools: [FAIR_NEXT] } },
-        { ask: 'Did you know which bar would be the hardest before you played it?', card: 1, alone: { task: 'Here come bars 9 to 12 of Scarborough Fair. Choose the hardest bar before you play a note. Then play all four once with the app.', tools: [FAIR_LATER], show: null } },
+        { drill: 1, ask: 'Did you know which bar would be the hardest before you played it?', card: 1, alone: { task: 'Here come bars 9 to 12 of Scarborough Fair. Choose the hardest bar before you play a note. Then play all four once with the app.', tools: [FAIR_LATER], show: null } },
         { drill: 1, ask: 'When a bar went wrong, did you work on that bar instead of starting again?', fix: 0, alone: { task: 'Here come bars 5 to 8 of Scarborough Fair. Try them by yourself first, and watch what you do after a mistake. Then play them once with the app.', tools: [FAIR_NEXT] } },
       ],
     },
@@ -358,7 +361,7 @@ export const part4: Step[] = [
       { id: 'vs', view: 'tune', level: 3, loop: [5, 8], tempos: [80, 104], how: 'Bars 3 and 4 are bars 1 and 2 again, and bars 9 and 10 are bars 7 and 8, so there is less to learn than you think. In bars 5, 7, 9 and 12 the left hand changes on beat 3.' },
       { id: 'fe', view: 'tune', level: 2, after: 5, loop: [9, 12], tempos: [72, 88, 104], how: 'The beginning is from step 18, and bars 13 to 19 are bars 1 to 7 again. Learn bars 9 to 12 first. In bars 9 to 11 the same figure comes three times, each time one key lower.' },
       { id: 'au', view: 'tune', level: 4, loop: [5, 8], tempos: [72, 90], how: 'You know the tune, so only the left hand is new. Bars 13 to 16 are nearly the same as 5 to 8, so the work on the hard bars counts twice.' },
-      { id: 'gre', view: 'tune', level: 4, loop: [12, 15], tempos: [72, 88, 100], how: 'With whole chords now, and from the beginning. Nearly all of it is from step 18. Take it in three pieces: bars 1 to 8, 9 to 16 and 17 to 32. Bars 11 and 12 have other fingers than bars 3 and 4.' },
+      { id: 'gre', view: 'tune', level: 4, loop: [12, 15], tempos: [72, 88, 100], how: 'Most of it is from step 18, now with whole chords. Take it in three pieces: bars 1 to 8, 9 to 16 and 17 to 32. In bars 11 and 12, and in 27 and 28, the same notes have other fingers than before.' },
       { id: 'sf', view: 'tune', level: 3, loop: [5, 8], tempos: [66, 84], how: 'A new song for you to work out. Two places need care: in bar 5 the tune waits for one beat, and in bar 7 the left hand changes to B and G on beat 2.' },
       { id: 'can', view: 'tune', level: 5, after: 6, loop: [1, 4], tempos: [60, 72], how: 'New is the chord Em. In this song it is E and G, with fingers 2 and 1. The left hand plays one note on every beat, two for each chord. Play it alone first, it sounds like a song itself.' },
       { id: 'hl', view: 'chords', level: 3, loop: [11, 14], tempos: [110, 140], how: 'The count goes to six, in two waves of three. Bar 10 has two chords. In bar 14 the right hand plays E7: D, E and G sharp with fingers 1, 2 and 4. Sing along if you like.' },

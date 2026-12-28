@@ -177,7 +177,7 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
     parts: Object.fromEntries((song.parts ?? []).map(({ bar, name }) => [bar - 1, name])),
     // A sheet with notes only has no chords to show or to add under the tune.
     views: chart ? ['chords'] : bare ? ['notes'] : ['notes', 'chords'],
-    levels: { notes: bare ? TAB_LEVELS.filter(({ n }) => n !== 3 && n !== 5) : TAB_LEVELS, chords: strums.map(({ name, text }, i) => ({ n: i + 1, name, text })) },
+    levels: { notes: bare ? TAB_LEVELS.filter(({ n }) => n !== 3 && n !== 5) : TAB_LEVELS, chords: strums.map(({ name, text, pattern }, i) => ({ n: i + 1, name, text: i && harmony.some((_, bar) => strum(i + 1, bar) !== pattern) ? `${text}. When a bar has two chords, the second gets a strum too` : text })) },
     tab,
     strum,
     mine,

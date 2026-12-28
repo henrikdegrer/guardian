@@ -112,8 +112,12 @@ for (const piece of [...pianoPieces, ...guitarPieces.filter(({ views }) => views
 
 // ---- the chords of the guitar: whoever sees the name and the shape of a chord in a bar also has a moment to play it ----
 let strummed = 0;
-for (const piece of guitarPieces) for (const { n, name } of piece.levels.chords) {
+for (const piece of guitarPieces) for (const { n, name, text } of piece.levels.chords) {
   const sounds = piece.sounds('chords', n);
+  // The words beside the strum tell of the bars that have one more. At the first level they do so for every song.
+  const strokes = (bar) => piece.strum(n, bar).marks.replaceAll('-', '').length;
+  const more = piece.harmony.some((chords, bar) => chords.length > 1 && piece.harmony.some((others, other) => others.length === 1 && strokes(bar) > strokes(other)));
+  if (n > 1 && more !== / has two chords, /.test(text)) problems.push(`guitar, ${piece.id}, strum ${n} (${name}): "${text}", and ${more ? 'a bar with two chords has a strum more' : 'no bar has a strum more'}`);
   piece.harmony.forEach((chords, bar) => {
     const played = sounds.filter((sound) => sound.bar === bar).map(({ chord }) => chord);
     strummed += chords.length;

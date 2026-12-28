@@ -118,7 +118,7 @@ function fromSongs(id) {
 }
 
 // ---------- 7 ----------
-says(song('moving-hand', 'cc'), 'It begins with one long C', [keys(right('cc', 9)), beats(right('cc', 9))], ['C4', '4']);
+says(song('moving-hand', 'cc'), 'The second half. Step 11 brings the rest', [step('moving-hand').songs.find(({ id }) => id === 'cc').bars, right('cc', 9).length, all('cc').length], [[9, 16], 1, 16]);
 says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 2, in bar 5', [keys(right('cc', 11)), fingers(right('cc', 11)), keys(right('cc', 13)), fingers(right('cc', 13))], ['G4 G4', '5 4', 'D4 D4', '1 2']);
 
 // ---------- 8 ----------
@@ -172,6 +172,8 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(points[2].text, 'In bar 3 of My Bonnie the thumb plays G and then E, two keys down', [right('bon', 3).map(kf), whiteOf('G4') - whiteOf('E4')], [['G4 1', 'E4 1'], 2]);
   says(points[2].text, 'In bar 4 the tune is silent for two beats', [right('bon', 4)[0].at, kf(right('bon', 4)[0])], [3, 'G4 1']);
   shows(points[2].show, 'bon', [3, 4], 1);
+  says(points[4].text, 'In bar 2 of Amazing Grace, “grace” lasts two beats', [right('ag', 2)[0].word, right('ag', 2)[0].beats], ['grace', 2]);
+  shows(points[4].show, 'ag', [2, 3], 1); sings(points[4].show, 'ag', [2, 3]);
   says(mistakes[0].notice, 'In My Bonnie the “My” at the end of bar 4 comes late, and so does the “Bon-” after it', [last(right('bon', 4)).word, first(right('bon', 5)).word], ['My', 'Bon-']);
   says(mistakes[0].fix, 'the last note of bar 4 and the first one of bar 5: G with the thumb, E with finger 5', [kf(last(right('bon', 4))), kf(first(right('bon', 5)))], ['G4 1', 'E5 5']);
   says(mistakes[0].fix, 'then bars 4 and 5, then bars 3 to 5', true);
@@ -192,7 +194,7 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(grace, 'Bars 5 to 8 are a good place to begin', at.songs.find(({ id }) => id === 'ag')?.loop, [5, 8]);
   const bra = song('three-beats', 'bra');
   says(bra, 'thumb on E, finger 5 on high C', [kf(first(right('bra', 0))), kf(first(right('bra', 3)))], ['E4 1', 'C5 5']);
-  says(bra, 'In bars 8 and 12 the thumb plays middle C twice, and next finger 5 takes high C', [8, 12].map((bar) => [...right('bra', bar).slice(-2), first(right('bra', bar + 1))].map(kf)), Array(2).fill(['C4 1', 'C4 1', 'C5 5']));
+  says(bra, 'In bars 8 and 12 the thumb plays middle C twice, and then finger 5 takes high C', [8, 12].map((bar) => [...right('bra', bar).slice(-2), first(right('bra', bar + 1))].map(kf)), Array(2).fill(['C4 1', 'C4 1', 'C5 5']));
   fromSongs('three-beats');
   drills[1].rhythms.forEach((rhythm) => { count += 1; const has = ['bon', 'ag', 'bra'].some((id) => all(id).slice(1).some((bar) => [bar - 1, bar].map((one) => barOf(id, one, 1).right.map((note) => note.beats).join(' ')).join(' | ') === rhythm)); if (!has) problems.push(`the echo "${rhythm}" is in no song of step 10`); });
 }
@@ -207,8 +209,8 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   count += 1; if (points[6].show.staff.words.join() !== right('mou', 2).map(({ key }) => key[0] + (key[1] === '#' ? ' sharp' : key[1] === 'b' ? ' flat' : '')).join()) problems.push('the names under the picture of the three signs are not the notes');
   says(drills[2].how, 'First only bars 8 and 9 of the Can-can. F with the thumb, then finger 3 goes over it to E', [drills[2].start, right('cc', 8).slice(1, 3).map(kf)], [8, ['F4 1', 'E4 3']]);
   says(drills[2].how, 'bar 7 joins in, and you have the way from middle C up to high C and all the way down', [drills[2].within, keys(run)], [[7, 9], 'C4 C5 B4 A4 G4 F4 E4 D4 C4']);
-  says(song('thumb-under', 'cc'), 'The beginning is the one from step 7', [same('cc', range(1, 6), range(9, 14)), sameFingers('cc', range(1, 6), range(9, 14)), step('moving-hand').songs.find(({ id }) => id === 'cc')?.bars], [true, true, [9, 16]]);
-  says(song('thumb-under', 'cc'), 'in bar 7, the thumb plays middle C, finger 5 takes high C, and the tune runs down all eight keys', [right('cc', 7).slice(0, 2).map(kf), run.slice(1).length], [['C4 1', 'C5 5'], 8]);
+  says(song('thumb-under', 'cc'), 'The whole dance. The second half is from step 7', ['thumb-under', 'moving-hand'].map((id) => step(id).songs.find((entry) => entry.id === 'cc').bars ?? 'all'), ['all', [9, 16]]);
+  says(song('thumb-under', 'cc'), 'In bar 7 the thumb plays middle C, finger 5 takes high C, and the tune runs down all eight keys', [right('cc', 7).slice(0, 2).map(kf), run.slice(1).length], [['C4 1', 'C5 5'], 8]);
   const mou = song('thumb-under', 'mou');
   says(mou, 'Four bars, twice', [same('mou', range(5, 8), range(1, 4)), sameFingers('mou', range(5, 8), range(1, 4)), all('mou').length], [true, true, 8]);
   says(mou, 'In bar 2 fingers 4, 2 and 4 slide one key down and play the same again', right('mou', 2).map(kf), ['D#5 4', 'B4 2', 'D#5 4', 'D5 4', 'Bb4 2', 'D5 4']);
@@ -278,7 +280,7 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(song('whole-chords', 'bd'), 'From F to G7 finger 2 stays', [10, 11].map((bar) => heldBy(left('bd', bar, 4)[0]).split(', ')[1]), ['F3 2', 'F3 2']);
   says(song('whole-chords', 'bd'), 'At the end of bar 8 pass the right thumb under finger 2 to E', right('bd', 8).slice(0, 2).map((note) => [kf(note), note.beats]), [['C4 2', 3], ['E4 1', 0.5]]);
   says(song('whole-chords', 'bra'), 'The first three bars are C and the next four G7', row('bra', 1, 7), 'C, C, C, G7, G7, G7, G7');
-  says(song('whole-chords', 'bra'), 'From bar 8 on every bar has a new one', range(8, 16).every((bar) => chords('bra', bar) !== chords('bra', bar - 1)));
+  says(song('whole-chords', 'bra'), 'From bar 8 on every bar has a new chord', range(8, 16).every((bar) => chords('bra', bar) !== chords('bra', bar - 1)));
   // A page of chords has no upbeat. The words say that the singing begins before it does.
   says(song('whole-chords', 'os'), 'Sing the tune: “Oh, I” comes before the 1', [sung(right('os', 0)), right('os', 0, 3, 'chords').length], ['Oh, I', 0]);
   const shape = (chord) => right('os', barsWith('os', chord, 1, 16)[0], 3, 'chords')[0];
@@ -301,7 +303,8 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(nw, 'The tune from step 2 comes back with whole chords', [steps[1].songs.some(({ id }) => id === 'nw'), uniq(range(1, 8).map((bar) => left('nw', bar, 4)[0].key.split('+').length))], [true, [3]]);
   says(nw, 'The right hand stays on five keys', uniq(line('nw').map(kf)).sort((a, b) => a.at(-1) - b.at(-1)), ['C4 1', 'D4 2', 'E4 3', 'G4 5']);
   says(nw, 'a new pedal on every 1', range(1, 8).every((bar) => starts(left('nw', bar, 4)) === '1'));
-  says(nw, 'In bars 4 and 8 one long note rings to the end', range(1, 8).filter((bar) => beats(right('nw', bar)) === '4'), [4, 8]);
+  // Two neighbours sound together while the pedal is down, however well the foot does its work.
+  says(nw, 'In bars 2, 3, 6 and 7 it blurs a little', uniq(jumps('nw').filter(({ from, to, wide }) => from.bar === to.bar && wide === 1).map(({ to }) => to.bar)), [2, 3, 6, 7]);
   fromSongs('pedal');
 }
 
@@ -311,9 +314,9 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(ds, 'The tune is from step 12: sing it over the chords', [steps[11].songs.some(({ id, view }) => id === 'ds' && view === 'tune'), right('ds', 0).length], [true, 0]);
   says(ds, 'Each chord lasts two bars, until Am in bar 7', row('ds', 1, 8), 'Dm, Dm, C, C, Dm, Dm, Am, Dm');
   says(ds, 'From Dm to C the whole right hand moves one key down, with the same fingers', [2, 3].map((bar) => heldBy(right('ds', bar, 3, 'chords')[0])), ['D4 1, F4 3, A4 5', 'C4 1, E4 3, G4 5']);
-  says(blo, 'For Am it is A, with the thumb', uniq(range(1, 16).filter((bar) => chords('blo', bar) === 'Am').map((bar) => left('blo', bar).map(kf).join())), ['A3 1']);
-  says(blo, 'The tune moves mostly by step, up to the high A in bar 9', [jumps('blo').filter(({ wide }) => wide <= 1).length / jumps('blo').length > 0.8, line('blo').filter(({ key }) => whiteOf(key) === Math.max(...line('blo').map((note) => whiteOf(note.key)))).map(({ key, bar }) => `${key} in bar ${bar}`)], [true, ['A5 in bar 9']]);
-  says(blo, 'Learn bars 9 to 12 with the right hand alone first', step('songs-from-chords').songs.find(({ id }) => id === 'blo')?.loop, [9, 12]);
+  says(blo, 'For Am, in bars 2, 6 and 13, it is A, with the thumb', [barsWith('blo', 'Am', 1, 16), range(1, 16).filter((bar) => left('blo', bar).some((note) => kf(note) === 'A3 1'))], Array(2).fill([2, 6, 13]));
+  says(blo, 'The tune moves mostly by step, up to high A in bar 9', [jumps('blo').filter(({ wide }) => wide <= 1).length / jumps('blo').length > 0.8, line('blo').filter(({ key }) => whiteOf(key) === Math.max(...line('blo').map((note) => whiteOf(note.key)))).map(({ key, bar }) => `${key} in bar ${bar}`)], [true, ['A5 in bar 9']]);
+  says(blo, 'Learn bars 9 to 12 first, right hand alone', step('songs-from-chords').songs.find(({ id }) => id === 'blo')?.loop, [9, 12]);
   fromSongs('songs-from-chords');
 }
 
@@ -327,7 +330,8 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(points[0].text, 'at the beginning of the Largo from the New World', beats(right('nw', 1)), '1.5 0.5 2');
   shows(points[0].show, 'nw', [1, 2], 1);
   says(points[2].text, 'the words “ut bland våra” are two pairs, and each pair fits into one single beat: long, then very short', right('vin', 2).slice(0, 4).map((note) => [note.word, note.at, note.beats]), [['ut', 1, 0.75], ['bland', 1.75, 0.25], ['vå-', 2, 0.75], ['ra', 2.75, 0.25]]);
-  shows(points[2].show, 'vin', [1, 2], 1); sings(points[2].show, 'vin', [1, 2]);
+  shows(points[2].show, 'vin', [2], 1); sings(points[2].show, 'vin', [2]);
+  for (const show of [check.show, check.items[0].alone.show]) { shows(show, 'vin', [1, 2], 1); sings(show, 'vin', [1, 2]); }
   says(points[3].text, '“bi” leads on to “le”: “mo-bi-le”', right('don', 2).slice(1).map((note) => [note.word, note.beats]), [['bi-', 0.25], ['le', 2]]);
   shows(points[3].show, 'don', [1, 2], 1); sings(points[3].show, 'don', [1, 2]);
   says(points[4].text, 'Near the end of Vintern rasat, “och i lunden” has two of them', [sung(right('vin', 15)), beats(right('vin', 15))], ['och i lun- den', '1.5 0.5 1.5 0.5']);
@@ -360,7 +364,7 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(points[0].text, 'Brahms’ Lullaby needs only these three', uniq(range(1, 16).map((bar) => chords('bra', bar))).sort(), ['C', 'F', 'G7']);
   says(points[2].text, 'In bar 17 of My Bonnie the G of the tune has to ring above all three', [right('bon', 17).map((note) => [note.key, note.beats]), keys(left('bon', 17, 5))], [[['G4', 3]], 'C3 E3 G3']);
   shows(points[2].show, 'bon', [17, 18], 5); sings(points[2].show, 'bon', [17, 18]);
-  says(mistakes[1].notice, 'In bar 1 of Brahms’ Lullaby the thumb comes late, after the short E', [right('bra', 1)[1].key, right('bra', 1)[1].beats, left('bra', 1, 5)[2].finger], ['E4', 0.5, '1']);
+  says(mistakes[1].notice, 'In bar 1 of Brahms’ Lullaby the left thumb comes late, after the short E', [right('bra', 1)[1].key, right('bra', 1)[1].beats, left('bra', 1, 5)[2].finger], ['E4', 0.5, '1']);
   says(mistakes[1].fix, 'The short E falls between beats 2 and 3', right('bra', 1)[1].at, 2.5);
   says(mistakes[1].fix, 'The left hand taps every beat. The right hand taps on “one”, “and” and “three”', [starts(left('bra', 1, 5)), starts(right('bra', 1))], ['1 2 3', '1 2.5 3']);
   shows(mistakes[1].show, 'bra', [1], 5);
@@ -372,11 +376,14 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(bon, 'From bar 12 to bar 15 every bar has a new chord: C, F, G7, C', row('bon', 12, 15), 'C, F, G7, C');
   says(bon, 'In bar 16 the left hand plays alone', [right('bon', 16).length, starts(left('bon', 16, 5))], [0, '1 2 3']);
   const [refrain, whole] = [song('broken-chords', 'osg', ({ bars }) => bars), song('broken-chords', 'osg', ({ bars }) => !bars)];
-  says(refrain, 'In bar 5 only the left thumb moves, to A: that is Am', [chords('osg', 13), left('osg', 13, 3).map(heldBy)], ['C Am@3', ['C3 5, G3 1', 'C3 5, A3 1']]);
+  /** The bars of a song in which the tune is silent on a beat and comes in on the “and” after it. */
+  const late = (id, beat, from, to) => range(from, to).filter((bar) => right(id, bar).some(({ at }) => at === beat + 0.5) && !right(id, bar).some(({ at, beats: long }) => at <= beat && at + long > beat));
+  says(refrain, 'The small hook on beat 3 is half a beat of silence: come in on “and”', late('osg', 3, 9, 16), [10, 11, 12, 14]);
+  says(refrain, 'In bars 1 and 5 the left hand goes to F on beat 3', [9, 13].map((bar) => [chords('osg', bar), left('osg', bar, 3).map(heldBy)]), [9, 13].map(() => ['C F@3', ['C3 5, G3 1', 'F3 2, A3 1']]));
   says(refrain, 'After the first “O store” the right thumb goes far down to D', [sung(right('osg', 10).slice(-3)), kf(first(right('osg', 11)))], ['O sto- re', 'D4 1']);
   says(whole, 'the right hand lies on E, F, G and A with fingers 1 to 4, until the rest in bar 8', [uniq([...line('osg', 0, 7), first(right('osg', 8))].map(kf)).sort((a, b) => a.at(-1) - b.at(-1)), right('osg', 8)[1].at > 3], [['E4 1', 'F4 2', 'G4 3', 'A4 4'], true]);
-  says(whole, 'Bars 5 to 7 are the same as bars 1 to 3', same('osg', [5, 6, 7], [1, 2, 3]));
-  says(whole, 'From bar 9 on you know it', step('broken-chords').songs.find(({ id, bars }) => id === 'osg' && bars)?.bars, [9, 16]);
+  says(whole, 'Bars 5 to 7 are the same as 1 to 3', same('osg', [5, 6, 7], [1, 2, 3]));
+  says(whole, 'Add the pedal last, on 1 and 3', uniq(all('osg').flatMap((bar) => barOf('osg', bar, 3).chords.map(({ at: beat }) => beat + 1))), [1, 3]);
   fromSongs('broken-chords');
 }
 
@@ -384,12 +391,14 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
 {
   // On the page the bars of this part are counted from 1: bar 6 is bar 14 of the song.
   const gre = song('minor-songs', 'gre'); const part = step('minor-songs').songs.find(({ id }) => id === 'gre')?.bars ?? [];
-  says(gre, 'from the middle: the verse ends, and the refrain begins, bright, on C', [part, sung(right('gre', 9)), last(right('gre', 16)).word, sung(right('gre', 17)), chords('gre', 17)], [[9, 24], 'I have', 'ny.', 'Green-', 'C']);
+  says(gre, 'from the middle: the verse ends, the refrain begins, bright, on C', [part, sung(right('gre', 9)), last(right('gre', 16)).word, sung(right('gre', 17)), chords('gre', 17)], [[9, 24], 'I have', 'ny.', 'Green-', 'C']);
   says(gre, 'G is new for the left hand: B and G, with 5 and 1', [barsWith('gre', 'G', 9, 24).length > 0, heldBy(left('gre', 11, 3)[0])], [true, 'B2 5, G3 1']);
-  says(gre, 'In bar 6 the two black keys come again, with 3 and 2', right('gre', part[0] + 5).map(kf), ['G#4 3', 'F#4 2', 'G#4 3']);
+  says(gre, 'Bar 6 has both black keys, with 3 and 2', right('gre', part[0] + 5).map(kf), ['G#4 3', 'F#4 2', 'G#4 3']);
+  says(gre, 'E7 leaves the end open', chords('gre', part[1]), 'E7');
   const fe = song('minor-songs', 'fe');
-  says(fe, 'Fingers 5 and 4 take turns on E and D sharp, and the left hand waits', [[...right('fe', 0), ...right('fe', 1)].slice(0, 5).map(kf), left('fe', 1).length], [['E5 5', 'D#5 4', 'E5 5', 'D#5 4', 'E5 5'], 0]);
-  says(fe, 'Then it plays A, E and A: Am and E7 with one note each', [range(2, 4).map((bar) => keys(left('fe', bar))), row('fe', 2, 4), range(6, 8).map((bar) => keys(left('fe', bar)))], [['A3', 'E3', 'A3'], 'Am, E7, Am', ['A3', 'E3', 'A3']]);
+  says(fe, 'The sign with two hooks is half a count of silence', range(1, 8).filter((bar) => right('fe', bar).some(({ at }) => at === 2.5) && !right('fe', bar).some(({ at, beats: long }) => at <= 2 && at + long > 2)), [2, 3, 4, 6, 7, 8]);
+  says(fe, 'Fingers 5 and 4 take turns on E and D sharp', [...right('fe', 0), ...right('fe', 1)].slice(0, 5).map(kf), ['E5 5', 'D#5 4', 'E5 5', 'D#5 4', 'E5 5']);
+  says(fe, 'Left hand: Am, E7, Am, one note each', [range(2, 4).map((bar) => keys(left('fe', bar))), row('fe', 2, 4), range(6, 8).map((bar) => keys(left('fe', bar)))], [['A3', 'E3', 'A3'], 'Am, E7, Am', ['A3', 'E3', 'A3']]);
   // Its count is an eighth note, and in all songs since step 6 it was a quarter note.
   const { piano: elise } = pianoLibrary.find(({ id }) => id === 'fe');
   says(fe, 'Count three in a bar, two quick notes to each count', [elise.beats, elise.unit, beats(right('fe', 1))], [3, 8, '0.5 0.5 0.5 0.5 0.5 0.5']);
@@ -460,7 +469,8 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(carol('nt'), 'During the rest in bar 4 look at the high G: your little finger jumps there', [starts(right('nt', 4)), beats(right('nt', 4)), kf(first(right('nt', 5)))], ['1 4', '2 1', 'G5 5']);
   says(carol('nt'), 'Bars 1, 3, 5 and 6 have two low notes', all('nt').filter((bar) => left('nt', bar).length === 2), [1, 3, 5, 6]);
   says(carol('rr'), 'In bar 5 finger 2 takes the G, so the little finger gets high C', [last(right('rr', 4)), right('rr', 5)[0], right('rr', 5)[2]].map(kf), ['G4 4', 'G4 2', 'C5 5']);
-  says(carol('rr'), 'The left hand changes on beat 2 in bars 2, 4 and 8, and on 3 in bar 7', [2, 3].map((beat) => range(1, 12).filter((bar) => chords('rr', bar).includes(`@${beat}`))), [[2, 4, 8], [7]]);
+  // Bar 15 is one of those that repeat bars 5 to 7.
+  says(carol('rr'), 'The left hand changes on beat 2 in bars 2, 4, 8 and 16, in bar 7 on 3', [2, 3].map((beat) => all('rr').filter((bar) => chords('rr', bar).includes(`@${beat}`))), [[2, 4, 8, 16], [7, 15]]);
   says(carol('rr'), 'Bars 13 to 15 repeat 5 to 7', [same('rr', [13, 14, 15], [5, 6, 7]), sameFingers('rr', [13, 14, 15], [5, 6, 7]), row('rr', 13, 15)], [true, true, row('rr', 5, 7)]);
   says(carol('fn'), 'although they come on every beat', uniq(all('fn').map((bar) => starts(right('fn', bar, 4, 'chords')))), ['1 2 3 4']);
   says(carol('fn'), 'F, G, C, C goes round, and only bar 12 has Am in place of the second C', all('fn').flatMap((bar) => (chords('fn', bar) === ['F', 'G', 'C', 'C'][(bar - 1) % 4] ? [] : [[bar, chords('fn', bar)]])), [[12, 'Am']]);
@@ -482,10 +492,10 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(vs, 'In bars 5, 7, 9 and 12 the left hand changes on beat 3', changesOn3('vs', 1, 13), [5, 7, 9, 12]);
   const gre = song('song-of-your-own', 'gre');
   says(gre, 'bars 1 to 8, 9 to 16 and 17 to 32', all('gre').length, 32);
-  says(gre, 'Bars 11 and 12 have other fingers than bars 3 and 4', [same('gre', [11, 12], [3, 4]), sameFingers('gre', [11], [3]), sameFingers('gre', [12], [4])], [true, false, false]);
+  says(gre, 'In bars 11 and 12, and in 27 and 28, the same notes have other fingers than before', [[11, 3], [12, 4], [27, 19], [28, 20]].map(([bar, before]) => [same('gre', [bar], [before]), sameFingers('gre', [bar], [before])]), Array(4).fill([true, false]));
   /** Bars whose keys and lengths stand in the part of step 18. The others have the same keys, with an upbeat or a longer end. */
   const met = step('minor-songs').songs.find(({ id }) => id === 'gre')?.bars ?? []; const strange = range(1, 32).filter((bar) => !range(...met).some((other) => same('gre', [bar], [other])));
-  says(gre, 'Nearly all of it is from step 18', [strange, strange.map((bar) => keys(right('gre', bar)))], [[8, 32], ['E4 A4', 'A4']]);
+  says(gre, 'Most of it is from step 18, now with whole chords', [strange, strange.map((bar) => keys(right('gre', bar)))], [[8, 32], ['E4 A4', 'A4']]);
   const fe = song('song-of-your-own', 'fe');
   says(fe, 'The beginning is from step 18, and bars 13 to 19 are bars 1 to 7 again', [step('minor-songs').songs.find(({ id }) => id === 'fe')?.bars, same('fe', range(13, 19), range(1, 7))], [[1, 8], true]);
   says(fe, 'Learn bars 9 to 12 first', range(9, 20).filter((bar) => !range(1, 8).some((other) => same('fe', [bar], [other]) || (bar === 20 && right('fe', bar)[0].key === right('fe', 8)[0].key))), [9, 10, 11, 12]);
@@ -503,7 +513,7 @@ const LEADS = {
   'f-chord': ['From C to F', 'From F to G7', 'The tune stops until the left hand is ready. + Oh! Susanna, both hands', 'The thumb stays on G when F comes.'],
   'three-beats': ['A fourth beat gets in.', 'The left hand lets go on 2.', 'Beat 3 is late, because the hand has to move.', 'It begins on 3'],
   'thumb-under': ['There is a gap before the thumb.', 'The elbow swings out to help the thumb.', 'Going down: over the thumb + From “birthday dear” to the end'],
-  'read-jumps': ['From line to line + Find the key', 'Wide jumps: look where they land', 'The hand moves although every key lies under a finger.'],
+  'read-jumps': ['From line to line + Find the key', 'Wide jumps: look where they land + Find the key', 'The hand moves although every key lies under a finger.'],
   'whole-chords': ['From C to G7', 'From C to F', 'Too loud? Leave one out + The first line with chords', 'The wrist gets stiff.'],
   pedal: ['There is a gap between the chords.', 'Two chords at once', 'The heel stays on the floor'],
   'songs-from-chords': ['C and G', 'C, Am, F: one note moves', 'The deep note and the chord do not come together. + Four bars of Let It Be', 'Dm'],
@@ -512,7 +522,7 @@ const LEADS = {
   'minor-songs': ['E7 has a black key', 'G sharp is missing in E7.', 'Two black keys in bar 14 + Over the black keys', 'Dm: the thumb stays + One easy pair, one hard'],
   'play-through': ['A wrong note is soon over + No stopping', 'You go back to correct a note. + No stopping', 'You get faster where it is easy. + When the click goes quiet', 'Three places to come back in'],
   'christmas-set': ['The first carol gets all the practice. + Soft, fuller, soft', 'The first line by heart', 'You start before you are ready.', 'Four songs, four speeds + Joy to the World climbs back'],
-  'song-of-your-own': ['From paper to the app', 'The order that works + Hardest bars: Auld Lang Syne', 'Find the three hardest bars', 'You always begin with bar 1. + Hardest bars: Auld Lang Syne'],
+  'song-of-your-own': ['From paper to the app', 'The order that works + Hardest bars: Auld Lang Syne', 'Find the three hardest bars + Hardest bars: Auld Lang Syne', 'You always begin with bar 1. + Hardest bars: Auld Lang Syne'],
 };
 for (const [id, planned] of Object.entries(LEADS)) {
   const { check, points, mistakes, drills } = step(id);

@@ -366,6 +366,39 @@ if (!wanted.length) {
   }
 }
 
+// ---------- short notes are joined when they share a beat, and only then, also before bar 1 ----------
+if (!wanted.length) {
+  const { write } = await load('piano/music/written.ts');
+  let looked = 0;
+  for (const { piano: song } of pianoLibrary) for (const level of song.tune.length ? [1, 2, 3, 4, 5] : [2, 3, 4, 5]) {
+    where = `${song.title}, level ${level}, as it is written`;
+    const [beat, short] = song.unit === 8 ? [3, 2] : [1, 1];
+    // The notes before bar 1 stand at the end of their bar.
+    const lead = song.beats - song.pickup.reduce((sum, { beats }) => sum + beats, 0);
+    const beatOf = ({ bar, at }) => `${bar}, ${Math.floor((at + (bar < 0 ? lead : 0)) / beat + 1e-6)}`;
+    for (const { abc, right, left } of write(arrange(song, level), { fingers: false, chordNames: false, words: false })) for (const [voice, steps] of [['R', right], ['L', left]]) {
+      const text = abc.split('\n').find((row) => row.startsWith(`[V:${voice}]`))?.slice(5).replace(/\(3:2:\d+/g, '');
+      if (!text) continue;
+      // Notes with nothing between them hang on one beam.
+      const written = [];
+      let end = 0;
+      for (const { 0: sign, index } of text.matchAll(/(?:\[[^\]|]+\]|[_=^]*[A-Ga-gz][,']*)[\d/]*-?/g)) {
+        written.push(index === end);
+        end = index + sign.length;
+      }
+      if (!need(written.length === steps.length, `${written.length} notes and rests are written, and there are ${steps.length}`)) continue;
+      steps.forEach((step, i) => {
+        const before = steps[i - 1];
+        if (!before) return;
+        looked += 1;
+        const share = [before, step].every(({ keys, beats }) => keys.length && beats < short) && beatOf(before) === beatOf(step);
+        need(written[i] === share, `bar ${step.bar + 1}, beat ${step.at + 1}: the note is ${written[i] ? '' : 'not '}joined to the one before it`);
+      });
+    }
+  }
+  console.log(`${looked} neighbours are joined, or not, as their beats are`);
+}
+
 // ---------- leaving steps out on this road: the tiles of "Place me again", the carols, and the first step ----------
 if (!wanted.length) {
   const [{ TILES }, plan, move, store] = await Promise.all(['lessons/tiles.ts', 'lessons/plan.ts', 'shell/move.ts', 'lib/progress.ts'].map(load));

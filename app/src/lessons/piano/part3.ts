@@ -56,7 +56,7 @@ export const part3: Step[] = [
     songs: [
       { id: 'hb', view: 'tune', level: 1, loop: [5, 6], tempos: [60, 72, 90], how: 'Sing it once before you play. It begins on beat 3, with “hap-py”. In bar 5 the hand goes down G, E, C with 5, 3, 1, and then finger 2 goes over the thumb to B.' },
       { id: 'hb', view: 'tune', level: 3, loop: [5, 8], tempos: [60, 72, 84], how: 'The left hand comes in on “birth-”, not on “hap-py”. Every chord is held for the whole bar. Only bar 7 has two: C, and G7 on beat 3.' },
-      { id: 'cc', view: 'tune', level: 1, bars: [1, 9], loop: [7, 9], tempos: [60, 76, 92], how: 'The beginning is the one from step 7. Then, in bar 7, the thumb plays middle C, finger 5 takes high C, and the tune runs down all eight keys. Play the run alone first. Each key stays down until the next one sounds.' },
+      { id: 'cc', view: 'tune', level: 1, loop: [7, 9], tempos: [60, 76, 92], how: 'The whole dance. The second half is from step 7. In bar 7 the thumb plays middle C, finger 5 takes high C, and the tune runs down all eight keys. Play the run alone first. Each key stays down until the next one sounds.' },
       { id: 'tw', view: 'tune', level: 3, tempos: [66, 80], how: 'Nothing passes under here. In bars 1 and 9 the arm carries the hand one key up. Then finger 4 plays G, because A comes next. The left hand stays soft while the right one travels.' },
       { id: 'mou', view: 'tune', level: 1, after: 7, loop: [2, 3], tempos: [44, 54, 66], how: 'Four bars, twice. In bar 2 fingers 4, 2 and 4 slide one key down and play the same again. Do you hear the slide? In bar 3 the thumb takes C right after the E, so finger 5 reaches the high A.' },
       { id: 'can', view: 'tune', level: 4, hand: 'r', loop: [2, 3], tempos: [60, 72, 84], how: 'You play the tune, two beats for each note, and the app plays the chords. Nearly all of it moves from key to key. In bar 3 finger 2 goes over the thumb to G, in bar 7 finger 3 to E.' },
@@ -87,7 +87,7 @@ export const part3: Step[] = [
       tools: [NEW_LINE, LULLABY],
       items: [
         { drill: 2, ask: 'Did you play the new line with at most one wrong key?', card: 0, alone: { task: 'Read one new line with jumps. Say “step”, “jump” or “same” first, then play it.', tools: [NEW_LINE] } },
-        { ask: 'Did you play on without a stop at the wide jumps into bar 9 and bar 13?', card: 4, alone: { task: 'Play Brahms’ Lullaby for a minute with one low note in each bar. Watch the jumps into bar 9 and bar 13.', tools: [LULLABY] } },
+        { drill: 2, ask: 'Did you play on without a stop at the wide jumps into bar 9 and bar 13?', card: 4, alone: { task: 'Play Brahms’ Lullaby for a minute with one low note in each bar. Watch the jumps into bar 9 and bar 13.', tools: [LULLABY] } },
         { ask: 'Did your right hand stay in one place from bar 4 to the rest in bar 6?', fix: 1, alone: { task: 'Play bars 4 to 6 of Brahms’ Lullaby once with one low note in each bar. Watch your right hand.', tools: [{ kind: 'loop', song: { id: 'bra', view: 'tune', level: 2, tempos: [72], how: '' }, bars: 3, within: [4, 6], from: 72, target: 84 }] } },
       ],
     },
@@ -113,7 +113,7 @@ export const part3: Step[] = [
       { id: 'bra', view: 'tune', level: 2, loop: [8, 9], tempos: [60, 72, 84], how: 'One low note on each 1. The hardest jumps go into bars 9 and 13: the thumb plays middle C twice, and then finger 5 takes high C. Look at it during the rest in bar 8 and during the long G in bar 12.' },
       { id: 'try', view: 'tune', level: 3, loop: [4, 5], tempos: [54, 66, 76], how: 'A short hymn, two notes for each chord. Bars 1 to 7 all have the same rhythm, so look at the jumps. The widest one goes into bar 5: from middle C with the thumb up to A with finger 4.' },
       { id: 'bun', view: 'tune', level: 2, loop: [10, 13], tempos: [66, 80, 96], how: 'A famous song, here without its words. Begin with an open hand: C, E, G and high C with 1, 2, 3 and 5. Three of these four you know by sight. In bar 12 the tune rests, and the left hand plays alone.' },
-      { id: 'ds', view: 'tune', level: 2, loop: [1, 4], tempos: [72, 88, 104], how: 'The left hand is slow: D, D, C, C, D, D, A, D. In bar 5 finger 2 takes over the A from finger 5, so that the hand can climb in bar 6. In bar 7 finger 2 goes over the thumb to E.' },
+      { id: 'ds', view: 'tune', level: 2, loop: [5, 8], tempos: [72, 88, 104], how: 'The left hand is slow: D, D, C, C, D, D, A, D. In bar 5 finger 2 takes over the A from finger 5, so that the hand can climb in bar 6. In bar 7 finger 2 goes over the thumb to E.' },
       { id: 'cr', view: 'chords', level: 3, hand: 'l', tempos: [66, 80], how: 'You play the deep notes, the app plays the chords. C is for finger 5 and F for finger 2. A and G are both for the thumb: from bar 2 to bar 3 it moves one key down.' },
     ],
     enough: ['Did you find 7 or more of the ten written notes?', 'Did you play Brahms’ Lullaby to the end with one low note in each bar, at any speed?'],
@@ -177,7 +177,7 @@ export const part3: Step[] = [
       { id: 'sa', view: 'tune', level: 4, loop: [12, 15], tempos: [66, 80, 92], how: 'Bars 1 to 6 are all C, so listen for how soft the chords can be. Most changes come in bars 12 to 15: F, C, C and G7, C. Think of the next shape on the beat before.' },
       { id: 'oj', view: 'tune', level: 4, loop: [8, 11], tempos: [56, 66, 76], how: 'One chord in each bar up to bar 7. In bars 8 to 11 and in bar 16 a second one comes on beat 3. In bar 12 the left hand plays one note of the tune, the low G.' },
       { id: 'bd', view: 'tune', level: 4, after: 7, loop: [9, 12], tempos: [54, 64], how: 'Bars 9 to 12 have a new chord in every bar: C, F, G7, C. Learn them with the left hand alone. From F to G7 finger 2 stays. At the end of bar 8 pass the right thumb under finger 2 to E.' },
-      { id: 'bra', view: 'tune', level: 4, loop: [8, 11], tempos: [50, 56], how: 'As softly as you can. The first three bars are C and the next four G7, so the left hand hardly moves. Use that to look at the notes and not at your hand. From bar 8 on every bar has a new one.' },
+      { id: 'bra', view: 'tune', level: 4, loop: [8, 11], tempos: [50, 56], how: 'As softly as you can. The first three bars are C and the next four G7, so the left hand hardly moves. Use that to look at the notes and not at your hand. From bar 8 on every bar has a new chord.' },
       { id: 'os', view: 'chords', level: 3, loop: [9, 12], tempos: [66, 80], how: 'Sing the tune: “Oh, I” comes before the 1. The right hand has the chords now, one octave (eight keys) higher: C and F with fingers 1, 3, 5, and G7 with 1, 4, 5. The left hand plays one deep note under each chord.' },
     ],
     enough: ['Did you count 20 or more changes with C and G7?', 'Did you play one tune to the end with three notes in every chord, at any speed?'],
@@ -235,7 +235,7 @@ export const part3: Step[] = [
     songs: [
       { id: 'bra', view: 'tune', level: 4, after: 4, loop: [8, 9], tempos: [54, 60, 66, 72], how: 'A new pedal on every 1. It holds the chord while your hands travel: the left hand may leave its keys on beat 3, and in bars 10, 12 and 14 the right hand may leave the long G early.' },
       { id: 'can', view: 'tune', level: 2, after: 6, loop: [1, 4], tempos: [56, 66, 76], how: 'Every note lasts two beats and gets its own low note and its own pedal, on 1 and on 3. So nothing blurs, although the tune goes from key to key. The low notes are C, G, A, E, F, C, F, G, twice.' },
-      { id: 'nw', view: 'tune', level: 4, loop: [2, 3], tempos: [50, 60], how: 'The tune from step 2 comes back with whole chords. The right hand stays on five keys, so all your attention can go to the foot: a new pedal on every 1. In bars 4 and 8 one long note rings to the end.' },
+      { id: 'nw', view: 'tune', level: 4, loop: [2, 3], tempos: [50, 60], how: 'The tune from step 2 comes back with whole chords. The right hand stays on five keys, so think of the foot: a new pedal on every 1. In bars 2, 3, 6 and 7 it blurs a little. That is not your foot’s fault.' },
       { id: 'ag', view: 'tune', level: 4, loop: [7, 9], tempos: [54, 66], how: 'A new pedal on every 1. The tune often plays notes of the chord, C and E, and they may ring together. In bar 8 the left hand begins alone. Listen there: is the change clean?' },
     ],
     enough: ['Were C, F, G7 and C joined without a gap in three of five tries?', 'Did you play one song to the end with the pedal, at any speed?'],
@@ -299,7 +299,7 @@ export const part3: Step[] = [
     songs: [
       { id: 'iy', view: 'chords', level: 3, tempos: [60, 70, 76], how: 'Four bars, round and round: C, G, Am, F. One chord in each bar gives you time to look ahead. Play the first rounds with the right hand alone, then add the deep notes. Can you do a round without looking at your hands?' },
       { id: 'ds', view: 'chords', level: 3, after: 8, loop: [5, 8], tempos: [66, 84, 100], how: 'The tune is from step 12: sing it over the chords. Each chord lasts two bars, until Am in bar 7. From Dm to C the whole right hand moves one key down, with the same fingers. Play the chord again on the second 1.' },
-      { id: 'blo', view: 'tune', level: 2, after: 9, loop: [9, 12], tempos: [66, 84], how: 'A tune again, with one low note for each chord. For Am it is A, with the thumb. The tune moves mostly by step, up to the high A in bar 9. Learn bars 9 to 12 with the right hand alone first.' },
+      { id: 'blo', view: 'tune', level: 2, after: 9, loop: [9, 12], tempos: [66, 84], how: 'A tune again, one low note for each chord. For Am, in bars 2, 6 and 13, it is A, with the thumb. The tune moves mostly by step, up to high A in bar 9. Learn bars 9 to 12 first, right hand alone.' },
       { id: 'lb', view: 'chords', level: 2, tempos: [54, 62, 70], how: 'The whole song, with the right hand alone. Every chord lasts two beats. Bars 1 to 4 come again as bars 5 to 8. The chorus, the part that comes back, begins with something new: Am and G in bar 9.' },
       { id: 'cr', view: 'chords', level: 3, tempos: [60, 72, 82], how: 'One chord in each bar, but bars 4 and 8 have two: F and C. The chorus from bar 9 is a good place to start singing.' },
       { id: 'kh', view: 'chords', level: 3, loop: [1, 2], tempos: [56, 64, 70], how: 'The longest way is from G to Dm, into bar 2: every finger moves. The right thumb goes from B to D and the left hand from thumb to finger 4. Learn this one change alone first.' },

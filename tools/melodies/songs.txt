@@ -77,8 +77,8 @@
 # Sources for the Can-can and the thirteen tunes from Blott en dag to Morning Has Broken. They were converted by a script and compared note by note
 # with a second source and more. "Agree" means that all notes and lengths are the same. The chords are simple ones.
 # Blott en dag: Swedish hymn player on github.com, no. 249, and a hymn book in MusicXML agree. Words: Swedish Wikisource.
-# My Bonnie: the score in the English Wikipedia article and two settings on thesession.org agree. In bars 20 and 28 a C with "oh" is
-#   added, as in 8 of 12 complete versions. The chords are those of a print, without D7.
+# My Bonnie: the score in the English Wikipedia article and two settings on thesession.org agree. In bars 20 and 28 a D with "oh" (a C at
+#   the piano) is added, as in 8 of 12 complete versions. The chords are those of a print, without D7.
 # Brahms' Lullaby: the voice of op. 49 no. 4 in the Mutopia Project and in the OpenScore Lieder Corpus agree, without two small notes. Words: there.
 # Can-can: two MIDI files agree, and a print (musicnotes.com MN0037533) has the same notes and chords. Lengths doubled.
 # In the Hall of the Mountain King: Grieg's own piano version in the Mutopia Project agrees with the score in the Wikipedia article.
@@ -89,7 +89,7 @@
 # La donna è mobile: a MIDI file and the music21 corpus agree. Lengths doubled. Three notes in one beat in bar 15 (1/3 each).
 # O store Gud: a Swedish songbook in four parts, no. 4, engraved. A print in three beats has the same keys in the verse. The English form is
 #   another one in the third bar and near the end. Words: Carl Boberg, 1885.
-# Greensleeves: a score in the Mutopia Project with the chords of a print. In bars 18 and 26 F sharp, as in 22 of 31 versions.
+# Greensleeves: a score in the Mutopia Project with the chords of a print. In bars 18 and 26 C sharp (F sharp at the piano), as in 22 of 31 versions.
 # Vårvindar friska: the parts of Snapsakademien agree with the song book of the physicists at KTH and a print of 1983. Words: Julia Nyberg, page of 1832.
 # Morning Has Broken: only the tune, Bunessan. Two settings on thesession.org agree, 40 of 40 notes. The score in the Wikipedia article has one
 #   long note in bar 5. Two notes of six beats are written as three beats and a rest. The words of 1931 are not free and are left out.
@@ -1224,7 +1224,7 @@ bar E3:när-:2 E3:ma:1 D3:och:1
 bar E3:allt:1 G3:blir:1 G3:å-:1 F#3:ter-:1
 bar G3:fött:3
 
-song vin | Vintern rasat | Otto Lindblad, 1839 · G major · 4/4 · “Längtan till landet”
+song vin | Vintern rasat | Otto Lindblad, 1839, words by Herman Sätherberg · G major · 4/4 · “Längtan till landet”
 shelf famous
 time 4 | tempo 104 | strum bass-strum
 chords G | D7 | G C | D7 | G | D7 | D7 G | D7 | G | G D7 | D7 | D7 G | G | D7 G | D7 | G
@@ -1269,7 +1269,7 @@ bar G3:sier!:2 r:1
 song osg | O store Gud | Swedish folk tune, words by Carl Boberg, 1885 · G major · 4/4 · “How Great Thou Art” in English
 shelf famous
 time 4 | tempo 75 | strum D-DU-UDU
-chords G | C | D7 | G | G | C | D7 | G | G | G | D7 | G | G Em | G | D7 | G
+chords G | C | D7 | G | G | C | D7 | G | G C | G | D7 | G | G C | G | D7 | G
 parts 1 Verse, 9 Chorus
 pick D3:O:.5 D3:sto-:.5 D3:re:.5
 bar B2:Gud:1.5 D3:när:.5 D3:jag:.5 D3:den:.5 E3:värld:.5 E3:be-:.5

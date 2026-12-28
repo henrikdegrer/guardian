@@ -274,10 +274,10 @@ says('dotted-notes', 'The hand jumps at the end of three bars: from G up to E, u
 says('broken-chords', 'Was the little finger on B at the start of bar 4 without a wait?', during(3, 4, 'bra', 5, 'l'), 'C3 5, E3 3, G3 1 then B2 5, F3 2, G3 1');
 says('broken-chords', 'From bar 12 to bar 15 every bar has a new chord: C, F, G7, C', [12, 13, 14, 15].map((bar) => during(bar, bar, 'bon', 5, 'l')), ['C3 5, E3 3, G3 1', 'C3 5, F3 2, A3 1', 'B2 5, F3 2, G3 1', 'C3 5, E3 3, G3 1']);
 says('broken-chords', 'There the right hand lies on E, F, G and A with fingers 1 to 4, until the rest in bar 8', [places('osg', 3)[1].bar, during(0, 7, 'osg', 3)], [8, 'E4 1, F4 2, G4 3, A4 4']);
-says('broken-chords', 'In bar 5 only the left thumb moves, to A: that is Am', during(5, 5, 'osg', 3, 'l', { bars: [9, 16] }), 'C3 5, F3 2, G3 1 then C3 5, A3 1');
+says('broken-chords', 'In bars 1 and 5 the left hand goes to F on beat 3', [1, 5].map((bar) => during(bar, bar, 'osg', 3, 'l', { bars: [9, 16] })), ['C3 5, G3 1 then F3 2, A3 1', 'C3 5, F3 2, G3 1 then F3 2, A3 1']);
 says('broken-chords', 'After the first “O store” the right thumb goes far down to D', during(3, 3, 'osg', 3, 'r', { bars: [9, 16] }), 'D4 1, E4 2, F4 3, G4 4, A4 5');
 
-says('minor-songs', 'In bar 6 the two black keys come again, with 3 and 2', during(6, 6, 'gre', 3, 'r', { bars: [9, 24] }), 'F#4 2, G#4 3, A4 4');
+says('minor-songs', 'Bar 6 has both black keys, with 3 and 2', during(6, 6, 'gre', 3, 'r', { bars: [9, 24] }), 'F#4 2, G#4 3, A4 4');
 says('minor-songs', 'Fingers 5 and 4 take turns on E and D sharp', during(0, 0, 'fe', 2), 'B4 2, D#5 4, E5 5');
 says('minor-songs', 'In bars 9 and 11 finger 5 follows right after the thumb, so open your hand in time', [9, 11].map((bar) => during(bar, bar, 'var', 2).split(' then ')[bar === 9 ? 0 : 1]), ['C5 1, E5 3, G5 5', 'A4 1, B4 2, C5 3, E5 5']);
 says('minor-songs', 'Am for three bars, and in bar 4 only the thumb moves, from A to G', during(1, 4, 'mou', 3, 'l'), 'C3 5, A3 1 then C3 5, G3 1');
@@ -354,10 +354,10 @@ for (const [name, hand, right] of [
 /** The places of a hand on a sheet of one's own, each with the keys under its fingers. */
 const placesOf = (name, hand) => { const piece = mine[name]; return [...new Set(pressesOf(piece.sounds(piece.views[0], 5), hand).map(({ place }) => place))].map((place) => [...place.values()].sort().join('') || '-').join(' '); };
 for (const [name, right] of [['a sheet with a wide chord, one key after the other', '125'], ['a sheet in which the hand jumps', '1 - - 5']]) { where = `${name}, level 5`; const has = placesOf(name, 'r'); need(has === right, `The right hand has the places ${has}, and not ${right}`); }
-// A bar in which both hands rest has nothing on the easy levels either. Where only the tune rests, the left hand has its chord.
+// A bar in which both hands rest has nothing on the easy levels either. Where only the tune rests, the left hand has its chord, also at the end.
 {
-  const quiet = own([{ right: [note('C4', 4)], left: [note('C3', 4)] }, { right: [note('', 4)], left: [note('', 4)] }, { chords: 'G7', right: [note('', 4)], left: [note('G2', 4)] }, { right: [note('C4', 4)], left: [note('C3', 4)] }]);
-  for (const n of [2, 3, 4]) { where = `a sheet with a silent bar, level ${n}`; const has = [...new Set(quiet.sounds('notes', n).filter(({ hand }) => hand === 'l').map(({ bar }) => bar + 1))].join(); need(has === '1,3,4', `The left hand plays in the bars ${has}, and not in 1,3,4`); }
+  const quiet = own([{ right: [note('C4', 4)], left: [note('C3', 4)] }, { right: [note('', 4)], left: [note('', 4)] }, { chords: 'G7', right: [note('', 4)], left: [note('G2', 4)] }, { right: [note('C4', 4)], left: [note('C3', 4)] }, { chords: 'C', right: [note('', 4)], left: [note('C3', 4)] }, { right: [note('', 4)], left: [note('', 4)] }]);
+  for (const n of [2, 3, 4]) { where = `a sheet with a silent bar, level ${n}`; const has = [...new Set(quiet.sounds('notes', n).filter(({ hand }) => hand === 'l').map(({ bar }) => bar + 1))].join(); need(has === '1,3,4,5', `The left hand plays in the bars ${has}, and not in 1,3,4,5`); }
 }
 const high = guitarPiece(toSong({ id: 'my-2', title: 'High up', beats: 4, tempo: 80, chords: ['C', 'C'], pick: [], tab: [[[1, 12, '', 1], [1, 15, '', 1], [1, 17, '', 1], [2, 15, '', 1]], [[1, 24, '', 2], [1, 0, '', 2]]] }));
 for (const { n } of high.levels.notes) checkNeck(high, n, 'a tab with high frets');

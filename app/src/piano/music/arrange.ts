@@ -296,7 +296,7 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     const { right, taken } = tuneOf(notes, bar, flats, hold);
     // The left hand has nothing under a silent bar at the end, and in the bars where the composer gave it nothing: on a sheet of the
     // player's own those are the bars in which both hands rest. In every other silent bar it plays on.
-    const silent = (notes.every(isRest) && (bar > end || song.left?.[bar].every(isRest) === true)) || song.quiet?.includes(bar + 1) === true;
+    const silent = (notes.every(isRest) && (song.left ? song.left[bar].every(isRest) : bar > end)) || song.quiet?.includes(bar + 1) === true;
     // A broken chord comes to rest: the last bar is a held chord.
     const now = level === 5 && bar >= end ? 4 : level;
     const own = () => shapes[bar].flatMap((shape) => named(shape, leftOf(shape, now)));

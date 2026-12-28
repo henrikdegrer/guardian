@@ -426,10 +426,10 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
   const unseen = (s: Step) => isLeftOut(progress, s.id) && progress.done[s.id].seen === undefined;
   const due = justNow || !asks ? [] : steps.filter((s) => {
     const done = progress.done[s.id];
-    if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
-    // At the piano every session begins with the first step: how to sit, and five notes. And its winter step has only carols, so
-    // it comes back only in winter.
-    return unseen(s) || (!(piano && (s === steps[0] || !inTime(s, now))) && s.check.tools.length > 0);
+    // At the piano the winter step has only carols, so it comes back only in winter, also when it was begun and then left out.
+    if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (piano && !inTime(s, now)) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
+    // At the piano every session begins with the first step: how to sit, and five notes.
+    return unseen(s) || (!(piano && s === steps[0]) && s.check.tools.length > 0);
   }).sort((a, b) => progress.done[a.id].at - progress.done[b.id].at);
   const [review] = due;
   // What was left out was never there, and the player was told that it comes after a week: it goes before the reviews. The
@@ -831,7 +831,7 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
       weak
         ? { part: 'drill', kind: 'cold', step: weak.step.id, form: changesOf(weak.step), pair: weak.pair, minutes: 1 }
         // At the piano the exercise changes more often, and the next one would come before its card. Here it is the one of last time.
-        : { part: 'drill', kind: 'drill', step: one.id, form: instrument === 'piano' ? formShown(one, progress, [], evenings - 1 - (back % evenings)) : formShown(one, progress), minutes: 1 },
+        : { part: 'drill', kind: 'drill', step: one.id, form: instrument === 'piano' ? formShown(one, progress, [], step ? evenings - 1 - (back % evenings) : progress.sessions.length) : formShown(one, progress), minutes: 1 },
       ...rare,
       step ? songOf(from, nth, 3 - rare.length) : { part: 'song', kind: 'old', minutes: 3 },
       END,

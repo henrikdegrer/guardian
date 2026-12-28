@@ -64,6 +64,9 @@ for (const song of piano) {
   const right = most(far.map(([, keys]) => keys));
   for (const [place, keys] of far) if (keys !== right) problems.push(`${song.title}, ${place}: at the piano it is ${keys} keys higher than on the guitar, and everywhere else in this song it is ${right}`);
 }
+// The hyphen stands behind the part of a word that goes on. Only over a bar line may it stand in front of the next part, where the bar
+// before is so full of words that one more sign would make the whole page smaller.
+for (const { title, pick, tab } of guitar.values()) for (const bar of [pick, ...tab]) for (const [, , word = ''] of bar.slice(1)) if (/^-\p{L}/u.test(word)) problems.push(`${title}: "${word}" begins with a hyphen`);
 console.log(`${tunes} tunes and the chords of ${chords} songs are the same for both instruments`);
 for (const problem of problems.slice(0, 30)) console.log(`  ${problem}`);
 console.log(problems.length ? `${problems.length} problems` : 'no problems');
