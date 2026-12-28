@@ -174,7 +174,8 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- echo, at the start of every session ----------
   const begins = async ({ page, tap, until, sounds, pass, read }) => {
     let now = await read();
-    for (let i = 0; i < 4 && !now.blocks; i++) now = await tap('main');
+    // The quick questions before it have a test of their own (quiz.js).
+    for (let i = 0; i < 5 && !now.blocks; i++) now = await (now.side.includes('I do not know yet') ? tap('side', 'Skip') : tap('main'));
     if (!now.blocks) return ok(false, 'A session begins with an echo', now.title);
     ok(/heels/.test(now.say), 'The echo says what the feet do', now.say);
     await sounds();

@@ -182,6 +182,8 @@ const PAIRS = [
   ['right', 'here over bg', 4.5], ['left', 'here over bg', 4.5], ['ink', 'here over bg', 4.5], ['ink', 'accent-soft over bg', 4.5],
   // and that bar against the page: "now" is seen on the staff as well, not only by the brass line on top of it
   ['here over bg', 'bg', 1.2],
+  // the blocks of a rhythm to choose, in their row
+  ['staff', 'panel', 3],
   // the same on the bars that "Repeat" goes round, and those bars against the page
   ['right', 'loop over bg', 4.5], ['left', 'loop over bg', 4.5], ['ink', 'loop over bg', 4.5], ['loop over bg', 'bg', 1.12], ['loop over panel', 'panel', 1.1],
   // a drawing: its green and red words on the felt, and the edge of felt under a green or red mark on everything pale
@@ -254,6 +256,8 @@ const APART = [
   ['good', 'bad', 20], ['art-good', 'art-bad', 20],
   // a key that is lit in the colour of a hand, beside a plain key
   ['right', 'key', 20], ['left', 'key', 20], ['right', 'board-key', 20], ['left', 'board-key', 20],
+  // the block of a rhythm that sounds, beside the others
+  ['right', 'staff', 20],
 ];
 /** Known to be weak, with the least it may be. In the dark look the rose of the left hand on the cream key of the large
  * keyboard is 16 apart for green-weak eyes. The key is also darker than its neighbours and carries the number of the
@@ -391,7 +395,7 @@ const classesIn = (file) => {
   }
   return words;
 };
-const OWN = { 'src/shell/read.css': ['src/shell/Read.tsx'], 'src/shell/sofar.css': ['src/shell/SoFar.tsx'] };
+const OWN = { 'src/shell/read.css': ['src/shell/Read.tsx'], 'src/shell/sofar.css': ['src/shell/SoFar.tsx'], 'src/lessons/views/quiz.css': ['src/lessons/views/Quiz.tsx', 'src/shell/Ticks.tsx'] };
 const pages = walk('src').filter((file) => file.endsWith('.tsx'));
 for (const [sheet, own] of Object.entries(OWN)) {
   need(own.every((file) => pages.includes(file)), `${sheet} belongs to a page that is not there`);

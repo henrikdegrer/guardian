@@ -1,7 +1,9 @@
 // The exercises of the piano as music: a few notes from a card, a bit of a song by ear, a new line to read, a rhythm.
 // Everything here only thinks, so that it can be tested without a browser.
 import type { Sound } from '../../music/piece';
-import { isBlack, spell } from '../../piano/music/keys';
+import { shapesOf, type Shape } from '../../piano/music/arrange';
+import { leftFingers, rightFingers } from '../../piano/music/chords';
+import { isBlack, spell, whiteKeys } from '../../piano/music/keys';
 import { onLevel, standPiece } from '../../piano/stand';
 import type { Arrangement, Bar, Hand, Note, PianoSong } from '../../piano/types';
 import type { Exercise, StepSong, Written } from '../types';
@@ -28,7 +30,8 @@ const sumOf = (list: number[]) => list.reduce((sum, n) => sum + n, 0);
 // ---------- a few notes from a text ----------
 
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-function keyOf(name: string): number {
+/** The number of a key: "F4" is 65, and "F#4" the black key above it. */
+export function keyOf(name: string): number {
   const [, letter, sign, octave] = /^([A-G])([#b]?)(\d)$/.exec(name) ?? [];
   if (!letter) throw new Error(`There is no key "${name}"`);
   return 12 * (Number(octave) + 1) + STEP[letter] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0);
@@ -120,6 +123,31 @@ export function repeated({ sounds, beats, bars, lead }: Tune, times: number): Tu
 /** The name of a sound without the number of its round. */
 export const plainId = (id: string) => id.split('#')[0];
 
+// ---------- the keys of a chord ----------
+
+export type Fingered = [key: number, finger: number][];
+
+/** One chord as the songs play it: the shapes of both hands, and the deep note. */
+export const shapeOf = (chord: string): Shape => shapesOf({ chords: [chord], beats: 4, unit: 4, tune: [], pickup: [] } as unknown as PianoSong)[0][0];
+
+/** The keys of a chord and the fingers on them, exactly as the songs play it. */
+export function shapeFor(chord: string, hand: Hand, notes: 2 | 3): Fingered {
+  const { left, right, two } = shapeOf(chord);
+  const keys = hand === 'l' ? left : right;
+  const fingers = hand === 'l' ? leftFingers(left) : rightFingers(right);
+  const all = keys.map((key, i): [number, number] => [key, fingers[i]]);
+  return hand === 'l' && notes === 2 ? two.map((i) => all[i]) : all;
+}
+
+/** From one white key to the next, or to the black one beside it. */
+const isNext = (a: number, b: number) => a !== b && (Math.abs(a - b) === 1 || (!isBlack(a) && !isBlack(b) && whiteKeys(Math.min(a, b), Math.max(a, b)) === 2));
+
+/** Which fingers stay on their key between two chords, and which ones only go to the key beside it. */
+export function wayAtPiano(a: Fingered, b: Fingered): { stay: number[]; near: number[] } {
+  const pairs = a.flatMap(([key, finger]) => b.filter((other) => other[1] === finger).map(([other]) => ({ finger, key, other })));
+  return { stay: pairs.filter((p) => p.key === p.other).map((p) => p.finger).sort(), near: pairs.filter((p) => isNext(p.key, p.other)).map((p) => p.finger).sort() };
+}
+
 // ---------- a rhythm ----------
 
 export const rhythmOf = (text: string): number[][] => text.split('|').map((bar) => bar.trim().split(/\s+/).map(Number));
@@ -204,12 +232,12 @@ export interface Line extends OnPaper {
 
 const wordFor = (move: number) => (move === 0 ? 'same' : `${Math.abs(move) > 1 ? 'jump ' : ''}${move > 0 ? 'up' : 'down'}`);
 
-/** A line of four bars that nobody has seen before. */
-export function newLine({ starts, rhythm, skips = false, hand }: Of<'read'>, seed: number): Line {
+/** A line of four bars that nobody has seen before. It begins on the key `begins`, or on one of its own by chance. */
+export function newLine({ starts, rhythm, skips = false, hand }: Of<'read'>, seed: number, begins?: number): Line {
   const rnd = chance(seed);
   const left = hand === 'l';
-  const start = starts[rnd(starts.length)];
-  const hands = handsFor(start, starts, left);
+  const start = begins ?? starts[rnd(starts.length)];
+  const hands = handsFor(start, [...starts, start], left);
   const first = hands[rnd(hands.length)];
   const from = place(start) - first;
   const lengths = lengthsOf(rhythm);
@@ -238,14 +266,18 @@ export function namesFor(line: Line, starts: number[]): string[] {
   return names.sort((a, b) => STEP[a] - STEP[b]);
 }
 
-/** Notes that are easy to know again, for each staff. */
+/**
+ * Notes that are easy to know again, for each staff. The card that explains the word "staff" is left out for whoever knows its
+ * notes, so these sentences do without the word. The low notes can be asked before their card, so they first say that this is
+ * another clef.
+ */
 const KNOWN: { lower: boolean; key: number; looks: string; from: string }[] = [
-  { lower: false, key: 60, looks: 'This note has a short line of its own below the staff. That is middle C.', from: 'Middle C has a short line of its own below the staff.' },
-  { lower: false, key: 67, looks: 'The clef curls around the second line from below. That line is G.', from: 'The clef curls around the line of G.' },
+  { lower: false, key: 60, looks: 'This note has its own short line below the five lines. That is middle C.', from: 'Middle C has its own short line below the five lines.' },
+  { lower: false, key: 67, looks: 'The big sign at the start curls around the second line from below. That line is G.', from: 'The clef curls around the line of G.' },
   { lower: false, key: 72, looks: 'This note is in the third space from below. That is the high C.', from: 'The high C is in the third space from below.' },
-  { lower: true, key: 48, looks: 'This note is in the second space from below. That is the low C.', from: 'The low C is in the second space from below.' },
-  { lower: true, key: 53, looks: 'This note is on the line between the two dots of the clef. That line is F.', from: 'The line between the two dots of the clef is F.' },
-  { lower: true, key: 60, looks: 'This note has a short line of its own above the staff. That is middle C.', from: 'Middle C has a short line of its own above the staff.' },
+  { lower: true, key: 48, looks: 'This is the clef of the left hand. Here the second space from below is the low C.', from: 'The low C is in the second space from below.' },
+  { lower: true, key: 53, looks: 'This is the clef of the left hand. The line between its two dots is F.', from: 'The line between the two dots of the clef is F.' },
+  { lower: true, key: 60, looks: 'This note has its own short line above the five lines. That is middle C.', from: 'Middle C has its own short line above the five lines.' },
 ];
 const COUNT = ['', 'one step', 'two steps', 'three steps', 'four steps', 'five steps', 'six steps'];
 

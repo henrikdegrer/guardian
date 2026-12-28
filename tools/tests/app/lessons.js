@@ -10,6 +10,7 @@
 // After them comes a mistake of an earlier step, an old habit, once for each instrument (ONLY=habit).
 const fs = require('fs');
 const path = require('path');
+const { answerTicks } = require('./kit');
 const PLAYERS = require('./lessons.json');
 
 // Sound is not needed here, only its clock. It follows the clock of the page, which the test turns forward.
@@ -100,7 +101,7 @@ async function walk({ page, shot }, { name, start = '[data-do=start]', no = 0, b
   await pass(page, 500);
   // The door for someone who plays already opens the tiles first. What is ticked there is left out, and then the session begins.
   if (await page.locator('.bp-tiles').count()) {
-    for (const what of [...ticks.map((n) => `[data-tile="${n}"]`), '[data-do=show]', '[data-do=use]']) { await page.locator(what).click(); await pass(page, 500); }
+    for (const what of [...ticks.map((n) => `[data-tile="${n}"]`), '[data-do=show]', '[data-do=use]']) { await page.locator(what).click(); await pass(page, 500); if (what === '[data-do=show]') await answerTicks(page); }
   }
   for (let i = 0; i < 170; i++) {
     let at = await page.evaluate(readPage);

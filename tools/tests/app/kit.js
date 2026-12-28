@@ -3,6 +3,8 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
+const { createRequire } = require('module');
+const { pathToFileURL } = require('url');
 
 const root = path.resolve(__dirname, '../../..');
 // APP names the folder of another build, to test it before it is published.
@@ -325,4 +327,39 @@ const signsIn = (page) => page.locator('.bp-list:visible').evaluate((list) => {
   return { all: rows.map(({ id }) => id), marked: rows.filter(({ signs }) => signs.length).map(({ id }) => id), wrong };
 });
 
-module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy, signsIn };
+/** The questions about the ticks of "Place me again", by the name of their tile. The app's own files say what is right. */
+let asked;
+async function questionsOfTicks() {
+  const app = path.resolve(__dirname, '../../../app');
+  globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
+  const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
+  const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
+  const [{ TILES }, { pageOf }] = await Promise.all(['lessons/tiles.ts', 'lessons/thingPages.ts'].map(load));
+  return new Map(Object.values(TILES).flat().filter(({ ask }) => ask).map(({ name, ask }) => [name, pageOf(ask)]));
+}
+/** After "Show my place" come quick questions about the new ticks. This answers all of them, right or with "I do not know yet", and gives back how many they were. */
+async function answerTicks(page, knows = true) {
+  asked ??= await questionsOfTicks();
+  const ticks = page.locator('.bp-ticks');
+  let n = 0;
+  while (await ticks.count()) {
+    const main = ticks.locator('[data-do=main]');
+    if (await main.count()) await main.click();
+    else {
+      if (++n > 12) throw new Error('The questions about the ticks do not end');
+      const { keys, boxes, right } = asked.get(/“(.+?)”/.exec(await ticks.locator('.bp-say').innerText())[1]);
+      if (!knows) await ticks.locator('[data-do=side]').click();
+      else if (boxes) await ticks.locator(`[data-box="${boxes[0]}"]`).click();
+      else if (!keys?.right) await ticks.locator('.pl-answers button').filter({ hasText: new RegExp(`^${right}$`) }).click();
+      else for (const key of keys.right) {
+        // Low on the key, where no black one lies.
+        const { x, y, width, height } = await ticks.locator(`[data-key="${key}"] rect`).first().boundingBox();
+        await page.mouse.click(x + width / 2, y + height * 0.85);
+      }
+    }
+    await page.clock.runFor(900);
+  }
+  return n;
+}
+
+module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy, signsIn, answerTicks };

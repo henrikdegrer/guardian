@@ -106,7 +106,7 @@ export const part3: Step[] = [
     drills: [
       { name: 'Jump without moving', how: 'Bars 17 to 20 of Silent Night. You begin with two of them. Lay your right hand on B, C, D, E, F and leave it there. Every note lies under a finger. The printed numbers do not mean a move here.', goal: 'Bars 17 to 20 clean at 72', kind: 'loop', song: { id: 'sn', view: 'tune', level: 2, tempos: [54, 72], how: '' }, bars: 2, within: [17, 20], from: 54, target: 72 },
       { name: 'The last line', how: 'Bars 21 to 23 of Silent Night with two notes in the left hand. Bar 21 jumps down with 5, 3, 1. Then the hand moves down and finger 5 plays the G of “heav-”.', goal: 'Bars 21 to 23 clean at 66', kind: 'loop', song: { id: 'sn', view: 'tune', level: 3, tempos: [48, 66], how: '' }, bars: 2, within: [21, 23], from: 48, target: 66 },
-      { name: 'Find the key', how: 'One written note at a time. Think of the nearest note you know by sight. The low E is one small jump above middle C, and the high E is one small jump above high C.', goal: '9 of 10 right', kind: 'find', keys: [60, 64, 67, 72, 76, 77] },
+      { name: 'Find the key', after: 3, how: 'One written note at a time. Think of the nearest note you know by sight. The low E is one small jump above middle C, and the high E is one small jump above high C.', goal: '9 of 10 right', kind: 'find', keys: [60, 64, 67, 72, 76, 77] },
     ],
     songs: [
       { id: 'sn', view: 'tune', level: 2, loop: [16, 17], tempos: [60, 72, 84], how: 'One low note on each 1. The two widest jumps come after “night” in bar 4 and “mild” in bar 16. While that long note sounds, look at the D that comes next: finger 5 in bar 5, finger 3 in bar 17.' },

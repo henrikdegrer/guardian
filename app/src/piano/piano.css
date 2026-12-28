@@ -546,6 +546,21 @@
   fill: var(--board-disc);
 }
 
+/* What was tapped by mistake: a frame and its name in the ink of the keyboard. A colour would say that it is a hand. */
+.piano-keys .p-framed rect {
+  fill: none;
+  stroke: var(--key-ink);
+  stroke-width: 6;
+}
+
+.piano-keys .piano-black .p-framed rect {
+  stroke: var(--board-key);
+}
+
+.piano-keys .piano-black .p-framed text {
+  fill: var(--board-key);
+}
+
 .piano-keys .p-felt {
   fill: var(--felt);
   opacity: 1;

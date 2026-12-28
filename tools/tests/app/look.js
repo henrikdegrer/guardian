@@ -3,7 +3,7 @@
 // What needs no browser (where colours may stand, what brass may mean, contrast) is tools/tests/look.mjs.
 const fs = require('fs');
 const path = require('path');
-const { built, library } = require('./kit');
+const { built, library, answerTicks } = require('./kit');
 
 const root = path.resolve(__dirname, '../../..');
 const DAY = 86_400_000;
@@ -411,6 +411,8 @@ module.exports = async (part) => {
       await go(700);
       await at('Place me again');
       await tap('[data-do=show]');
+      await at('Place me again, a question about the ticks');
+      await answerTicks(page);
       await at('Place me again, the place');
       await s.context.close();
     }

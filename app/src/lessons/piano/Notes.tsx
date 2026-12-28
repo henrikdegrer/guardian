@@ -134,7 +134,8 @@ export function Notes(props: Props) {
   }, [drawn, lit, before]);
   return (
     <div className="staves pl-notes" style={{ width }} role="img" aria-label={label}>
-      <div ref={host} />
+      {/* The library paints a note red when it is tapped, and colour on a note means a hand. So no tap reaches the drawing. */}
+      <div className="ink" ref={host} />
       {under && drawn && <div className="pl-words" style={{ height: UNDER, fontSize: wordSize(drawn.places) }}>{drawn.places.map((x, i) => under[i] && <span key={i} style={{ left: x }}>{under[i].split(' ').map((word) => <i key={word}>{word}</i>)}</span>)}</div>}
     </div>
   );

@@ -17,6 +17,7 @@ import { clickPiece, entryPiece, strumPiece } from '../made';
 import { TwoShapes } from '../piano/Pictures';
 import { Copy, Echo, Find, Read } from '../piano/tools';
 import { afterFive, cleanMeans, offBeat } from '../plan';
+import type { LineToday } from '../quiz';
 import { guilty, silentHelp, stringNames } from '../strings';
 import type { Exercise } from '../types';
 import { Choice, Five, NumberRow, compared } from './answers';
@@ -42,6 +43,8 @@ export interface ToolProps<E extends Exercise = Exercise> {
   /** Piano: by how many bars on each side some bars have grown so far, or how many bits by ear worked in a row, and what to do when it is more. */
   grew?: number;
   onGrow?: (n: number) => void;
+  /** Piano: how the first new line to read begins, and where its answers go. */
+  line?: LineToday & { onAnswer: (name: string, n: 0 | 1) => void };
   done: () => void;
   /** What stands on the button when the exercise is over. */
   then: string;

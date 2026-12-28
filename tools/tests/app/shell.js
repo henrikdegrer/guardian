@@ -2,7 +2,7 @@
 // The clock of the page is turned forward, so nothing here waits for music.
 const fs = require('fs');
 const path = require('path');
-const { library, KEY, brassy, signsIn } = require('./kit');
+const { library, KEY, brassy, signsIn, answerTicks } = require('./kit');
 
 const guitar = fs.readFileSync(path.resolve(__dirname, '../../../app/src/lessons/guitar.ts'), 'utf8');
 const STEPS = [...guitar.matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id);
@@ -51,7 +51,8 @@ module.exports = async ({ ok, newPage, site }) => {
     await page.locator('.bp-top').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     const text = (selector) => page.locator(selector).first().innerText().then((t) => t.replace(/\s+/g, ' ').trim());
-    const tap = async (selector) => { await page.locator(selector).first().click(); await page.clock.runFor(700); };
+    // "Show my place" asks about the new ticks first, and here whoever ticks something knows it.
+    const tap = async (selector) => { await page.locator(selector).first().click(); await page.clock.runFor(700); if (selector === '[data-do=show]') await answerTicks(page); };
     const read = (key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
     return { page, claude, shot, text, tap, read, close: () => context.close() };
   }
@@ -440,7 +441,7 @@ module.exports = async ({ ok, newPage, site }) => {
   const sorted = (thing) => JSON.stringify(thing, (_, value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value));
   /** What is stored, without the parts that are empty: the app writes all of them down, a player of this test has only some. */
   const whole = (progress) => sorted(Object.fromEntries(Object.entries(progress ?? {}).filter(([, value]) => !(value && typeof value === 'object' && !Object.keys(value).length))));
-  const twice = async (page, selector) => { await page.locator(selector).first().dblclick(); await page.clock.runFor(700); };
+  const twice = async (page, selector) => { await page.locator(selector).first().dblclick(); await page.clock.runFor(700); if (selector === '[data-do=show]') await answerTicks(page); };
   const noSession = async (page) => (await page.locator('main.bp-look').count()) === 0 && (await page.locator('.bp-stage').count()) === 0;
   const colours = (page, selector) => page.locator(selector).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color, look.backgroundImage]; });
 
@@ -1105,6 +1106,10 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(!brassy(await colours(page, '[data-tile="8"]')) && !brassy(await colours(page, '[data-tile="8"] i')) && !brassy(await colours(page, '[data-do=show]')), 'Neither a tick nor the button is brass');
       await shot('shell-tiles.png');
       await twice(page, '[data-do=show]');
+      // The tile "A whole song" has no question, so its tick only stays when a later one was right. Whoever sets it again keeps it.
+      ok((await text('.bp-tiles h1')) === 'You begin at step 10: Never a late beat' && (await text('.bp-tiles .bp-say')).startsWith('A tap cannot show “A whole song”, so it gets a short check. 1 step is left out.'), 'A tick above the last right answer gets its short check, and the page says why', await text('.bp-tiles .lead'));
+      const setAgain = async () => { await tap('[data-do=change]'); await tap('[data-tile="8"]'); await tap('[data-do=show]'); };
+      await setAgain();
       ok((await text('.bp-tiles h1')) === 'You begin at step 11: Chords that lead home' && (await text('.bp-tiles .bp-say')) === '2 steps are left out. Each comes back once as a short check: the first after a week, then at most one in two sessions, the earliest step first. Step 11 begins with a quick check as well.', 'The second page names the place and what is left out', await text('.bp-tiles .lead'));
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')) && (await page.locator('.bp-tiles.found').count()) === 1, 'Nothing is stored before "Use this place", also after a double tap on "Show my place"');
       const drawn = await page.locator('.bp-tiles .ls-road li').evaluateAll((list) => list.map((el) => el.className).join(' '));
@@ -1121,12 +1126,14 @@ module.exports = async ({ ok, newPage, site }) => {
       await tap('[data-tile="7"]');
       await tap('[data-tile="8"]');
       await tap('[data-do=show]');
+      await setAgain();
       await twice(page, '[data-do=keep]');
       ok(/Step 9, you are here/.test(await text('.bp-about')) && await noSession(page) && whole(await read('guitair.lessons')) === whole(before), '"Leave it as it was" leads back and stores nothing', await text('main'));
       await tap('.bp-stages [data-do=place]');
       await tap('[data-tile="7"]');
       await tap('[data-tile="8"]');
       await tap('[data-do=show]');
+      await setAgain();
       await twice(page, '[data-do=use]');
       const placed = await read('guitair.lessons');
       ok((await text('.bp-card h1')) === 'Find your place' && at(11).test(await text('.bp-card')) && await noSession(page), '"Use this place" leads to Today at the new place, and a double tap starts nothing', await text('.bp-card'));

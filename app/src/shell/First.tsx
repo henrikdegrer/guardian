@@ -33,7 +33,7 @@ export function First({ instrument, top, own, offers, onStart, onPlace, onSong }
         <p className="bp-say">{own > 0 && <>{instrument === 'guitar' && 'There are lessons now. '}{own === 1 ? 'Your own song is' : `Your ${own} own songs are`}{instrument === 'guitar' && ' still here,'} under Songs.<br /></>}{WORDS[instrument].need}</p>
         <div className="bp-doors">
           <button type="button" data-do="new" onClick={onStart}><b>I am new</b><span>{WORDS[instrument].fresh}</span><NextIcon size={34} /></button>
-          <button type="button" data-do="plays" onClick={onPlace}><b>I already play a little</b><span>You say what you can play already, and a few quick checks find your place on the road.</span><NextIcon size={34} /></button>
+          <button type="button" data-do="plays" onClick={onPlace}><b>I already play a little</b><span>You say what you can play already. A few quick questions and checks find your place on the road.</span><NextIcon size={34} /></button>
         </div>
       </section>
       {own > 0 && <Three offers={offers} onSong={onSong} />}

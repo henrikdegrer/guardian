@@ -1,12 +1,13 @@
 // A whole session. It knows the plan and the clock, and it gives the layout one part after the other.
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useScreenOn } from '../../lib/awake';
-import { lastOf, type Progress } from '../../lib/progress';
+import { lastOf, told, type Progress } from '../../lib/progress';
 import type { Instrument } from '../../music/piece';
 import type { Music } from '../../music/useMusic';
 import type { Song } from '../../types';
-import { begin, blockOf, checked, decided, isOver, keepDay, lessonInstead, notToday, onward, sounded, type Day } from '../day';
-import { HABIT, PARTS, drillKey, drilled, grownBy, grownKey, slowestPair, type Block } from '../plan';
+import { answeredAll, begin, blockOf, checked, decided, followsFrom, isOver, keepDay, lessonInstead, notToday, onward, questionsOf, sounded, type Day } from '../day';
+import { HABIT, LOOK, PARTS, drillKey, drilled, grownBy, grownKey, slowestPair, type Block } from '../plan';
+import { lineToday, type Answered } from '../quiz';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
 import { CheckPart, EnoughPart } from './Check';
@@ -24,7 +25,7 @@ const SMALL: Record<Block['kind'], string> = {
 };
 
 /** What kind of page a part is, in the words of the small line. */
-export const kindOf = (block: Block): string => (block.kind === 'watch' && block.old ? HABIT : SMALL[block.kind]);
+export const kindOf = (block: Block): string => (block.kind === 'watch' && block.old ? HABIT : block.kind === 'card' && block.back ? LOOK : SMALL[block.kind]);
 
 /** The page to play for oneself was only looked at when it is left sooner than this, in seconds. */
 const A_LOOK = 15;
@@ -117,12 +118,21 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
   }, [Frame]);
   const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, played, Screen, Sheet, Fingers };
 
+  // The quick questions are chosen once, when the session opens. Their answers can change what comes after them.
+  const [asks] = useState(() => questionsOf(day, course, progress, now()));
+  const onAnswered = (given: Answered[]) => {
+    const { day: d, progress: p } = latest.current;
+    const next = answeredAll(d, course, p, now());
+    go(next);
+    return followsFrom(d, next.day, course, p, given, now());
+  };
+
   const after = day.blocks[day.index + 1];
   const then = !after || after.kind === 'end' ? 'Finish' : `Next: ${nameOf(after, steps, songs)}`;
   const part = () => {
     switch (block.kind) {
-      case 'ready': return <ReadyPart then={then} short={block.minutes < 2} />;
-      case 'card': return <CardPart step={block.step} points={block.points} then={then} />;
+      case 'ready': return <ReadyPart then={then} short={block.minutes < 2} asks={asks} onAnswered={onAnswered} />;
+      case 'card': return <CardPart step={block.step} points={block.points} back={block.back} then={then} />;
       case 'watch': return <WatchPart step={block.step} mistake={block.mistake} old={block.old} then={then} />;
       case 'check': return <CheckPart step={block.step} items={block.items} review={block.review} leftOut={block.leftOut} then="Go on" onAnswers={(yes, back) => answer((d, c, p, at) => checked(d, c, p, yes, at, back))} onLesson={() => answer(lessonInstead)} onPutOff={() => answer(notToday)} />;
       case 'enough': return <EnoughPart step={block.step} onDecide={(goOn, all) => answer((d, c, p, at) => decided(d, c, p, goOn, at, all))} />;
@@ -189,11 +199,13 @@ export function nameOf(block: Block, steps: Step[], songs: Song[]): string {
 /** The step this session is about, for the words of its last minutes. */
 const lastStep = (blocks: Block[]): string | undefined => blocks.flatMap((block) => (block.kind === 'song' ? [block.step] : [])).pop();
 
-/** One new line to read, made the way the step asks for. */
+/** One new line to read, made the way the step asks for. What was missed before and what went well decide how it begins. */
 function LinePart({ step: id, nth, then }: { step: string; nth: number; then: string }) {
   const stage = useStage();
   const exercise = stepOf(stage, id).reads![nth];
-  return <Tool exercise={exercise} title="A new line" once last={null} done={stage.next} then={then} />;
+  const [today] = useState(() => lineToday(exercise, stage.progress, stage.now()));
+  const line = { ...today, onAnswer: (name: string, n: 0 | 1) => stage.change((p) => told(p, name, n, stage.now())) };
+  return <Tool exercise={exercise} title="A new line" once last={null} line={line} done={stage.next} then={then} />;
 }
 
 /** An exercise of a step: in full, once cold at the start, or once more at the end. */

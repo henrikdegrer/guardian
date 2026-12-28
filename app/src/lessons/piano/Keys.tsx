@@ -18,6 +18,10 @@ interface Props {
   named?: boolean;
   middle?: boolean;
   onKey?: (key: number) => void;
+  /** The hand a tapped key belongs to. */
+  hand?: 'l' | 'r';
+  /** Keys that were tapped and are not the right ones. They get a frame with their name. */
+  tapped?: number[];
 }
 
 /** How long a white key is, when it is 100 wide. Shorter ones do not look like a piano any more, longer ones only take room. */
@@ -28,7 +32,7 @@ const NAMES = { plain: 44, middle: 66 };
 /** The middle of a key, in white keys from the left edge. A black key lies between two white ones. */
 const middleOf = (key: number, from: number) => whiteKeys(from, key) - (isBlack(key) ? 0 : 0.5);
 
-export function Keys({ width, height, label, lit, from, to, named = false, middle = true, onKey }: Props) {
+export function Keys({ width, height, label, lit, from, to, named = false, middle = true, onKey, hand, tapped }: Props) {
   const around = stretchFor([...lit?.keys() ?? []]);
   let first = from ?? around.from;
   let last = to ?? around.to;
@@ -42,7 +46,7 @@ export function Keys({ width, height, label, lit, from, to, named = false, middl
   const names = [...new Set([...lit?.keys() ?? [], ...(middle && first <= 60 && last >= 60 ? [60] : [])])].sort((a, b) => a - b);
   return (
     <div className="pl-keys" style={{ width: wide }}>
-      <Keyboard from={first} to={last} tall={tall} label={label} lit={lit} names={named ? [] : [60]} onKey={onKey} />
+      <Keyboard from={first} to={last} tall={tall} label={label} lit={lit} names={named ? [] : [60]} onKey={onKey} hand={hand} framed={tapped && new Map(tapped.map((key) => [key, nameOf(key)]))} />
       {named && (
         <div className="pl-names" style={{ height: under }}>
           {names.map((key) => (

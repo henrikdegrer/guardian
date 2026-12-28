@@ -1,9 +1,13 @@
 // One session, from the first tap to the last word: what is planned, where the player is, and what an answer changes.
 import { keyFor } from '../lib/instrument';
 import { read, write } from '../lib/store';
-import { saveProgress, toProgress, type Progress } from '../lib/progress';
+import { saveProgress, told, toProgress, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
-import { afterAnswers, afterLeftOut, answered, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, watched, type Block, type SongFacts } from './plan';
+import { afterAnswers, afterLeftOut, answered, cardsToday, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, watched, type Block, type SongFacts } from './plan';
+import { CAME_BACK, NEVER, TIRES, asksTonight, cardName, cardOf, isAsked, isBehind, isFarAhead, isKnown, lineToday, missesOf, noteId, wasShown, type Answered, type Asked } from './quiz';
+import { sameEvening } from './songs';
+import { listed } from './thingPages';
+import { THINGS } from './things';
 import type { Step } from './types';
 
 export interface Day {
@@ -112,7 +116,8 @@ function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now
   const block = blockOf(day);
   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
   if (!step) return progress;
-  if (block.kind === 'card') return shown(progress, step, block.points);
+  // The day of a card with questions is kept, so that it does not come back too soon. One that came back was no new card.
+  if (block.kind === 'card') return block.points.filter((card) => isAsked(step, card)).reduce((p, card) => told(p, cardName(step.id, step.points[card].title), block.back ? CAME_BACK : 1, now), block.back ? progress : shown(progress, step, block.points));
   if (block.kind === 'watch') return watched(progress, step, block.mistake, now);
   if (instrument === 'piano' && day.length === 'short') return progress;
   return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth], passed) : progress;
@@ -126,6 +131,95 @@ export function onward(day: Day, course: Course, progress: Progress, now: number
   const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: went } } : {}) };
   if (day.blocks[index].kind !== 'end' || day.index === index) return { day: next, progress: seen };
   return { day: next, progress: closed(seen, day.blocks, currentStep(course.steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
+}
+
+// ---------- the quick questions ----------
+
+/** At the piano: the rhythm to echo in this session, another one every time. */
+export function echoToday(steps: Step[], progress: Progress, now: number): string | undefined {
+  const rhythms = (currentStep(steps, progress, now) ?? steps.at(-1))?.rhythms ?? [];
+  return rhythms[progress.sessions.length % rhythms.length];
+}
+
+/**
+ * The quick questions of a session, at its very start. None in the first session of all, in five minutes or after a long
+ * break. None on an evening that has its questions already: a quick check, one that comes back, "Good enough to go on?" or
+ * the end of "Find your place". And none when some were answered, or a card was shown, a short while ago.
+ */
+export function questionsOf(day: Day, { steps }: Course, progress: Progress, now: number): Asked[] {
+  const usual = day.length === 'long' && day.index === 0 && day.blocks[0].kind === 'ready' && progress.sessions.length > 0
+    && !day.blocks.some((block) => block.kind === 'check' || block.kind === 'enough' || block.kind === 'start' || (block.kind === 'old' && block.away));
+  if (!usual || Object.values(progress.quiz).some((list) => list.some(({ at }) => sameEvening(at, now)))) return [];
+  return asksTonight(steps, currentStep(steps, progress, now), progress, now, echoToday(steps, progress, now));
+}
+
+/**
+ * With the answers everything after "Get ready" is planned anew. When they leave out the last card of a step, "Good enough
+ * to go on?" waits until next time, because this evening has had its questions.
+ */
+export function answeredAll(day: Day, { instrument, steps, songs }: Course, progress: Progress, now: number): Next {
+  return { day: { ...day, blocks: [day.blocks[0], ...planSession(steps, songs, progress, now, day.length, instrument, false).slice(1)] }, progress };
+}
+
+/** The titles of the cards that would still come, and that nobody needs, because the player knows what they say. */
+const needless = (steps: Step[], progress: Progress): string[] =>
+  steps.flatMap((step) => step.points.flatMap(({ title }, card) => (!isBehind(progress, step, card) && isKnown(progress, step, card) ? [title] : [])));
+
+/** What follows from the answers: a sentence or two, and a few words beside every question that was not right. */
+export interface Follows {
+  say: string;
+  notes: Record<string, string>;
+  /** The last sentence points to "Place me again". Its day is kept once it was shown. */
+  far: boolean;
+}
+
+/**
+ * `day` is planned with the answers already, and `was` is the same evening before them. What is said here is read from these
+ * two plans, so that nothing is promised that does not come.
+ */
+export function followsFrom(was: Day, day: Day, { steps }: Course, progress: Progress, given: Answered[], now: number): Follows {
+  const before = needless(steps, day.before);
+  const out = needless(steps, progress).filter((title) => !before.includes(title)).map((title) => `“${title}”`);
+  const cardsIn = ({ blocks }: Day) => blocks.flatMap((block) => (block.kind === 'card' ? block.points.map((card) => ({ step: steps.find(({ id }) => id === block.step)!, card, block })) : []));
+  const cards = cardsIn(day);
+  const back = cards.find(({ block }) => block.back);
+  // Today has promised it under "Worth a look", and a right answer has made it needless.
+  const gone = back ? undefined : cardsIn(was).find(({ block }) => block.back);
+  const here = currentStep(steps, progress, now);
+  // It was left out already, and now one of its questions was missed.
+  const needed = before.filter((title) => !needless(steps, progress).includes(title) && cards.some(({ step, card }) => step.points[card].title === title)).map((title) => `“${title}”`);
+  // For how long it waits nobody can say: next time another card can come back.
+  const waits = back?.block.part === 'new' && here && cardsToday(here, progress).length > 0;
+  const says = [
+    needed.length > 0 && `${listed(needed)} ${needed.length > 1 ? 'are' : 'is'} needed after all.`,
+    out.length > 0 && `You know ${listed(out)} already, so ${out.length > 1 ? 'these cards are' : 'that card is'} left out.`,
+    back && `“${back.step.points[back.card].title}” comes ${wasShown(progress, back.step, back.card) ? 'once more ' : ''}today.${waits ? ' The new card waits.' : ''}`,
+    gone && `“${gone.step.points[gone.card].title}” is not needed today.`,
+  ].filter(Boolean);
+
+  const read = day.blocks.flatMap((block) => (block.kind === 'line' ? [steps.find(({ id }) => id === block.step)!.reads![block.nth]] : []))[0];
+  const line = read && lineToday(read, progress, now);
+
+  const noteOf = ({ id, why }: Answered): string => {
+    if (why === 'echo') return 'the echo goes slower';
+    if (line?.missed && id === noteId(line.first)) return 'today’s line begins on it';
+    const thing = THINGS.find((one) => one.id === id)!;
+    const step = steps.find((one) => one.id === thing.step)!;
+    const card = cardOf(step, thing);
+    // What is asked only from a later step on does not stand on its card.
+    if (!thing.from && cards.some((one) => one.step === step && one.card === card)) return 'its card comes today';
+    if (!isBehind(progress, step, card)) return 'comes later';
+    // After the third miss in a row it rests for some weeks. After the ninth it is not asked again, and nothing is promised.
+    const misses = missesOf(progress, id, now);
+    return misses % TIRES ? 'comes back soon' : misses < NEVER ? 'comes back in some weeks' : '';
+  };
+  // Knowing is not playing, so this is only a hint. It would be a strange one beside a card that comes back.
+  const far = !back && isFarAhead(progress, given, now);
+  return {
+    say: `${says.join(' ') || `${given.every(({ right }) => right) ? 'You knew all of it. ' : ''}Today goes on as planned.`}${far ? ' If the playing feels easy too, “Place me again” on the Road looks for a later step.' : ''}`,
+    far,
+    notes: Object.fromEntries(given.flatMap((one) => (one.right ? [] : [[one.id, noteOf(one)]]))),
+  };
 }
 
 /** Is the last word reached? */

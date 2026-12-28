@@ -3,7 +3,7 @@
 
 /* ---- the keyboard ---- */
 .pl-keys { flex: none; }
-.pl-keys .piano-black text { font-size: 35px; }
+.pl-keys .piano-black text { font-size: 35px; } .pl-keys .piano-black .p-framed text { font-size: 30px; }
 .pl-names { position: relative; font: 700 28px/1 var(--display); color: var(--muted); }
 .pl-names b { position: absolute; top: 12px; display: grid; justify-items: center; gap: 4px; transform: translateX(-50%); font-weight: 700; white-space: nowrap; }
 .pl-names small { font: 600 20px/1 Inter, system-ui, sans-serif; }
@@ -65,6 +65,9 @@
 .pl-answers button { height: 100%; border-radius: 28px; }
 .bp-foot > .pl-answers b { font-size: 44px; }
 .bp-foot > .pl-answers.names b { font-size: 60px; }
+/* Six short answers in a row still have buttons that a finger finds. Upright they have a line of their own, below the quiet buttons. */
+.bp-foot > .pl-answers.names button { min-width: 110px; }
+@media (orientation: portrait) { .bp-look:has(.qz-part) .bp-foot > .pl-answers.names { flex: 1 0 100%; } }
 
 /* ---- an exercise: something above, something below ---- */
 .pl-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }

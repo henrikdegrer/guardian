@@ -4,13 +4,15 @@ import { goalFor } from '../../lib/goal';
 import { isFinished, isLeftOut, sessionsOn, sessionsThisWeek } from '../../lib/progress';
 import { CheckIcon, PassedIcon } from '../../music/icons';
 import { Week, weekWords, word } from '../../shell/Week';
-import type { Day } from '../day';
+import { echoToday, type Day } from '../day';
 import { lastPage, type Line } from '../last';
 import { currentStep, cueToday, road, stepAfter, stillFinding } from '../plan';
+import { sameEvening } from '../songs';
 import type { Step } from '../types';
 import { Picture } from './Picture';
+import { Quiz, type QuizProps } from './Quiz';
 import { Strings } from './Strings';
-import { isNew, useStage } from './stage';
+import { isNew, useStage, type Act, type Stage } from './stage';
 import { Tool } from './tools';
 
 /** The goal of a step for someone who is only about to learn it. */
@@ -22,15 +24,28 @@ function Cue({ step }: { step: Step }) {
   return <p className="bp-hint">Think of one thing only:<b>{cueToday(stage.steps, step, stage.progress)}</b></p>;
 }
 
-export function ReadyPart({ then, short }: { then: string; /** For the session of five minutes. */ short: boolean }) {
+/** The quick questions of today, or none, and what to do with their answers. */
+interface ReadyProps extends Pick<QuizProps, 'asks' | 'onAnswered' | 'then'> {
+  /** For the session of five minutes. */
+  short: boolean;
+}
+
+/** The button from the first page to what comes next in this part. */
+const onTo = (text: string, stage: Stage, go: () => void): Act => ({ text, sign: 'next', go: () => { stage.played(); go(); } });
+const QUESTIONS = 'Next: a few quick questions';
+
+export function ReadyPart(props: ReadyProps) {
+  const { then, asks, onAnswered } = props;
   const stage = useStage();
+  const [asking, setAsking] = useState(false);
   const step = currentStep(stage.steps, stage.progress, stage.now());
-  if (stage.instrument === 'piano') return <PianoReady step={step} then={then} short={short} />;
+  if (stage.instrument === 'piano') return <PianoReady step={step} {...props} />;
+  if (asking) return <Quiz asks={asks} onAnswered={onAnswered} then={then} onDone={stage.next} />;
   return (
     <stage.Screen
       title="Tune the six strings"
       say="Tap a string and turn its peg until yours sounds the same, or use your tuner. Then let your shoulders drop and breathe out once."
-      main={{ text: then, sign: 'next', go: stage.next }}
+      main={asks.length ? onTo(QUESTIONS, stage, () => setAsking(true)) : { text: then, sign: 'next', go: stage.next }}
       tools={step && <Cue step={step} />}
     >
       <Strings />
@@ -38,22 +53,30 @@ export function ReadyPart({ then, short }: { then: string; /** For the session o
   );
 }
 
-/** The echo has the slow walk of a song. */
+/** The echo has the slow walk of a song. When its rhythm was not known in the questions it goes slower, like a second try. */
 const ECHO = 72;
+const SLOWER = 61;
+const TO_ECHO = 'Next: a rhythm to echo';
 
-/** At the piano there is nothing to tune. One good sound first, then a rhythm to play back, another one in every session. */
-function PianoReady({ step, then, short }: { step?: Step; then: string; short: boolean }) {
+/**
+ * At the piano there is nothing to tune. One good sound first, then the quick questions when there are some, and then a
+ * rhythm to play back, another one in every session.
+ */
+function PianoReady({ step, then, short, asks, onAnswered }: { step?: Step } & ReadyProps) {
   const stage = useStage();
-  const [echo, setEcho] = useState(false);
-  const rhythms = (step ?? stage.steps.at(-1))?.rhythms ?? [];
-  const evening = stage.progress.sessions.length;
-  const today = [0, 1].map((i) => rhythms[(evening + i) % rhythms.length]);
-  if (echo) return <Tool exercise={{ kind: 'echo', rhythms: today, tempo: ECHO }} title="Echo the rhythm" once last={null} done={stage.next} then={then} />;
+  const [page, setPage] = useState<'sit' | 'quiz' | 'echo'>('sit');
+  const rhythm = echoToday(stage.steps, stage.progress, stage.now());
+  const last = stage.progress.quiz[`rhythm ${rhythm}`]?.at(-1);
+  const slower = last?.n === 0 && sameEvening(last.at, stage.now());
+  /** In the first weeks the page says which finger this is, but not right before the question about it. */
+  const named = isNew(stage) && !asks.some(({ id }) => id === 'finger 3');
+  if (page === 'quiz') return <Quiz asks={asks} onAnswered={onAnswered} then={rhythm ? TO_ECHO : then} onDone={() => (rhythm ? setPage('echo') : stage.next())} />;
+  if (page === 'echo' && rhythm) return <Tool exercise={{ kind: 'echo', rhythms: [rhythm], tempo: slower ? SLOWER : ECHO }} title="Echo the rhythm" once last={null} done={stage.next} then={then} />;
   return (
     <stage.Screen
       title="Sit well, and play one good sound"
-      say={`Front half of the bench, feet flat, elbows as high as the keys. Let your shoulders drop and breathe out once. Then let finger 3${isNew(stage) ? ', the middle finger,' : ''} fall on a D, five times.`}
-      main={rhythms.length && !short ? { text: 'Next: a rhythm to echo', sign: 'next', go: () => { stage.played(); setEcho(true); } } : { text: then, sign: 'next', go: stage.next }}
+      say={`Front half of the bench, feet flat, elbows as high as the keys. Let your shoulders drop and breathe out once. Then let finger 3${named ? ', the middle finger,' : ''} fall on a D, five times.`}
+      main={asks.length ? onTo(QUESTIONS, stage, () => setPage('quiz')) : rhythm && !short ? onTo(TO_ECHO, stage, () => setPage('echo')) : { text: then, sign: 'next', go: stage.next }}
       tools={step && <Cue step={step} />}
     >
       <Picture show={{ art: 'piano-seat-good' }} />

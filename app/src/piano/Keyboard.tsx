@@ -21,6 +21,10 @@ interface Props {
   tall?: number;
   /** Lets the keys be played with a finger. */
   onKey?: (key: number) => void;
+  /** The hand whose colour a key takes while it is tapped. */
+  hand?: Hand;
+  /** Keys in a frame with a word on them, in the ink of the keyboard: something was tapped there, and it is no hand. */
+  framed?: ReadonlyMap<number, string>;
 }
 
 const WHITE = 100;
@@ -28,7 +32,7 @@ const BLACK = 58;
 /** Black keys do not stand exactly between two white ones. */
 const SHIFT: Record<number, number> = { 1: -6, 6: -6, 3: 6, 10: 6 };
 
-export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey }: Props) {
+export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey, hand = 'r', framed }: Props) {
   const [pressed, setPressed] = useState<number | null>(null);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -45,10 +49,13 @@ export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey
 
   const keys = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const blackHeight = tall * 0.62;
+  /** The frame on a white key fits below the black ones. */
+  const frame = Math.min(84, tall - blackHeight - 26);
   const draw = (key: number) => {
     const x = whiteKeys(from, key - 1) * WHITE;
-    const on = lit?.get(key) ?? (pressed === key ? { hand: 'r' as const, finger: null } : undefined);
+    const on = lit?.get(key) ?? (pressed === key ? { hand, finger: null } : undefined);
     const look = `${isBlack(key) ? 'piano-black' : 'piano-white'}${on ? ` p-on p-${on.hand}` : ''}`;
+    const word = on ? undefined : framed?.get(key);
     if (isBlack(key)) {
       const left = x - BLACK / 2 + (SHIFT[key % 12] ?? 0);
       return (
@@ -56,13 +63,15 @@ export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey
           <rect x={left} y={0} width={BLACK} height={blackHeight} rx={6} />
           <rect className="p-shine" x={left + 8} y={0} width={BLACK - 16} height={blackHeight - 20} rx={5} />
           {on?.finger && <Finger x={left + BLACK / 2} y={blackHeight - 44} r={23} n={on.finger} />}
+          {word && <Framed x={left + 4} y={blackHeight - 78} width={BLACK - 8} height={72}>{word}</Framed>}
         </g>
       );
     }
     return (
       <g className={look} key={key} data-key={key}>
         <rect x={x + 1.5} y={0} width={WHITE - 3} height={tall - 4} rx={9} />
-        {on?.finger ? <Finger x={x + WHITE / 2} y={tall - 58} r={31} n={on.finger} /> : (names === 'all' || names.includes(key)) && <text className="p-name" x={x + WHITE / 2} y={tall - 34}>{keyName(key)}</text>}
+        {on?.finger ? <Finger x={x + WHITE / 2} y={tall - 58} r={31} n={on.finger} /> : !word && (names === 'all' || names.includes(key)) && <text className="p-name" x={x + WHITE / 2} y={tall - 34}>{keyName(key)}</text>}
+        {word && <Framed x={x + 12} y={tall - 18 - frame} width={WHITE - 24} height={frame}>{word}</Framed>}
       </g>
     );
   };
@@ -74,6 +83,16 @@ export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey
       {keys.filter(isBlack).map(draw)}
       <rect className="p-felt" x={0} y={0} width={width} height={12} />
     </svg>
+  );
+}
+
+/** A frame low on a key, where the finger was. */
+function Framed({ x, y, width, height, children }: { x: number; y: number; width: number; height: number; children: string }) {
+  return (
+    <g className="p-framed">
+      <rect x={x} y={y} width={width} height={height} rx={10} />
+      <text x={x + width / 2} y={y + height / 2 + 14}>{children}</text>
+    </g>
   );
 }
 

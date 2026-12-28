@@ -3,14 +3,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Band } from '../../music/band';
 import { useSize } from '../../music/Sheet';
 import type { LitKey } from '../../piano/Keyboard';
-import { leftFingers, rightFingers } from '../../piano/music/chords';
 import { isBlack, whiteKeys } from '../../piano/music/keys';
-import { deepFinger, shapesOf } from '../../piano/music/arrange';
+import { deepFinger } from '../../piano/music/arrange';
 import type { Hand } from '../../piano/types';
 import type { Placed, Show, Written } from '../types';
 import { Keys } from './Keys';
 import { Notes } from './Notes';
-import { nameOf, written } from './made';
+import { nameOf, shapeFor, shapeOf, wayAtPiano, written } from './made';
 import './piano-lessons.css';
 
 export type PianoShow = Extract<Show, { keys: unknown } | { staff: unknown } | { hands: true } | { pedal: string[] }>;
@@ -150,28 +149,7 @@ export function PianoPicture({ show, width, height }: { show: PianoShow; width: 
 
 // ---------- two chords and the way between them ----------
 
-type Fingered = [key: number, finger: number][];
-
-const shapeOf = (chord: string) => shapesOf({ chords: [chord], beats: 4, unit: 4, tune: [], pickup: [] } as unknown as Parameters<typeof shapesOf>[0])[0][0];
-
-/** The keys of a chord and the fingers on them, exactly as the songs play it. */
-export function shapeFor(chord: string, hand: Hand, notes: 2 | 3): Fingered {
-  const { left, right, two } = shapeOf(chord);
-  const keys = hand === 'l' ? left : right;
-  const fingers = hand === 'l' ? leftFingers(left) : rightFingers(right);
-  const all = keys.map((key, i): [number, number] => [key, fingers[i]]);
-  return hand === 'l' && notes === 2 ? two.map((i) => all[i]) : all;
-}
-
 const listed = (fingers: number[]) => fingers.join(', ').replace(/, (\d)$/, ' and\u00a0$1');
-/** From one white key to the next, or to the black one beside it. */
-const isNext = (a: number, b: number) => a !== b && (Math.abs(a - b) === 1 || (!isBlack(a) && !isBlack(b) && whiteKeys(Math.min(a, b), Math.max(a, b)) === 2));
-
-/** Which fingers stay on their key between two chords, and which ones only go to the key beside it. */
-export function wayAtPiano(a: Fingered, b: Fingered): { stay: number[]; near: number[] } {
-  const pairs = a.flatMap(([key, finger]) => b.filter((other) => other[1] === finger).map(([other]) => ({ finger, key, other })));
-  return { stay: pairs.filter((p) => p.key === p.other).map((p) => p.finger).sort(), near: pairs.filter((p) => isNext(p.key, p.other)).map((p) => p.finger).sort() };
-}
 
 /** Two keyboards side by side with the shapes of two chords, and between them what helps from one to the other. */
 export function TwoShapes({ pair, hand, notes }: { pair: [string, string]; hand: Hand; notes: 2 | 3 }) {

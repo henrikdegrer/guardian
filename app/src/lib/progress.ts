@@ -73,13 +73,20 @@ export interface Progress {
   back?: number;
   /** When the page of a common mistake was last shown in a session, by the step and the place of the mistake in its list. */
   watched: Record<string, number>;
+  /**
+   * The answers to the quick questions, by what was asked, such as "note 65" or "beats 2" (lessons/things.ts). 1 is right at the
+   * first tap, and 0 is not. -1 is a question that came before its card and was not known: that is no wonder, and it never
+   * counts against the player. Under names of their own stand how the new lines to read went, on which days a card with
+   * questions was shown, and when a page pointed to "Place me again" (lessons/quiz.ts).
+   */
+  quiz: Record<string, Score[]>;
   firsts: Firsts;
 }
 
 const KEY = 'guitair.lessons';
 export const KEEP = 60; // of each list of numbers, the newest
 
-export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {}, watched: {}, firsts: { changes: {}, tempos: {}, songs: {}, steps: {}, many: {} } });
+export const noProgress = (): Progress => ({ done: {}, gaps: {}, checks: {}, ready: {}, cards: {}, asked: {}, changes: {}, tempos: {}, sessions: [], songs: {}, turns: {}, watched: {}, quiz: {}, firsts: { changes: {}, tempos: {}, songs: {}, steps: {}, many: {} } });
 
 /** Was this step left out? Then the road walks past it, but the player never had it. */
 export const isLeftOut = (p: Progress, id: string): boolean => p.done[id]?.how === 'skipped';
@@ -145,6 +152,7 @@ export function toProgress(value: unknown): Progress {
     ...(typeof value.chosen === 'string' ? { chosen: value.chosen } : {}),
     ...(isNumber(value.back) ? { back: value.back } : {}),
     watched: entries(value.watched, number),
+    quiz: entries(value.quiz, scores),
     firsts: { changes: entries(firsts.changes, score), tempos: entries(firsts.tempos, score), songs: entries(firsts.songs, number), steps: entries(firsts.steps, number), many: entries(firsts.many, number) },
   };
 }
@@ -297,6 +305,7 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
     ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),
     ...(a.back || b.back ? { back: Math.max(a.back ?? 0, b.back ?? 0) } : {}),
     watched: higher(a.watched, b.watched),
+    quiz: lists(a.quiz, b.quiz),
     firsts: {
       changes: only(older(a.firsts.changes, b.firsts.changes, (s) => s.at), (s) => s.at, (name) => [changes[name]?.[0]?.at]),
       tempos: only(older(a.firsts.tempos, b.firsts.tempos, (s) => s.at), (s) => s.at, (name) => [tempos[name]?.[0]?.at]),
@@ -315,6 +324,8 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
 export const pairName = (a: string, b: string, { hand, notes }: { hand?: 'l' | 'r'; notes?: number } = {}) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–') + (hand && notes ? ` ${hand}${notes}` : '');
 
 export const addScore = (list: Score[] | undefined, n: number, at: number): Score[] => [...(list ?? []), { at, n }].slice(-KEEP);
+/** Keeps the answer to a quick question. */
+export const told = (p: Progress, name: string, n: number, at: number): Progress => ({ ...p, quiz: { ...p.quiz, [name]: addScore(p.quiz[name], n, at) } });
 /**
  * Keeps a count of a pair of chords. With `instead` it takes the place of the last one, which was tapped by mistake: such a
  * number is not the first one either.

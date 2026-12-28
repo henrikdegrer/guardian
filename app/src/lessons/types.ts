@@ -48,6 +48,8 @@ export interface Point {
   other?: Record<string, string>;
   /** The chord of this card is rare: who skips the step sees the card once, before the first song with the chord. */
   rare?: string;
+  /** It speaks of the song of this evening of its step, counted from 1, and does not come before it when a card in front of it is left out. */
+  evening?: number;
 }
 
 export interface Mistake {
@@ -133,9 +135,9 @@ export type Exercise =
   /**
    * Piano. A line of four bars to read, a new one every time. It begins on one of `starts` and moves to the next key or stays;
    * with `skips` it also jumps over one key. `rhythm` has the lengths of two bars, like "1 1 2 | 1 1 2", and says how many
-   * beats a bar has.
+   * beats a bar has. With `after` it waits until so many cards of its step were shown, as a song does.
    */
-  | { kind: 'read'; starts: number[]; rhythm: string; skips?: boolean; hand?: 'l' }
+  | { kind: 'read'; starts: number[]; rhythm: string; skips?: boolean; hand?: 'l'; after?: number }
   /** Piano. One written note after the other, and the player finds its key. Ten are a set. */
   | { kind: 'find'; keys: number[] }
   /** Piano. The app plays a rhythm on one key, and the player plays it back in the bars after it. Each one is written like "1 1 2 | 1 1 2". */
@@ -149,6 +151,8 @@ export type Drill = {
   how: string;
   /** What to reach, in words. */
   goal: string;
+  /** It waits until so many cards of its step were shown, as a song does. Until then the exercise before it comes again. */
+  after?: number;
 } & Exercise;
 
 export interface CheckItem {

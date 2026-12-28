@@ -42,6 +42,8 @@
 .bp-move .stops .to i { border-color: var(--ink); outline: 3px solid var(--ink); outline-offset: 3px; }
 
 /* ---- place me again ---- */
+/* The questions about the ticks have the frame of a session, with only the way back at its head. */
+.bp-ticks .bp-close { margin-left: auto; }
 .bp-tiles { grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 20px; }
 .bp-tiles .lead { padding-top: 12px; }
 .bp-tiles h1 { font-size: 56px; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }

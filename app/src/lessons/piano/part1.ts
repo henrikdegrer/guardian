@@ -164,7 +164,7 @@ export const part1: Step[] = [
     drills: [
       { name: 'Hear it, then see it', how: 'The first line of Ode to Joy. Finger 3 begins on E. Copy it by ear. When you see the notes, follow them with your eyes while you play it again: the tune goes up, down to C, and up again.', goal: 'Bars 1 to 4 by ear, then with your eyes on the notes', kind: 'copy', song: { id: 'oj', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 2], [3, 4], [1, 4]] },
       { name: 'Find the key', how: 'Start from the place you know. D is one step above C, and E two. F is one step below G. Find the key first, then look whether it was right.', goal: 'Eight of ten at the first try', kind: 'find', keys: [60, 62, 64, 65, 67] },
-      { name: 'The third line', how: 'Finger 2 begins on D. In bars 10 and 11 fingers 3 and 4 play two quick notes, which together last one beat. Bar 12 ends with the left thumb on the low G.', goal: 'Bars 9 to 12 clean, with the right keys and in time, at speed 72', kind: 'loop', song: { id: 'oj', view: 'tune', level: 1, tempos: [52, 72], how: '' }, bars: 2, within: [9, 12], from: 52, target: 72 },
+      { name: 'The third line', after: 4, how: 'Finger 2 begins on D. In bars 10 and 11 fingers 3 and 4 play two quick notes, which together last one beat. Bar 12 ends with the left thumb on the low G.', goal: 'Bars 9 to 12 clean, with the right keys and in time, at speed 72', kind: 'loop', song: { id: 'oj', view: 'tune', level: 1, tempos: [52, 72], how: '' }, bars: 2, within: [9, 12], from: 52, target: 72 },
     ],
     // The whole Ode to Joy and Vi äro musikanter wait for the card about the left thumb, and When the Saints for the one about rests.
     // Ode to Joy stands first, because it is the first one to come again: a question at the end is about it.
@@ -214,7 +214,7 @@ export const part1: Step[] = [
       { title: 'Where the left hand lives', text: 'Find the next C to the left of middle C. Your left little finger, 5, goes there. The others follow to the right, and the thumb is on G. For the first song you only need these two: finger 5 and the thumb.', show: { keys: { l: LEFT_FIVE } } },
       { title: 'Together on the 1', text: 'On 1 both hands fall at the same moment: right E, left C. Then the right hand plays on, and the left hand does nothing but hold its key. On the next 1 both fall together again.', show: { staff: { r: 'E4:1,3 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2', l: 'C3:4,5 | C3:4' } } },
       { title: 'The lower staff', text: 'The left hand has a staff of its own. Its big sign is the bass clef, and the two dots stand above and below the line where F sits. G is in the space just above F. C is in the second space from below.', show: { staff: { l: 'C3:1,5 F3:1,2 G3:2,1', words: ['C', 'F', 'G'] } } },
-      { title: 'Tap it before you play it', text: 'Tap bar 2 of When the Saints on your thighs. Start with the right hand down. On 1 it comes up while the left hand goes down and stays. Then the right hand taps 2, 3, 4: “go march-ing”. When it works twice, play the bar.', show: { staff: { r: '-:1 C4:1,1 E4:1,3 F4:1,4', l: 'C3:4,5', words: ['1', '2', '3', '4'], rests: true } } },
+      { title: 'Tap it before you play it', evening: 3, text: 'Tap bar 2 of When the Saints on your thighs. Start with the right hand down. On 1 it comes up while the left hand goes down and stays. Then the right hand taps 2, 3, 4: “go march-ing”. When it works twice, play the bar.', show: { staff: { r: '-:1 C4:1,1 E4:1,3 F4:1,4', l: 'C3:4,5', words: ['1', '2', '3', '4'], rests: true } } },
       { title: 'Stop on the next 1', text: 'Most stops happen between two bars. So play bar 6 of When the Saints with both hands, then the first beat of bar 7, and stop there. Hold it. Are both keys right? Then start from that beat and go on to the next 1.', show: { staff: { r: 'C4:2,1 E4:2,3 | D4:1,2 -:1 -:2', l: 'C3:4,5 | G3:1,1 -:1 -:2', words: ['1, 2', '3, 4', 'stop'] } } },
       { title: 'A left hand without a sound', text: 'Play the tune as usual. On each 1 the left finger only touches its key and does not press it down. After two rounds give it a little weight, just enough for a soft note. That is how quiet it should be.', show: { art: 'piano-ghost' } },
     ],
@@ -242,12 +242,12 @@ export const part1: Step[] = [
     enough: ['Did you play Mary Had a Little Lamb, or the first part of When the Saints, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
     note: 'Slow is fine here. The next step uses the same low notes.',
     fun: 'Hold the low C with the left hand. Make up a tune with the right hand on its five keys. When the C has faded, play it again.',
-    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has two of
-    // them. In the usual order one of the two is from the song of that evening, but not on the last one.
+    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has one of
+    // them. In the usual order it is from the song of that evening on about half of the evenings.
     rhythms: ['2 1 1 | 1 1 1 1', '1 1 1 1 | 1 1 2', '1 1 1 1 | 1.5 0.5 2', '2 2 | 1 3'],
     reads: [
       { kind: 'read', starts: [62, 65], rhythm: '1 1 2 | 1 1 2' },
-      { kind: 'read', hand: 'l', starts: [48, 55], rhythm: '2 2 | 4' },
+      { kind: 'read', hand: 'l', starts: [48, 55], rhythm: '2 2 | 4', after: 3 },
     ],
     sessions: 8,
     turn: 2,
@@ -292,7 +292,7 @@ export const part1: Step[] = [
     ],
     drills: [
       { name: 'From low note to low note', how: 'The end of When the Saints, bars 12 to 15. You begin with bars 14 and 15. Bar 14 has two low notes, C on 1 and G on 3. On 3 both hands move: do they sound as one? Bars 12 and 13 have F and C.', goal: 'Bars 12 to 15 clean at 84', kind: 'loop', song: { id: 'sa', view: 'tune', level: 2, tempos: [60, 84], how: '' }, bars: 2, within: [12, 15], start: 14, from: 60, target: 84 },
-      { name: 'Two low notes in a bar', how: 'In bars 9 to 11 of Ode to Joy the left hand plays G on 1 and C on 3. In bar 12 it waits for two beats. Then the left thumb plays the last note, as loud as the tune.', goal: 'Bars 9 to 12 clean at 66', kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [48, 66], how: '' }, bars: 2, within: [9, 12], from: 48, target: 66 },
+      { name: 'Two low notes in a bar', after: 3, how: 'In bars 9 to 11 of Ode to Joy the left hand plays G on 1 and C on 3. In bar 12 it waits for two beats. Then the left thumb plays the last note, as loud as the tune.', goal: 'Bars 9 to 12 clean at 66', kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [48, 66], how: '' }, bars: 2, within: [9, 12], from: 48, target: 66 },
       { name: 'As soft as you can', how: 'The first line of Ode to Joy, without the app. The right hand sings. The left hand plays C, G, C, G as softly as the piano allows. If a low note stays silent now and then, that is fine.', goal: 'The tune is clearly louder, from the first bar to the last.', kind: 'tries', show: { keys: { r: [[64, 3]], l: [[48, 5], [55, 1]] } } },
     ],
     // As in step 4 each piece for both hands has two evenings, one after the other, and the two songs of the step come first. Ode to
@@ -308,8 +308,9 @@ export const part1: Step[] = [
     enough: ['Did you play When the Saints or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
     note: 'It may be slow, and it may have wrong notes.',
     fun: 'Play the tune of Gubben Noak one octave higher: begin with the thumb on the next C to the right. There it sounds like a music box.',
-    // From Vi äro musikanter, Gubben Noak, When the Saints and Ode to Joy, so that most evenings have one from their own song.
-    rhythms: ['1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 2 2', '2 2 | 1 3', '1 1 1 1 | 1 0.5 0.5 1 1'],
+    // From Gubben Noak, When the Saints, Vi äro musikanter and Ode to Joy. In this order about half of the evenings have the one
+    // from their own song.
+    rhythms: ['1 1 1 1 | 2 2', '2 2 | 1 3', '1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 1 0.5 0.5 1 1'],
     reads: [
       { kind: 'read', starts: [60, 64, 67], rhythm: '1 1 1 1 | 1 1 2' },
       { kind: 'read', hand: 'l', starts: [48, 52, 55], rhythm: '1 1 2 | 2 2' },

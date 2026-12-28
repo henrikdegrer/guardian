@@ -5,7 +5,7 @@
 //   SEEDS=<folder>-piano node tools/tests/app.js piano-shell, with ONLY=01,02 for the first two steps and SIZE=1376x940.
 const fs = require('fs');
 const path = require('path');
-const { KEY, brassy, signsIn } = require('./kit');
+const { KEY, brassy, signsIn, answerTicks } = require('./kit');
 
 const app = path.resolve(__dirname, '../../../app/src');
 const STEPS = [1, 2, 3, 4].flatMap((n) => [...fs.readFileSync(`${app}/lessons/piano/part${n}.ts`, 'utf8').matchAll(/^ {4}id: '([^']+)'/gm)].map(([, id]) => id));
@@ -91,7 +91,8 @@ module.exports = async ({ ok, newPage, site }) => {
     return {
       ...tools,
       text: (selector) => page.locator(selector).first().innerText().then((t) => t.replace(/\s+/g, ' ').trim()),
-      tap: async (selector) => { await page.locator(`${selector}:visible`).first().click(); await page.clock.runFor(700); },
+      // "Show my place" asks about the new ticks first, and here whoever ticks something knows it.
+      tap: async (selector) => { await page.locator(`${selector}:visible`).first().click(); await page.clock.runFor(700); if (selector === '[data-do=show]') await answerTicks(page); },
       switchTo: async (id) => { await page.locator(`.bp-top:visible [data-instrument=${id}]`).click(); await page.clock.runFor(700); },
       /** Everything the app has stored, but not the look and the choice itself. */
       stored: () => page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith('guitair.') && !/look|instrument$/.test(key)))),
@@ -332,7 +333,7 @@ module.exports = async ({ ok, newPage, site }) => {
   async function moving() {
     {
       const { page, text, tap, goTo, stored, shot, close } = await openAt(SPRING, { stored: { [LESSONS]: player(4, SPRING), 'guitair.lessons': guitarist } });
-      const twice = async (selector) => { await page.locator(`${selector}:visible`).first().dblclick(); await page.clock.runFor(700); };
+      const twice = async (selector) => { await page.locator(`${selector}:visible`).first().dblclick(); await page.clock.runFor(700); if (selector === '[data-do=show]') await answerTicks(page); };
       const lessons = async () => JSON.parse((await stored())[LESSONS]);
       const noSession = async () => (await page.locator('main.bp-look').count()) === 0 && (await page.locator('.bp-stage').count()) === 0;
       const colours = (selector) => page.locator(`${selector}:visible`).first().evaluate((el) => { const look = getComputedStyle(el); return [look.backgroundColor, look.borderTopColor, look.color, look.backgroundImage]; });

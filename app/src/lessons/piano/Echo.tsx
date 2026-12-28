@@ -92,7 +92,7 @@ function wordFor(long: number, all: number[]): '' | 'long' | 'short' {
 }
 
 /** Every note is as wide as it is long. */
-function Blocks({ rhythm, named, lit }: { rhythm: string; named: boolean; lit?: ReadonlySet<string> }) {
+export function Blocks({ rhythm, named, lit }: { rhythm: string; named: boolean; lit?: ReadonlySet<string> }) {
   const bars = rhythmOf(rhythm);
   const all = bars.flat();
   const beats = all.reduce((sum, long) => sum + long, 0);

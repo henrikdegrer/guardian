@@ -55,7 +55,8 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
     const until = performance.now() + (seen.current.running ? GUARD_AFTER_MUSIC : GUARD);
     seen.current = { page, running, until: Math.max(until, seen.current.until) };
   }
-  const guard = (e: MouseEvent) => { if (performance.now() < seen.current.until && !(e.target as Element).closest('[data-do=leave]')) e.stopPropagation(); };
+  /** The rhythms to choose from stay the same when the music ends, and many players wait for its end. They have guards of their own. */
+  const guard = (e: MouseEvent) => { if (performance.now() < seen.current.until && !(e.target as Element).closest('[data-do=leave], .qz-rows')) e.stopPropagation(); };
   /** The start page comes next, and it has no guard. */
   const out = (go: () => void) => () => { ignoreNextTap(); go(); };
 

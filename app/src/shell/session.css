@@ -68,7 +68,7 @@
   .bp-foot { flex-wrap: wrap; }
   .bp-foot .bp-tools, .bp-foot .bp-hint { flex: 1 0 100%; }
   .bp-foot .bp-tools { justify-content: space-between; min-height: 96px; }
-  .bp-foot .bp-main { flex-basis: 480px; flex-grow: 1; }
+  .bp-foot .bp-main { flex-basis: 480px; flex-grow: 1; } .bp-foot .bp-main .long { font-size: 32px; }
   /* On the last page the two buttons fill their row, under the words for next time. */
   [data-kind='end'] .bp-room { display: none; } [data-kind='end'] .bp-hint { margin-bottom: 12px; }
 }

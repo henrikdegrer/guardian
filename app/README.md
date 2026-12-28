@@ -56,7 +56,7 @@ npm run build                    # checks the types, then writes ../docs/app, wh
 | Folder | What is in it |
 | --- | --- |
 | `src/shell` | the three places Today, Road and Songs, and the frame of a session |
-| `src/lessons` | the steps (`guitar.ts`, `piano/`), what a session holds (`plan.ts`), how it runs (`day.ts`), its pages (`views/`) |
+| `src/lessons` | the steps (`guitar.ts`, `piano/`), what a session holds (`plan.ts`), how it runs (`day.ts`), its pages (`views/`), and the quick questions: what they ask (`things.ts`), what their pages show (`thingPages.ts`) and what the answers say (`quiz.ts`) |
 | `src/piano` | the piano: its songs and their levels, the written notes, the keyboard, its sound |
 | `src/stand` | the page of music, the tools on pause, the full screen |
 | `src/music` | a song as something to show and play, the sound, the drawings, and `theme.css` with the colours |
@@ -76,10 +76,11 @@ node tools/tests/piano-road.mjs                 # checks the words, songs and ex
 node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
 node tools/tests/hands.mjs                      # checks the fingers below the music at every moment of every song
 node tools/tests/band.mjs                       # plays every tune with a clock of its own, and looks when the page is told what
+node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
 APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
 ```
 
-The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app. `piano` reads a sheet for the piano, `piano-shell` has the switch, the piano's sessions, its road and its songs, `piano-tools` its exercises, and `piano-days` what a player notices from one evening to the next.
+The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app. `piano` reads a sheet for the piano, `piano-shell` has the switch, the piano's sessions, its road and its songs, `piano-tools` its exercises, and `piano-days` what a player notices from one evening to the next. `quiz` has the quick questions of both instruments.
 
 Claude and the camera are simulated, so the test needs no key and sends nothing. A real camera, a real read and Safari on the iPad have to be tried by hand.

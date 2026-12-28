@@ -8,6 +8,12 @@ import { stepOf, useStage, type Act, type Stage } from './stage';
 /** The number the step has on the Road, or 0 when it is not there. */
 const numberOf = ({ steps, progress, now }: Stage, id: string): number => road(steps, now(), progress).findIndex((step) => step.id === id) + 1;
 
+/** What comes back says first which step it is from, when that is not the one of today. */
+function fromStep(stage: Stage, id: string): string {
+  const n = numberOf(stage, id);
+  return n && currentStep(stage.steps, stage.progress, stage.now())?.id !== id ? `From step ${n}. ` : '';
+}
+
 /** At the piano: what is explained belongs to a question of an earlier step that was still open. */
 function openQuestion(stage: Stage, id: string): string {
   const { instrument, steps, progress } = stage;
@@ -15,9 +21,11 @@ function openQuestion(stage: Stage, id: string): string {
   return instrument === 'piano' && progress.gaps[id] && step?.id !== id ? `This belongs to the question that is still open from step ${numberOf(stage, id)}. ` : '';
 }
 
-export function CardPart({ step: id, points, then }: { step: string; points: number[]; then: string }) {
+/** One card after the other. With `back` it is one that is worth another look. */
+export function CardPart({ step: id, points, back, then }: { step: string; points: number[]; back?: boolean; then: string }) {
   const stage = useStage();
   const step = stepOf(stage, id);
+  const from = back ? fromStep(stage, id) : openQuestion(stage, id);
   const [at, setAt] = useState(0);
   const [, again] = useState(0);
   const point = step.points[points[at]] ?? step.points[0];
@@ -25,7 +33,7 @@ export function CardPart({ step: id, points, then }: { step: string; points: num
   return (
     <stage.Screen
       title={point.title}
-      say={point.show ? `${openQuestion(stage, id)}${wordsOf(point)}` : openQuestion(stage, id)}
+      say={point.show ? `${from}${wordsOf(point)}` : from}
       main={at < points.length - 1 ? { text: `Next: ${step.points[points[at + 1]].title}`, sign: 'next', go: () => setAt(at + 1) } : { text: then, sign: 'next', go: stage.next }}
       side={side}
     >
@@ -37,7 +45,7 @@ export function CardPart({ step: id, points, then }: { step: string; points: num
 /** One mistake. An old habit says first which step it is from. */
 export function WatchPart({ step: id, mistake, old, then }: { step: string; mistake: number; old?: boolean; then: string }) {
   const stage = useStage();
-  const from = !old ? openQuestion(stage, id) : numberOf(stage, id) ? `From step ${numberOf(stage, id)}. ` : '';
+  const from = old ? fromStep(stage, id) : openQuestion(stage, id);
   const step = stepOf(stage, id);
   const { mistake: name, notice, fix, show } = step.mistakes[mistake] ?? step.mistakes[0];
   // Hands and two staves need height. On a low page they stand beside the words, and one drawing alone does so on every page
