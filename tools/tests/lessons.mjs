@@ -1203,6 +1203,55 @@ if (piano.steps.length) {
     const { nth } = plan.planSession(piano.steps, piano.songs, late, SPRING, 'long', 'piano').find(({ kind }) => kind === 'song');
     need(before.includes(two.songs[nth]), `without card ${cards + 1} comes ${named(two.songs[nth])}`);
   }
+
+  // --- a winter step that is finished ---
+  // At the piano all of its songs are carols. So the question about it waits for the next winter, and until then five minutes do
+  // not go back to it. With the guitar it comes back all year: its question is about the changes to a chord, and not about a song.
+  const JANUARY = Date.UTC(2027, 0, 3, 18);
+  /** Every step up to this one was finished, the winter step on 3 January. Its songs were the last ones that were played. */
+  const endedWith = ({ steps: all }, until) => {
+    const cold = all.find((step) => step.winter);
+    const before = all[all.indexOf(cold) - 1];
+    return {
+      ...[before, cold].reduce((progress, step) => step.songs.reduce((now, entry) => plan.turned(now, step, entry), progress), store.noProgress()),
+      start: 'nothing', done: Object.fromEntries(all.slice(0, until).map(({ id }, i) => [id, { at: JANUARY - (id === cold.id ? 0 : all.length - i) * DAY, how: 'lesson' }])),
+      cards: { [before.id]: before.points.length, [cold.id]: cold.points.length }, sessions: Array.from({ length: 10 }, (_, i) => ({ at: JANUARY - (9 - i) * DAY, step: cold.id, minutes: 15, long: true })),
+    };
+  };
+  {
+    where = 'piano, five minutes after the winter step';
+    const at = piano.steps.findIndex((step) => step.winter);
+    for (const [now, from] of [[JANUARY + DAY, piano.steps[at]], [JANUARY + 10 * DAY, piano.steps[at - 1]]]) {
+      const five = days.begin(piano, endedWith(piano, at + 1), now, 'short').blocks.filter(({ step }) => step);
+      need(five.map(({ kind }) => kind).join() === 'drill,song' && five.every(({ step }) => step === from.id), `on ${new Date(now).toDateString()} they are from ${five.map(({ kind, step }) => `${step} (${kind})`).join(' and ')}, not from ${from.id}`);
+    }
+  }
+  {
+    where = 'guitar, five minutes after the winter step';
+    const at = guitar.steps.findIndex((step) => step.winter);
+    const five = days.begin(guitar, endedWith(guitar, at + 1), JANUARY + 10 * DAY, 'short').blocks.filter(({ kind }) => kind === 'song');
+    need(five.length === 1 && five[0].step === guitar.steps[at].id, `ten days later their song is from ${five.map(({ step }) => step)}, and on the guitar it is still from ${guitar.steps[at].id}`);
+  }
+  for (const course of [piano, guitar]) {
+    where = `${course.instrument}, a year after the winter step`;
+    const cold = course.steps.find((step) => step.winter);
+    const came = [];
+    let progress = endedWith(course, course.steps.length);
+    for (let now = JANUARY + 3 * DAY; now < JANUARY + 360 * DAY; now += 3 * DAY) {
+      let next = { day: days.begin(course, progress, now, 'long'), progress };
+      while (!days.isOver(next.day)) {
+        const block = days.blockOf(next.day);
+        if (block.step) came.push({ step: block.step, now });
+        if (block.kind === 'check') next = days.checked(next.day, course, next.progress, block.items.map(() => true), now);
+        next = days.onward({ ...next.day, seconds: 60 * plan.MINUTES[course.instrument] }, course, next.progress, now);
+      }
+      progress = next.progress;
+    }
+    const back = came.filter(({ step }) => step === cold.id).map(({ now }) => now);
+    need(back.some(pieces.isWinter), 'it does not come back in the next winter');
+    need(back.every(pieces.isWinter) === (course === piano), `it comes back on ${back.map((now) => new Date(now).toDateString()).join(', ')}`);
+    need(new Set(came.map(({ step }) => step)).size >= course.steps.length - 2, `only ${new Set(came.map(({ step }) => step)).size} steps come back in a year`);
+  }
 } else console.log('piano: there are no steps yet');
 
 // ---------- what is stored by its place ----------

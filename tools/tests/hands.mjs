@@ -284,6 +284,13 @@ says('minor-songs', 'Am for three bars, and in bar 4 only the thumb moves, from 
 
 says('play-through', 'the thumb on middle C, finger 5 on high C, and a new chord below', [played('bra', 5).filter(({ bar }) => bar === 7).at(-1)].map(lies).concat(during(8, 9, 'bra', 5, 'l')), ['C4 1, G4 2, A4 3, B4 4, C5 5', 'C3 5, E3 3, G3 1 then C3 5, F3 2, A3 1']);
 
+says('christmas-set', 'Jingle Bells begins with finger 3 on E, and 5, 3, 1 on the C chord', [during(1, 1, 'jb', 4), during(1, 1, 'jb', 4, 'l')], [C_TO_G, 'C3 5, E3 3, G3 1']);
+says('christmas-set', 'The left hand rocks as in Brahms’ Lullaby', during(1, 22, 'sn', 5, 'l').split(' then ').sort(), during(1, 15, 'bra', 5, 'l').split(' then ').sort());
+says('christmas-set', 'During the long notes in bars 4 and 16 look for the high D', places('sn', 5).filter(({ bar }) => bar === 5 || bar === 17).map(({ bar, lies: has }) => `${bar}: ${has}`).join(' | '), '5: G4 1, B4 3, C5 4, D5 5 | 17: B4 1, C5 2, D5 3, E5 4, F5 5');
+says('christmas-set', 'In bar 3 finger 3 goes over the thumb to E, as in the Can-can', [during(2, 3, 'jw', 3), during(8, 8, 'cc', 1, 'r', { bars: [1, 9] })], Array(2).fill('F4 1, G4 2, A4 3, B4 4, C5 5 then C4 1, D4 2, E4 3'));
+says('christmas-set', 'During the rest in bar 4 look at the high G: your little finger jumps there', during(4, 5, 'nt', 2), 'G4 1, B4 3, D5 5 then A4 1, C5 2, E5 3, F5 4, G5 5');
+says('christmas-set', 'In bar 5 finger 2 takes the G, so the little finger gets high C', during(4, 5, 'rr', 3), 'D4 1, E4 2, F4 3, G4 4, A4 5 then G4 2, C5 5');
+
 says('song-of-your-own', 'In bar 14 finger 3 goes over the thumb to G sharp', during(13, 14, 'gre', 4), 'A4 2, B4 3, C5 4 then A4 1 then F#4 2, G#4 3, A4 4');
 says('song-of-your-own', 'In this song it is E and G, with fingers 2 and 1', during(2, 2, 'can', 5, 'l'), 'C3 5, A3 1 then E3 2, G3 1');
 

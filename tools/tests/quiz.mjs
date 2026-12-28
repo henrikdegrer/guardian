@@ -543,7 +543,9 @@ where = 'a card that comes back';
     const [{ form }] = of(days.begin(course, after, NOW + DAY, 'short').blocks, 'drill');
     need(form === was, `"${name}" waits for its card, and five minutes bring exercise ${form + 1}, not ${was + 1}`);
     const [first] = of(days.begin(course, after, NOW + DAY, 'long').blocks, 'cold');
-    need(first?.form === was, `"${name}" waits for its card, and the first try of the next session is ${JSON.stringify(first)}, not exercise ${was + 1}`);
+    // Tries and lines by heart are never tried cold. After one of them there is no first try, and above all not the exercise that waits.
+    const cold = ['heart', 'tries'].includes(step.drills[was].kind) ? undefined : was;
+    need(first?.form === cold, `"${name}" waits for its card, and the first try of the next session is ${JSON.stringify(first)}, not ${cold === undefined ? 'none' : `exercise ${was + 1}`}`);
   }
   const back = seen(at(SPARE, 5, { quiz: given(missed) }));
   need(seen({ ...out, done: { ...out.done, [READING]: { at: NOW - 2 * DAY, how: 'skipped' } } }).cards[READING] === undefined, 'a card that comes from a step that was left out counts as one of its first cards');

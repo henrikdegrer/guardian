@@ -118,16 +118,20 @@
   "| No stopping | osg tune 4 at 66, hard 8-11"
  ],
  "christmas-set": [
-  "Choose your four, The first line by heart | First lines by heart | jb tune 4 at 80, hard 7-9",
-  "Hands first, then count | Soft, fuller, soft | sn tune 5 at 72, hard 21-22",
-  "Four songs, four speeds | Joy to the World climbs back | jw tune 3 at 54, hard 12-15",
-  "The quiet between two songs | First lines by heart | ot tune 4 at 66, hard 4-5",
-  "When others sing along | Soft, fuller, soft | nt tune 2 at 60, hard 4-5",
-  "| Joy to the World climbs back | rr tune 3 at 84, hard 6-8",
-  "| First lines by heart | fn chords level 4 at 84",
-  "| Soft, fuller, soft | jb tune 4 at 88, hard 7-9",
-  "| Joy to the World climbs back | sn tune 5 at 84, hard 21-22",
-  "| First lines by heart | jw tune 3 at 66, hard 12-15"
+  "Choose your four, The first line by heart | First lines by heart | jb tune 4 at 60, hard 7-9",
+  "Hands first, then count | First lines by heart | jb tune 4 at 72, hard 7-9",
+  "Four songs, four speeds | Joy to the World climbs back | sn tune 5 at 50, hard 21-22",
+  "The quiet between two songs | First lines by heart | sn tune 5 at 60, hard 21-22",
+  "When others sing along | Soft, fuller, soft | jw tune 3 at 44, hard 12-15",
+  "| Joy to the World climbs back | jw tune 3 at 54, hard 12-15",
+  "| First lines by heart | ot tune 4 at 50, hard 4-5",
+  "| Soft, fuller, soft | ot tune 4 at 58, hard 4-5",
+  "| Joy to the World climbs back | nt tune 2 at 52, hard 4-5",
+  "| First lines by heart | nt tune 2 at 60, hard 4-5",
+  "| Soft, fuller, soft | rr tune 3 at 60, hard 6-8",
+  "| Joy to the World climbs back | rr tune 3 at 72, hard 6-8",
+  "| First lines by heart | fn chords level 4 at 72",
+  "| Soft, fuller, soft | fn chords level 4 at 84"
  ],
  "song-of-your-own": [
   "Listen with a question | A song by ear | vs tune 3 at 80, hard 5-8",

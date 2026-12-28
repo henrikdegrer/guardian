@@ -75,7 +75,7 @@ node tools/tests/lessons.mjs                    # plays both roads many times, w
 node tools/tests/lessons.mjs --evenings         # writes tools/tests/evenings.json anew when a step of the piano has changed: read what is different in it
 node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
 node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
-node tools/tests/piano-words-spring.mjs         # the same for the songs that took the place of the carols in steps 7 to 21
+node tools/tests/piano-words-spring.mjs         # the same for steps 7 to 21: the songs that took the place of the carols, and the winter step
 node tools/tests/hands.mjs                      # checks the fingers below the music at every moment of every song, and what the piano's steps say about the hand
 node tools/tests/band.mjs                       # plays every tune with a clock of its own, and looks when the page is told what
 node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers

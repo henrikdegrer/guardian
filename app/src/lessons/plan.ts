@@ -74,10 +74,13 @@ const DAY = 86_400_000;
 /** The stages of the road, by the names the player knows them by. */
 export const STAGES: { id: Stage; name: string }[] = [{ id: 'Foundations', name: 'First sounds' }, { id: 'Beginner', name: 'First songs' }, { id: 'Improver', name: 'More songs' }];
 
+/** A winter step has its time from November to early January, every other step has it all year. */
+const inTime = ({ winter }: Step, now: number): boolean => !winter || isWinter(now);
+
 /** The steps on the road at this time of the year. Their order is their number. With the progress also the winter steps that
  * the player has picked, begun or finished, so that nothing they did goes away. A step they only left out is nothing they did. */
 export const road = (steps: Step[], now: number, progress?: Progress): Step[] =>
-  steps.filter(({ winter, id }) => !winter || isWinter(now) || (progress && (isFinished(progress, id) || progress.chosen === id || sessionsOn(progress, id) > 0)));
+  steps.filter((step) => inTime(step, now) || (progress && (isFinished(progress, step.id) || progress.chosen === step.id || sessionsOn(progress, step.id) > 0)));
 
 /** The step of today: the one the player chose, one that was begun, or the next. Undefined when all are finished. */
 export function currentStep(steps: Step[], progress: Progress, now: number): Step | undefined {
@@ -421,8 +424,9 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
   const due = justNow || !asks ? [] : steps.filter((s) => {
     const done = progress.done[s.id];
     if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
-    // At the piano every session begins with the first step: how to sit, and five notes.
-    return unseen(s) || (!(piano && s === steps[0]) && s.check.tools.length > 0);
+    // At the piano every session begins with the first step: how to sit, and five notes. And its winter step has only carols, so
+    // it comes back only in winter.
+    return unseen(s) || (!(piano && (s === steps[0] || !inTime(s, now))) && s.check.tools.length > 0);
   }).sort((a, b) => progress.done[a.id].at - progress.done[b.id].at);
   const [review] = due;
   // What was left out was never there, and the player was told that it comes after a week: it goes before the reviews. The
@@ -801,15 +805,17 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
   if (length === 'short') {
     const weak = slowestPair(steps, progress, WEAK[instrument]);
     // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
-    // left out has nothing to repeat, so it is the last one the player really had, or else the step of today.
-    const one = step && progress.cards[step.id] ? step : lastFinished(steps, progress) ?? step ?? steps[0];
+    // left out has nothing to repeat, so it is the last one the player really had, or else the step of today. At the piano the
+    // carols of a winter step that is over wait for the next winter.
+    const season = instrument === 'piano' ? steps.filter((s) => s === step || inTime(s, now)) : steps;
+    const one = step && progress.cards[step.id] ? step : lastFinished(season, progress) ?? step ?? steps[0];
     // At the piano a new song comes with a card and an exercise about it, on an evening of its own. So five minutes repeat the one
     // of last time. When short sessions follow each other, each goes back by one more, to another song. The songs that were played
     // come before the ones that the player only passed over.
     const back = progress.sessions.length - 1 - progress.sessions.map(({ long }) => long).lastIndexOf(true);
     const evenings = Math.max(1, sessionsOn(progress, one.id));
     const had = instrument === 'piano'
-      ? hadTurn(steps.filter(({ id }) => !isLeftOut(progress, id)), progress).filter(({ entry }, i, all) => !all.slice(i + 1).some((later) => later.entry.id === entry.id))
+      ? hadTurn(season.filter(({ id }) => !isLeftOut(progress, id)), progress).filter(({ entry }, i, all) => !all.slice(i + 1).some((later) => later.entry.id === entry.id))
       : [];
     const again = had[had.length - 1 - (back % had.length)];
     const from = again?.step ?? one;

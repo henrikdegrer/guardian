@@ -11,7 +11,7 @@ globalThis.window = { localStorage: { getItem: () => null, setItem: () => {}, re
 const app = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '../../app'));
 const loader = async (root) => { const { runnerImport } = await import(pathToFileURL(createRequire(path.join(root, 'package.json')).resolve('vite')).href); return async (file) => (await runnerImport(path.join(root, 'src', file), { configFile: false, root, logLevel: 'error' })).module; };
 const load = await loader(app);
-const [{ steps }, { pianoLibrary, excerpt }, { arrange }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts'].map(load));
+const [{ steps }, { pianoLibrary, excerpt }, { arrange }, { steps: guitar }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts', 'lessons/guitar.ts'].map(load));
 
 const problems = [];
 let count = 0;
@@ -424,6 +424,46 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(song('play-through', 'osg'), 'Each chord has three notes', uniq(range(1, 16).flatMap((bar) => left('osg', bar, 4).map(({ key }) => key.split('+').length))), [3]);
   says(song('play-through', 'osg'), 'The refrain from bar 9 may be the fullest place', first(right('osg', 9)).word, 'sjä-');
   fromSongs('play-through');
+}
+
+// ---------- 20 ----------
+{
+  const { points, mistakes, drills, songs } = step('christmas-set');
+  const carol = (id) => song('christmas-set', id);
+  says(points[0].text, 'For example: Jingle Bells, Silent Night, Räven raskar över isen, Nu tändas tusen juleljus. All four come in this step', ['jb', 'sn', 'rr', 'nt'].filter((id) => !songs.some((entry) => entry.id === id)), []);
+  says(points[2].text, 'Jingle Bells begins with finger 3 on E, and 5, 3, 1 on the C chord', [kf(first(right('jb', 1))), heldBy(left('jb', 1, 4)[0]), inKeys(points[2].show, 'r'), inKeys(points[2].show, 'l')], ['E4 3', 'C3 5, E3 3, G3 1', 'E4 3', 'C3 5, E3 3, G3 1']);
+  says(points[3].text, 'For Joy to the World take bars 12 to 15, where the quickest notes are', all('jw').filter((bar) => beats(right('jw', bar)).includes('0.25 0.25')), [12, 13, 14, 15]);
+  shows(points[3].show, 'jw', [12, 13], 3);
+  says(mistakes[2].fix, 'For the first half of Jingle Bells: C, C, C, C, F, C, G7, G7', row('jb', 1, 8), 'C, C, C, C, F, C, G7, G7');
+  shows(drills[0].show, 'jb', [1, 2, 3, 4], 4);
+  // The whole of Silent Night comes as an exercise only after an evening with it as the song.
+  says(drills[1].how, 'Play the first round softly, the second with a fuller tune, the third softly again', [songs.findIndex(({ id }) => id === 'sn') + 1 < drills[1].after, drills[1].song.tempos[0] > songs.find(({ id }) => id === 'sn')?.tempos[0]], [true, true]);
+  says(drills[2].how, 'Joy to the World begins with a scale down', keys(line('jw', 1, 4).slice(0, 8)), 'C5 B4 A4 G4 F4 E4 D4 C4');
+  says(drills[2].how, 'Then it climbs: G, A, B, C', [last(right('jw', 4)), ...range(5, 7).map((bar) => first(right('jw', bar)))].map(({ key }) => key), ['G4', 'A4', 'B4', 'C5']);
+  says(drills[2].how, 'The left hand has a new pair in each bar: C and G, F and A, F and G, C and G', range(4, 7).map((bar) => keys(left('jw', bar, 3))), ['C3+G3', 'F3+A3', 'F3+G3', 'C3+G3']);
+  says(drills[2].how, 'Hold each long note until the short one comes', range(4, 7).map((bar) => beats(right('jw', bar))), Array(4).fill('1.5 0.5'));
+  says(carol('jb'), 'You learn its first four bars by heart in an exercise, so look at the page only from bar 5 on', [drills[0].name, drawn(drills[0].show.staff.r).length], ['First lines by heart', 4]);
+  says(carol('jb'), 'Then come F, C, G7 and G7', row('jb', 5, 8), 'F, C, G7, G7');
+  // The guitar has the same notes with the same lengths, and there 144 is called nearly as fast as people sing it. Twice 88 is a little more.
+  const { tempos: quick } = guitar.flatMap((one) => one.songs).find(({ id, how }) => id === 'jb' && how.includes('nearly as fast as people sing it'));
+  says(carol('jb'), 'At 88 it goes half as fast as people sing it', [last(songs.find(({ id }) => id === 'jb')?.tempos ?? []), last(quick) < 2 * 88 && last(quick) > 1.6 * 88], [88, true]);
+  const broken = (id, from, to) => uniq(range(from, to).map((bar) => `${chords(id, bar)}: ${left(id, bar, 5).map(kf).join(' ')}`)).sort();
+  says(carol('sn'), 'The left hand rocks as in Brahms’ Lullaby', broken('sn', 1, 22), broken('bra', 1, 15));
+  says(carol('sn'), 'During the long notes in bars 4 and 16 look for the high D', [4, 16].map((bar) => [beats(right('sn', bar)), first(right('sn', bar + 1)).key]), Array(2).fill(['3', 'D5']));
+  says(carol('sn'), '“Sleep in heavenly peace” in bars 17 to 20 is the fullest place', sung(line('sn', 17, 20)), 'sleep in heav- en- ly peace, _');
+  says(carol('jw'), 'Both hands begin together, with the little finger on high C', [kf(first(right('jw', 1))), first(right('jw', 1)).at, first(left('jw', 1, 3)).at], ['C5 5', 1, 1]);
+  says(carol('jw'), 'In bar 3 finger 3 goes over the thumb to E, as in the Can-can', [[last(right('jw', 2)), first(right('jw', 3))].map(kf), right('cc', 8).slice(1, 3).map(kf)], Array(2).fill(['F4 1', 'E4 3']));
+  says(carol('jw'), 'be softer again from bar 8 on', [last(right('jw', 7)).word, first(right('jw', 8)).word], ['Let', 'ev-']);
+  says(carol('ot'), 'In bars 4, 5 and 12 the left hand changes on beat 2', all('ot').filter((bar) => chords('ot', bar).includes('@2')), [4, 5, 12]);
+  says(carol('ot'), 'The last line is the first line again', [same('ot', [9, 10, 11], [1, 2, 3]), keys(right('ot', 12)), keys(right('ot', 4))], [true, 'D5 C5', 'D5 C5 G5']);
+  says(carol('nt'), 'Both lines begin with fingers 1, 5 5 4 4, 3 2 1 1', [[...right('nt', 0), ...line('nt', 1, 2)], [last(right('nt', 4)), ...line('nt', 5, 6)]].map(fingers), Array(2).fill('1 5 5 4 4 3 2 1 1'));
+  says(carol('nt'), 'During the rest in bar 4 look at the high G: your little finger jumps there', [starts(right('nt', 4)), beats(right('nt', 4)), kf(first(right('nt', 5)))], ['1 4', '2 1', 'G5 5']);
+  says(carol('nt'), 'Bars 1, 3, 5 and 6 have two low notes', all('nt').filter((bar) => left('nt', bar).length === 2), [1, 3, 5, 6]);
+  says(carol('rr'), 'In bar 5 finger 2 takes the G, so the little finger gets high C', [last(right('rr', 4)), right('rr', 5)[0], right('rr', 5)[2]].map(kf), ['G4 4', 'G4 2', 'C5 5']);
+  says(carol('rr'), 'The left hand changes on beat 2 in bars 2, 4 and 8, and on 3 in bar 7', [2, 3].map((beat) => range(1, 12).filter((bar) => chords('rr', bar).includes(`@${beat}`))), [[2, 4, 8], [7]]);
+  says(carol('rr'), 'Bars 13 to 15 repeat 5 to 7', [same('rr', [13, 14, 15], [5, 6, 7]), sameFingers('rr', [13, 14, 15], [5, 6, 7]), row('rr', 13, 15)], [true, true, row('rr', 5, 7)]);
+  says(carol('fn'), 'although they come on every beat', uniq(all('fn').map((bar) => starts(right('fn', bar, 4, 'chords')))), ['1 2 3 4']);
+  says(carol('fn'), 'F, G, C, C goes round, and only bar 12 has Am in place of the second C', all('fn').flatMap((bar) => (chords('fn', bar) === ['F', 'G', 'C', 'C'][(bar - 1) % 4] ? [] : [[bar, chords('fn', bar)]])), [[12, 'Am']]);
 }
 
 // ---------- 21 ----------
