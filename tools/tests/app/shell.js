@@ -567,6 +567,8 @@ module.exports = async ({ ok, newPage, site }) => {
       await page.clock.fastForward(DAY);
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await page.clock.runFor(100);
+      // The page is drawn again a moment later than the clock of the test says, and later still when the computer is busy.
+      await page.locator('.bp-card [data-do=unmove]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
       ok((await read('guitair.lessons')).sessions.length === 4 && (await page.locator('.bp-card [data-do=unmove]').count()) === 0 && !(await read('guitair.moved')) && (await text('.bp-card [data-do=skip]')) === 'Skip ahead', 'After the first session at the new place the way back is gone and its record is dropped', await text('.bp-card .bp-small'));
       await tap('[data-do=road]');
       await tap(`[data-step=${STEPS[8]}]`);
