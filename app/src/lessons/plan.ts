@@ -51,11 +51,14 @@ export type Block = { part: Part; minutes: number } & (
   | { kind: 'drill'; step: string; form: number }
   /** Piano: a new line to read. `nth` is its place in the list of the step. */
   | { kind: 'line'; step: string; nth: number }
-  /** The hard bars of the song that comes after it. `nth` is the place of a song in the list of its step. */
-  | { kind: 'spot'; step: string; nth: number }
-  | { kind: 'song'; step: string; nth: number }
+  /**
+   * The hard bars of the song that comes after it. `nth` is the place of a song in the list of its step, and `song` is its name
+   * there. A session that was planned before the names came has only the place.
+   */
+  | { kind: 'spot'; step: string; nth: number; song?: string }
+  | { kind: 'song'; step: string; nth: number; song?: string }
   /** A tune beside the chords, or chords beside a tune. */
-  | { kind: 'other'; step: string; nth: number }
+  | { kind: 'other'; step: string; nth: number; song?: string }
   | { kind: 'again'; step: string; form: number }
   /** Finished songs, for the first evening after a long break and for the time after the last step. */
   | { kind: 'old'; away?: true }
@@ -592,6 +595,8 @@ const songsFrom = (steps: Step[], step: Step, progress: Progress): Step => (prog
 const END: Block = { part: 'end', kind: 'end', minutes: 0 };
 const READY: Block = { part: 'ready', kind: 'ready', minutes: 2 };
 const liked = (minutes: number): Block => ({ part: 'fun', kind: 'liked', minutes });
+/** A song out of the list of a step. Its name goes with its place, because after an update of the app it can have another place. */
+const songOf = (step: Step, nth: number, minutes: number): Block & { kind: 'song' } => ({ part: 'song', kind: 'song', step: step.id, nth, song: songKey(step.songs[nth]), minutes });
 /** After a break that is longer than this the first evening asks for nothing. */
 const AWAY = 10 * DAY;
 /** Was the player away? Someone who always plays every two weeks was not: the break has to be long against the one before it. */
@@ -672,9 +677,9 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
     ...beside,
     ...(line ? [{ part: 'read', kind: 'line', step: step.id, nth: lineNth(step, progress, shown), minutes: line } as const] : []),
     ...rare,
-    ...(spot ? [{ part: 'hard', kind: 'spot', step: from.id, nth, minutes: 2 } as const] : []),
-    { part: 'song', kind: 'song', step: from.id, nth, minutes: Math.max(2, left - fixed - card) },
-    ...(other ? [{ part: 'other', kind: 'other', step: from.id, nth: second, minutes: 3 } as const] : []),
+    ...(spot ? [{ ...songOf(from, nth, 2), part: 'hard', kind: 'spot' } as const] : []),
+    songOf(from, nth, Math.max(2, left - fixed - card)),
+    ...(other ? [{ ...songOf(from, second, 3), part: 'other', kind: 'other' } as const] : []),
     gap ? { part: 'fun', kind: 'again', step: gap.id, form: gapForm(gap, progress.gaps[gap.id].items[0]), minutes: 1 } : { part: 'fun', kind: 'again', step: drill.step, form: drill.form, minutes: 1 },
     liked(2),
     END,
@@ -685,11 +690,10 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
 function firstNotes(step: Step, instrument: Instrument): Block[] {
   const cards = step.points.map((_, i) => i);
   const card = (points: number[], minutes: number): Block => ({ part: 'new', kind: 'card', step: step.id, points, minutes });
-  const song = (nth: number, minutes: number): Block => ({ part: 'song', kind: 'song', step: step.id, nth, minutes });
   const drill: Block = { part: 'drill', kind: 'drill', step: step.id, form: 0, minutes: 2 };
   return instrument === 'piano'
-    ? [card(cards, 5), drill, song(0, 3), song(1, 3), liked(2), END]
-    : [card(cards.slice(0, -1), 5), drill, card(cards.slice(-1), 3), song(0, 4), song(1, 4), liked(2), END];
+    ? [card(cards, 5), drill, songOf(step, 0, 3), songOf(step, 1, 3), liked(2), END]
+    : [card(cards.slice(0, -1), 5), drill, card(cards.slice(-1), 3), songOf(step, 0, 4), songOf(step, 1, 4), liked(2), END];
 }
 
 /** The songs that the quick checks of this evening have asked for. */
@@ -717,7 +721,7 @@ function foundPlace(steps: Step[], songs: SongFacts[], step: Step, progress: Pro
     ...(card ? [newThing(steps, step, progress, now, card)] : []),
     ...(drill ? [drillToday(steps, step, progress, drill)] : []),
     ...rare,
-    { part: 'song', kind: 'song', step: from.id, nth, minutes: left - 2 - card - drill - rare.length },
+    songOf(from, nth, left - 2 - card - drill - rare.length),
     { part: 'fun', kind: 'start', minutes: 2 },
     END,
   ];
@@ -829,7 +833,7 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
         // At the piano the exercise changes more often, and the next one would come before its card. Here it is the one of last time.
         : { part: 'drill', kind: 'drill', step: one.id, form: instrument === 'piano' ? formShown(one, progress, [], evenings - 1 - (back % evenings)) : formShown(one, progress), minutes: 1 },
       ...rare,
-      step ? { part: 'song', kind: 'song', step: from.id, nth, minutes: 3 - rare.length } : { part: 'song', kind: 'old', minutes: 3 },
+      step ? songOf(from, nth, 3 - rare.length) : { part: 'song', kind: 'old', minutes: 3 },
       END,
     ];
   }

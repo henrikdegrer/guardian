@@ -337,7 +337,7 @@ function walkerOf(course) {
     if (['drill', 'again', 'cold'].includes(block.kind)) need(step.drills[block.form], `no exercise ${block.form} in ${step.id}`);
     if (block.kind === 'check') need(!block.items || block.items.every((i) => step.check.items[i]), `no question ${block.items} in ${step.id}`);
     if (block.kind === 'line') need(step.reads?.[block.nth], `no line ${block.nth} in ${step.id}`);
-    else if (block.nth !== undefined) need(step.songs[block.nth], `no song ${block.nth} in ${step.id}`);
+    else if (block.nth !== undefined) need(step.songs[block.nth] && block.song === pieces.songKey(step.songs[block.nth]), `song ${block.nth} of ${step.id} is not "${block.song}"`);
   }
 
   /** The chords a picture teaches. A shape with a name of its own, like "G 1-2-3-4", shows its chord and itself. */
@@ -1912,6 +1912,65 @@ for (const course of [guitar, piano].filter((one) => one.steps.length)) {
     days.keepDay({ ...day, blocks: day.blocks.map((block, i) => (i === 3 ? { part: 'new', minutes: 2, ...lost } : block)) }, instrument);
     need(!days.keptDay(course, now), `a kept session with ${JSON.stringify(lost)} goes on`);
     days.settle(course, clean, now + DAY);
+  }
+  // Another version of the app can have the songs of a step in another order, and one of them can be gone. A session that was left in
+  // the middle goes on with the song it had, and no other song gets a turn for it, also when the session is only closed.
+  {
+    const upTo = (step) => ({ ...store.noProgress(), start: 'nothing', done: Object.fromEntries(steps.slice(0, steps.indexOf(step)).map(({ id }) => [id, { at: now - 2 * DAY, how: 'lesson' }])), cards: { [step.id]: step.points.length }, sessions: [2, 1].map((days) => ({ at: now - days * DAY, step: step.id, minutes: 15, long: true })) });
+    const songsOf = ({ blocks }) => blocks.filter(({ kind }) => ['spot', 'song', 'other'].includes(kind));
+    const step = steps.find((one) => one.songs.length > 3 && songsOf(days.begin(course, upTo(one), now, 'long')).length === (instrument === 'piano' ? 1 : 3));
+    where = `an older version, ${instrument}, the songs of ${step.id}`;
+    const progress = upTo(step);
+    const planned = days.begin(course, progress, now, 'long');
+    const nth = planned.blocks.findIndex(({ kind }) => kind === 'song');
+    const { minutes } = planned.blocks[nth];
+    const [song, played] = [pieces.songKey, ({ id }) => id].map((of) => of(step.songs[planned.blocks[nth].nth]));
+    /** The road of the other version: this step has these songs. */
+    const having = (own) => ({ ...course, steps: steps.map((one) => (one === step ? { ...step, songs: own } : one)) });
+    const names = (version, { blocks }) => blocks.map((block) => (['spot', 'song', 'other'].includes(block.kind) ? pieces.songKey(version.steps.find(({ id }) => id === block.step).songs[block.nth]) : block.kind)).join(' | ');
+    /** The session was left at this part, and the app opens again in the other version. */
+    const opened = (day, version) => { kept.clear(); days.keepDay(day, instrument); return days.keptDay(version, now); };
+    const closedLater = (day, version) => { kept.clear(); days.keepDay(day, instrument); return days.settle(version, progress, now + DAY); };
+    const atSong = { ...planned, index: nth, seconds: 600, went: { [nth]: { done: true, songs: [played] } } };
+    const turn = JSON.stringify({ [`${step.id} ${song}`]: 1 });
+    for (const [how, own] of [['turned round', [...step.songs].reverse()], ['with another song in front', [{ ...step.songs[0], bars: [1, 2] }, ...step.songs]]]) {
+      const version = having(own);
+      const day = opened(atSong, version);
+      need(day && names(version, day) === names(course, planned), `with the list ${how} the session goes on with ${day && names(version, day)}, not with ${names(course, planned)}`);
+      for (const [end, after] of [['goes on', day && days.onward(day, version, progress, now).progress], ['is closed', closedLater(atSong, version)]]) need(after && JSON.stringify(after.turns) === turn, `with the list ${how} the session ${end}, and the turns are ${JSON.stringify(after?.turns)}, not ${turn}`);
+      // A session of an older version has no names. There the place counts as before, while no song was begun.
+      const older = { ...atSong, went: {}, blocks: atSong.blocks.map(({ song: _, ...block }) => block) };
+      const nameless = opened(older, version);
+      need(nameless?.blocks[nth].nth === planned.blocks[nth].nth, `without a name the session goes on with song ${nameless?.blocks[nth].nth}, not with the one in place ${planned.blocks[nth].nth}`);
+      // Which song was begun is stored. When another one has its place now, the player chooses a song, and none gets a turn for it.
+      const [there, begun] = [own[planned.blocks[nth].nth], { ...older, went: atSong.went }];
+      const [kind, turns] = there.id === played ? ['song', { [`${step.id} ${pieces.songKey(there)}`]: 1 }] : ['old', {}];
+      const on = opened(begun, version);
+      const left = closedLater(begun, version).turns;
+      need(on && days.blockOf(on).kind === kind && JSON.stringify(left) === JSON.stringify(turns), `without a name ${played} was begun and ${there.id} has its place now, and the part is "${on && days.blockOf(on).kind}" and leaves the turns ${JSON.stringify(left)}`);
+    }
+    // The song is not in the step any more. Its part is there, the player chooses a song, and the session counts without a turn.
+    const without = having(step.songs.filter((entry) => pieces.songKey(entry) !== song));
+    const gone = opened(atSong, without);
+    need(gone && JSON.stringify(days.blockOf(gone)) === JSON.stringify({ part: 'song', kind: 'old', minutes }), `without the song its part is ${JSON.stringify(gone && days.blockOf(gone))}`);
+    if (gone) {
+      let next = days.onward({ ...gone, seconds: 900 }, without, progress, now);
+      need(next.progress === progress && next.day.index === nth + 1, `the part of a song that is gone leaves ${JSON.stringify(next.progress.turns)} behind`);
+      while (!days.isOver(next.day)) next = days.onward(next.day, without, next.progress, now);
+      need(!Object.keys(next.progress.turns).includes(`${step.id} ${song}`) && next.progress.sessions.length === progress.sessions.length + 1, `at its end the session has the turns ${JSON.stringify(next.progress.turns)} and ${next.progress.sessions.length - progress.sessions.length} sessions more`);
+      // What was played before the update is on the last page.
+      need(last.partsToday(next.day, without).some(({ now: what }) => what === course.songs.find(({ id }) => id === played).title), `the last page does not know that ${played} was played: ${JSON.stringify(last.partsToday(next.day, without))}`);
+    }
+    const shut = closedLater(atSong, without);
+    need(JSON.stringify(shut.turns) === '{}' && shut.sessions.length === progress.sessions.length + 1, `a session with a song that is gone is closed with the turns ${JSON.stringify(shut.turns)} and ${shut.sessions.length - progress.sessions.length} sessions more`);
+    // Its hard bars go with it when they lie ahead. Behind the player nothing moves, or the parts would get wrong ticks.
+    const early = opened({ ...planned, index: 1 }, without);
+    need(early && !early.blocks.some(({ part }) => part === 'hard') && early.blocks.some(({ part, kind }) => part === 'song' && kind === 'old'), `before the song that is gone the parts are ${early?.blocks.map(({ part, kind }) => `${part} (${kind})`)}`);
+    // Whoever is at the hard bars themselves stays at this part, and what comes after it keeps its place.
+    const hard = planned.blocks.findIndex(({ kind }) => kind === 'spot');
+    if (hard > 0) { const at = opened({ ...planned, index: hard }, without); need(at?.blocks.length === planned.blocks.length && days.blockOf(at).kind === 'old', `at the hard bars of the song that is gone the part is ${JSON.stringify(at && days.blockOf(at))}`); }
+    const late = opened({ ...planned, index: planned.blocks.length - 2 }, without);
+    need(late?.blocks.length === planned.blocks.length, `behind the player ${planned.blocks.length - (late?.blocks.length ?? 0)} parts are gone`);
   }
   for (const broken of ['{', 'null', '{"blocks":[]}', '{"at":1,"index":3,"seconds":null,"blocks":[{"kind":"end"}]}']) { window.localStorage.setItem(key, broken); need(!days.keptDay(course, now) && days.settle(course, clean, now) === clean, `a damaged session does harm: ${broken}`); }
   kept.clear();

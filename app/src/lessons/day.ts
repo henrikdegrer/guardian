@@ -5,7 +5,7 @@ import { saveProgress, told, toProgress, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
 import { afterAnswers, afterLeftOut, answered, cardsToday, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, watched, type Block, type SongFacts } from './plan';
 import { CAME_BACK, NEVER, TIRES, asksTonight, cardName, cardOf, isAsked, isBehind, isFarAhead, isKnown, lineToday, missesOf, noteId, wasShown, type Answered, type Asked } from './quiz';
-import { sameEvening } from './songs';
+import { sameEvening, songKey } from './songs';
 import { listed } from './thingPages';
 import { THINGS } from './things';
 import type { Step } from './types';
@@ -268,6 +268,21 @@ function exists(block: Block, steps: Step[]): boolean {
   }
 }
 
+/**
+ * A part as it was stored, with its song where the list of the step has it now: another version of the app can have the songs in
+ * another order. The place alone counts only where no name was stored, and where no other song than the one in this place was `begun`
+ * in the part. When the step does not have the song any more, this part shows the songs that the player knows, and no song gets a
+ * turn for it. Hard bars that still lie `ahead` go with their song.
+ */
+function songFound(block: Block, ahead: boolean, steps: Step[], begun: string[] = []): Block[] {
+  if (block.kind !== 'spot' && block.kind !== 'song' && block.kind !== 'other') return [block];
+  const step = steps.find(({ id }) => id === block.step);
+  if (!step || (!block.song && (!begun.length || begun.includes(step.songs[block.nth]?.id)))) return [block];
+  const nth = step.songs.findIndex((entry) => songKey(entry) === block.song);
+  if (nth >= 0) return [{ ...block, nth }];
+  return ahead && block.kind === 'spot' ? [] : [{ part: block.part, kind: 'old', minutes: block.minutes }];
+}
+
 /** How the parts went, as it was stored. */
 function toWent(value: unknown): Day['went'] {
   if (typeof value !== 'object' || value === null) return undefined;
@@ -280,7 +295,9 @@ function stored({ instrument, steps }: Course): Day | null {
   try {
     const kept = JSON.parse(read(keyFor(KEY, instrument)) || 'null') as Day | null;
     if (!kept || !Number.isFinite(kept.at) || !Number.isFinite(kept.seconds) || !Array.isArray(kept.blocks) || !kept.blocks[kept.index] || kept.index < 1) return null;
-    return kept.blocks.every((block) => exists(block, steps)) ? { ...kept, before: toProgress(kept.before), went: toWent(kept.went) } : null;
+    const went = toWent(kept.went);
+    const blocks = kept.blocks.flatMap((block, i) => songFound(block, i > kept.index, steps, went?.[i]?.songs));
+    return blocks.every((block) => exists(block, steps)) ? { ...kept, blocks, before: toProgress(kept.before), went } : null;
   } catch {
     return null;
   }
