@@ -68,7 +68,7 @@ export const steps: Step[] = [
     ],
     songs: [
       { id: 'bl', view: 'tune', level: 1, tempos: [62, 74], how: 'The app counts to four and plays a blues. The upright lines divide the music into bars. At the start of each bar you pluck one open string: 5 (A), 4 (D) or 6 (E). 62 is the speed. A smaller number is slower.' },
-      { id: 'jb', view: 'tune', level: 1, tempos: [72, 84, 96], how: 'Again only the first note of each bar, now on string 2 (B) and string 3 (G). Finger 1 plays fret 1 and finger 2 plays fret 2. Near the end finger 3 plays fret 3 once.' },
+      { id: 'jb', view: 'tune', level: 1, tempos: [72, 84, 96], how: 'Again only the first note of each bar, now on string 2 (B) and string 3 (G). Finger 1 plays fret 1 and finger 2 plays fret 2. Near the end finger 3 plays fret 3 once. After Play, a ring marks the next note.' },
     ],
     enough: ['Does the guitar stay still when your left hand lets go?', 'Can you do the tuning without help?'],
     note: 'Both come back at the start of every session.',

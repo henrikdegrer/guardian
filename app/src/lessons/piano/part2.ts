@@ -110,7 +110,7 @@ export const part2: Step[] = [
       { name: 'Which key is it?', how: 'Start from the nearest note you know: middle C, the G above it, or the next C. A is one white key above G. B is one key below the upper C.', goal: 'Nine of ten', kind: 'find', keys: [60, 64, 67, 69, 71, 72] },
     ],
     songs: [
-      { id: 'tw', view: 'tune', level: 1, tempos: [66, 80, 92], loop: [1, 4], how: 'There are only four moves: up in bars 1 and 9, down in bars 3 and 11. In bars 5 to 8 the hand lies still, from C to G. Keep counting while it moves.' },
+      { id: 'tw', view: 'tune', level: 1, tempos: [66, 80, 92], loop: [1, 4], how: 'There are only four moves: up in bars 1 and 9, down in bars 3 and 11. In bars 5 to 8 the hand lies still, from C to G. Keep counting while it moves. After Play, a ring shows where the hand goes next.' },
       { id: 'os', view: 'tune', level: 1, tempos: [66, 80], loop: [8, 11], how: 'It starts with two quick notes on beat 4. Bar 8 is one long C for the thumb. While it sounds, find the F for bar 9 with finger 3.' },
       { id: 'fj', view: 'tune', level: 1, tempos: [72, 88], loop: [4, 7], how: 'The whole song this time. In bar 5 finger 4 takes the G, so that 5 gets the A. In bar 7 finger 4 is on C, and the thumb plays the G below.' },
       { id: 'tw', view: 'tune', level: 2, tempos: [56, 66, 76], loop: [2, 4], how: 'Now the right hand moves and the left one stays: C with 5, F with 2, G with 1. Low notes come on 1 and on 3, and in bars 1 and 9 only on 1.' },

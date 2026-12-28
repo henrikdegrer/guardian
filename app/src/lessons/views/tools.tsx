@@ -483,7 +483,7 @@ export function Loop({ exercise, title, say, goal, once, last, keep, grew = 0, o
       line={lineOf(music)}
       main={music.playing ? { text: 'Stop', sign: 'stop', go: music.stop } : onward ? { text: then, sign: 'next', go: done } : { text: once ? 'Play it once' : 'Five rounds', sign: 'play', go: play }}
       side={[onward ? { text: 'Another five', go: play } : word ? { text: then, go: done } : { text: 'Skip', skip: true, go: done }]}
-      tools={<div className="bp-tools"><Speed music={music} /></div>}
+      tools={<div className="bp-tools"><Speed music={music} /><stage.Fingers music={music} /></div>}
     >
       <stage.Sheet music={music} />
       {!once && (music.playing ? <div className="ls-under"><Five done={music.round} /></div> : (word || goal) && <div className="ls-under"><p>{barsText(loop.a, loop.b)} of {song.title}{goal ? `. Goal: ${goal}` : ''}</p></div>)}

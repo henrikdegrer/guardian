@@ -51,6 +51,16 @@
 .bp-foot .bp-tempo small { font-size: 20px; }
 .bp-foot .bp-tempo.wide span { text-align: center; } .bp-foot .bp-tempo.wide b { font-size: 24px; line-height: 1.1; }
 .bp-foot .bp-tempo button:disabled { opacity: 0.35; }
+/* With the switch for the fingers beside them everything is a little narrower, so that the brass button keeps its size. */
+.bp-foot .bp-tools:has(.bp-tool) .bp-tempo { grid-template-columns: 64px 140px 64px; } .bp-foot .bp-tools:has(.bp-tool) .bp-tempo.wide { grid-template-columns: 64px 176px 64px; }
+.bp-foot .bp-tool { padding: 0 18px; border-left: 2px solid var(--line); } .bp-foot:has(.bp-tool) .outline { min-width: 124px; padding: 0 22px; }
+
+/* On a smaller iPad the page of a song from chords has the most of them: the speed, the strum, the fingers and three buttons. */
+@media (min-width: 1101px) and (max-width: 1250px) {
+  .bp-foot:has(.bp-tool, .bp-tempo + .bp-tempo) { gap: 10px; } .bp-foot:has(.bp-tool, .bp-tempo + .bp-tempo) .outline { flex-shrink: 0; min-width: 96px; max-width: 190px; padding: 0 16px; } .bp-foot:has(.bp-tool, .bp-tempo + .bp-tempo) .bp-main { min-width: 170px; padding: 0 18px; }
+  .bp-foot .bp-tools:has(.bp-tool, .bp-tempo + .bp-tempo) .bp-tempo { grid-template-columns: 56px 132px 56px; } .bp-foot .bp-tools:has(.bp-tool, .bp-tempo + .bp-tempo) .bp-tempo.wide { grid-template-columns: 56px 150px 56px; }
+  .bp-foot .bp-tool { min-width: 84px; padding: 0 10px; }
+}
 
 /* ---- upright: the tools have a row of their own ---- */
 @media (max-width: 1100px) {

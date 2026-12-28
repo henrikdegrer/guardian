@@ -13,8 +13,6 @@ export interface Left {
   tempo?: number;
   loop?: { a: number; b: number } | null;
   capo?: number;
-  /** Whether the shapes of the chords stay on the page. */
-  fingers?: boolean;
   /** Piano: the level that the road offered when the song was left, or 0 when it was too early for it. When it offers more, the song opens on that. */
   offered?: number;
 }
@@ -35,7 +33,6 @@ export function toPlayed(value: unknown): Played {
     if (isNumber(entry.tempo)) left.tempo = entry.tempo;
     if (entry.loop && isNumber(entry.loop.a) && isNumber(entry.loop.b)) left.loop = { a: entry.loop.a, b: entry.loop.b };
     if (isNumber(entry.capo)) left.capo = entry.capo;
-    if (typeof entry.fingers === 'boolean') left.fingers = entry.fingers;
     if (isNumber(entry.offered)) left.offered = entry.offered;
     out[id] = left;
   }

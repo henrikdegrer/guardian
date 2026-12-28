@@ -53,15 +53,15 @@ function soundsOf(song: PianoSong, level: number): StandSound[] {
   });
 }
 
-/** The sounds of which a key comes again right after them in the same hand. They have to be let go in time, see voice.ts. */
-export function repeatedIn(sounds: { id: string; at: number; beats: number; hand?: Hand; pitches: number[]; silent?: boolean }[]): Set<string> {
+/** The sounds of which a key comes again right after them in the same hand, or a note of a tab. They have to be let go in time, see voice.ts. */
+export function repeatedIn(sounds: { id: string; at: number; beats: number; hand?: Hand; pitches: number[]; silent?: boolean; hidden?: boolean; strum?: boolean }[]): Set<string> {
   const again = new Set<string>();
-  const last: Partial<Record<Hand, (typeof sounds)[number]>> = {};
+  const last = new Map<Hand | undefined, (typeof sounds)[number]>();
   for (const sound of [...sounds].sort((a, b) => a.at - b.at)) {
-    if (!sound.hand || sound.silent) continue;
-    const before = last[sound.hand];
+    if (sound.strum || sound.silent || sound.hidden) continue;
+    const before = last.get(sound.hand);
     if (before && sound.at - (before.at + before.beats) < 1e-6 && sound.pitches.some((key) => before.pitches.includes(key))) again.add(before.id);
-    last[sound.hand] = sound;
+    last.set(sound.hand, sound);
   }
   return again;
 }

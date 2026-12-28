@@ -52,9 +52,10 @@ export interface SessionProps {
   /** The frame of the layout. It gets the state of the session as well, for the way and the clock. */
   Frame: ComponentType<ScreenProps & { session: SessionState }>;
   Sheet: ComponentType<{ music: Music }>;
+  Fingers: ComponentType<{ music: Music }>;
 }
 
-export function Session({ instrument, steps, songs, progress, onProgress, length, resume, onLeave, Frame, Sheet }: SessionProps) {
+export function Session({ instrument, steps, songs, progress, onProgress, length, resume, onLeave, Frame, Sheet, Fingers }: SessionProps) {
   const course = useMemo(() => ({ instrument, steps, songs }), [instrument, steps, songs]);
   const now = useCallback(() => Date.now(), []);
   const [day, setDay] = useState<Day>(() => (resume ? { ...resume, at: now() } : begin(course, progress, now(), length)));
@@ -114,7 +115,7 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
     const side = props.side?.map((act) => (act.skip ? { ...act, go: () => skip(act.go) } : act));
     return <Frame {...props} side={side} session={frame.current} />;
   }, [Frame]);
-  const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, played, Screen, Sheet };
+  const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, played, Screen, Sheet, Fingers };
 
   const after = day.blocks[day.index + 1];
   const then = !after || after.kind === 'end' ? 'Finish' : `Next: ${nameOf(after, steps, songs)}`;

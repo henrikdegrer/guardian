@@ -52,7 +52,7 @@ export const part1: Step[] = [
     ],
     songs: [
       { id: 'gn', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C. Fingers: 1 1 1 3, then 2 2 2 4, then 3 3 2 2, and a long 1. A bar lies between upright lines. The app counts to four and plays along. Is it the tune you know?' },
-      { id: 'oj', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C. The tune walks from finger to finger: 3 3 4 5, then 5 4 3 2, then 1 1 2 3, and last 3 2 2. The numbers under the notes are the count, not the fingers.' },
+      { id: 'oj', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C. The tune walks from finger to finger: 3 3 4 5, then 5 4 3 2, then 1 1 2 3, and last 3 2 2. Numbers under the notes are the count. After Play the keys show your fingers.' },
       { id: 'jb', view: 'tune', level: 1, bars: [1, 4], tempos: [60, 72], how: 'Right thumb on middle C, finger 3 on E. Bars 1 and 2 are all E: short, short, long. Bar 3 jumps up and then far down: 3 5 1 2. Bar 4 is one long 3. Count to four while it sounds.' },
     ],
     enough: ['Did at least three of five notes sound full?', 'Can you find a D without counting keys?'],
@@ -149,7 +149,7 @@ export const part1: Step[] = [
       { title: 'Up, down or the same', text: 'From a line to the space beside it is one step: the next white key and the next finger. Up on the page is to the right on the piano. Find the first note, then only say which way it goes. The names can wait.', show: { staff: { r: 'E4:1,3 E4:1 F4:1 G4:1 | G4:1 F4:1 E4:1 D4:1', words: ['start', 'same', 'up', 'up', 'same', 'down', 'down', 'down'] } } },
       { title: 'How long a note lasts', text: 'A filled note with a stem, the thin line: one beat. Hollow, with a stem: two. Hollow, without a stem: four. With a flag, or joined by a thick line: half a beat. A dot adds half: one becomes one and a half, two become three.', show: { staff: { r: 'E4:1 E4:0.5 E4:0.5 E4:2 | E4:1.5 E4:0.5 E4:2 | E4:3 E4:1 | E4:4', words: ['1', '½', '½', '2', '1½', '½', '2', '3', '1', '4'] } } },
       { title: 'One note for the left thumb', text: 'In bar 12 of Ode to Joy the tune goes down to the G below middle C, and the left thumb plays it. That G lies between the first two of three black keys. Put the thumb there before you start. Then it only has to fall.', show: { staff: { r: 'C4:1,1 D4:1,2 -:2', l: '-:2 G3:2,1' } } },
-      { title: 'Eyes on the page', text: 'Look down once to place your hand, then look at the notes and stay there. Are you unsure where you are? Slide your fingers towards the black keys and feel. Between fingers 3 and 4, E and F, there is no black key.', show: { art: 'piano-look' } },
+      { title: 'Eyes on the page', text: 'Look down once to place your hand, then look only at the notes. Unsure where you are? Slide your fingers towards the black keys and feel: there is none between fingers 3 and 4, E and F. Do the keys on the screen distract you? Tap Fingers.', show: { art: 'piano-look' } },
       { title: 'Signs for silence', text: 'A rest means silence. The wavy sign lasts one beat. A block on a line: two. A block that hangs from a line: the whole bar. Let the key up and count on. These are bars 2 and 12 of When the Saints, and a silent bar.', show: { staff: { r: '-:1 C4:1,1 E4:1,3 F4:1 | -:2 E4:1,3 F4:1 | -:4', words: ['1', '2', '3', '4', '1, 2', '3', '4', '1, 2, 3, 4'], rests: true } } },
     ],
     mistakes: [

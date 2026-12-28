@@ -22,7 +22,7 @@ import type { Start } from './music/useMusic';
 import { ignoreNextTap } from './piano/hooks';
 import type { Lessons } from './shell/Begin';
 import { First } from './shell/First';
-import { Frame, Sheet } from './shell/Frame';
+import { Fingers, Frame, Sheet } from './shell/Frame';
 import { PlaceAgain } from './shell/Place';
 import { Read } from './shell/Read';
 import type { Kind } from './shell/pages';
@@ -331,7 +331,7 @@ function Practice({ ref, top, onPlace, soFar, onSoFar, own, refresh, trouble, on
 
   const inside = () => {
     if (screen?.name === 'session') {
-      return <Session instrument={instrument} steps={steps} songs={songs} progress={progress} onProgress={changeProgress} length={screen.length} resume={screen.day} onLeave={back} Frame={Frame} Sheet={Sheet} />;
+      return <Session instrument={instrument} steps={steps} songs={songs} progress={progress} onProgress={changeProgress} length={screen.length} resume={screen.day} onLeave={back} Frame={Frame} Sheet={Sheet} Fingers={Fingers} />;
     }
     if (screen?.name === 'song') {
       const { piece, kept } = screen;

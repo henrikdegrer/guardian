@@ -10,7 +10,7 @@ import { useScreenOn } from '../lib/awake';
 import type { Progress } from '../lib/progress';
 import { NextIcon } from '../music/icons';
 import type { Lessons } from './Begin';
-import { Sheet } from './Frame';
+import { Fingers, Sheet } from './Frame';
 import { pagesOf, type Kind } from './pages';
 
 export interface ReadProps {
@@ -65,7 +65,7 @@ export function Read({ lessons, progress, now, step, from, onBack }: ReadProps) 
 
   // A part of a session asks the stage for these. Here nothing is kept, no time runs, and no page says that it belongs to
   // a question that is still open: that is a reason to show it in a session, and here the player asked for it.
-  const stage: Stage = { instrument, steps, songs, progress: { ...progress, gaps: {} }, change: nothing, now: Date.now, left: 0, next: nothing, played: nothing, Screen, Sheet };
+  const stage: Stage = { instrument, steps, songs, progress: { ...progress, gaps: {} }, change: nothing, now: Date.now, left: 0, next: nothing, played: nothing, Screen, Sheet, Fingers };
 
   return (
     <main className="bp-look bp-read" onClickCapture={guard} onPointerUpCapture={guard}>

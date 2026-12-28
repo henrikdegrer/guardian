@@ -31,7 +31,7 @@
   --good: #9adfc0; --bad: #f0785f;
   --string: #7f7761; --staff: #9c937c;
   --key: #ebe2cc; --key-edge: #a59b84; --key-black: #17130f; --key-letter: #7b705e; --key-ink: #241a13;
-  --wood: #4d3024; --on-wood: #efe6d0; --nut: #efe6d0; --nut-edge: transparent; --fretwire: #b9ae98; --felt: #2f5a47; --grain: rgba(255, 214, 150, 0.014);
+  --wood: #4d3024; --on-wood: #efe6d0; --on-wood-faint: #b8aa94; --nut: #efe6d0; --nut-edge: transparent; --fretwire: #b9ae98; --felt: #2f5a47; --grain: rgba(255, 214, 150, 0.014);
   /* The large keyboard of the piano. In the dark look its white keys are a step dimmer than a key in a small picture,
      because there are so many of them. */
   --board-key: #d9d0bb; --board-edge: #8c8068; --board-black: #1f1813; --board-shine: #3d3229; --board-name: #6f6352; --board-disc: #fffcf3; --glint: #fff;
@@ -226,10 +226,13 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .chordbox .hot circle { fill: var(--bg); stroke: var(--ink); stroke-width: 2.6; } .chordbox .hot .finger { fill: var(--ink); }
 
 .neck { overflow: visible; } .neck .wood { fill: var(--wood); } .neck .nutbar { fill: var(--nut); stroke: var(--nut-edge); stroke-width: 1; } .neck .wire { stroke: var(--fretwire); stroke-width: 3; } .neck .wirestring { stroke: var(--on-wood); }
-.neck .inlay { fill: var(--nut); opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: 20px; text-anchor: middle; }
+.neck .inlay { fill: var(--nut); opacity: 0.35; } .neck .fretnum { fill: var(--faint); font-size: max(20px, var(--least, 0px)); text-anchor: middle; }
 /* On the dark board brass is bright in both looks. The rim is for the open string, whose disc lies on the paper. */
 .neck .dot circle { fill: var(--accent-wood); stroke: var(--accent-rim); stroke-width: 2; } .neck .dot text { fill: var(--on-accent); font-weight: 750; text-anchor: middle; }
-.neck .dot.next circle { fill: none; stroke: var(--accent-wood); stroke-width: 3; stroke-dasharray: 5 4; } .neck .dot.next text { fill: var(--on-wood); }
+/* What does not sound stands on a disc of wood, so no string runs through the number and an open string can be read on the paper.
+   The next one has a full ring. It is the colour of bone, because brass says "now". The rest of the bar is fainter. */
+.neck .dot:not(.now) circle { fill: var(--wood); stroke: none; } .neck .dot:not(.now) .ring { fill: none; stroke: var(--on-wood); stroke-width: 3; } .neck .dot:not(.now) text { fill: var(--on-wood); }
+.neck .dot.later .ring { stroke: var(--on-wood-faint); stroke-width: 2; stroke-dasharray: 4 5; } .neck .dot.later text { fill: var(--on-wood-faint); }
 
 /* The strip of felt that lies behind the keys of a piano. It is green, because red is the left hand. */
 .keys { box-shadow: 0 -6px 0 var(--felt); }
@@ -237,7 +240,15 @@ svg text { font-family: Inter, system-ui, sans-serif; }
 .bp-chords:not(.beside) .bp-chord > .keys { margin-top: 6px; }
 .keys .white rect { fill: var(--key); stroke: var(--key-edge); stroke-width: 1.2; } .keys .black rect { fill: var(--key-black); }
 .keys .letter { fill: var(--key-letter); text-anchor: middle; font-weight: 600; } .keys .finger { fill: var(--key-ink); text-anchor: middle; font-weight: 750; }
-.keys .on.r text { fill: var(--on-right); } .keys .on.l text { fill: var(--on-left); } .keys .on.r rect { fill: var(--right); } .keys .on.l rect { fill: var(--left); } .keys .on.soft rect { opacity: 0.45; }
+.keys .on.r text { fill: var(--on-right); } .keys .on.l text { fill: var(--on-left); } .keys .on.r rect { fill: var(--right); } .keys .on.l rect { fill: var(--left); }
+/* Where a hand lies the keys have a breath of its colour. They stay keys: light ones light and black ones black. */
+.keys .white.on.r.soft rect { fill: color-mix(in srgb, var(--right) 30%, var(--key)); } .keys .white.on.l.soft rect { fill: color-mix(in srgb, var(--left) 30%, var(--key)); }
+.keys .black.on.r.soft rect { fill: color-mix(in srgb, var(--right) 45%, var(--key-black)); } .keys .black.on.l.soft rect { fill: color-mix(in srgb, var(--left) 45%, var(--key-black)); }
+.keys .white.on.soft text { fill: var(--key-ink); } .keys .black.on.soft text { fill: var(--key); }
+/* Where the hand goes next the key keeps its own colour and has a ring, like the next note on the neck. */
+.keys .ring { fill: none; } .keys .white.next text { fill: var(--key-ink); } .keys .black.next text { fill: var(--key); }
+.keys .white.next.r .ring { stroke: color-mix(in srgb, var(--right) 65%, var(--key-ink)); } .keys .white.next.l .ring { stroke: color-mix(in srgb, var(--left) 65%, var(--key-ink)); }
+.keys .black.next.r .ring { stroke: color-mix(in srgb, var(--right) 65%, var(--key)); } .keys .black.next.l .ring { stroke: color-mix(in srgb, var(--left) 65%, var(--key)); }
 
 
 /* ---- drawings of hands ---- */

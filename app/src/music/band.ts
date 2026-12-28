@@ -3,7 +3,7 @@
 import { OPEN } from '../lib/engine';
 import { repeatedIn } from '../piano/stand';
 import { heldFor, loadRecordings, loudOf, moves, output, strike } from '../piano/voice';
-import type { Instrument, Sound } from './piece';
+import { roomForPickup, type Instrument, type Sound } from './piece';
 
 export interface Request {
   instrument: Instrument;
@@ -119,6 +119,8 @@ export class Band {
   private chord?: string;
   private lead = 0;
   private timer = 0;
+  /** When the mark was due that was told last. */
+  private told = -Infinity;
   private run = 0;
   /** The last round, when the music was told to end. */
   private last = Infinity;
@@ -130,7 +132,8 @@ export class Band {
   position(): number | null {
     if (!this.clock || !ctx) return null;
     const { zero, beat, first, length, rounds, bar, skipped } = this.clock;
-    const passed = (heardAt(ctx) - zero) / beat;
+    // A mark can be told a hair before it is due. The place in the music is never behind it.
+    const passed = (Math.max(heardAt(ctx), this.told) - zero) / beat + 1e-6;
     if (passed <= 0) return first + skipped + Math.max(-bar, passed);
     const round = Math.min(rounds - 1, this.last, Math.floor((passed + skipped) / length));
     return first + Math.min(length, passed + skipped - round * length);
@@ -305,15 +308,18 @@ export class Band {
     const times = Math.max(1, Math.min(rounds, Math.ceil(LONGEST / (length * beat))));
     const skipped = (start - from) * beats;
     this.clock = { zero, beat, first, length, rounds: times, bar: beats, skipped };
-    // When the music goes round, the pickup comes again in the last beats of the last bar, if it leaves room for it.
+    this.told = -Infinity;
     const pickup = from === 0 && lead > 0 ? sounds.filter((s) => s.bar === -1) : [];
-    const room = !sounds.some((s) => s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
+    const room = roomForPickup(sounds, to, beats, lead);
 
+    /** What comes again at once is let go early enough to be heard twice, and its light goes out with it, or two notes look like one. */
+    const again = repeatedIn(sounds);
     interface Mark { at: number; count?: number; left?: number; bar?: number; round?: number; sound?: Sound; off?: string; click?: 'strong' | 'soft' | 'and'; /** The round whose pickup it is. */ lead?: number }
     const marks: Mark[] = [];
     for (let i = 0; i < counted; i++) marks.push({ at: (i - counted) * beat, count: (i % beats) + 1, left: counted - i, click: countIn ? (i % beats === 0 ? 'strong' : 'soft') : undefined });
     const put = (sound: Sound, offset: number, lead = 0) => {
-      marks.push({ at: offset, sound, lead }, { at: offset + Math.max(0.12, sound.beats * beat * 0.98), off: sound.id, lead });
+      const full = sound.beats * beat;
+      marks.push({ at: offset, sound, lead }, { at: offset + Math.max(0.12, again.has(sound.id) ? heldFor(full, true) : full * 0.98), off: sound.id, lead });
     };
     if (withLead) for (const s of pickup) put(s, s.at * beat);
     for (let round = 0; round < times; round++) {
@@ -334,7 +340,6 @@ export class Band {
     const total = () => (Math.min(times, this.last + 1) * length - skipped) * beat;
     this.last = Infinity;
 
-    const again = request.instrument === 'piano' ? repeatedIn(sounds) : new Set<string>();
     /** The hand that the player plays does not light up, so that the eyes read the notes and do not follow a light. */
     const lights = (sound: Sound) => !(sound.hand && mute[sound.hand]);
     const lit = new Set<string>();
@@ -360,9 +365,11 @@ export class Band {
       const heard = heardAt(c);
       while (shown < marks.length && marks[shown].at < end - 0.001 && zero + marks[shown].at <= heard + 0.005) {
         const m = marks[shown++];
+        this.told = zero + m.at;
         if ((m.lead ?? 0) > this.last) continue;
         if (m.off) changed = lit.delete(m.off) || changed;
-        if (m.sound && lights(m.sound)) { lit.add(m.sound.id); changed = true; }
+        // A note of the player has no light. Still the page is told, because from here on it shows where the hand goes next.
+        if (m.sound) { if (lights(m.sound)) lit.add(m.sound.id); changed = true; }
         if (m.count !== undefined) { now = { ...now, count: m.count, left: m.left ?? 0, counting: m.bar === undefined, bar: m.bar ?? now.bar, round: m.round ?? now.round }; changed = true; }
       }
       if (changed) { now = { ...now, lit: new Set(lit) }; this.onNow(now); }

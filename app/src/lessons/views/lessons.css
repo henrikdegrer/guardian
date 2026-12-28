@@ -96,6 +96,8 @@
 .ls-under .count-in { gap: 48px; }
 .ls-under .count-in b, .ls-under .count-in b.on { width: auto; border-radius: 0; background: none; font-size: var(--count); color: var(--line2); }
 .ls-under .count-in b.on { color: var(--ink); } .ls-under .count-in.last b.on { background: none; color: var(--accent-text); }
+/* Before a strum starts there is one line below it at most, and the arrows need the room. */
+main:not(.running) .ls-strum + .ls-under { height: 64px; }
 .bp-peek + .ls-under { height: 64px; } .ls-under p { text-align: center; text-wrap: balance; line-height: 1.25; }
 
 .ls-beats { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 28px; }

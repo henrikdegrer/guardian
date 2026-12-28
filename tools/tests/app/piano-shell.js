@@ -631,8 +631,11 @@ module.exports = async ({ ok, newPage, site }) => {
     await page.locator('.bp-tool', { hasText: /^Level/ }).click();
     await page.locator('.bp-choice button', { hasText: /^1/ }).first().click();
     await page.locator('.bp-tool.back').click();
-    await page.locator('.bp-tool', { hasText: /^Fingers/ }).click({ noWaitAfter: true });
-    ok(await answers(), 'A sheet for the left hand alone has empty keys for the right one');
+    const fingers = page.locator('.bp-tool', { hasText: /^Fingers/ });
+    const keys = page.locator('.bp-below .keys');
+    const there = await answers() && await keys.count() === 1 && await keys.locator('.on').count() === 0;
+    await fingers.click({ noWaitAfter: true });
+    ok(there && await answers() && await keys.count() === 0, 'A sheet for the left hand alone has empty keys for the right one, and they can be put away');
     await tap('[data-do=leave]');
     await page.locator('[data-song=my-2]').click({ noWaitAfter: true });
     ok(await answers() && await page.locator('.bp-stage').count() === 1, 'A sheet of which nothing was understood can be opened, and so be deleted');
@@ -827,11 +830,8 @@ module.exports = async ({ ok, newPage, site }) => {
       wrong.push(...(await first.layoutFaults()).map((fault) => `first: ${fault}`));
       await first.shot(`piano-${size[1]}-first.png`);
       await first.close();
-      // A long song with a long title: the line of bars has the button for one bar beside it.
-      // Not on the smaller iPad. There the six tools of a song at level 5 are 34 px wider than their bar ("Fingers" is
-      // cut off) and forty bars get 0.3 px each beside a long title. Both are older than this look, version 0.5.1 has
-      // them with the same numbers, and they wait for a decision of their own.
-      if (size !== SMALL) {
+      // A long song with a long title: the line of bars has the button for one bar beside it, and there are six tools.
+      {
         const forty = (bars) => Array.from({ length: 40 }, (_, i) => bars[i % bars.length]);
         const short = ownPiano('my-1', 'Sonatina in C Major, Opus 36 Number 1, First Movement');
         const long = await openAt(SPRING, { size, songs: [{ ...short, chords: forty(short.chords), tune: forty(short.tune), left: forty(short.left) }] });
@@ -839,7 +839,9 @@ module.exports = async ({ ok, newPage, site }) => {
         await long.tap('[data-song=my-1]');
         wrong.push(...(await long.layoutFaults()).map((fault) => `long song: ${fault}`));
         const stroke = await long.page.locator('.bp-bars button').first().evaluate((el) => el.getBoundingClientRect().width);
-        if (stroke < 2.5) wrong.push(`long song: a bar in the line of bars is ${stroke.toFixed(1)} wide`);
+        // On the smaller iPad forty bars get 0.3 px each beside a long title. That is older than this look (version 0.5.1 has the
+        // same number) and waits for a decision of its own.
+        if (stroke < 2.5 && size !== SMALL) wrong.push(`long song: a bar in the line of bars is ${stroke.toFixed(1)} wide`);
         await long.close();
       }
       ok(!wrong.length, `Everything has its place at ${size.join('x')}`, [...new Set(wrong)].slice(0, 8).join('\n     '));

@@ -1,13 +1,18 @@
 // The frame of a session: one page after the other, each with its brass button at the lower right. While music or a clock
 // runs there is nothing on the page but the music, a thin line and the pause sign, and a tap anywhere stops it.
-import { useRef, type MouseEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import type { Day } from '../lessons/day';
 import { kindOf, type SessionState } from '../lessons/views/Session';
 import type { ScreenProps } from '../lessons/views/stage';
 import { CheckIcon, CloseIcon, LoopIcon, NextIcon, PlayIcon, StopIcon } from '../music/icons';
 import type { Music } from '../music/useMusic';
+import { shownName, tellRoom, useRoomy, useShown } from '../lib/shown';
+import { useSize } from '../music/Sheet';
 import { ignoreNextTap } from '../piano/hooks';
-import { BigPage } from '../stand/BigPage';
+import { BigPage, useLetters } from '../stand/BigPage';
+import { Hands } from '../stand/Hands';
+import { fitMusic } from '../stand/fit';
+import { onlyDeep } from '../stand/rows';
 import { PauseSign } from '../stand/Thread';
 
 const SIGNS = { play: PlayIcon, stop: StopIcon, next: NextIcon, done: CheckIcon, loop: LoopIcon };
@@ -85,7 +90,65 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
 }
 
 /** The music of a part, as large as the page allows. Before it plays it shows a few bars, and while it plays as many as the stand. At the piano, where a bar is to be tapped, it is a page of a book: as many bars as can be read, in their order. */
-export const Sheet = ({ music, taps = false }: { music: Music; taps?: boolean }) => {
-  const book = taps && !music.playing && music.piece.instrument === 'piano';
-  return <div className="bp-peek"><BigPage music={music} inView={music.playing || book ? 16 : music.view === 'chords' ? 8 : 4} quiet={!taps} numbers={music.playing} taps={taps && !music.playing} whole={book} leaf={book} /></div>;
-};
+export function Sheet({ music, taps = false }: { music: Music; taps?: boolean }) {
+  const { playing, view } = music;
+  const { instrument } = music.piece;
+  const [ref, { width, height }] = useSize<HTMLDivElement>();
+  const [shown] = useShown(instrument);
+  const always = useAlways(music);
+  const book = taps && !playing && instrument === 'piano';
+  const shapes = instrument === 'guitar' && view === 'chords';
+  // Where a bar is to be tapped, the page is for the music.
+  const asked = shown && !taps && !shapes;
+  const free = useFree(music, width, height, asked && !playing);
+  const below = asked && (playing || free);
+  // The chords of a short song have their pictures in the bars. At the piano only those of the deep notes have finger numbers.
+  const [pictures, setPictures] = useState(false);
+  const pictured = pictures && (instrument === 'guitar' || onlyDeep(music));
+  useLayoutEffect(() => tellRoom(below || pictured), [below, pictured]);
+  return (
+    <div className="bp-peek" ref={ref} data-below={below ? instrument : undefined}>
+      <BigPage music={music} inView={playing || book ? 16 : view === 'chords' ? 8 : 4} quiet={!taps} numbers={playing} taps={taps && !playing} whole={book} leaf={book} shapes={(shown || always) && shapes && !taps} fingers={shown} low={below} onFit={book ? undefined : (fit) => setPictures(fit.picture > 0)} />
+      {below && <Hands music={music} />}
+    </div>
+  );
+}
+
+/** The keys and the neck are so high, as in stand.css: at least, as a share of the page, and at most. */
+const HIGH = { piano: [160, 0.21, 220], guitar: [240, 0.34, 290] } as const;
+/** Whether the fingers have room below the page before it plays: when the notes above them can be read from the stand all the same,
+ * with finger numbers of 20 pixels, or so much between two strings. On a lower page the music stays alone and large. */
+function useFree(music: Music, width: number, height: number, ask: boolean): boolean {
+  const { piece, view, level, loop, sounds } = music;
+  const { instrument } = piece;
+  const letters = useLetters();
+  const least = instrument === 'guitar' ? 520 : view === 'notes' ? 380 : width < 1100 ? 500 : 440;
+  return useMemo(() => {
+    if (!ask || height < least) return false;
+    if (view === 'chords') return true;
+    const [low, share, most] = HIGH[instrument];
+    const above = { width, height: height - 24 - Math.max(low, Math.min(most, height * share)) };
+    const { size } = fitMusic(music, above, { first: loop?.a ?? 0, count: loop ? loop.b - loop.a + 1 : piece.bars }, 4, true);
+    return size * (instrument === 'piano' ? 18 : 1) >= 20;
+  }, [ask, width, height, least, piece, view, level, sounds, loop?.a, loop?.b, letters]);
+}
+const turned = (then: () => void) => { window.addEventListener('resize', then); return () => window.removeEventListener('resize', then); };
+
+/** Guitar: whether the shapes of a short song are on the page while it plays, whatever was chosen. */
+function useAlways(music: Music): boolean {
+  const { piece, view, loop } = music;
+  // The page while the music plays: all of the screen but its edges and the thin line.
+  const width = useSyncExternalStore(turned, () => window.innerWidth) - 64;
+  const height = useSyncExternalStore(turned, () => window.innerHeight) - 68;
+  const range = { first: loop?.a ?? 0, count: loop ? loop.b - loop.a + 1 : piece.bars };
+  return piece.instrument === 'guitar' && view === 'chords' && fitMusic(music, { width, height }, range, 16).picture > 0;
+}
+
+/** The switch for the fingers, the same as on the stand, and it counts for both. Where the shapes are always there is nothing to switch. */
+export function Fingers({ music }: { music: Music }) {
+  const { piece, view } = music;
+  const [shown, setShown] = useShown(piece.instrument);
+  const roomy = useRoomy();
+  if (useAlways(music)) return null;
+  return <button type="button" className="bp-tool" data-do="fingers" aria-pressed={shown} onClick={() => setShown(!shown)}><b>{shownName(piece.instrument, view)}</b><small>{!shown ? 'hidden' : roomy ? 'shown' : 'when it plays'}</small></button>;
+}

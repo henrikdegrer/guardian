@@ -687,20 +687,23 @@ winter();
 // The first evening of someone who plays: the song of the evening is not the one they have just played.
 where = 'the chord boxes';
 {
-  // The notes of every box are the notes of its name, with the root at the bottom. Two easy ones have another note there.
+  // The notes of every box are the notes of its name, with the root at the bottom. Two easy ones have another note there, and
+  // G/B says itself that it is a G with B at the bottom.
   const LOWEST = { 'D6/9': 4, 'G small': 7 };
   const LETTERS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const KINDS = { '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], 6: [0, 4, 7, 9], '6/9': [0, 2, 4, 7, 9], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], sus2: [0, 2, 7], sus4: [0, 5, 7], '7sus4': [0, 5, 7, 10], add9: [0, 2, 4, 7] };
   const OPEN = [0, 4, 11, 7, 2, 9, 4];
   for (const [name, shape] of Object.entries(library.shapes)) {
-    const [, letter, sign, kind] = name.split(' ')[0].match(/^([A-G])([#b]?)(.*)$/);
+    const [, letter, sign, kind, low, lower] = name.split(' ')[0].match(/^([A-G])([#b]?)(.*?)(?:\/([A-G])([#b]?))?$/);
     if (!need(KINDS[kind], `${name}: the test does not know "${kind}"`)) continue;
-    const root = LETTERS[letter] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0);
+    const note = (of, how) => LETTERS[of] + (how === '#' ? 1 : how === 'b' ? -1 : 0);
+    const root = note(letter, sign);
+    const bottom = low ? (note(low, lower) - root + 12) % 12 : LOWEST[name] ?? 0;
     const sounding = [6, 5, 4, 3, 2, 1].filter((string) => shape[string] && shape[string] !== 'x').map((string) => (OPEN[string] + shape[string][0] - root + 24) % 12);
-    need(sounding.every((note) => KINDS[kind].includes(note)), `${name} holds a note that is not in the chord: ${sounding}`);
+    need(sounding.every((one, i) => KINDS[kind].includes(one) || (low && i === 0)), `${name} holds a note that is not in the chord: ${sounding}`);
     // Only the fifth may be left out.
-    need(KINDS[kind].every((note) => note === 7 || sounding.includes(note)), `${name} has a note too few: ${sounding}`);
-    need(sounding[0] === (LOWEST[name] ?? 0), `the lowest string of ${name} is not its root`);
+    need(KINDS[kind].every((one) => one === 7 || sounding.includes(one)), `${name} has a note too few: ${sounding}`);
+    need(sounding[0] === bottom, `the lowest string of ${name} is not ${low ? `${low}${lower}` : 'its root'}`);
     const strings = [6, 5, 4, 3, 2, 1].map((string) => !!shape[string] && shape[string] !== 'x');
     need(strings.slice(strings.indexOf(true)).every((on) => on) || /^[EA]5$/.test(name), `${name} has a silent string between the others`);
   }

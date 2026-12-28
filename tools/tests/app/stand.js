@@ -34,10 +34,10 @@ function writtenSound() {
   window.setInterval = (work, ms, ...rest) => every(work, ms === 1000 ? 1000 / 15 : ms, ...rest);
 }
 
-/** What is wrong with the page of music as it is now. `least` are the sizes that can be read from a stand while it plays. */
+/** What is wrong with the page of music as it is now. `least` are the sizes that can be read from a stand while it plays. Also for the part "fingers". */
 function pageFaults(least) {
   const faults = new Set();
-  const paper = document.querySelector('.bp-paper, .bp-sheet').getBoundingClientRect();
+  const paper = document.querySelector('.bp-paper, .bp-sheet, .bp-peek').getBoundingClientRect();
   const boxes = (area, name) => [...area.querySelectorAll(name)].filter((el) => el.textContent).map((el) => ({ el, box: el.getBoundingClientRect(), group: el.closest('.bar') }));
   const size = (el) => parseFloat(getComputedStyle(el).fontSize);
   let above = -Infinity;
@@ -61,7 +61,7 @@ function pageFaults(least) {
       const parts = [...bar.querySelectorAll('.bp-chord')].map((el) => { const all = [...el.children].map((child) => child.getBoundingClientRect()); return { left: Math.min(...all.map((b) => b.left)), right: Math.max(...all.map((b) => b.right)), top: Math.min(...all.map((b) => b.top)), bottom: Math.max(...all.map((b) => b.bottom)) }; });
       const number = bar.querySelector('.barnum');
       if (parts.some((p) => p.right > inside.right + 1 || p.bottom > inside.bottom + 1 || p.top < inside.top - 1)) faults.add('a chord sticks out of its bar');
-      if (parts.length > 1 && parts[1].left < parts[0].right - 1) faults.add('two chords touch');
+      if (parts.some((p, i) => i > 0 && p.left < parts[i - 1].right - 1)) faults.add('two chords touch');
       const name = bar.querySelector('.chordbig');
       if (number && name && number.getBoundingClientRect().bottom > name.getBoundingClientRect().top + 3) faults.add('a chord lies on the number of its bar');
       if (size(bar.querySelector('.chordbig') ?? bar) < 32) faults.add('a chord name is small');
@@ -76,7 +76,8 @@ function pageFaults(least) {
 module.exports = async (part) => {
   const { ok, newPage } = part;
 
-  /** A page with the clock in our hand, and what one does at the stand. */
+  /** A page with the clock in our hand, and what one does at the stand. The fingers are put away, so that the page of music has
+   * all the room. With them it is looked at in the part "fingers". */
   async function stand() {
     // Without the slides and fades, which would run by the real clock.
     const opened = await newPage({ tablet: true, reducedMotion: 'reduce' });
@@ -86,6 +87,7 @@ module.exports = async (part) => {
     await page.goto(part.site.url);
     await page.evaluate((song) => new Promise((done, fail) => {
       localStorage.setItem('guitair.lessons', JSON.stringify({ v: 1, start: 'found' }));
+      localStorage.setItem('guitair.hands.guitar', 'off');
       const request = indexedDB.open('guitair', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('songs', { keyPath: 'id' });
       request.onerror = fail;
@@ -499,10 +501,33 @@ module.exports = async (part) => {
           await page.keyboard.press('Escape');
           await go(60);
         }
+        // With the fingers: the neck below a tab, the shapes below the names of the chords. Then a page holds fewer bars, but two
+        // rows at least. A short song from chords has its shapes anyway and no switch, except where the page is upright.
+        const fingers = page.locator('[data-do=fingers]:visible');
+        if (!(await fingers.count())) continue;
+        await fingers.click();
+        for (const [width, height] of SIZES) {
+          await page.setViewportSize({ width, height });
+          await go(100);
+          const where = `${id} ${width}x${height}${view ? ' chords' : ''}, fingers`;
+          for (const end of [false, true]) {
+            await page.locator('.bp-bars button').nth(end ? -1 : 0).click();
+            await look(where, { '.word': 24, '.chordname': 32, '.fret': 20.4 });
+          }
+          const { there, rows, all } = await page.evaluate(() => ({ there: document.querySelectorAll('.bp-below .neck, .bp-chords .chordbox').length, rows: document.querySelectorAll('.bp-slot').length, all: document.querySelectorAll('.bp-bars button').length === document.querySelectorAll('.bp-slot .bar:not([aria-label="Bar 0"])').length }));
+          if (!there || (rows < 2 && !all)) faults.push(`${where}: ${there ? `${rows} row` : 'they are not there'}`);
+          if (height === 1032) continue;
+          let step = 0;
+          for (; await page.locator('[data-do=smaller]:enabled').count(); step++) { await page.click('[data-do=smaller]'); await go(20); }
+          if (step) await look(`${where}, ${step} smaller`, { '.word': 15, '.chordname': 24, '.fret': 14.2 });
+          for (; step; step--) await page.click('[data-do=larger]');
+          await go(20);
+        }
+        await fingers.click();
       }
       if (id === library.songs[0].id) ok((await s.layoutFaults()).length === 0, 'The tools fit upright', (await s.layoutFaults()).join(', '));
     }
-    ok(faults.length === 0, `${songs.length} songs fit on three screens and in every size, with nothing on top of another, in the smallest size as a whole, and in the full screen`, faults.join('; '));
+    ok(faults.length === 0, `${songs.length} songs fit on three screens and in every size, with nothing on top of another, in the smallest size as a whole, in the full screen, and with the fingers`, faults.join('; '));
     ok(slow < 1500, 'Every song opens quickly', `${slow} ms`);
     await page.context().close();
   }
@@ -510,3 +535,4 @@ module.exports = async (part) => {
   const half = Math.ceil(library.songs.length / 2);
   await Promise.all([playing(), sounding().then(names), pages(library.songs.slice(0, half)), pages(library.songs.slice(half))]);
 };
+module.exports.pageFaults = pageFaults;

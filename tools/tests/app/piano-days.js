@@ -226,7 +226,7 @@ module.exports = async ({ ok, newPage, site }) => {
     const { page, tap, pass, close } = await openAt(before('connected-notes', 3), song('connected-notes', steps[stepAt('connected-notes')].songs.findIndex(({ hand }) => hand === 'l')));
     await tap('main');
     await pass(5000);
-    const keys = await page.evaluate(() => ({ left: document.querySelectorAll('.bp-page .keys .on.l').length, right: document.querySelectorAll('.bp-page .keys .on.r').length, fingers: document.querySelectorAll('.bp-page .keys .on.l .finger').length }));
+    const keys = await page.evaluate(() => ({ left: document.querySelectorAll('.bp-below .keys .on.l').length, right: document.querySelectorAll('.bp-below .keys .on.r').length, fingers: document.querySelectorAll('.bp-below .keys .on.l .finger').length }));
     ok(keys.left > 0 && !keys.right && keys.fingers === keys.left, 'The left hand alone sees its own keys and fingers', JSON.stringify(keys));
     await close();
   }

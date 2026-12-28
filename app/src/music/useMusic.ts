@@ -12,8 +12,6 @@ export interface Start {
   /** How often a loop goes round, or the whole piece. Without it a loop goes on and the piece is played once. */
   rounds?: number;
   capo?: number;
-  /** The shapes of the chords stay on the page while the music plays. */
-  fingers?: boolean;
   /** The hand the app leaves to the player (piano). */
   mute?: { l?: boolean; r?: boolean };
 }

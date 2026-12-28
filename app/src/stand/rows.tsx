@@ -16,17 +16,20 @@ interface RowProps {
   width: number;
   from: number;
   to: number;
+  /** Piano: the small keys have their finger numbers. */
+  fingers: boolean;
   /** The bar that is marked. */
   here?: number;
   onBar?: (bar: number) => void;
 }
 
-export function Row({ music, fit, width, from, to, here, onBar }: RowProps) {
+export function Row(props: RowProps) {
+  const { music, fit, width, from, to, here, onBar } = props;
   const { piece, level, now } = music;
   const lit = now?.lit ?? NONE;
-  if (fit.kind === 'chords') return <ChordRow music={music} fit={fit} width={width} from={from} to={to} here={here} onBar={onBar} />;
-  if (fit.kind === 'tab') return <Tab music={music} fit={fit} width={width} from={from} to={to} here={here} onBar={onBar} />;
-  return <Staff piece={piece as PianoPiece} level={level} sounds={music.sounds} from={from} to={to} width={width} scale={fit.size} lit={lit} here={here} onBar={onBar} />;
+  if (fit.kind === 'chords') return <ChordRow {...props} />;
+  if (fit.kind === 'tab') return <Tab {...props} />;
+  return <Staff piece={piece as PianoPiece} level={level} sounds={music.sounds} from={from} to={to} width={width} scale={fit.size} numbers={fit.numbers} lit={lit} here={here} onBar={onBar} />;
 }
 
 // ---------- words ----------
@@ -70,10 +73,10 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
 /** The size of the words before a staff is enlarged. */
 const WORDS = 17;
 
-interface StaffProps { piece: PianoPiece; level: number; sounds: Sound[]; from: number; to: number; width: number; scale: number; lit: ReadonlySet<string>; here?: number; onBar?: (bar: number) => void }
+interface StaffProps { piece: PianoPiece; level: number; sounds: Sound[]; from: number; to: number; width: number; scale: number; numbers: number; lit: ReadonlySet<string>; here?: number; onBar?: (bar: number) => void }
 
 /** A row of staves. As in the kit, but it also comes out right when it is drawn while the page has stepped back. */
-function Staff({ piece, level, sounds, from, to, width, scale, lit, here, onBar }: StaffProps) {
+function Staff({ piece, level, sounds, from, to, width, scale, numbers, lit, here, onBar }: StaffProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const lights = useRef(new Set<Element>());
@@ -81,7 +84,7 @@ function Staff({ piece, level, sounds, from, to, width, scale, lit, here, onBar 
   useLayoutEffect(() => {
     lights.current.clear();
     const el = host.current!;
-    const result = drawStaff(el, piece, level, sounds, from, to, { width, scale });
+    const result = drawStaff(el, piece, level, sounds, from, to, { width, scale, numbers });
     // The word that is on is bold and a little wider.
     moveApart(el, '.abcjs-lyric', WORDS * 0.36);
     // The bars are measured on the screen, where a page that has stepped back is smaller.
@@ -98,7 +101,7 @@ function Staff({ piece, level, sounds, from, to, width, scale, lit, here, onBar 
       return { el: sign, bar: bars.find((b) => x < b.x + b.width)?.bar ?? to };
     });
     setDrawn({ ...result, bars });
-  }, [piece, level, sounds, from, to, width, scale]);
+  }, [piece, level, sounds, from, to, width, scale, numbers]);
   useEffect(() => {
     for (const el of lights.current) el.classList.remove('lit', 'left');
     lights.current.clear();
@@ -132,11 +135,13 @@ function Name({ name, size }: { name: string; size: number }) {
 /** Whether the app plays the chords of a bar for the player. Their names are pale then, and the hand only swings on. */
 const forApp = (piece: AnyPiece, chords: string[]) => piece.instrument === 'guitar' && !!piece.mine && !chords.some((name) => piece.mine!.includes(name));
 
-function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
-  const { piece, level, mute } = music;
+/** Who plays only the left hand sees its deep note, and not the chords that the app plays. */
+export const onlyDeep = ({ level, mute }: Music): boolean => level === 1 || (!!mute.l && !mute.r);
+
+function ChordRow({ music, fit, fingers, width, from, to, here, onBar }: RowProps) {
+  const { piece } = music;
   const each = width / fit.perRow;
-  // Who plays only the left hand sees its deep note, and not the chords that the app plays.
-  const deep = level === 1 || (!!mute.l && !mute.r);
+  const deep = onlyDeep(music);
   const guitar = piece.instrument === 'guitar';
   const mine = guitar && !!piece.mine;
   const range = useMemo(() => (guitar ? null : keysOf(piece as PianoPiece, deep)), [guitar, piece, deep]);
@@ -146,15 +151,15 @@ function ChordRow({ music, fit, width, from, to, here, onBar }: RowProps) {
         const chords = piece.harmony[bar];
         const before = bar > from ? piece.harmony[bar - 1].at(-1) : null;
         return (
-          <div key={bar} className={`bar${here === bar ? ' here' : ''}${bar === piece.bars - 1 ? ' last' : ''}${forApp(piece, chords) ? ' forapp' : ''}`} style={{ width: each }} role={onBar ? 'button' : undefined} aria-label={`Bar ${bar + 1}, ${chords.join(' and ')}`} onClick={onBar ? () => onBar(bar) : undefined}>
+          <div key={bar} className={`bar${here === bar ? ' here' : ''}${bar === piece.bars - 1 ? ' last' : ''}${chords.length > 2 && !fit.picture ? ' full' : ''}${forApp(piece, chords) ? ' forapp' : ''}`} style={{ width: each }} role={onBar ? 'button' : undefined} aria-label={`Bar ${bar + 1}, ${chords.join(' and ')}`} onClick={onBar ? () => onBar(bar) : undefined}>
             {(bar === from || piece.parts[bar]) && <span className="barnum">{bar + 1}{piece.parts[bar] && <b>{piece.parts[bar]}</b>}</span>}
             {chords.map((name, i) => (
               // A chord that only goes on is pale, so that the eye finds the changes. Where the app plays some of them, pale means the app.
               <div key={i} className={`bp-chord${!mine && name === (i ? chords[i - 1] : before) ? ' same' : ''}`}>
-                <Name name={name} size={chords.length > 1 ? fit.pair : fit.size} />
+                <Name name={name} size={chords.length > 2 ? fit.crowd : chords.length > 1 ? fit.pair : fit.size} />
                 {fit.picture > 0 && (guitar
                   ? <ChordBox name={name} shape={shapeIn(piece, name)} size={chords.length > 1 ? fit.small : fit.picture} title={false} />
-                  : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, deep)} names="none" />)}
+                  : <Keys width={(each - 2 * PAD) / chords.length - (chords.length > 1 ? 12 : 0)} height={fit.picture} from={range!.from} to={range!.to} lit={litKeys(piece as PianoPiece, bar, i, deep, fingers)} names="none" />)}
               </div>
             ))}
           </div>
@@ -174,9 +179,9 @@ function keysOf(piece: PianoPiece, deep: boolean): { from: number; to: number } 
   while (![4, 11].includes(to % 12)) to++;
   return { from, to };
 }
-function litKeys(piece: PianoPiece, bar: number, index: number, deep: boolean): Map<number, Lit> {
+function litKeys(piece: PianoPiece, bar: number, index: number, deep: boolean, fingers: boolean): Map<number, Lit> {
   const keys = chordKeys(piece, bar, index);
-  return new Map<number, Lit>(deep ? [[keys.deep, { hand: 'l', finger: deepFinger(keys.deep) }]] : keys.right.map((m) => [m, { hand: 'r' }]));
+  return new Map<number, Lit>(deep ? [[keys.deep, { hand: 'l', finger: fingers ? deepFinger(keys.deep) : null }]] : keys.right.map((m) => [m, { hand: 'r' }]));
 }
 
 // ---------- how one bar is played ----------

@@ -19,8 +19,12 @@ export interface BigPageProps {
   hand?: 'l' | 'r';
   /** The whole piece on one page when it can still be read well, instead of the size for playing. */
   whole?: boolean;
-  /** Guitar: the shape of every chord below its name, also in a long song. */
+  /** Guitar: the shape of every chord below its name, also in a long song. Fewer bars have room then. */
   shapes?: boolean;
+  /** Piano: the small keys of a short chart have their finger numbers. */
+  fingers?: boolean;
+  /** The keys or the neck stand below the page, so it is lower than usual. */
+  low?: boolean;
   /** Pages like those of a book: the one with the marked bar, from its first row on. For reading, while nothing plays. */
   leaf?: boolean;
   /** Whether a tap on a bar chooses it. */
@@ -38,6 +42,12 @@ export interface Size { step: number; last: boolean }
 const COUNT = 130;
 
 const LETTERS = ['700 40px "Literata"', '400 18px Inter', '700 18px Inter', '400 18px "Piano Words"'];
+/** Names and words are measured, so their letters have to be there first. */
+export function useLetters(): boolean {
+  const [letters, setLetters] = useState(() => LETTERS.every((font) => document.fonts.check(font)));
+  useEffect(() => { if (!letters) void Promise.all(LETTERS.map((font) => document.fonts.load(font))).then(() => setLetters(true)); }, [letters]);
+  return letters;
+}
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 /** Which row stands in each place. Rows of later rounds of a loop count on, so every row has a number of its own. */
@@ -50,11 +60,9 @@ function arrange(before: number[] | null, at: { rows: number; places: number; cu
   return base.map((row, s) => (row >= current || (row === current - 1 && !settled) ? row : current + mod(s - current, places)));
 }
 
-export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, leaf = false, taps = true, onFit, smaller = 0, onSize }: BigPageProps) {
+export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, fingers = true, low = false, leaf = false, taps = true, onFit, smaller = 0, onSize }: BigPageProps) {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
-  // Names and words are measured, so their letters have to be there first.
-  const [letters, setLetters] = useState(() => LETTERS.every((font) => document.fonts.check(font)));
-  useEffect(() => { if (!letters) void Promise.all(LETTERS.map((font) => document.fonts.load(font))).then(() => setLetters(true)); }, [letters]);
+  const letters = useLetters();
   const { piece, view, level, loop, now, playing, bar } = music;
   // While bars are repeated, the page shows only them, as large as they fit.
   const first = loop?.a ?? 0;
@@ -62,18 +70,23 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const ready = width > 0 && height > 0;
   const box = { width, height };
   const range = { first, count };
-  const layIn = (place: typeof box, all: boolean) => (all ? fitWhole(music, place, range) : (shapes && fitShapes(music, place, range)) || fitMusic(music, place, range, inView));
+  const layIn = (place: typeof box, all: boolean) => {
+    if (all) return fitWhole(music, place, range);
+    const plain = fitMusic(music, place, range, inView, low);
+    // A short song shows the shapes anyway.
+    return (shapes && !plain.picture && fitShapes(music, place, range)?.fit) || plain;
+  };
+  const sizedIn = (place: typeof box) => (layIn(place, false).asked && fitShapes(music, place, range, smaller)) || fitSmaller(music, place, range, inView, smaller, low);
   // The numbers of the count-in may not cover a single row, so it leaves them their place.
   const covered = ({ rows, head, row }: Fit) => numbers && rows === 1 && head + row > height - COUNT;
   const lower = { width, height: height - COUNT };
   const lay = (all: boolean) => { const laid = layIn(box, all); return covered(laid) ? layIn(lower, all) : laid; };
   const { fit, step, last } = useMemo(() => {
     if (!ready) return { fit: null, step: 0, last: true };
-    // The shapes of the chords have a size of their own.
-    if (whole || shapes || !onSize) return { fit: lay(whole), step: 0, last: true };
-    const sized = fitSmaller(music, box, range, inView, smaller);
-    return covered(sized.fit) ? fitSmaller(music, lower, range, inView, smaller) : sized;
-  }, [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, letters, smaller]);
+    if (whole || !onSize) return { fit: lay(whole), step: 0, last: true };
+    const sized = sizedIn(box);
+    return covered(sized.fit) ? sizedIn(lower) : sized;
+  }, [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, low, letters, smaller]);
   useLayoutEffect(() => { if (fit) onSize?.({ step, last }); }, [fit]);
   useLayoutEffect(() => {
     if (!fit || !onFit) return;
@@ -138,7 +151,7 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
               {cut && <i className="bp-edge" style={{ top: -fit.gap / 2 - 1 }} />}
               {shown >= 0 && shown < rows && (
                 <div className="bp-row" key={shown}>
-                  <Row music={music} fit={fit} width={width} from={from} to={to} here={here} onBar={taps ? music.tapBar : undefined} />
+                  <Row music={music} fit={fit} fingers={fingers} width={width} from={from} to={to} here={here} onBar={taps ? music.tapBar : undefined} />
                 </div>
               )}
             </div>

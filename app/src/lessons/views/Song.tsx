@@ -227,7 +227,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
       line={lineOf(music)}
       main={playing ? { text: 'Stop', sign: 'stop', go: stop } : over ? { text: then, sign: 'next', go: done } : begin}
       side={over ? [begin] : [...(spot ? [{ text: `${barsText(spot.a, spot.b)} first`, go: () => five(spot) }] : []), ...(names ? [{ text: 'Chords', go: () => { music.stop(); setPhase('chords'); } }] : []), played ? { text: 'Go on', go: done } : skip]}
-      tools={<div className="bp-tools"><Speed music={music} />{!tune && !quiet && climb.length > 1 && <StrumPick music={music} />}</div>}
+      tools={<div className="bp-tools"><Speed music={music} />{!tune && !quiet && climb.length > 1 && <StrumPick music={music} />}<stage.Fingers music={music} /></div>}
     >
       <stage.Sheet music={music} />
       {playing && phase === 'fixing' && <div className="ls-under"><Five done={music.round} /></div>}

@@ -50,6 +50,8 @@ export interface Stage {
   Screen: ComponentType<ScreenProps>;
   /** The music, as large as the layout has room for. With `taps` a tap on a bar chooses it while nothing plays. */
   Sheet: ComponentType<{ music: Music; taps?: boolean }>;
+  /** The switch for the fingers that the sheet shows with the music. Where they are there anyway it is nothing. */
+  Fingers: ComponentType<{ music: Music }>;
 }
 
 const StageContext = createContext<Stage | null>(null);

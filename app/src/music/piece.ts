@@ -38,6 +38,10 @@ export interface Sound {
   hidden?: boolean;
 }
 
+/** When the music goes round, its pickup comes again in the last beats of the last bar, if nothing sounds there. */
+export const roomForPickup = (sounds: Pick<Sound, 'at' | 'beats' | 'bar'>[], to: number, beats: number, lead: number): boolean =>
+  !sounds.some((s) => s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
+
 export interface Level {
   n: number;
   name: string;

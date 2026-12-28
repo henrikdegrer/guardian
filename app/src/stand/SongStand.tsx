@@ -1,5 +1,5 @@
 // One song on the stand. From the list it lies still until the brass button is pressed; from the start screen it plays at once.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { AnyPiece } from '../music/piece';
 import type { Start } from '../music/useMusic';
 import { opening } from '../piano/stand';
@@ -35,8 +35,7 @@ export interface SongStandProps {
 export function SongStand({ piece, atOnce, start, next, onLeave, onNext, onPlayed, onKeep, onDelete }: SongStandProps) {
   const player = usePlayer(piece, start, atOnce);
   const { view, level, tempo, loop, capo, now, finished } = player.music;
-  const [fingers, setFingers] = useState(start.fingers ?? false);
-  useEffect(() => { onKeep({ view, level, tempo, loop, capo, fingers }); }, [view, level, tempo, loop, capo, fingers]);
+  useEffect(() => { onKeep({ view, level, tempo, loop, capo }); }, [view, level, tempo, loop, capo]);
   const sounding = !!now && !now.counting;
   useEffect(() => { if (sounding) onPlayed(); }, [sounding]);
 
@@ -60,7 +59,6 @@ export function SongStand({ piece, atOnce, start, next, onLeave, onNext, onPlaye
   const guitar = piece.instrument === 'guitar';
   const tools: Tool[] = guitar ? ['repeat', 'level', 'view', 'fingers', 'about'] : ['repeat', 'level', 'hands', 'fingers', 'about'];
   return (
-    <Stage player={player} title={piece.title} tools={tools} onLeave={onLeave} next={{ kind: 'Next song', name: next.title, go: onNext }} nextOnPause={goesRound}
-      shapes={fingers} onShapes={guitar ? setFingers : undefined} onDelete={onDelete} />
+    <Stage player={player} title={piece.title} tools={tools} onLeave={onLeave} next={{ kind: 'Next song', name: next.title, go: onNext }} nextOnPause={goesRound} onDelete={onDelete} />
   );
 }

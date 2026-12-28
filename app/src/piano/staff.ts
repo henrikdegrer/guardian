@@ -27,19 +27,19 @@ interface Sounding {
   hidden?: boolean;
 }
 
-/** The size of a finger number, before the row is enlarged. */
-const NUMBER = 13;
+/** The size of a finger number before the row is enlarged: as in print, or so large that it has the pixels that are asked for, as long as it is not much more than half as high as the staff. abcjs takes whole sizes only. */
+const numberAt = (scale: number, asked: number) => Math.max(13, Math.min(18, Math.ceil(asked / scale)));
 
 /** The numbers of the left hand stand close together over the notes. abcjs sets them far apart, which makes a row high. */
-function group(host: Element) {
+function group(host: Element, size: number) {
   for (const note of host.querySelectorAll('.abcjs-note.abcjs-v1')) {
     const numbers = [...note.querySelectorAll<SVGTextElement>('.abcjs-annotation')].map((el) => ({ el, y: Number(el.getAttribute('y')) })).sort((a, b) => b.y - a.y);
     const parts = [...note.querySelectorAll<SVGGraphicsElement>('.abcjs-notehead, .abcjs-stem')];
     if (!numbers.length || !parts.length) continue;
-    let y = Math.min(numbers[0].y, Math.min(...parts.map((el) => el.getBBox().y)) - NUMBER * 0.35);
+    let y = Math.min(numbers[0].y, Math.min(...parts.map((el) => el.getBBox().y)) - 3);
     for (const { el } of numbers) {
       el.setAttribute('y', y.toFixed(1));
-      y -= NUMBER * 1.1;
+      y -= size * 1.1;
     }
   }
 }
@@ -51,8 +51,9 @@ function touching(svg: SVGSVGElement, scale: number): boolean {
 }
 
 /** Draws bars from..to on one line that is `width` pixels wide. At scale 1 the staff is 31 pixels high. */
-export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }: { song: PianoSong; title: string; bars: number; lead: number }, level: number, sounds: Sounding[], from: number, to: number, { width, scale, words = true }: { width: number; scale: number; words?: boolean }): Drawn {
+export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }: { song: PianoSong; title: string; bars: number; lead: number }, level: number, sounds: Sounding[], from: number, to: number, { width, scale, words = true, numbers = 0 }: { width: number; scale: number; words?: boolean; /** So many pixels a finger number should have on the page. */ numbers?: number }): Drawn {
   const { abc, afterParsing } = rowOf(song, level, { first: from, last: to, words });
+  const number = numberAt(scale, numbers);
   renderAbc(host, abc, {
     afterParsing,
     add_classes: true,
@@ -63,9 +64,9 @@ export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }:
     paddingtop: 0,
     paddingbottom: 0,
     foregroundColor: 'currentColor',
-    format: { vocalfont: `"${WORDS}" 13`, gchordfont: '"Literata" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1 },
+    format: { vocalfont: `"${WORDS}" 13`, gchordfont: '"Literata" 15 bold', annotationfont: `Inter ${number * 0.75} bold`, stretchlast: 1 },
   });
-  group(host);
+  group(host, number);
   const svg = host.querySelector('svg')!;
   const ink = svg.getBBox();
   // abcjs enlarges with a transform, which leaves the layout box small. Here the drawing is enlarged by its viewBox instead.

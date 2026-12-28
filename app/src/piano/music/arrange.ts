@@ -165,6 +165,10 @@ function leftOf(shape: Shape, level: Level): Played[] {
   }
 }
 
+/** Where a hand lies, and the keys it played last with the finger on each of them. */
+interface Hold { place: number | null; on?: Map<number, number | null> }
+const onKeys = (keys: number[], fingers: (number | null)[]) => new Map(keys.map((key, i) => [key, fingers[i]]));
+
 const isRest = (note: Note) => note.keys.length === 0;
 const beatsOf = (notes: Note[]) => even(notes.reduce((sum, note) => sum + note.beats, 0));
 
@@ -189,7 +193,7 @@ function withRests(played: Played[], beats: number, hand: Hand, bar: number): St
  * A finger number is printed where the hand moves. In between the hand keeps its place, so every other note has a
  * finger too. hold: where the hand lies now, as the place on the staff under a finger number 0.
  */
-function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: number | null }): { right: Step[]; taken: Played[] } {
+function tuneOf(notes: Note[], bar: number, flats: boolean, hold: Hold): { right: Step[]; taken: Played[] } {
   const right: Step[] = [];
   const taken: Played[] = [];
   let at = 0;
@@ -199,11 +203,8 @@ function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: numbe
     // The word stays under the tune when the left hand takes the note.
     if (note.left || isRest(note)) right.push({ hand: 'r', bar, at, beats, keys: [], fingers: [], printed: false, word: note.word });
     else {
-      if (note.fingers) hold.place = staffPlace(keys[0], flats) - note.fingers[0];
-      const fingers = note.fingers ?? keys.map((key) => {
-        const finger = hold.place === null ? 0 : staffPlace(key, flats) - hold.place;
-        return finger >= 1 && finger <= 5 ? finger : null;
-      });
+      if (note.fingers) { hold.place = staffPlace(keys[0], flats) - note.fingers[0]; hold.on = onKeys(keys, note.fingers); }
+      const fingers = note.fingers ?? unprinted(note, hold, (key) => (hold.place === null ? null : staffPlace(key, flats) - hold.place));
       right.push({ hand: 'r', bar, at, beats, keys, fingers, printed: note.fingers !== undefined, word: note.word, signs: note.signs, ...(note.held?.length ? { held: note.held } : {}) });
     }
     at = even(at + beats);
@@ -211,11 +212,33 @@ function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: numbe
   return { right, taken };
 }
 
-/** The left hand of a bar as it is printed. */
-function printedLeft(notes: Note[], bar: number): Step[] {
+/**
+ * The fingers of keys without a printed number. On the keys it played last the hand still has its fingers: when a chord comes
+ * again, is held on, or is played one key at a time. For other keys it counts where the hand lies. When one of them is out of
+ * its reach the hand has moved, and no finger is known. finger: the one over a key, also when it would be the sixth.
+ */
+function unprinted({ keys, held }: Pick<Note, 'keys' | 'held'>, hold: Hold, finger: (key: number) => number | null): (number | null)[] {
+  const last = (key: number) => hold.on?.get(key) ?? null;
+  if (keys.length && keys.every(last)) return keys.map(last);
+  const holding = (key: number) => held?.includes(key) ?? false;
+  const busy = keys.filter(holding).map(last);
+  const would = keys.map(finger);
+  const fingers = keys.map((key, i) => (holding(key) ? last(key) : null) ?? (would[i] !== null && would[i]! >= 1 && would[i]! <= 5 && !busy.includes(would[i]) ? would[i] : null));
+  const moved = !keys.every((key, i) => fingers[i] !== null || holding(key));
+  // From a chord the hand comes back, and from one key beside it as well. After a note further away only the next number tells.
+  if (moved && keys.length === 1 && (would[0] === null || would[0] < 0 || would[0] > 6)) hold.place = null;
+  const has = keys.map((key, i) => (moved && !holding(key) ? null : fingers[i]));
+  if (keys.length) hold.on = onKeys(keys, has);
+  return has;
+}
+
+/** The left hand of a bar as it is printed. As in the tune, a number says where the hand lies until the next one comes. */
+function printedLeft(notes: Note[], bar: number, flats: boolean, hold: Hold): Step[] {
   let at = 0;
+  const under = (key: number) => (hold.place === null ? null : hold.place - staffPlace(key, flats));
   return notes.map(({ keys, beats, fingers, held, signs }) => {
-    const step: Step = { hand: 'l', bar, at, beats, keys, fingers: fingers ?? keys.map(() => null), printed: fingers !== undefined, signs, ...(held?.length ? { held } : {}) };
+    if (fingers?.length && keys.length) { hold.place = staffPlace(keys[0], flats) + fingers[0]; hold.on = onKeys(keys, fingers); }
+    const step: Step = { hand: 'l', bar, at, beats, keys, fingers: fingers ?? unprinted({ keys, held }, hold, under), printed: fingers !== undefined, signs, ...(held?.length ? { held } : {}) };
     at = even(at + beats);
     return step;
   });
@@ -248,7 +271,8 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
   const { unit } = song;
   const shapes = shapesOf(song);
   const flats = hasFlats(song.key);
-  const hold: { place: number | null } = { place: null };
+  const hold: Hold = { place: null };
+  const low: Hold = { place: null };
   const asPrinted = song.left !== undefined && level === 5;
   const tune = song.left && !asPrinted ? song.tune.map(tuneOnly) : song.tune;
   const before = song.left && !asPrinted ? tuneOnly(song.pickup) : song.pickup;
@@ -256,7 +280,7 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
   // The left hand can take a note of the tune before bar 1 as well.
   const upbeat = tuneOf(before, -1, flats, hold);
   const pickup: Bar | null = before.length
-    ? { beats: lead, right: printable(upbeat.right, unit, lead), left: printable(asPrinted && song.pickupLeft?.length ? printedLeft(song.pickupLeft, -1) : withRests(upbeat.taken, lead, 'l', -1), unit, lead), chords: [] }
+    ? { beats: lead, right: printable(upbeat.right, unit, lead), left: printable(asPrinted && song.pickupLeft?.length ? printedLeft(song.pickupLeft, -1, flats, low) : withRests(upbeat.taken, lead, 'l', -1), unit, lead), chords: [] }
     : null;
   /** The last bar with a note in it. */
   const end = tune.map((notes) => !notes.every(isRest)).lastIndexOf(true);
@@ -277,7 +301,7 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     return {
       beats,
       right: printable(right, unit, beats),
-      left: printable(asPrinted ? printedLeft(song.left![bar], bar) : withRests(inside, beats, 'l', bar), unit, beats),
+      left: printable(asPrinted ? printedLeft(song.left![bar], bar, flats, low) : withRests(inside, beats, 'l', bar), unit, beats),
       chords: silent && !asPrinted ? [] : shapes[bar].filter((shape) => shape.at < beats).map(({ at, name }) => ({ at, name })),
     };
   });

@@ -106,9 +106,9 @@ const BRASS = {
   // now: the place in the music that sounds
   '.tab .disc': 'now', '.tab .lit .fret': 'now', '.tab .lit .extra .fret': 'now', '.tab .lit .word': 'now', '.bar.here > .paper': 'now', '.bar.here > .topline': 'now', '.bar.looped.here > .paper': 'now',
   '.chart .bar.here > .paper.box': 'now', '.arrow.lit path': 'now', '.arrow.lit .bass': 'now', '.arrow.lit .count': 'now', '.staffbar.here': 'now', '.barmap .here i': 'now', '.bp-chords .bar.here': 'now',
-  '.bp-hands .count.lit': 'now', '.bp-thread > .here': 'now', '.bp-shapes .due': 'now', '.strings .on': 'now', '.strings .on i': 'now', '.ls-beats .on': 'now', '.ls-strum > .here': 'now', '.ls-cover .here': 'now',
-  // now: where the fingers are, and where they go next
-  '.neck .dot circle': 'now', '.neck .dot text': 'now', '.neck .dot.next circle': 'now', '.bp-fingers .neck .dot.next circle': 'now',
+  '.bp-hands .count.lit': 'now', '.bp-thread > .here': 'now', '.strings .on': 'now', '.strings .on i': 'now', '.ls-beats .on': 'now', '.ls-strum > .here': 'now', '.ls-cover .here': 'now',
+  // now: where the fingers are
+  '.neck .dot circle': 'now', '.neck .dot text': 'now',
   // now: the step and the part of the road the player is on
   '.bp-stages .now i': 'now', '.weeks .now i': 'now', '.ls-road .here': 'now', '.ls-road .here i': 'now', '.ls-five .now': 'now',
   // the one exception: the "AI" of the name
@@ -146,6 +146,8 @@ for (const selector of Object.keys(BRASS)) need(used.has(selector), `The list of
 const HANDS = {
   '.staves .lit': 'right', '.staves .lit path, .staves .lit ellipse': 'right', '.staves .lit .abcjs-lyric, .staves .lit .abcjs-lyric tspan': 'right',
   '.staves .lit.left path, .staves .lit.left text, .staves .lit.left tspan': 'left', '.staves .lit.left path, .staves .lit.left ellipse': 'left',
+  '.keys .white.next.r .ring': 'right', '.keys .white.next.l .ring': 'left', '.keys .black.next.r .ring': 'right', '.keys .black.next.l .ring': 'left',
+  '.keys .white.on.r.soft rect': 'right', '.keys .white.on.l.soft rect': 'left', '.keys .black.on.r.soft rect': 'right', '.keys .black.on.l.soft rect': 'left',
   '.keys .on.r text': 'right', '.keys .on.l text': 'left', '.keys .on.r rect': 'right', '.keys .on.l rect': 'left', '.bp-hands .r': 'right', '.bp-hands .l': 'left',
   // The one second meaning, and only at the guitar, which has no colours of hands: in a tune with its chords the numbers
   // of the chord are blue, the tune is ink. They have the same size, so only a colour can tell them apart from the stand.
@@ -174,7 +176,7 @@ for (const file of sheets) for (const rule of rulesOf(read(file))) if (/:focus/.
 const PAIRS = [
   ...['ink', 'soft', 'muted', 'faint', 'accent-text', 'good', 'bad'].flatMap((name) => [[name, 'bg', 4.5], [name, 'panel', 4.5]]),
   ['ink', 'raised', 4.5], ['muted', 'raised', 4.5], ['bg', 'ink', 4.5], ['on-accent', 'accent', 4.5], ['on-accent', 'accent-face', 4.5], ['on-right', 'right', 4.5], ['on-left', 'left', 4.5], ['key-ink', 'on-wood', 4.5], ['key-ink', 'board-key', 4.5],
-  ['accent', 'bg', 3], ['accent', 'panel', 3], ['right', 'bg', 3], ['right', 'panel', 3], ['left', 'bg', 3], ['left', 'panel', 3], ['staff', 'bg', 3], ['focus', 'bg', 3], ['focus', 'panel', 3], ['on-wood', 'wood', 3],
+  ['accent', 'bg', 3], ['accent', 'panel', 3], ['right', 'bg', 3], ['right', 'panel', 3], ['left', 'bg', 3], ['left', 'panel', 3], ['staff', 'bg', 3], ['focus', 'bg', 3], ['focus', 'panel', 3], ['on-wood', 'wood', 4.5], ['on-wood-faint', 'wood', 4.5],
   ['string', 'bg', 2], ['line2', 'bg', 1.6], ['key-edge', 'key', 1.3], ['key-black', 'key', 7], ['board-black', 'board-key', 7],
   // a note that sounds, in the colour of its hand, on the bar that is played
   ['right', 'here over bg', 4.5], ['left', 'here over bg', 4.5], ['ink', 'here over bg', 4.5], ['ink', 'accent-soft over bg', 4.5],
@@ -201,6 +203,17 @@ for (const [look, list] of [['dark', dark], ['light', light]]) {
   }
   // A finger on a button must show: on paper, on a card and on a button of ink.
   for (const ground of ['bg', 'panel', 'raised', 'ink']) { const g = rgb(list[`--${ground}`]); const is = ratio(over(rgb(list['--press']), g), g); need(is >= 1.12, `${look}: a pressed button on --${ground} differs by ${is.toFixed(2)} to 1 and needs 1.12`); }
+}
+
+// The ring round a key that comes next is a mix of the hand and the ink of the keys. It is seen on a white key and on a black one.
+for (const [kind, ground, ink] of [['white', 'key', 'key-ink'], ['black', 'key-black', 'key']]) for (const [hand, name] of [['r', 'right'], ['l', 'left']]) {
+  const rule = rulesOf(theme).find(({ selector }) => selector === `.keys .${kind}.next.${hand} .ring`);
+  const share = Number(new RegExp(`color-mix\\(in srgb, var\\(--${name}\\) (\\d+)%, var\\(--${ink}\\)\\)`).exec(rule?.text ?? '')?.[1]) / 100;
+  for (const [look, list] of [['dark', dark], ['light', light]]) {
+    const [a, b, g] = [name, ink, ground].map((x) => rgb(list[`--${x}`]));
+    const is = ratio([0, 1, 2].map((i) => a[i] * share + b[i] * (1 - share)), g);
+    need(is >= 3, `${look}: the ring of the ${name} hand on a ${kind} key is ${is.toFixed(2)} to 1 and needs 3`);
+  }
 }
 
 // A stroke that passes the strings is fainter than one that is played softly, and still seen from the stand.

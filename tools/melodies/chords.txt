@@ -49,6 +49,10 @@ Esus4   022200  023400
 Dmaj7   xx0222  xx0111
 Amaj7   x02120  x02130
 Bm7     x20202  x10203
+# With another note in the bass.
+G/B     x20033  x10034
+D/F#    200232  100243
+C/G     332010  342010
 F#m     244222  134111
 Bb      x13331  x12341
 B       x24442  x12341

@@ -19,8 +19,8 @@
 .bp-tab { position: relative; }
 /* Where the player wants the music small, its words stay as they were measured. */
 .bp-tab.close .tab { --least: 0px; }
-:is(.bp-page, .bp-now) .tab .chordname.same { opacity: var(--pale); }
-:is(.bp-page, .bp-now) .tab .bar.here .chordname { opacity: 1; }
+.bp-page .tab .chordname.same { opacity: var(--pale); }
+.bp-page .tab .bar.here .chordname { opacity: 1; }
 .bp-number { position: absolute; left: 0; top: 8px; font-size: max(20px, var(--least, 0px)); line-height: 1; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bp-tab .bp-number { transform: translateY(-86%); }
 .bp-count { position: absolute; left: 0; right: 0; display: grid; place-items: center; pointer-events: none; }
@@ -38,7 +38,7 @@
 .bp-chords.tight .bar { align-items: flex-end; padding-bottom: 8px; } .bp-chords.tight .barnum { top: 5px; }
 .bp-chords .barnum b { margin-left: 10px; font-weight: 650; color: var(--soft); }
 .bp-chords .forapp .chordbig { color: var(--faint); } .bp-chords .forapp .chordbox { opacity: 0.55; }
-.bp-chord { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
+.bp-chords .full .bp-chord { flex: 1 1 auto; } .bp-chord { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
 /* The number of the bar and the name of the part stand above the chord. */
 .pictures:not(.beside) .bar { align-items: flex-start; padding-top: 40px; }
 .beside .bp-chord { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px; }
@@ -46,7 +46,7 @@
 .bar:not(.here) > .same .chordbig { opacity: var(--pale); }
 .bar:not(.here) > .same .chordbox, .bar:not(.here) > .same .keys { opacity: 0.55; }
 .bp-chords sup { margin-left: 0.06em; font-size: 0.6em; line-height: 0; vertical-align: baseline; position: relative; top: -0.467em; }
-:is(.bp-page, .bp-now) .staves .same:not(.due) { opacity: var(--pale); }
+.bp-page .staves .same:not(.due) { opacity: var(--pale); }
 .only-l .abcjs-v0:is(path), .only-l .abcjs-v0 path, .only-r .abcjs-v1:is(path), .only-r .abcjs-v1 path { opacity: 0.36; }
 .only-l .abcjs-v0 :is(.abcjs-lyric, .abcjs-annotation) { opacity: 0.5; }
 .only-l .lit:not(.left) { color: inherit; }
@@ -64,13 +64,10 @@
 .bp-stage.off .bp-paper { transform: scale(var(--share)); --least: calc(20px / var(--share)); }
 .bp-stage.covered .bp-paper { opacity: 0; visibility: hidden; }
 .bp-help { position: absolute; left: var(--edge); right: var(--edge); top: 12px; bottom: var(--under); }
-.bp-fingers { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
-.bp-now { width: 100%; display: grid; align-content: center; }
-.bp-shapes { display: grid; gap: 20px 28px; justify-content: center; align-content: center; flex: 1; }
-.bp-shapes > div { padding: 12px 18px; border-radius: 22px; border: 3px solid transparent; }
-/* The board is dark wood in both looks, so the next notes are written in the colour of its strings. */
-.bp-fingers .neck .dot.next text { fill: var(--on-wood); } .bp-fingers .neck .dot.next circle { stroke: var(--accent-wood); }
-.bp-shapes .due { border-color: var(--accent); background: var(--accent-soft); }
+/* The fingers below the music, here and in the lessons. Six strings need more height than the keys, or their numbers are too small. */
+[data-below] { display: grid; grid-template-rows: minmax(0, 1fr) var(--below); row-gap: 24px; }
+[data-below='piano'] { --below: clamp(160px, 21%, 220px); } [data-below='guitar'] { --below: clamp(240px, 34%, 290px); }
+.bp-below { min-width: 0; min-height: 0; } .bp-below svg { display: block; } .bp-below .keys .letter { font-size: max(20px, var(--least, 0px)); }
 
 .bp-thread { position: absolute; left: var(--edge); right: 132px; bottom: 26px; height: 5px; display: flex; gap: 3px; animation: bp-arrive 0.3s; }
 .bp-thread > i { flex: 1; border-radius: 3px; background: var(--line2); }
@@ -136,7 +133,20 @@
 .bp-strip.ended { min-height: 120px; }
 .ended .bp-side { flex: 1; } .ended .bp-side b { font-size: 34px; } 
 .ended .bp-go { width: 640px; } .ended .bp-go b { font-size: 40px; }
-.ended .bp-go.long { gap: 5px; } .ended .bp-go.long b { max-height: 2.1em; overflow: hidden; font-size: 32px; line-height: 1.05; white-space: normal; text-wrap: balance; }
+.ended .bp-go.long { gap: 5px; } .ended .bp-go.long b { max-height: 2.26em; margin-bottom: -0.16em; padding-bottom: 0.16em; overflow: hidden; font-size: 32px; line-height: 1.05; white-space: normal; text-wrap: balance; }
+
+/* Beside "Next song" the tools stand a little closer, and closer still on a smaller iPad. None of them may be cut off. */
+@media (min-width: 1251px) {
+  .bp-strip:has(.next) .bp-tool:not(.back, .alone) { padding: 0 14px; } .bp-strip:has(.next) .bp-tool.leave { width: 76px; min-width: 76px; padding: 0; }
+  .bp-strip:has(.next) .bp-tempo { grid-template-columns: 58px max-content 58px; } .bp-strip:has(.next) .bp-two { gap: 0; padding: 0 2px; } .bp-strip:has(.next) .bp-two button { padding: 0 11px; }
+}
+@media (min-width: 1101px) and (max-width: 1250px) {
+  .bp-strip .bp-tool:not(.back, .alone) { min-width: 80px; padding: 0 9px; } .bp-strip .bp-tool.leave { width: 72px; min-width: 72px; padding: 0; }
+  .bp-strip .bp-tempo { grid-template-columns: 58px max-content 58px; } .bp-strip .bp-two { gap: 0; padding: 0 2px; } .bp-strip .bp-two button { padding: 0 14px; }
+  .bp-strip .next { min-width: 0; padding: 0 14px; } .bp-strip .bp-go:not(.wide) { min-width: 180px; padding: 0 16px; }
+  .bp-strip:has(.next) { gap: 10px; } .bp-strip:has(.next) .bp-go { min-width: 146px; } .bp-strip:has(.next) .bp-tool:not(.leave) { padding: 0 6px; }
+  .bp-strip:has(.next) .bp-tool.leave { width: 60px; min-width: 60px; } .bp-strip:has(.next) .bp-two button { padding: 0 7px; }
+}
 
 /* ---- about a song ---- */
 .bp-facts { height: 100%; overflow: auto; display: flex; gap: 56px; padding: 16px 0; font-size: 22px; line-height: 1.35; color: var(--soft); }
@@ -177,6 +187,10 @@
   .bp-tool { padding: 0 14px; } .bp-tool.leave { width: 76px; min-width: 76px; } .bp-tool.back { padding: 0 12px 0 10px; }
   .bp-tempo { grid-template-columns: 64px 136px 64px; } .bp-two { padding: 0 6px; }
   .bp-side, .bp-go { min-height: 104px; } .bp-go { flex: 1; } .ended .bp-go { flex: 1 0 100%; } .ended .bp-side { flex: 1; }
+}
+@media (max-width: 900px) {
+  .bp-tool { min-width: 72px; padding: 0 5px; } .bp-tool.leave { width: 58px; min-width: 58px; } .bp-tempo { grid-template-columns: 46px max-content 46px; }
+  .bp-two { gap: 0; padding: 0; } .bp-two button { padding: 0 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .bp-row { animation: none; } .bp-paper, .bp-slot, .bp-desk, .on .bp-desk { transition: none; } }
