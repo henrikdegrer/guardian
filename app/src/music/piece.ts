@@ -133,10 +133,15 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
   const chart = partOf(song) === 'chords';
   const bare = !chart && !harmony.some((chords) => chords.length);
   const strums = strumsOf(song, goal);
-  // At the first level a bar with two chords has two strums.
-  const strum = (level: number, bar = 0) => (level <= 1 && (harmony[bar]?.length ?? 1) > 1
-    ? downOn(song.beats, [0, secondChordAt(song.beats)])
-    : strums[Math.min(level, strums.length) - 1].pattern);
+  // A bar with two chords has a strum for each: at the first level these two, and at the others one more where the second chord would have none, as on 3 in a bar of three beats.
+  const strum = (level: number, bar = 0): Pattern => {
+    const from = secondChordAt(song.beats);
+    const two = (harmony[bar]?.length ?? 1) > 1;
+    if (level <= 1 && two) return downOn(song.beats, [0, from]);
+    const { pattern } = strums[Math.min(level, strums.length) - 1];
+    const at = (from * pattern.marks.length) / song.beats;
+    return two && !/[^-]/.test(pattern.marks.slice(at)) ? { ...pattern, marks: `${pattern.marks.slice(0, at)}D${pattern.marks.slice(at + 1)}` } : pattern;
+  };
   const strummed = (level: number): Sound[] => {
     const shapes = { ...shapesNow(), ...Object.fromEntries(Object.entries(song.shapes ?? {}).map(([chord, shape]) => [chord, library.shapes[shape]])) };
     return harmony.flatMap((chords, b) => (chords.length ? strumBar(strum(level, b), chords, shapes) : [])

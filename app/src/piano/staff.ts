@@ -73,7 +73,8 @@ export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }:
   svg.removeAttribute('style');
   svg.classList.add('p-staff');
   const height = Math.ceil((ink.height + 6) * scale);
-  svg.setAttribute('viewBox', `0 ${(ink.y - 3).toFixed(1)} ${(width / scale).toFixed(1)} ${(ink.height + 6).toFixed(1)}`);
+  // A row may be a hair wider than its place. Then all of it is drawn that much smaller, or its last bar line would be cut off.
+  svg.setAttribute('viewBox', `0 ${(ink.y - 3).toFixed(1)} ${Math.max(width / scale, ink.x + ink.width).toFixed(1)} ${(ink.height + 6).toFixed(1)}`);
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
   svg.setAttribute('role', 'img');

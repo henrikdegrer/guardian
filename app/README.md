@@ -77,7 +77,7 @@ node tools/tests/piano-road.mjs                 # checks the words, songs and ex
 node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
 node tools/tests/piano-words-spring.mjs         # the same for steps 7 to 21: the songs that took the place of the carols, and the winter step
 node tools/tests/hands.mjs                      # checks the fingers below the music at every moment of every song, and what the piano's steps say about the hand
-node tools/tests/band.mjs                       # plays every tune with a clock of its own, and looks when the page is told what
+node tools/tests/band.mjs                       # plays every tune with a clock of its own, looks when the page is told what, and whether the guitar strums every chord of a bar
 node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers
 node tools/tests/tunes.mjs                      # holds the tab of the guitar and the notes of the piano against each other, song by song
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side

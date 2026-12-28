@@ -182,17 +182,22 @@ function fitNotes(music: Music, box: Box, range: Range, inView: number): Fit {
     const size = fitStaves(music.piece as PianoPiece, music.level, music.sounds, list, width, row, { most: MOST / STAFF, least: SMALLEST, numbers: NUMBERS });
     return { ...plain, kind: 'staves', perRow, rows, size, row, gap, numbers: NUMBERS };
   };
-  // The page before "Play" shows four bars. When they press each other in one row, two rows are easier to read. They need not be
-  // larger, and above the keys they may be smaller, as long as they are large enough.
+  // The page before "Play" shows four bars, and a song of five to eight bars stands whole on its page. When the notes press each
+  // other with four bars in a row, two in a row are easier to read. They need not be larger, and above the keys they may be smaller,
+  // as long as they are large enough and no bar goes out of view.
   let tight = false;
   for (const [perRow, wanted, gain, under = Infinity] of ways) {
     if (best && best.size >= under) continue;
     // Six bars are only for a song whose notes would be small otherwise.
     if (long && perRow === 2 && best && best.size * STAFF >= ENOUGH) break;
-    const way = page(perRow, Math.min(wanted, Math.ceil(count / perRow)));
-    if (best && !(tight && way.size * STAFF >= ENOUGH) && way.size <= best.size * (!fits(best.size) ? 1.01 : tight ? 0.9 : gain)) continue;
+    const rows = Math.min(wanted, Math.ceil(count / perRow));
+    const freer = tight && perRow * rows >= Math.min(count, inView);
+    if (best && !freer && best.size * STAFF >= enough) continue;
+    const way = page(perRow, rows);
+    if (best && !(freer && way.size * STAFF >= ENOUGH) && way.size <= best.size * (!fits(best.size) ? 1.01 : freer ? 0.9 : gain)) continue;
     best = way;
-    tight = inView <= 4 && count > 2 && pressed(music.piece as PianoPiece, music.level, music.sounds, [first, Math.min(first + count, first + perRow) - 1], width, way.size, NUMBERS);
+    if (freer) break;
+    tight = (inView <= 4 ? count > 2 : count > 4 && count <= 8 && way.size * STAFF >= enough) && pressed(music.piece as PianoPiece, music.level, music.sounds, [first, Math.min(first + count, first + perRow) - 1], width, way.size, NUMBERS);
     if (way.size * STAFF >= enough && !tight) break;
   }
   // A sheet of one's own can be too full for any of them. Its rows may not lie on each other, so there are fewer of them then.
@@ -401,7 +406,11 @@ export function fitWhole(music: Music, box: Box, range: Range, low = false): Fit
   };
   // Fewer pages are a gain only when the music is large enough on them.
   const better = (a: Way, b: Way) => Number(b.good) - Number(a.good) || (a.good ? a.pages - b.pages : 0) || clearer(a, b) || a.pages - b.pages;
-  const { perRow, rows, size } = (count > 2 ? [4, 2] : [2]).map(wayOf).sort(better)[0];
+  const [best, other] = (count > 2 ? [4, 2] : [2]).map(wayOf).sort(better);
+  // As on the page for playing: when the notes of five to eight bars press each other, two bars in a row are easier to read.
+  const press = kind === 'staves' && count > 4 && count <= 8 && other.perRow < best.perRow && other.pages === 1 && other.size * STAFF >= ENOUGH
+    && pressed(piece as PianoPiece, level, music.sounds, [first, first + best.perRow - 1], width, best.size, 0);
+  const { perRow, rows, size } = press ? other : best;
   return spread(tab?.(perRow, rows) ?? { ...plain, kind, perRow, rows, size, row: roomOf(rows), gap }, height);
 }
 

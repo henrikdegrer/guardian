@@ -1,7 +1,7 @@
 // The fingers on the page while the music plays, at both instruments, on the stand and in the lessons: the keys, the neck or the
 // shapes are there before the music and stay while it plays, the note that sounds is the full one, a ring says where the hand goes,
 // nothing moves when it starts, everything has room on every page the app has, also a sheet of one's own, and the switch counts for
-// both places, can always be tapped, and is remembered.
+// both places, can always be tapped, and is remembered. And the notes above the keys do not press each other.
 // Which key and which finger it is at every moment is worked out without a page, in tools/tests/hands.mjs.
 const path = require('path');
 const { createRequire } = require('module');
@@ -54,6 +54,20 @@ function readFingers() {
     tool: button?.innerText.replace(/\s+/g, ' ') ?? '',
     counting: all('.bp-page .count-in').length > 0,
   };
+}
+
+/** The rows of notes in view: the least room between two notes of a hand, in heads of a note, and whether the line at the end is there. */
+function readRows() {
+  const box = (el) => el.getBoundingClientRect();
+  const page = document.querySelector('.bp-full .bp-page') ?? document.querySelector('.bp-page');
+  return [...page.querySelectorAll('.staves')].filter((row) => row.getClientRects().length > 0).map((row) => {
+    const rooms = [0, 1].flatMap((voice) => {
+      const notes = [...row.querySelectorAll(`.abcjs-note.abcjs-v${voice}`)].map((note) => [...note.querySelectorAll('.abcjs-notehead')].map(box)).filter((heads) => heads.length);
+      return notes.slice(1).map((heads, i) => (Math.min(...heads.map(({ left }) => left)) - Math.max(...notes[i].map(({ right }) => right))) / heads[0].width);
+    });
+    const line = [...row.querySelectorAll('.abcjs-bar')].map(box).sort((a, b) => b.right - a.right)[0];
+    return { bars: row.querySelectorAll('.staffbar').length, room: Math.round(Math.min(...rooms) * 100) / 100, shut: box(row.querySelector('svg')).right - line.left > line.width * 0.7 };
+  });
 }
 
 module.exports = async ({ ok, newPage, site }) => {
@@ -410,6 +424,37 @@ module.exports = async ({ ok, newPage, site }) => {
     }
   };
 
+  // ---------- the notes above the keys ----------
+  const theNotes = async () => {
+    // Eight bars with up to eight notes each. With four bars in a row the heads touch, and long notes stand as close as short ones.
+    const wrong = [];
+    for (const size of SIZES.slice(0, 3)) {
+      const tools = await open('piano', size);
+      await tools.song('mou');
+      await tools.tool('Level', '1');
+      const look = async (where) => { const rows = await tools.page.evaluate(readRows); if (rows.reduce((sum, { bars }) => sum + bars, 0) !== 8 || rows.some(({ room }) => room < 0.5)) wrong.push(`${size.join(' by ')}, ${where}: ${rows.map(({ bars, room }) => `${bars} bars with ${room}`)}`); };
+      await look('on the stand');
+      await tools.tap('[data-do=full]:visible');
+      await look('in the full screen');
+      if (await tools.page.locator('.bp-margin [data-do=size]').count()) wrong.push(`${size.join(' by ')}: the full screen has a button for another size`);
+      await tools.close();
+    }
+    ok(!wrong.length, 'A short song full of notes stands whole on its page, and its notes do not press each other', some(wrong));
+    // Two rows that were a hair too wide for the page. The line at their end was cut off.
+    const torn = [];
+    for (const [id, level, size, bar] of [['osg', '2', [1376, 844], 1], ['po', '3', [1376, 1032], 9]]) {
+      const tools = await open('piano', size);
+      await tools.song(id);
+      await tools.tool('Level', level);
+      await tools.page.locator(`.bp-bars button[aria-label="Go to bar ${bar}"]`).click();
+      await tools.page.clock.runFor(400);
+      const rows = await tools.page.evaluate(readRows);
+      if (rows.length < 2 || rows.some(({ shut }) => !shut)) torn.push(`${id}, level ${level}: ${rows.map(({ shut }) => (shut ? 'a line' : 'no line'))}`);
+      await tools.close();
+    }
+    ok(!torn.length, 'Every row ends with a line', some(torn));
+  };
+
   // ---------- sheets of one's own ----------
   const myOwn = async (size) => {
     const base = { beats: 4, tempo: 80, pick: [] };
@@ -447,8 +492,8 @@ module.exports = async ({ ok, newPage, site }) => {
   };
 
   // Three pages at a time.
-  const work = [...STAND.map((one) => () => onTheStand(one)), ...LESSONS.map((one) => () => inALesson(one)), ...TWICE.map((one) => () => theSecondRound(one)), beforeItPlays, turned, theArrows, theSwitch, eachItsOwn, theHandMoves, ...[...SIZES, NARROW].map((size) => () => amongTheTools(size)), ...[SIZES[0], SIZES[2]].map((size) => () => myOwn(size))];
-  // ONLY=before,turned,arrows,tools,own,moves,twice: just these.
-  if (process.env.ONLY) work.splice(0, work.length, ...process.env.ONLY.split(',').map((name) => ({ before: beforeItPlays, turned, arrows: theArrows, tools: () => amongTheTools(SIZES[1]), own: async () => { await myOwn(SIZES[0]); await myOwn(SIZES[2]); }, moves: theHandMoves, twice: async () => { for (const one of TWICE) await theSecondRound(one); } })[name]));
+  const work = [...STAND.map((one) => () => onTheStand(one)), ...LESSONS.map((one) => () => inALesson(one)), ...TWICE.map((one) => () => theSecondRound(one)), beforeItPlays, turned, theArrows, theSwitch, eachItsOwn, theHandMoves, theNotes, ...[...SIZES, NARROW].map((size) => () => amongTheTools(size)), ...[SIZES[0], SIZES[2]].map((size) => () => myOwn(size))];
+  // ONLY=before,turned,arrows,tools,own,moves,notes,twice: just these.
+  if (process.env.ONLY) work.splice(0, work.length, ...process.env.ONLY.split(',').map((name) => ({ before: beforeItPlays, turned, arrows: theArrows, tools: () => amongTheTools(SIZES[1]), own: async () => { await myOwn(SIZES[0]); await myOwn(SIZES[2]); }, moves: theHandMoves, notes: theNotes, twice: async () => { for (const one of TWICE) await theSecondRound(one); } })[name]));
   await Promise.all([1, 2, 3].map(async () => { while (work.length) await work.shift()(); }));
 };

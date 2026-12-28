@@ -53,6 +53,8 @@ function pageFaults(least) {
       if (all.some(({ box }) => box.left < paper.left - 1 || box.right > innerWidth)) faults.add(`${name} is cut off`);
       if (all.some(({ box, group }) => box.right > group.querySelector('.paper').getBoundingClientRect().right + 12)) faults.add(`${name} reaches into the next bar`);
       if (name !== '.fret') all.sort((a, b) => a.box.left - b.box.left).forEach(({ box }, i) => { if (i && box.left < all[i - 1].box.right - 0.5) faults.add(`two of ${name} touch`); });
+      // "Am Em" with less than a quarter of a letter between them reads like one name. On pause the whole page is drawn smaller.
+      if (name === '.chordname') all.forEach(({ el, box, group }, i) => { if (i && group === all[i - 1].group && box.left < all[i - 1].box.right + (size(el) * el.getScreenCTM().a) / 4) faults.add(`${all[i - 1].el.textContent} and ${el.textContent} stand close together`); });
       if (least && all.some(({ el }) => size(el) < least[name] - 0.1)) faults.add(`${name} in ${Math.min(...all.map(({ el }) => size(el)))} px`);
     }
     for (const bar of row.matches('.bp-chords') ? row.querySelectorAll('.bar') : []) {

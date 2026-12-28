@@ -178,11 +178,13 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
 }
 
 function ChordNames({ chords, before, beats, width, gap, size, first, left }: { chords: string[]; before?: string; beats: number; width: number; gap: number; size: number; first: boolean; left: number }) {
+  // Two names in one bar keep a gap between them. Where the strings are far apart, half a bar has no room for a large one.
+  const most = chords.length > 1 ? ((secondChordAt(beats) / beats) * (width - gap)) / (0.85 * chords[0].length + 0.3) : size;
   return (
     <>
       {chords.map((name, i) => {
         const same = i === 0 && !first && before === name;
-        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? 0.85 * gap + (secondChordAt(beats) / beats) * (width - gap) : left} y={(TOP - 0.92) * gap} fontSize={size}>{name}</text>;
+        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? 0.85 * gap + (secondChordAt(beats) / beats) * (width - gap) : left} y={(TOP - 0.92) * gap} fontSize={Math.min(size, most)}>{name}</text>;
       })}
     </>
   );

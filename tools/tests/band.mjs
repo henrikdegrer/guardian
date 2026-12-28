@@ -1,7 +1,8 @@
 // Runs the real band of the app (app/src/music/band.ts) without a browser and without a sound, with a clock of its own, and
 // looks at the fingers whenever the page is told something. It must not matter whether the page is drawn at once or a few
 // milliseconds later. And a hand sees where it goes before it has to be there, in every round, also the one that the player
-// plays, for which nothing lights up. What the fingers look like is checked in hands.mjs. Run it with: node tools/tests/band.mjs
+// plays, for which nothing lights up. What the fingers look like is checked in hands.mjs. On the guitar every chord that stands in
+// a bar is strummed there, at every strum. Run it with: node tools/tests/band.mjs
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -109,6 +110,17 @@ for (const piece of [...pianoPieces, ...guitarPieces.filter(({ views }) => views
   }
 }
 
+// ---- the chords of the guitar: whoever sees the name and the shape of a chord in a bar also has a moment to play it ----
+let strummed = 0;
+for (const piece of guitarPieces) for (const { n, name } of piece.levels.chords) {
+  const sounds = piece.sounds('chords', n);
+  piece.harmony.forEach((chords, bar) => {
+    const played = sounds.filter((sound) => sound.bar === bar).map(({ chord }) => chord);
+    strummed += chords.length;
+    for (const chord of new Set(chords)) if (!played.includes(chord)) problems.push(`guitar, ${piece.id}, strum ${n} (${name}): bar ${bar + 1} has ${chord} in it, and no strum plays it`);
+  });
+}
+
 // ---- the same band once more, with a clock that begins at 0 again ----
 {
   const piece = pianoPieces.find(({ id }) => id === 'oj');
@@ -121,6 +133,6 @@ for (const piece of [...pianoPieces, ...guitarPieces.filter(({ views }) => views
   const again = await beats();
   if (once !== again) problems.push(`piano, ${piece.id}: with a new clock the music is somewhere else: ${again.slice(0, 60)}, and before ${once.slice(0, 60)}`);
 }
-console.log(`The page was told something ${moments} times, and the hands moved ${moves} times`);
+console.log(`The page was told something ${moments} times, the hands moved ${moves} times, and ${strummed} chords were strummed`);
 console.log(problems.length ? `PROBLEMS\n  ${problems.slice(0, 40).join('\n  ')}\n${problems.length} problems` : 'no problems');
 process.exit(problems.length ? 1 : 0);
