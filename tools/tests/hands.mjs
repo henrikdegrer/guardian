@@ -10,7 +10,7 @@ globalThis.window = { localStorage: { getItem: () => null, setItem: () => {}, re
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ guitarPiece, guitarPieces, pianoPiece, pianoPieces }, { dotsAt, fretsOf, keysAt, picksOf, pressesOf }, { repeatedIn }, { pianoSheetToSong }, { toSong }] = await Promise.all(['music/piece.ts', 'stand/places.ts', 'piano/stand.ts', 'piano/sheet.ts', 'lib/sheet.ts'].map(load));
+const [{ guitarPiece, guitarPieces, pianoPiece, pianoPieces }, { dotsAt, fretsOf, keysAt, picksOf, pressesOf }, { repeatedIn }, { pianoSheetToSong }, { toSong }, { steps }, { pianoEntry, pianoLibrary }] = await Promise.all(['music/piece.ts', 'stand/places.ts', 'piano/stand.ts', 'piano/sheet.ts', 'lib/sheet.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts'].map(load));
 
 const problems = [];
 let where = '';
@@ -73,6 +73,7 @@ const sayKeys = (seen) => [...seen].map(([key, one]) => `${key}:${one.finger ?? 
 
 let told = 0;
 let notes = 0;
+let broken = 0;
 /** With two voices in one hand a key can be held while the others move. Then only the keys that sound are looked at. */
 function checkKeys(piece, view, level, name = piece.id, voices = false) {
   const sounds = piece.sounds(view, level);
@@ -93,6 +94,16 @@ function checkKeys(piece, view, level, name = piece.id, voices = false) {
       const most = finger - its === 3 && chordal(keys.map(([one]) => one)) ? 2.5 : 1.5;
       need(Math.abs(along(key) - along(other)) - (finger - its) <= most, `beat ${at}: the ${hand} hand would have to reach from ${others[i - 1]} to ${[key, finger]}`);
     });
+  }
+  // A broken chord is one shape. The hand lies on all of its keys from the first one to the last.
+  let chord = null;
+  for (const hand of ['r', 'l']) for (const { ids, at, place } of hands[hand]) {
+    const { lies: all } = byId.get(ids[0]);
+    if (!all) { chord = null; continue; }
+    broken++;
+    need(all.every(([key, finger]) => place.get(key) === finger), `beat ${at}: the ${hand} hand breaks ${all.join(' and ')}, and lies on ${sayKeys(new Map([...place].map(([key, finger]) => [key, { finger }])))}`);
+    need(chord?.all !== all || chord.place === place, `beat ${at}: the ${hand} hand moves in the middle of a chord`);
+    chord = { all, place };
   }
   const alone = hands.l.length && hands.r.length ? [{ mute: { r: true } }, { mute: { l: true } }, { mute: { l: true }, loop: { a: 0, b: Math.min(3, piece.bars - 1) }, rounds: 2 }, ...(piece.lead ? [{ mute: { r: true }, ...round(piece) }] : [])] : [];
   for (const way of [...ways(piece), ...alone]) {
@@ -194,28 +205,105 @@ function checkNeck(piece, level, name = piece.id) {
 for (const piece of pianoPieces) for (const view of piece.views) for (const { n } of piece.levels[view]) checkKeys(piece, view, n);
 for (const piece of guitarPieces) if (piece.views.includes('notes')) for (const { n } of piece.levels.notes) checkNeck(piece, n);
 
-// ---- the hand moves where the lessons say so ----
-const played = (id, level, hand) => { const piece = pianoPieces.find((p) => p.id === id); return pressesOf(piece.sounds(piece.views[0], level), hand); };
-/** The bars in which the right hand takes a new place, counted from 1. */
-const moves = (id, level = 1) => played(id, level, 'r').flatMap(({ place, bar }, i, all) => (i && place !== all[i - 1].place ? [bar + 1] : []));
-where = 'the lesson about the hand that moves';
-need(String(moves('tw')) === '1,3,9,11', `Twinkle has moves in bars 1, 3, 9 and 11, and the keys show ${moves('tw')}`);
-need(String(moves('cc')) === '3,5', `Can-can moves in bars 3 and 5, and the keys show ${moves('cc')}`);
-const onG = played('tw', 1, 'r').find(({ keys }) => keys.some(([key]) => key === 67));
-need(onG.place.get(67) === 4 && onG.place.get(69) === 5 && !onG.place.has(60), `When 4 plays G in Twinkle the thumb is no longer on C, and the keys show ${[...onG.place].map(([k, f]) => `${f} on ${k}`)}`);
+// ---- the hand lies and moves where the lessons say so ----
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+const nameOf = (key) => `${NAMES[key % 12]}${Math.floor(key / 12) - 1}`;
+/** A place of the hand from left to right: "C4 1, D4 2". */
+const lies = ({ place }) => [...place].sort(([x], [y]) => x - y).map(([key, finger]) => `${nameOf(key)} ${finger}`).join(', ');
+/** What a hand plays in a song the way a step brings it: only some of its bars, or its chords and not its tune. */
+const played = (id, level, hand = 'r', { bars, view = 'tune' } = {}) => {
+  const piece = pianoEntry(pianoLibrary.find((song) => song.id === id).piano, { view, bars });
+  return pressesOf(piece.sounds(piece.views[0], level), hand);
+};
+/** Every new place of a hand and the bar in which it takes it, counted from 1: "3: D4 1, E4 2". */
+const places = (...song) => played(...song).flatMap((press, i, all) => (i && press.place === all[i - 1].place ? [] : [{ bar: press.bar + 1, lies: lies(press) }]));
+const moves = (...song) => places(...song).slice(1).map(({ bar }) => bar).join(',');
+/** Where the hand lies in these bars, each place once. Bar 0 is the upbeat. */
+const during = (from, to, ...song) => [...new Set(played(...song).filter(({ bar }) => bar >= from - 1 && bar < to).map(lies))].join(' then ');
+/** The words have to stand in the step. So a sentence that changes does not leave its statement behind. */
+let quoted = 0;
+const says = (id, words, has, should) => {
+  quoted += 1;
+  where = `${id}, "${words}"`;
+  need(JSON.stringify(steps.find((step) => step.id === id)).replaceAll('\u00a0', ' ').replaceAll('\u2011', '-').includes(words), 'nobody says this any more');
+  need(String(has) === String(should), `the keys on the page show ${has}, and not ${should}`);
+};
+const C_TO_G = 'C4 1, D4 2, E4 3, F4 4, G4 5';
 
-where = 'the lessons with Silent Night';
-// "While that long note sounds, look at the D that comes next: finger 5 in bar 5, finger 3 in bar 17." "Lay your right hand on B, C, D,
-// E, F and leave it there." "Bar 21 jumps down with 5, 3, 1. Then the hand moves down."
-need(String(moves('sn')) === '5,9,17,21,22', `Silent Night has moves in bars 5, 9, 17, 21 and 22, and the keys show ${moves('sn')}`);
+says('moving-hand', 'There are only four moves: up in bars 1 and 9, down in bars 3 and 11', moves('tw', 1), '1,3,9,11');
+says('moving-hand', 'Put finger 4 on that G. Is your thumb over D, and not still over C?', during(1, 2, 'tw', 1), 'C4 1 then G4 4, A4 5');
+says('moving-hand', 'The hand moves twice, each time when a key comes again: G with 5, then 4, in bar 3, and D with 1, then 2, in bar 5', places('cc', 1, 'r', { bars: [9, 16] }).map(({ bar, lies: has }) => `${bar}: ${has}`).join(' | '), `1: ${C_TO_G} | 3: D4 1, E4 2, F4 3, G4 4, A4 5 | 5: ${C_TO_G}`);
+
+says('c-and-g7', 'on four keys with fingers 1 to 4: the B just below middle C, then C, D and E', during(1, 4, 'bd', 3, 'r', { bars: [1, 4] }), 'B3 1, C4 2, D4 3, E4 4');
+says('c-and-g7', 'In bar 3 only the A lies between your thumbs', [during(3, 3, 'bd', 3), during(3, 3, 'bd', 3, 'l')], ['B3 1, C4 2, D4 3, E4 4', 'C3 5, F3 2, G3 1']);
+
+// In bar 10 the thumb is there as soon as finger 3 has the long A, and with the next key the hand has closed.
+says('f-chord', 'The hand moves after the long notes in bars 8, 10 and 12. In bar 9 it opens for high C', places('bd', 3).map(({ bar, lies: has }) => `${bar}: ${has}`).join(' | '), '0: B3 1, C4 2, D4 3, E4 4 | 8: E4 1, F4 2, G4 3 | 9: B4 4, C5 5 | 10: D4 1, A4 3 | 10: E4 2, F4 3, G4 4, A4 5 | 12: B3 1, C4 2, D4 3, E4 4');
+says('f-chord', 'From F to G7 finger 2 of the left hand stays, and only the thumb moves', during(10, 11, 'bd', 3, 'l'), 'F3 2, A3 1 then C3 5, F3 2, G3 1');
+
+says('three-beats', 'In bar 3 of My Bonnie the thumb plays G and then E, two keys down', during(3, 3, 'bon', 2).split(' then ')[1], 'E4 1');
+says('three-beats', 'take the thumb back to G and let it wait', during(4, 5, 'bon', 2), 'G4 1, B4 2, C5 3, D5 4, E5 5');
+says('three-beats', 'The hand moves in bars 5, 6, 10 and 13', moves('ag', 2), '5,6,10,13');
+says('three-beats', 'Begin with an open hand: thumb on E, finger 5 on high C', during(0, 3, 'bra', 5), 'E4 1, G4 2, A4 3, B4 4, C5 5');
+says('three-beats', 'In bar 18 the right hand moves one key up, and finger 3 takes high C', during(17, 18, 'bon', 3), 'G4 1, A4 2, B4 3, C5 4, D5 5 then A4 1, B4 2, C5 3, D5 4, E5 5');
+
+says('thumb-under', 'runs down a whole scale to middle C: 5 4 3 2 1, and then finger 3 goes over the thumb to E', during(7, 8, 'cc', 1, 'r', { bars: [1, 9] }), `C4 1, D4 2, E4 3, F4 4 then F4 1, G4 2, A4 3, B4 4, C5 5 then C4 1, D4 2, E4 3`);
+says('thumb-under', 'In bar 2 fingers 4, 2 and 4 slide one key down and play the same again', during(2, 2, 'mou', 1), 'B4 2, D#5 4 then A4 1, Bb4 2, D5 4');
+says('thumb-under', 'In bar 3 the thumb takes C right after the E, so finger 5 reaches the high A', during(3, 4, 'mou', 1).split(' then ').at(-1), 'C5 1, E5 2, G5 4, A5 5');
+says('thumb-under', 'In bar 3 finger 2 goes over the thumb to G, in bar 7 finger 3 to E', moves('can', 4), '3,7');
+
+says('read-jumps', 'Did your right hand stay in one place from bar 4 to the rest in bar 6?', [during(4, 5, 'bra', 2), moves('bra', 2).startsWith('4,6,')], ['D4 1, E4 2, F4 3, G4 4, A4 5', true]);
+says('read-jumps', 'Only the last F gets finger 2, because the hand sets off for bar 7', [played('bra', 2).filter(({ bar }) => bar === 5).map((press) => `${nameOf(press.keys[0][0])} ${press.keys[0][1]}`), during(6, 6, 'bra', 2)], ['F4 3', 'D4 1', 'F4 2', 'D4 1, E4 2, F4 3, G4 4, A4 5 then F4 2, A4 3, B4 4']);
+says('read-jumps', 'from middle C with the thumb up to A with finger 4', during(4, 5, 'try', 3).split(' then ').at(-1), 'C4 1, G4 3, A4 4, C5 5');
+says('read-jumps', 'In bar 7 only the A lies between your thumbs', [during(7, 7, 'try', 3).split(' then ').at(-1), during(7, 7, 'try', 3, 'l')], ['B3 1, C4 2, D4 3', 'C3 5, F3 2, G3 1']);
+says('read-jumps', 'Begin with an open hand: C, E, G and high C with 1, 2, 3 and 5', during(1, 2, 'bun', 2), 'C4 1, E4 2, G4 3, C5 5');
+says('read-jumps', 'In bar 5 finger 2 takes over the A from finger 5, so that the hand can climb in bar 6. In bar 7 finger 2 goes over the thumb to E', during(5, 7, 'ds', 2), 'E4 2, G4 4, A4 5 then G4 1, A4 2, B4 3, C5 4, D5 5 then D4 1, E4 2');
+
+says('whole-chords', 'At the end of bar 8 pass the right thumb under finger 2 to E', during(8, 8, 'bd', 4), 'B3 1, C4 2, D4 3, E4 4 then E4 1, F4 2, G4 3');
+says('whole-chords', 'The little finger and the thumb both move one key down: C to B, and A to G. In Blott en dag you need this change from bar 10 to bar 11', during(10, 11, 'bd', 4, 'l'), 'C3 5, F3 2, A3 1 then B2 5, F3 2, G3 1');
+says('whole-chords', 'The first three bars are C and the next four G7, so the left hand hardly moves', during(1, 7, 'bra', 4, 'l'), 'C3 5, E3 3, G3 1 then B2 5, F3 2, G3 1');
+says('whole-chords', 'C and F with fingers 1, 3, 5, and G7 with 1, 4, 5', during(9, 12, 'os', 3, 'r', { view: 'chords' }), 'C4 1, F4 3, A4 5 then C4 1, E4 3, G4 5 then B3 1, F4 4, G4 5');
+says('pedal', 'The right hand stays on five keys', during(1, 8, 'nw', 4), 'C4 1, D4 2, E4 3, G4 5');
+says('songs-from-chords', 'From Dm to C the whole right hand moves one key down, with the same fingers', during(1, 4, 'ds', 3, 'r', { view: 'chords' }), 'D4 1, F4 3, A4 5 then C4 1, E4 3, G4 5');
+
+says('dotted-notes', 'The right hand stays on C, D, E, F and G', during(1, 4, 'don', 3), 'C5 1, D5 2, E5 3, F5 4, G5 5');
+says('dotted-notes', 'in bar 6 finger 4 takes the same key, so that the hand can go down to G', [moves('don', 3, 'r', { bars: [1, 8] }), during(6, 8, 'don', 3)], [6, 'G4 1, A4 2, B4 3, C5 4, D5 5']);
+says('dotted-notes', 'The right hand lies on B, C, D, E and F until bar 7, where the thumb goes down to G', [moves('vin', 3, 'r', { bars: [1, 8] }), during(1, 7, 'vin', 3, 'r', { bars: [1, 8] })], [7, 'B4 1, C5 2, D5 3, E5 4, F5 5 then G4 1, A4 2, B4 3']);
+says('dotted-notes', 'The hand jumps at the end of three bars: from G up to E, up to F, and up to E again', [1, 3, 5].map((bar) => { const [before, last] = played('vin', 3, 'r', { bars: [9, 16] }).filter((press) => press.bar === bar - 1).slice(-2); return `${before.place === last.place ? 'stays' : 'moves'} to ${nameOf(last.keys[0][0])} ${last.keys[0][1]}`; }), ['moves to E5 5', 'moves to F5 5', 'moves to E5 3']);
+
+says('broken-chords', 'Was the little finger on B at the start of bar 4 without a wait?', during(3, 4, 'bra', 5, 'l'), 'C3 5, E3 3, G3 1 then B2 5, F3 2, G3 1');
+says('broken-chords', 'From bar 12 to bar 15 every bar has a new chord: C, F, G7, C', [12, 13, 14, 15].map((bar) => during(bar, bar, 'bon', 5, 'l')), ['C3 5, E3 3, G3 1', 'C3 5, F3 2, A3 1', 'B2 5, F3 2, G3 1', 'C3 5, E3 3, G3 1']);
+says('broken-chords', 'There the right hand lies on E, F, G and A with fingers 1 to 4, until the rest in bar 8', [places('osg', 3)[1].bar, during(0, 7, 'osg', 3)], [8, 'E4 1, F4 2, G4 3, A4 4']);
+says('broken-chords', 'In bar 5 only the left thumb moves, to A: that is Am', during(5, 5, 'osg', 3, 'l', { bars: [9, 16] }), 'C3 5, F3 2, G3 1 then C3 5, A3 1');
+says('broken-chords', 'After the first “O store” the right thumb goes far down to D', during(3, 3, 'osg', 3, 'r', { bars: [9, 16] }), 'D4 1, E4 2, F4 3, G4 4, A4 5');
+
+says('minor-songs', 'In bar 6 the two black keys come again, with 3 and 2', during(6, 6, 'gre', 3, 'r', { bars: [9, 24] }), 'F#4 2, G#4 3, A4 4');
+says('minor-songs', 'Fingers 5 and 4 take turns on E and D sharp', during(0, 0, 'fe', 2), 'B4 2, D#5 4, E5 5');
+says('minor-songs', 'In bars 9 and 11 finger 5 follows right after the thumb, so open your hand in time', [9, 11].map((bar) => during(bar, bar, 'var', 2).split(' then ')[bar === 9 ? 0 : 1]), ['C5 1, E5 3, G5 5', 'A4 1, B4 2, C5 3, E5 5']);
+says('minor-songs', 'Am for three bars, and in bar 4 only the thumb moves, from A to G', during(1, 4, 'mou', 3, 'l'), 'C3 5, A3 1 then C3 5, G3 1');
+
+says('play-through', 'the thumb on middle C, finger 5 on high C, and a new chord below', [played('bra', 5).filter(({ bar }) => bar === 7).at(-1)].map(lies).concat(during(8, 9, 'bra', 5, 'l')), ['C4 1, G4 2, A4 3, B4 4, C5 5', 'C3 5, E3 3, G3 1 then C3 5, F3 2, A3 1']);
+
+says('song-of-your-own', 'In bar 14 finger 3 goes over the thumb to G sharp', during(13, 14, 'gre', 4), 'A4 2, B4 3, C5 4 then A4 1 then F#4 2, G#4 3, A4 4');
+says('song-of-your-own', 'In this song it is E and G, with fingers 2 and 1', during(2, 2, 'can', 5, 'l'), 'C3 5, A3 1 then E3 2, G3 1');
+
 where = 'the lesson with the bass of Let It Be';
 // "Finger 5 plays the second C below middle C, 2 plays F, 1 plays G. For Am the thumb moves to A."
-need(played('lb', 3, 'l').filter(({ bar }) => bar < 8).every(({ place }) => place.get(36) === 5 && (place.get(43) === 1 || place.get(45) === 1)), 'Finger 5 stays on C, and only the thumb moves');
-where = 'the lesson about broken chords';
-// "Every bar has a new chord: C, G7, F. The little finger and the thumb never move more than one key: C, B, C and G, G, A." A chord is
-// one shape, also when its keys come one after the other.
-const shapes = [5, 6, 7].map((bar) => new Set(played('am', 5, 'l').filter((press) => press.bar === bar - 1).map(({ place }) => place)));
-need(shapes.every(({ size }) => size === 1) && String(shapes.map(([place]) => [...place].filter(([, finger]) => finger === 5 || finger === 1).map(([key]) => key).sort((a, b) => a - b).join(' '))) === '48 55,47 55,48 57', `Away in a Manger has one shape in each of the bars 5, 6 and 7, and the keys show ${shapes.map((all) => [...all].map((place) => [...place].join(' ')).join(' then '))}`);
+need(played('lb', 3, 'l', { view: 'chords' }).filter(({ bar }) => bar < 8).every(({ place }) => place.get(36) === 5 && (place.get(43) === 1 || place.get(45) === 1)), 'Finger 5 stays on C, and only the thumb moves');
+
+// The bars before an exercise are not played in it, and still the hand lies there as they left it. When another finger than the one on
+// the page takes the next key, and the first one never plays this key in the exercise, its words have to say that the hand moves.
+for (const { id, drills } of steps) for (const { name, kind, how, song, within } of drills) if (kind === 'loop' && song.view === 'tune') for (const [hand, said] of [['r', 'right'], ['l', 'left']]) {
+  where = `${id}, the exercise “${name}”`;
+  const all = played(song.id, song.level, hand).filter(({ bar }) => bar >= within[0] - 1 && bar < within[1]);
+  all.slice(1).forEach(({ keys, bar }, i) => {
+    const { place } = all[i];
+    for (const [key, finger] of keys) {
+      const other = place.has(key) && place.get(key) !== finger;
+      need(!other || all.some((one) => one.place === place && one.keys.some(([k, f]) => k === key && f === place.get(key))) || how.includes(`In bar ${bar + 1} the ${said} hand moves`), `finger ${place.get(key)} lies on ${nameOf(key)}, finger ${finger} plays it in bar ${bar + 1}, and nobody says that the ${said} hand moves`);
+    }
+  });
+}
 
 // ---- sheets of one's own ----
 const note = (keys, beats = 1, fingers = '', held = '', text = '') => ({ keys, beats, fingers, held, text });
@@ -259,9 +347,14 @@ for (const [name, hand, right] of [
 /** The places of a hand on a sheet of one's own, each with the keys under its fingers. */
 const placesOf = (name, hand) => { const piece = mine[name]; return [...new Set(pressesOf(piece.sounds(piece.views[0], 5), hand).map(({ place }) => place))].map((place) => [...place.values()].sort().join('') || '-').join(' '); };
 for (const [name, right] of [['a sheet with a wide chord, one key after the other', '125'], ['a sheet in which the hand jumps', '1 - - 5']]) { where = `${name}, level 5`; const has = placesOf(name, 'r'); need(has === right, `The right hand has the places ${has}, and not ${right}`); }
+// A bar in which both hands rest has nothing on the easy levels either. Where only the tune rests, the left hand has its chord.
+{
+  const quiet = own([{ right: [note('C4', 4)], left: [note('C3', 4)] }, { right: [note('', 4)], left: [note('', 4)] }, { chords: 'G7', right: [note('', 4)], left: [note('G2', 4)] }, { right: [note('C4', 4)], left: [note('C3', 4)] }]);
+  for (const n of [2, 3, 4]) { where = `a sheet with a silent bar, level ${n}`; const has = [...new Set(quiet.sounds('notes', n).filter(({ hand }) => hand === 'l').map(({ bar }) => bar + 1))].join(); need(has === '1,3,4', `The left hand plays in the bars ${has}, and not in 1,3,4`); }
+}
 const high = guitarPiece(toSong({ id: 'my-2', title: 'High up', beats: 4, tempo: 80, chords: ['C', 'C'], pick: [], tab: [[[1, 12, '', 1], [1, 15, '', 1], [1, 17, '', 1], [2, 15, '', 1]], [[1, 24, '', 2], [1, 0, '', 2]]] }));
 for (const { n } of high.levels.notes) checkNeck(high, n, 'a tab with high frets');
 
-console.log(`${notes} notes, looked at in ${told} moments`);
+console.log(`${notes} notes, looked at in ${told} moments, ${broken} of them in broken chords, and ${quoted} sentences about where a hand lies`);
 console.log(problems.length ? `PROBLEMS\n  ${problems.slice(0, 60).join('\n  ')}\n${problems.length} problems` : 'no problems');
 process.exit(problems.length ? 1 : 0);

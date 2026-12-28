@@ -158,7 +158,7 @@ module.exports = async ({ ok, newPage, site }) => {
     const next = { ...saved, tempos };
     const again = await openAt(next, drill(id, 0));
     now = await again.read();
-    ok(/bars 1 to 5/.test(now.say) && /Bars 1 to 5 of Silent Night/.test(now.text), 'The next evening goes on with these bars', now.say);
+    ok(/bars 1 to 5/.test(now.say) && /Bars 1 to 5 of Brahms’ Lullaby/.test(now.text), 'The next evening goes on with these bars', now.say);
     fits(again.faults, 'Bars that grow');
     await again.close();
     const last = await openAt(next, drill(id, 0, 1, 'again'));
@@ -253,6 +253,17 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(now.keys === 4 && now.litKeys === 12 && await page.locator('.pl-chords small').count() === 4, 'The chords of a long song can be looked up, with the deep notes', `${now.keys} keyboards, ${now.litKeys} keys`);
     ok((await tap('main')).main === 'Play', 'And back to the song');
     fits(faults, 'The chords');
+    await close();
+  }
+  {
+    // So can the chords of a tune, on the evening when it is a page of chords.
+    const id = 'whole-chords';
+    const { read, tap, close, faults } = await openAt(before(id, 4), song(id, steps[stepAt(id)].songs.findIndex(({ id: name, view }) => name === 'os' && view === 'chords')));
+    const { title, side } = await read();
+    ok(title === 'Oh! Susanna' && side.includes('Chords'), 'A tune that is shown as chords has the button for them too', `${title}: ${side}`);
+    const now = await tap('side', 'Chords');
+    ok(now.keys === 3 && now.litKeys === 9, 'It leads to its three chords', `${now.keys} keyboards, ${now.litKeys} keys`);
+    fits(faults, 'The chords of a tune');
     await close();
   }
 
@@ -357,8 +368,17 @@ module.exports = async ({ ok, newPage, site }) => {
     await close();
     const again = await openAt(before(id, 2), drill(id, form, 1, 'again'));
     now = await again.read();
-    ok(/Jingle Bells/.test(now.say), '“Once more” says what to play', now.say);
+    ok(/When the Saints/.test(now.say), '“Once more” says what to play', now.say);
     await again.close();
+  }
+
+  {
+    // A whole song as an exercise goes round three times. Once more is one round, so that page has other words.
+    const id = 'play-through';
+    const form = steps[stepAt(id)].drills.findIndex(({ kind }) => kind === 'song');
+    const says = async (kind) => { const { read, close, faults } = await openAt(before(id, 2), drill(id, form, 2, kind)); const { say } = await read(); fits(faults, `A whole song as an exercise, ${kind}`); await close(); return say; };
+    const [first, more] = [await says('drill'), await says('again')];
+    ok(/ round and round\. .* It goes round /.test(first) && /^Once more, .* Once through, /.test(more) && !/round and round/.test(more), '“Once more” speaks of one round of a song, not of three', more);
   }
 
   // ---------- a row full of notes ----------
@@ -374,6 +394,24 @@ module.exports = async ({ ok, newPage, site }) => {
       fits(faults, `Morning Mood at ${size.join('x')}`);
       await close();
     }
+  }
+
+  // ---------- many words above the notes ----------
+  {
+    // Before the music every line of words makes the notes below it smaller. So no song and no exercise of the road has so many
+    // words that its finger numbers are hard to read. The smallest are those of Brahms’ Lullaby with whole chords, with 19 px.
+    const small = [];
+    for (const { id, songs, drills } of steps) {
+      const pages = [...songs.map((_, nth) => song(id, nth)), ...drills.flatMap((exercise, form) => (exercise.song ? [drill(id, form)] : []))];
+      const { page, tap, close } = await openAt(before(id, 3), pages[0], { size: [1376, 844], after: pages.slice(1) });
+      for (const { kind } of pages) {
+        const [title, number] = await page.evaluate(() => [document.querySelector('.bp-look h1').innerText, Math.min(...[...document.querySelectorAll('.bp-page .abcjs-annotation')].filter((el) => el.getClientRects().length).map((el) => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a))]);
+        if (number < 18.9) small.push(`${title} (${id}, ${kind}): ${number.toFixed(1)} px`);
+        await tap('side', 'Skip');
+      }
+      await close();
+    }
+    ok(!small.length, 'No page has so many words that its finger numbers are small', small.join(' · '));
   }
 
   // ---------- five minutes after a song that broke off ----------

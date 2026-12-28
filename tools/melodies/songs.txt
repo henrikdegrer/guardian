@@ -26,7 +26,8 @@
 #   open position. To choose the place yourself, write string/fret instead: 4/0:Si:1.5
 #   The syllable is a word or part of a word under the note. A part ends with "-" when its word
 #   goes on (Jin- gle). "-" alone holds the syllable before it, and a note without words has
-#   nothing between the colons (E4::.5).
+#   nothing between the colons (E4::.5). "~" stands for a space, where two words share a note (na~è).
+#   Beats can be a fraction as well: three notes in one beat have 1/3 each.
 #   r:beats is a rest (or a held note: nothing new is played).
 # Guitar music sounds an octave lower than it is written, so these pitches are the
 # sung melody moved down an octave.
@@ -46,7 +47,7 @@
 # Merrily on High were converted from the scores in their English Wikipedia articles
 # with tools/melodies/ly2tab.py. Frère Jacques is written from the well-known round.
 #
-# Sources for the eleven easy tunes, from Gubben Noak to Spring. They were converted by a script, which compared the sources note by
+# Sources for the easy tunes, from Gubben Noak to Spring. They were converted by a script, which compared the sources note by
 # note, and moved to G. The chords are simple ones. "Agree" means that all notes and lengths are the same.
 # Gubben Noak: Bellman's song, printed in 1791 (Fredmans sånger, no. 35), in the simpler form that is sung today. Four versions on
 #   github.com agree (a page of a Swedish teacher, Meister, pling, lilla-piano), but for bar 6: it has the three notes that these words need.
@@ -65,8 +66,6 @@
 # Små grodorna: traditional, printed in 1922. lilla-piano on github.com, lengths doubled, with its chords. A print (musicnotes.com
 #   MN0195018, bars 1 to 16) has the same dotted notes and the same chords. Only the note before bar 9 is another one there, B here in G.
 #   Words: Swedish Wikisource.
-# Can-can: the second half of the theme, from a ringtone. A print agrees, and a MIDI file but for its first note, which is an octave
-#   lower there. Lengths doubled.
 # Morning Mood: the first four bars. A ringtone, compared with a print, without its grace notes and with two plain notes at the end of bar 2.
 #   The minor chord in bar 3 as in a version for four guitars (abc_search on github.com).
 # Old MacDonald Had a Farm: the score in the Swedish Wikipedia article. pling on github.com agrees. The words were printed in 1917.
@@ -74,6 +73,27 @@
 # Spring: the first violin in the Mutopia Project, after the print of 1725, from the soft repeat of the theme on. Lengths doubled. In bars
 #   5, 7 and 9 the second violin decides about the second chord.
 # Gubben Noak is sung at about 160 and Små grodorna danced at about 200. Here they have 120: on the guitar a song opens at this speed.
+#
+# Sources for the Can-can and the thirteen tunes from Blott en dag to Morning Has Broken. They were converted by a script and compared note by note
+# with a second source and more. "Agree" means that all notes and lengths are the same. The chords are simple ones.
+# Blott en dag: Swedish hymn player on github.com, no. 249, and a hymn book in MusicXML agree. Words: Swedish Wikisource.
+# My Bonnie: the score in the English Wikipedia article and two settings on thesession.org agree. In bars 20 and 28 a C with "oh" is
+#   added, as in 8 of 12 complete versions. The chords are those of a print, without D7.
+# Brahms' Lullaby: the voice of op. 49 no. 4 in the Mutopia Project and in the OpenScore Lieder Corpus agree, without two small notes. Words: there.
+# Can-can: two MIDI files agree, and a print (musicnotes.com MN0037533) has the same notes and chords. Lengths doubled.
+# In the Hall of the Mountain King: Grieg's own piano version in the Mutopia Project agrees with the score in the Wikipedia article.
+# Pachelbel's Canon: the first violin in the Mutopia Project and the score in the Wikipedia article agree, first 17 notes. Lengths doubled.
+# Tryggare kan ingen vara: the Mutopia Project, two collections in ABC, the Swedish hymn player no. 248 and a MIDI file agree.
+# Den blomstertid nu kommer: a Swedish hymn book of 1929 on Swedish Wikisource, no. 257, notes and words. A score of the PDMX collection agrees.
+# Vintern rasat: the parts of Snapsakademien agree with a print of 1981; frianoter.se has the same keys. Words: there.
+# La donna è mobile: a MIDI file and the music21 corpus agree. Lengths doubled. Three notes in one beat in bar 15 (1/3 each).
+# O store Gud: a Swedish songbook in four parts, no. 4, engraved. A print in three beats has the same keys in the verse. The English form is
+#   another one in the third bar and near the end. Words: Carl Boberg, 1885.
+# Greensleeves: a score in the Mutopia Project with the chords of a print. In bars 18 and 26 F sharp, as in 22 of 31 versions.
+# Vårvindar friska: the parts of Snapsakademien agree with the song book of the physicists at KTH and a print of 1983. Words: Julia Nyberg, page of 1832.
+# Morning Has Broken: only the tune, Bunessan. Two settings on thesession.org agree, 40 of 40 notes. The score in the Wikipedia article has one
+#   long note in bar 5. Two notes of six beats are written as three beats and a rest. The words of 1931 are not free and are left out.
+# The Mountain King is played at about 138 and La donna è mobile sung at about 140. Here they are slower: on the guitar a song opens at this speed.
 
 song sn | Silent Night | Gruber, 1818 · G major · 3/4
 shelf xmas
@@ -856,7 +876,7 @@ bar B3:stjär-:.5 A3:nor-:.5 G3:na:.5 F#3:på:.5
 bar G3:him-:.5 A3:me-:.5 B3:len:.5 G3:de:.5
 bar F#3:blän-:1 E3:ka:1
 
-# Eleven easy tunes for the first steps, also shared by both instruments. Their sources stand at the top of this file.
+# Easy tunes for the first steps, also shared by both instruments. Their sources stand at the top of this file.
 song gn | Gubben Noak | Carl Michael Bellman, 1791 · G major · 4/4 · the tune of “Björnen sover”
 shelf famous
 time 4 | tempo 120 | strum D-D-D-D
@@ -990,7 +1010,15 @@ bar G3:aa:2 r:1
 song cc | Can-can | Jacques Offenbach, 1858 · G major · 4/4 · from Orpheus in the Underworld
 shelf famous
 time 4 | tempo 132 | strum bass-strum
-chords G | D7 | G | G | D7 | D7 | G D7 | G
+chords G | D7 | G | G | D7 | D7 | G | D7 | G | D7 | G | G | D7 | D7 | G D7 | G
+bar G3::4
+bar A3::1 C4::1 B3::1 A3::1
+bar D4::2 D4::2
+bar D4::1 E4::1 B3::1 C4::1
+bar A3::2 A3::2
+bar A3::1 C4::1 B3::1 A3::1
+bar G3::1 G4::1 F#4::1 E4::1
+bar D4::1 C4::1 B3::1 A3::1
 bar G3::4
 bar A3::1 C4::1 B3::1 A3::1
 bar D4::2 D4::2
@@ -1048,6 +1076,307 @@ bar E4::1 D4::2 G3::1
 bar E4::1 D4::2 C4::1
 bar B3::1 A3::.5 G3::.5 A3::2
 bar G3::3
+
+# Thirteen tunes that everybody knows: classical, hymns and folk songs, shared by both instruments. Their sources stand at the top of this file.
+song bd | Blott en dag | Oscar Ahnfelt, 1872, words by Lina Sandell · G major · 4/4 · “Day by Day” in English
+shelf famous
+time 4 | tempo 66 | strum D-D-D-D
+chords G | D7 | D7 | G | G | D7 | D7 | G | G | C | D7 | G | G | D7 | D7 | G
+pick B3:Blott:.5 A3:en:.5
+bar G3:dag:1.5 G3:ett:.5 G3:ö-:.5 G3:gon-:.5 A3:blick:.5 B3:i:.5
+bar B3:sän-:1 A3:der:2 A3:vil-:.5 G3:ken:.5
+bar F#3:tröst:1.5 F#3:vad:.5 F#3:än:.5 G3:som:.5 A3:kom-:.5 F#3:mer:.5
+bar G3:på!:3 B3:Allt:.5 A3:ju:.5
+bar G3:vi-:1.5 G3:lar:.5 G3:i:.5 G3:min:.5 A3:Fa-:.5 B3:ders:.5
+bar B3:hän-:1 A3:der:2 A3:skul-:.5 G3:le:.5
+bar F#3:jag:1.5 F#3:som:.5 F#3:barn:.5 G3:väl:.5 A3:ängs-:.5 F#3:las:.5
+bar G3:då?:3 B3:Han:.5 C4:som:.5
+bar D4:bär:1.5 D4:för:.5 D4:mig:.5 D4:en:.5 G4:fa-:.5 F#4:ders:.5
+bar F#4:hjär-:1 E4:ta:2 A3:han:.5 B3:ju:.5
+bar C4:ger:1.5 C4:åt:.5 C4:var-:.5 E4:je:.5 D4:ny-:.5 C4:född:.5
+bar B3:dag:3 B3:dess:.5 A3:be-:.5
+bar G3:skär-:1.5 G3:da:.5 G3:del:.5 G3:av:.5 A3:fröjd:.5 B3:och:.5
+bar B3:smär-:1 A3:ta:2 A3:mö-:.5 G3:da:.5
+bar F#3:vi-:1.5 F#3:la:.5 F#3:och:.5 G3:-:.5 A3:be-:.5 F#3:-:.5
+bar G3:hag:3
+
+song bon | My Bonnie | Traditional, printed in 1881 · D major · 3/4 · “My Bonnie Lies over the Ocean”
+shelf famous
+time 3 | tempo 126 | strum D-DU-DU
+chords D | G | D | D | D | D | A7 | A7 | D | G | D | D | G | A7 | D | D | D | D | G | A7 | A7 | A7 | D | D | D | D | G | A7 | A7 | A7 | D | D
+parts 1 Verse, 17 Chorus
+pick A3:My:1
+bar F#4:Bon-:1 E4:nie:1 D4:lies:1
+bar E4:o-:1 D4:ver:1 B3:the:1
+bar A3:o-:1 F#3:cean:2
+bar r:2 A3:My:1
+bar F#4:Bon-:1 E4:nie:1 D4:lies:1
+bar D4:o-:1 C#4:ver:1 D4:the:1
+bar E4:sea:3
+bar r:2 A3:My:1
+bar F#4:Bon-:1 E4:nie:1 D4:lies:1
+bar E4:o-:1 D4:ver:1 B3:the:1
+bar A3:o-:1 F#3:cean:2
+bar r:2 A3:Oh:1
+bar B3:bring:1 E4:back:1 D4:my:1
+bar C#4:Bon-:1 B3:nie:1 C#4:to:1
+bar D4:me:3
+bar r:3
+bar A3:Bring:3
+bar D4:back:3
+bar B3:bring:3
+bar E4:back:2 D4:oh:1
+bar C#4:bring:1 C#4:back:1 C#4:my:1
+bar C#4:Bon-:1 B3:nie:1 C#4:to:1
+bar D4:me:2 E4:to:1
+bar F#4:me:3
+bar A3:Bring:3
+bar D4:back:3
+bar B3:bring:3
+bar E4:back:2 D4:oh:1
+bar C#4:bring:1 C#4:back:1 C#4:my:1
+bar C#4:Bon-:1 B3:nie:1 C#4:to:1
+bar D4:me:3
+bar r:2
+
+song bra | Brahms’ Lullaby | Johannes Brahms, 1868 · G major · 3/4
+shelf famous
+time 3 | tempo 80 | strum D-DU-DU
+chords G | G | G | D7 | D7 | D7 | D7 | G | C | G | D7 | G | C | G | D7 | G
+pick B3:Gu-:.5 B3:ten:.5
+bar D4:A-:1.5 B3:bend:.5 B3:gut’:1
+bar D4:Nacht:1 r:1 B3:mit:.5 D4:-:.5
+bar G4:Ro-:1 F#4:sen:1.5 E4:be-:.5
+bar E4:dacht:1 D4:-:1 A3:mit:.5 B3:-:.5
+bar C4:Näg-:1 A3:lein:1 A3:be-:.5 B3:-:.5
+bar C4:steckt:1 r:1 A3:schlupf’:.5 C4:-:.5
+bar F#4:un-:.5 E4:-:.5 D4:ter:1 F#4:die:1
+bar G4:Deck’:1 r:1 G3:Mor-:.5 G3:gen:.5
+bar G4:früh:2 E4:wenn:.5 C4:Gott:.5
+bar D4:will:2 B3:wirst:.5 G3:du:.5
+bar C4:wie-:1 D4:der:1 E4:ge-:1
+bar D4:weckt:2 G3:mor-:.5 G3:gen:.5
+bar G4:früh:2 E4:wenn:.5 C4:Gott:.5
+bar D4:will:2 B3:wirst:.5 G3:du:.5
+bar C4:wie-:1 B3:der:1 A3:ge-:1
+bar G3:weckt:2
+
+song mou | In the Hall of the Mountain King | Edvard Grieg, 1875 · E minor · 4/4 · beginning, from Peer Gynt
+shelf famous
+time 4 | tempo 80 | strum D-D-D-D
+chords Em | Em | Em | G | Em | Em | Em | G
+bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::1
+bar A#3::.5 F#3::.5 A#3::1 A3::.5 F3::.5 A3::1
+bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::.5 E4::.5
+bar D4::.5 B3::.5 G3::.5 B3::.5 D4::2
+bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::1
+bar A#3::.5 F#3::.5 A#3::1 A3::.5 F3::.5 A3::1
+bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::.5 E4::.5
+bar D4::.5 B3::.5 G3::.5 B3::.5 D4::2
+
+song can | Pachelbel’s Canon | Johann Pachelbel, before 1706 · C major · 4/4 · beginning
+shelf famous
+time 4 | tempo 84 | strum D-D-D-D
+chords C G | Am Em | F C | F G | C G | Am Em | F C | F G | C
+bar E4::2 D4::2
+bar C4::2 B3::2
+bar A3::2 G3::2
+bar A3::2 B3::2
+bar C4::2 B3::2
+bar A3::2 G3::2
+bar F3::2 E3::2
+bar F3::2 D3::2
+bar C3::4
+
+song try | Tryggare kan ingen vara | Folk tune, words by Lina Sandell, 1855 · G major · 3/4 · “Children of the Heavenly Father” in English
+shelf famous
+time 3 | tempo 80 | strum D-DU-DU
+chords G | D7 | D7 | G | C | G | D7 | G
+pick G3:Tryg-:.5 A3:ga-:.5
+bar B3:re:1 B3:kan:1 D4:ing-:.5 B3:en:.5
+bar B3:va-:1 A3:ra:1 A3:än:.5 B3:Guds:.5
+bar C4:lil-:1 E4:la:1 D4:bar-:.5 C4:na-:.5
+bar C4:ska-:1 B3:ra:1 G3:stjär-:.5 G3:nan:.5
+bar E4:ej:1 E4:på:1 G4:him-:.5 E4:la-:.5
+bar E4:fäs-:1 D4:tet:1 B3:få-:.5 D4:geln:.5
+bar D4:ej:1 C4:i:1 F#3:kän-:.5 A3:da:.5
+bar A3:näs-:1 G3:tet:1
+
+song blo | Den blomstertid nu kommer | Swedish hymn, 1697 · G major · 4/4
+shelf famous
+time 4 | tempo 100 | strum D-D-D-D
+chords G | Em | G D7 | G | G | Em | G D7 | G | C D7 | D7 | C G | D7 | G Em | C | C D7 | G
+pick B3:Den:1
+bar B3:blom-:1 A3:ster-:1 G3:tid:1 F#3:nu:1
+bar G3:kom-:2 G3:mer:1 B3:med:1
+bar D4:lust:1 D4:och:1 C4:fäg-:1 C4:ring:1
+bar B3:stor:3 B3:Du:1
+bar B3:nal-:1 A3:kas:1 G3:lju-:1 F#3:va:1
+bar G3:som-:2 G3:mar:1 B3:då:1
+bar D4:gräs:1 D4:och:1 C4:grö-:1 C4:da:1
+bar B3:gror:3 D4:Med:1
+bar E4:blid:1 D4:och:1 C4:liv-:1 B3:lig:1
+bar A3:vär-:2 A3:ma:1 B3:till:1
+bar C4:allt:1 C4:som:1 B3:va-:1 B3:rit:1
+bar A3:dött:3 A3:sig:1
+bar B3:so-:1 A3:lens:1 G3:strå-:1 F#3:lar:1
+bar E3:när-:2 E3:ma:1 D3:och:1
+bar E3:allt:1 G3:blir:1 G3:å-:1 F#3:ter-:1
+bar G3:fött:3
+
+song vin | Vintern rasat | Otto Lindblad, 1839 · G major · 4/4 · “Längtan till landet”
+shelf famous
+time 4 | tempo 104 | strum bass-strum
+chords G | D7 | G C | D7 | G | D7 | D7 G | D7 | G | G D7 | D7 | D7 G | G | D7 G | D7 | G
+bar G3:Vin-:1 G3:tern:1 B3:ra-:1.5 A3:sat:.5
+bar A3:ut:.75 G3:bland:.25 F#3:vå-:.75 G3:ra:.25 A3:fjäl-:1 A3:lar:1
+bar B3:dri-:1 B3:vans:1 C4:blom-:1.5 B3:mor:.5
+bar B3:smäl-:.75 A3:ta:.25 A3:ned:.75 A3:och:.25 A3:dö:1 r:1
+bar G3:Him-:1 G3:len:1 B3:ler:1.5 A3:i:.5
+bar A3:vå-:.75 G3:rens:.25 F#3:lju-:.75 G3:sa:.25 A3:kväl-:1 A3:lar:1
+bar A3:so-:1 B3:len:1 B3:kys-:.75 A3:ser:.25 D3:liv:.75 E3:i:.25
+bar F#3:skog:1 E3:och:1 D3:sjö:1 r:1
+bar D3:Snart:.75 E3:är:.25 D3:som-:.75 E3:marn:.25 D3:här:1 B3:i:1
+bar B3:pur-:1 A3:pur-:.75 G3:-:.25 G3:vå-:1 F#3:gor:1
+bar D3:guld-:.75 E3:be-:.25 D3:lag-:.75 E3:da:.25 D3:a-:1 C4:zur-:1
+bar C4:skif-:1 B3:tan-:.5 A3:-:.5 G3:de:1 r:1
+bar D3:lig-:.75 E3:ga:.25 D3:äng-:.75 E3:ar-:.25 D3:ne:1 B3:i:1
+bar A3:da-:1 B3:gens:.5 C4:-:.5 D4:lå-:1 B3:gor:1
+bar A3:och:1.5 A3:i:.5 A3:lun-:1.5 A3:den:.5
+bar B3:dan-:.75 B3:sa:.25 B3:käl-:.75 A3:lor-:.25 G3:ne:1 r:1
+
+song don | La donna è mobile | Giuseppe Verdi, 1851 · G major · 3/4 · from Rigoletto
+shelf famous
+time 3 | tempo 120 | strum D-DU-DU
+chords G | D7 | D7 | G | G | D7 | D7 | G | Am | D7 | G | Em | D7 | G | D7 | G
+bar B3:La:1 B3:don-:1 B3:na~è:1
+bar D4:mo-:.75 C4:bi-:.25 A3:le:2
+bar A3:qual:1 A3:piu-:1 A3:ma~al:1
+bar C4:ven-:.75 B3:-:.25 G3:to:2
+bar B3:mu-:1 A3:ta:1 G3:d’ac-:1
+bar G3:cen-:.75 F#3:-:.25 F#3:to:2
+bar A3:e:1 G3:di:1 E3:pen-:1
+bar E3:sie-:.75 D3:-:.25 D3:ro:2
+bar A3:La:.75 B3:-:.25 A3:don-:1 A3:na~è:1
+bar D4:mo-:.5 r:.5 A3:bil’:2
+bar B3:qual:.75 C4:-:.25 B3:piu-:1 B3:ma~al:1
+bar E4:ven-:.5 r:.5 B3:to:2
+bar D4:mu-:.75 E4:-:.25 D4:ta:1 D4:d’ac-:1
+bar E4:cen-:2 D4:to:1
+bar C4:e:1/3 D4:-:1/3 C4:-:1/3 B3:di:1 A3:pen-:1
+bar G3:sier!:2 r:1
+
+song osg | O store Gud | Swedish folk tune, words by Carl Boberg, 1885 · G major · 4/4 · “How Great Thou Art” in English
+shelf famous
+time 4 | tempo 75 | strum D-DU-UDU
+chords G | C | D7 | G | G | C | D7 | G | G | G | D7 | G | G Em | G | D7 | G
+parts 1 Verse, 9 Chorus
+pick D3:O:.5 D3:sto-:.5 D3:re:.5
+bar B2:Gud:1.5 D3:när:.5 D3:jag:.5 D3:den:.5 E3:värld:.5 E3:be-:.5
+bar C3:skå-:1 E3:dar:1 r:.5 E3:som:.5 E3:du:.5 E3:har:.5
+bar D3:ska-:1.5 D3:pat:.5 D3:med:.5 D3:ditt:.5 C3:all-:.5 C3:makts:.5
+bar B2:-ord:2 r:.5 D3:hur:.5 D3:där:.5 D3:din:.5
+bar B2:vis-:1.5 D3:dom:.5 D3:le-:.5 D3:der:.5 E3:li-:.5 E3:vets:.5
+bar C3:trå-:1 E3:dar:1 r:.5 E3:och:.5 E3:al-:.5 E3:la:.5
+bar D3:vä-:1.5 D3:sen:.5 D3:mät-:.5 D3:tas:.5 C3:vid:.5 C3:ditt:.5
+bar B2:bord:2 r:.5 D3:då:.5 D3:bris-:.5 G3:ter:.5
+bar B3:sjä-:1.5 A3:len:.5 G3:ut:.5 F#3:i:.5 G3:lov-:.5 E3:sångs-:.5
+bar D3:ljud:2 r:.5 G3:O:.5 G3:sto-:.5 F#3:re:.5
+bar A2:Gud!:2 r:.5 C3:O:.5 E3:sto-:.5 D3:re:.5
+bar B2:Gud!:2 r:.5 D3:Då:.5 D3:bris-:.5 G3:ter:.5
+bar B3:sjä-:1.5 A3:len:.5 G3:ut:.5 F#3:i:.5 G3:lov-:.5 E3:sångs-:.5
+bar D3:ljud:2 r:.5 G3:O:.5 F#3:sto-:.5 G3:re:.5
+bar A3:Gud!:1.5 B3:O:.5 C4:sto-:1 F#3:re:1
+bar G3:Gud!:2 r:.5
+
+song gre | Greensleeves | Traditional English, 1580 · E minor · 3/4
+shelf famous
+time 3 | tempo 120 | strum D-DU-DU
+chords Em | G | D | D | Em | C | B7 | B7 | Em | G | D | D | Em | B7 | Em | Em | G | G | D | D | Em | C | B7 | B7 | G | G | D | D | Em | B7 | Em | Em
+parts 1 Verse, 17 Chorus
+pick E3:A-:1
+bar G3:las:2 A3:my:1
+bar B3:love:1.5 C4:-:.5 B3:you:1
+bar A3:do:2 F#3:me:1
+bar D3:wrong:1.5 E3:-:.5 F#3:to:1
+bar G3:cast:2 E3:me:1
+bar E3:off:1.5 D#3:-:.5 E3:dis-:1
+bar F#3:cour-:2 D#3:teous-:1
+bar B2:ly:2 E3:and:1
+bar G3:I:2 A3:have:1
+bar B3:lov-:1.5 C4:-:.5 B3:ed:1
+bar A3:you:2 F#3:so:1
+bar D3:long:1.5 E3:-:.5 F#3:de-:1
+bar G3:light-:1.5 F#3:-:.5 E3:ing:1
+bar D#3:in:1.5 C#3:-:.5 D#3:your:1
+bar E3:com-:2 E3:pa-:1
+bar E3:ny:3
+bar D4:Green-:3
+bar D4:sleeves:1.5 C#4:-:.5 B3:was:1
+bar A3:all:2 F#3:my:1
+bar D3:joy:1.5 E3:-:.5 F#3:-:1
+bar G3:Green-:2 E3:-:1
+bar E3:sleeves:1.5 D#3:-:.5 E3:was:1
+bar F#3:my:2 D#3:de-:1
+bar B2:light:3
+bar D4:Green-:3
+bar D4:sleeves:1.5 C#4:was:.5 B3:my:1
+bar A3:heart:2 F#3:of:1
+bar D3:gold:1.5 E3:-:.5 F#3:and:1
+bar G3:who:1.5 F#3:but:.5 E3:my:1
+bar D#3:la-:1.5 C#3:-:.5 D#3:dy:1
+bar E3:Green-:3
+bar E3:sleeves:2
+
+song var | Vårvindar friska | Swedish folk tune, words by Julia Nyberg, 1828 · A minor · 3/4
+shelf famous
+time 3 | tempo 108 | strum D-DU-DU
+chords Am | Am | Am E7 | Am E7 | Am | Am | Am E7 | Am | C | G | Am | E7 | Am | Am | Am E7 | Am
+bar A3:Vår-:1 A3:vin-:.75 B3:dar:.25 A3:fris-:.75 B3:ka:.25
+bar C4:le-:1 C4:ka:.75 D4:och:.25 C4:vis-:.75 D4:ka:.25
+bar E4:lun-:1 E4:der-:.75 D4:na:.25 B3:kring:.75 C4:likt:.25
+bar A3:äls-:1 A3:kan-:.75 G#3:de:.25 E3:par:1
+bar A3:Ström-:1 A3:mar-:.75 B3:na:.25 A3:i-:.75 B3:la:.25
+bar C4:fin-:1 C4:na:.75 D4:ej:.25 C4:vi-:.75 D4:la:.25
+bar E4:förr’n:1 E4:ner:.75 D4:i:.25 B3:dju-:.75 C4:pet:.25
+bar A3:stört-:1 A3:vå-:.75 A3:gen:.25 A3:far:1
+bar E4:Kla-:1 E4:ga:.75 C4:mitt:.25 G4:hjär-:.75 E4:ta:.25
+bar D4:kla-:1 D4:ga!:.75 C4:O:.25 B3:hör!:1
+bar C4:Vall-:1 C4:hor-:.75 A3:nets:.25 E4:klang:.75 C4:bland:.25
+bar B3:klip-:1 B3:por-:.75 G#3:na:.25 E3:dör:1
+bar A3:ström-:1 A3:kar-:.75 B3:len:.25 A3:spe-:.75 B3:lar:.25
+bar C4:sor-:1 C4:ger-:.75 D4:na:.25 C4:de-:.75 D4:lar:.25
+bar E4:va-:1 E4:kan:.75 D4:kring:.25 B3:berg:.75 C4:och:.25
+bar A3:dal:2 r:1
+
+song bun | Morning Has Broken | Scottish Gaelic folk tune, printed in 1888 · D major · 3/4 · the tune “Bunessan”
+shelf famous
+time 3 | tempo 120 | strum D-DU-DU
+chords D | D | A7 | A7 | G | D | D | D | G | D | A7 | A7 | D | G | G | D | D | A7 | D | D | G | A7 | D | D
+bar D3::1 F#3::1 A3::1
+bar D4::3
+bar E4::3
+bar C#4::1 B3::1 A3::1
+bar B3::1.5 C#4::.5 B3::1
+bar A3::3
+bar D3::1 E3::1 F#3::1
+bar A3::3
+bar B3::3
+bar A3::1 F#3::1 D3::1
+bar E3::3
+bar r:3
+bar A3::1 F#3::1 A3::1
+bar D4::3
+bar B3::3
+bar A3::1 F#3::1 D3::1
+bar D3::3
+bar E3::3
+bar F#3::1 E3::1 F#3::1
+bar A3::3
+bar B3::3
+bar E3::1 F#3::1 E3::1
+bar D3::3
+bar r:3
 
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).

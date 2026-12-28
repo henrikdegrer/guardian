@@ -120,11 +120,18 @@ export const deepFinger = (key: number): number | null => BASS_FINGER[key + 12] 
  */
 const broken = (beats: number, few: number[], four: number[]) => (beats < 3 ? few : beats === 4 ? four : Array.from({ length: beats }, (_, i) => (i === 0 ? 0 : i % 2 ? 1 : 2)));
 
-type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers' | 'signs'>;
+type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers' | 'signs' | 'lies'>;
+
+/** One key of a chord on every beat, in this order. It is still one shape: the hand lies on all of these keys from the first one on. */
+function inTurn(order: number[], at: number, keys: number[], fingers: (number | null)[]): Played[] {
+  const lies = [...new Set(order)].map((i): [number, number | null] => [keys[i], fingers[i]]);
+  return order.map((i, k) => ({ at: at + k, beats: 1, keys: [keys[i]], fingers: [fingers[i]], lies }));
+}
 
 /** The lengths that one note can have on paper, in eighth notes: from a dotted whole note to a thirty-second. */
 const LENGTHS = [12, 8, 6, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25];
 const near = 1e-6;
+const hasSign = (beats: number, unit: 4 | 8) => LENGTHS.some((length) => Math.abs(length - beats * (unit === 8 ? 1 : 2)) < near);
 
 /**
  * Notes that are too odd for one sign on paper, such as five eighths, become two that are tied. A rest that fills its bar
@@ -161,7 +168,7 @@ function leftOf(shape: Shape, level: Level): Played[] {
     case 4:
       return [{ at, beats, keys: left, fingers }];
     case 5:
-      return broken(beats, beats < 2 ? [root] : root === 1 ? two : [0, 2], [0, 2, 1, 2]).map((i, k) => ({ at: at + k, beats: 1, keys: [left[i]], fingers: [fingers[i]] }));
+      return inTurn(broken(beats, beats < 2 ? [root] : root === 1 ? two : [0, 2], [0, 2, 1, 2]), at, left, fingers);
   }
 }
 
@@ -287,8 +294,9 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
   const bars = tune.map((notes, bar): Bar => {
     const beats = beatsOf(notes);
     const { right, taken } = tuneOf(notes, bar, flats, hold);
-    // The left hand has nothing under a silent bar at the end, and in the bars where the composer gave it nothing.
-    const silent = notes.every(isRest) || song.quiet?.includes(bar + 1) === true;
+    // The left hand has nothing under a silent bar at the end, and in the bars where the composer gave it nothing: on a sheet of the
+    // player's own those are the bars in which both hands rest. In every other silent bar it plays on.
+    const silent = (notes.every(isRest) && (bar > end || song.left?.[bar].every(isRest) === true)) || song.quiet?.includes(bar + 1) === true;
     // A broken chord comes to rest: the last bar is a held chord.
     const now = level === 5 && bar >= end ? 4 : level;
     const own = () => shapes[bar].flatMap((shape) => named(shape, leftOf(shape, now)));
@@ -296,8 +304,12 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     const first = taken[0]?.at ?? 0;
     const under = song.under?.includes(bar + 1) ? own().filter((step) => step.at < first).map((step) => ({ ...step, beats: Math.min(step.beats, first - step.at) })) : [];
     const played = taken.length ? [...under, ...taken] : silent ? [] : own();
-    // The last bar is shorter in a song with a pickup.
-    const inside = played.filter((step) => step.at < beats).map((step) => ({ ...step, beats: Math.min(step.beats, beats - step.at) }));
+    // The last bar is shorter in a song with a pickup. A chord that would need two tied notes there ends with the tune.
+    const sung = bar === end ? beatsOf(notes.slice(0, notes.map((note) => !isRest(note)).lastIndexOf(true) + 1)) : beats;
+    const inside = played.filter((step) => step.at < beats).map((step) => {
+      const long = Math.min(step.beats, beats - step.at);
+      return { ...step, beats: hasSign(long, unit) || sung <= step.at ? long : Math.min(long, sung - step.at) };
+    });
     return {
       beats,
       right: printable(right, unit, beats),
@@ -313,7 +325,7 @@ function chordOf(shape: Shape, level: Level, beats: number): Played[] {
   const { at, until, right: keys, root: [, root] } = shape;
   const fingers = rightFingers(keys);
   const others = [0, 1, 2].filter((i) => i !== root);
-  if (level === 5) return broken(until - at, others.slice(0, until - at), [0, 1, 2, 1]).map((i, k) => ({ at: at + k, beats: 1, keys: [keys[i]], fingers: [fingers[i]] }));
+  if (level === 5) return inTurn(broken(until - at, others.slice(0, until - at), [0, 1, 2, 1]), at, keys, fingers);
   // In 6/8 the beat that is felt has three eighths.
   const every = level < 4 ? until - at : beats % 3 === 0 && beats > 3 ? 3 : 1;
   const played: Played[] = [];

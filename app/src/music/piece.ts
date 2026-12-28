@@ -25,6 +25,8 @@ export interface Sound {
   finger?: number | null;
   /** Piano: the finger for each of the pitches, where it is known. */
   fingers?: (number | null)[];
+  /** Piano: a note of a broken chord has all keys of this chord with it, each with its finger. The hand lies on them all. */
+  lies?: [key: number, finger: number | null][];
   /** Guitar strums: the strings in the order they are struck. */
   strings?: number[];
   chord?: string;

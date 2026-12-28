@@ -16,7 +16,7 @@ const TWO_NOTES = 'c-and-g7';
 const WHOLE_CHORDS = 'whole-chords';
 /** In these tunes a finger goes over the thumb, or the thumb under the hand. A step of its own teaches that. */
 const CROSSING = 'thumb-under';
-const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st'];
+const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st', 'cc', 'can', 'gre', 'jw', 'gr', 'wk', 'nj'];
 /** The left thumb takes notes of the tune, on the G below middle C. This step shows where it lies, and the page has two staves for it. */
 const LEFT_THUMB = 'read-by-step';
 
@@ -98,7 +98,8 @@ export function levelNow(piece: AnyPiece, skill: PianoSkill): number {
 /** The number of the step after which a song can be played, or 0. */
 export function comesWith(piece: AnyPiece, skill: PianoSkill): number {
   const song = songOf(piece);
-  return (song && skill.later.find(({ hands }) => reached(song, chordsOf(piece), hands) > 0)?.step) ?? 0;
+  const chords = chordsOf(piece);
+  return (song && skill.later.find(({ hands }) => reached(song, chords, hands) > 0)?.step) ?? 0;
 }
 
 const IN_A_TUNE = ['', 'tune', 'one low note', 'two notes', 'whole chords', 'broken chords'];

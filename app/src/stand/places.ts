@@ -24,13 +24,15 @@ export function pressesOf(sounds: Sound[], hand: Hand): Press[] {
   const places: Press[][] = [];
   for (const [at, parts] of [...moments].sort(([a], [b]) => a - b)) {
     const keys = parts.flatMap((sound) => sound.pitches.map((key, i): [number, number | null] => [key, sound.fingers?.[i] ?? null]));
+    // A chord is one place, also when its keys come one after the other: from the first one on the hand lies on all of them.
+    const lies = known([...keys, ...parts.flatMap((sound) => sound.lies ?? [])]);
     let place = places.at(-1)?.[0].place;
     const stays = ([key, finger]: [number, number]) => [...place!].every(([other, its]) => (key === other ? finger === its : finger !== its && Math.sign(key - other) === way * Math.sign(finger - its)));
     // A key without a finger says only that the hand is there. It is still in its place when the key lies between those it has.
     const inside = (key: number) => { const has = [...place!.keys()]; return !has.length || (key >= Math.min(...has) && key <= Math.max(...has)); };
     // Where no finger is known, nobody knows where the hand lies, and the next keys are a place of their own.
-    if (!place?.size || !known(keys).every(stays) || tooWide([...place, ...known(keys)]) || !keys.every(([key, finger]) => finger !== null || inside(key))) { place = new Map(); places.push([]); }
-    for (const [key, finger] of known(keys)) place.set(key, finger);
+    if (!place?.size || !lies.every(stays) || tooWide([...place, ...lies]) || !keys.every(([key, finger]) => finger !== null || inside(key))) { place = new Map(); places.push([]); }
+    for (const [key, finger] of lies) place.set(key, finger);
     places.at(-1)!.push({ ids: parts.map(({ id }) => id), at, until: at + Math.max(...parts.map(({ beats }) => beats)), bar: parts[0].bar, keys, of: new Map(parts.flatMap(({ id, pitches }) => pitches.map((key) => [key, id]))), place });
   }
   return places.flatMap((presses) => apart(presses, way));

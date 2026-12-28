@@ -202,7 +202,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- before the music, in the lessons ----------
   // The notes are as large there as they can be. The fingers come at once only where the page has room for both.
   const BEFORE = [
-    ['piano', 'sit-and-sound', 'oj', 'tune'], ['piano', 'c-and-g7', 'oj', 'tune'], ['piano', 'play-through', 'sn', 'tune'], ['guitar', 'tunes-down-and-up', 'ds', 'tune'], ['guitar', 'strum-with-a-gap', 'os', 'tune'], ['guitar', 'five-songs-by-heart', 'kh', 'chords'], ['guitar', 'one-finger-stays', 'uh', 'chords'], ['guitar', 'steady-hand', 'ld', 'chords'],
+    ['piano', 'sit-and-sound', 'oj', 'tune'], ['piano', 'c-and-g7', 'oj', 'tune'], ['piano', 'christmas-set', 'sn', 'tune'], ['guitar', 'tunes-down-and-up', 'ds', 'tune'], ['guitar', 'strum-with-a-gap', 'os', 'tune'], ['guitar', 'five-songs-by-heart', 'kh', 'chords'], ['guitar', 'one-finger-stays', 'uh', 'chords'], ['guitar', 'steady-hand', 'ld', 'chords'],
   ];
   const beforeItPlays = async () => {
     const wrong = [];

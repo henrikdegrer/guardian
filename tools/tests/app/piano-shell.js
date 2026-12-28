@@ -569,7 +569,7 @@ module.exports = async ({ ok, newPage, site }) => {
       const melodies = SONGS.filter(({ tune }) => tune.length).map(({ id }) => id).sort();
       const same = (ids) => JSON.stringify([...ids].sort()) === JSON.stringify(melodies);
       const all = await signsIn(page);
-      ok(melodies.length === 45 && same(all.marked) && all.all.length === SONGS.length && !all.wrong.length, 'Every song with a melody has the sign for it, and no chart has it', [...all.wrong, all.marked.join(' ')].join('\n     '));
+      ok(melodies.length === 58 && same(all.marked) && all.all.length === SONGS.length && !all.wrong.length, 'Every song with a melody has the sign for it, and no chart has it', [...all.wrong, all.marked.join(' ')].join('\n     '));
       await page.getByRole('button', { name: 'With melody', exact: true }).click();
       const shelf = await signsIn(page);
       ok(same(shelf.all) && same(shelf.marked), '"With melody" shows exactly these', shelf.all.join(' '));

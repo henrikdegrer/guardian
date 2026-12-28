@@ -264,8 +264,9 @@ const PAGES: Record<string, (...words: string[]) => Page> = {
   },
   time: (beats) => {
     const [, , words] = lengthOf(beats);
+    // Not bar 1: with the note before it there would be two bars, and one of them has a single beat.
     return {
-      title: 'How many beats in each bar?', paper: barOf('sn', 1, 1).paper, answers: ['2', '3', '4', '6'], right: String(songOf('sn').beats),
+      title: 'How many beats in each bar?', paper: barOf('bon', 2, 1).paper, answers: ['2', '3', '4', '6'], right: String(songOf('bon').beats),
       yes: words.replace(' beats', ''), told: upper(words), help: 'The upper number at the start says how many beats a bar has.', name: `${upper(words)} in a bar`,
     };
   },

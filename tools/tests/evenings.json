@@ -1,0 +1,141 @@
+{
+ "c-and-g7": [
+  "C: two notes you know, G7: F and G | One minute of changes | fj tune 3 at 66, hard 4-7",
+  "Two keys, one movement | One minute of changes | fj tune 3 at 80, hard 4-7",
+  "Move on 4, play on 1 | One minute of changes | oj tune 3 bars 1-8 at 56, hard 1-4",
+  "Letters above the notes | A chord on every 1 | oj tune 3 bars 1-8 at 66, hard 1-4",
+  "| A chord on every 1 | bd tune 3 bars 1-4 at 54",
+  "| A chord on every 1 | bd tune 3 bars 1-4 at 64",
+  "| Two chords in one bar | oj tune 3 at 56, hard 9-12",
+  "| Two chords in one bar | oj tune 3 at 66, hard 9-12"
+ ],
+ "f-chord": [
+  "F: finger 2 and the thumb, From C to F, From F to G7 | Two pairs with F | sa tune 3 at 72, hard 10-13",
+  "Hear the change coming | Oh! Susanna, both hands | os tune 3 at 60, hard 8-11",
+  "Three chords, very many songs | Blott en dag, the third line | bd tune 3 at 54, hard 9-12",
+  "| Two pairs with F | tw tune 3 at 52, hard 2-4",
+  "| Oh! Susanna, both hands | tb chords level 3 hand l at 66",
+  "| Blott en dag, the third line | sa tune 3 at 84, hard 10-13",
+  "| Two pairs with F | bd tune 3 at 64, hard 9-12"
+ ],
+ "three-beats": [
+  "ONE, two, three, It begins on 3 | Low notes in three | bon tune 2 bars 1-16 at 66, hard 2-5",
+  "A rest is time to move | Low notes in three | bon tune 2 bars 1-16 at 80, hard 2-5",
+  "A note that fills the bar | Echo in three | ag tune 2 at 56, hard 5-8",
+  "Listen until the note ends | Echo in three | ag tune 2 at 66, hard 5-8",
+  "| Chords in three | bon tune 3 bars 17-32 at 66, hard 3-6",
+  "| Chords in three | bon tune 3 bars 17-32 at 80, hard 3-6",
+  "| Low notes in three | bra tune 5 hand r at 60, hard 8-10"
+ ],
+ "thumb-under": [
+  "Eight keys, five fingers, The thumb sets off early, Going down: over the thumb | Four notes, then eight | hb tune 1 at 60, hard 5-6",
+  "From G to the high G | From “birthday dear” to the end | hb tune 3 at 60, hard 5-8",
+  "A dance that is a scale | Finger 3 over the thumb | cc tune 1 bars 1-9 at 60, hard 7-9",
+  "The arm carries the hand | Four notes, then eight | tw tune 3 at 66",
+  "Sharp, flat and natural | From “birthday dear” to the end | mou tune 1 at 44, hard 2-3",
+  "| Finger 3 over the thumb | can tune 4 hand r at 60, hard 2-3",
+  "| Four notes, then eight | hb tune 1 at 72, hard 5-6"
+ ],
+ "read-jumps": [
+  "From line to line | Jump without moving | bra tune 2 at 60, hard 8-9",
+  "C, E and G, left hand | The last line | try tune 3 at 54, hard 4-5",
+  "Four notes to know by sight | Find the key | bun tune 2 at 66, hard 10-13",
+  "Leave a finger out too | Jump without moving | ds tune 2 at 72, hard 1-4",
+  "Wide jumps: look where they land | The last line | cr chords level 3 hand l at 66",
+  "The same bars again | Find the key | bra tune 2 at 72, hard 8-9",
+  "| Jump without moving | try tune 3 at 66, hard 4-5",
+  "| The last line | bun tune 2 at 80, hard 10-13"
+ ],
+ "whole-chords": [
+  "One more note in each chord, From C to G7, From C to F | What stays, what moves | sa tune 4 at 66, hard 12-15",
+  "Sink in, do not press | What stays, what moves | sa tune 4 at 80, hard 12-15",
+  "Four bars, the same change | The first line with chords | oj tune 4 at 56, hard 8-11",
+  "The shape before the keys | The first line with chords | oj tune 4 at 66, hard 8-11",
+  "From F to G7 | Finger 2 stays | bd tune 4 at 54, hard 9-12",
+  "Too loud? Leave one out | Finger 2 stays | bd tune 4 at 64, hard 9-12",
+  "| What stays, what moves | bra tune 4 at 50, hard 8-11",
+  "| What stays, what moves | bra tune 4 at 56, hard 8-11",
+  "| The first line with chords | os chords level 3 at 66, hard 9-12",
+  "| The first line with chords | os chords level 3 at 80, hard 9-12"
+ ],
+ "pedal": [
+  "The heel stays on the floor, Down just after the chord, Up exactly with the next one | Four chords with the foot | nw tune 4 at 50, hard 2-3",
+  "Same chord, new pedal | One chord, many pedals | bra tune 4 at 60, hard 8-9",
+  "Two chords at once | Back and forth with the pedal | ag tune 4 at 54, hard 7-9",
+  "Songs without the pedal | Four chords with the foot | can tune 2 at 56, hard 1-4",
+  "| One chord, many pedals | bra tune 4 at 66, hard 8-9",
+  "| Back and forth with the pedal | can tune 2 at 66, hard 1-4"
+ ],
+ "songs-from-chords": [
+  "What a name asks for, C and G, C, Am, F: one note moves | Move only what has to move | iy chords level 3 at 60",
+  "Five deep notes | Four bars of Let It Be | lb chords level 2 at 54",
+  "Dm | The first line of Country Roads | cr chords level 3 at 60",
+  "Read the next name early | Move only what has to move | kh chords level 3 at 56, hard 1-2",
+  "And now with the pedal | Four bars of Let It Be | lb chords level 3 at 54",
+  "Where is the tune? | The first line of Country Roads | ds chords level 3 at 66, hard 5-8",
+  "A chord on every beat | Move only what has to move | blo tune 2 at 66, hard 9-12",
+  "| Four bars of Let It Be | iy chords level 3 at 70",
+  "| The first line of Country Roads | ds chords level 3 at 84, hard 5-8",
+  "| Move only what has to move | blo tune 2 at 84, hard 9-12"
+ ],
+ "dotted-notes": [
+  "The dot adds half, Say “one, two-and” | Long and short, by ear | au tune 3 at 66, hard 5-7",
+  "The same pair, smaller | Two sizes of long and short | vin tune 3 bars 1-8 at 60",
+  "The short note leads on | Into the long note | don tune 3 bars 1-8 at 72, hard 5-8",
+  "Slow, and still long | Long and short, by ear | vin tune 3 bars 9-16 at 60, hard 1-4",
+  "| Two sizes of long and short | sb chords level 3 at 66",
+  "| Into the long note | vin tune 3 at 60, hard 7-10",
+  "| Long and short, by ear | don tune 3 bars 1-8 at 84, hard 5-8"
+ ],
+ "broken-chords": [
+  "The fingers take turns | Low, middle, high | bra tune 5 at 56, hard 8-11",
+  "Be there before the bar line | Low, middle, high | ag tune 5 at 56, hard 6-8",
+  "The thumb is too loud | Low, middle, high | bon tune 5 at 72, hard 12-15",
+  "Four beats: low, high, middle, high | Left hand alone, in four | oj tune 5 at 56, hard 8-11",
+  "Let the forearm turn | Left hand alone, in four | osg tune 3 bars 9-16 at 52, hard 2-3",
+  "Now add the pedal | Left hand alone, in four | lb chords level 5 at 56",
+  "| Two hands, note for note | osg tune 3 at 56, hard 8-11",
+  "| Two hands, note for note | bra tune 5 at 64, hard 8-11"
+ ],
+ "minor-songs": [
+  "From C to Am: one key, E7 has a black key | Am and E7 | vk tune 2 at 60, hard 13-15",
+  "Dm: the thumb stays | One easy pair, one hard | vk tune 4 at 56, hard 13-15",
+  "Two black keys in bar 14 | Over the black keys | gre tune 3 bars 9-24 at 66, hard 4-7",
+  "E7 leads home to Am | Am and E7 | fe tune 2 bars 1-8 at 54, hard 2-4",
+  "| One easy pair, one hard | var tune 2 at 60, hard 9-12",
+  "| Over the black keys | mou tune 3 at 44, hard 1-4",
+  "| Am and E7 | zo chords level 3 at 60",
+  "| One easy pair, one hard | vk tune 2 at 74, hard 13-15"
+ ],
+ "play-through": [
+  "A wrong note is soon over | From one line to the next | sa tune 4 at 84, hard 10-13",
+  "The hardest bar sets the speed | No stopping | ag tune 5 at 60, hard 6-8",
+  "Three places to come back in | When the click goes quiet | vin tune 3 at 66, hard 9-12",
+  "Practise the joins | From one line to the next | bra tune 5 at 68, hard 8-9",
+  "Record today, listen tomorrow | No stopping | rn chords level 3 at 72, hard 17-20",
+  "For someone, if you like | When the click goes quiet | osg tune 4 at 56, hard 8-11",
+  "| From one line to the next | sa tune 4 at 100, hard 10-13",
+  "| No stopping | osg tune 4 at 66, hard 8-11"
+ ],
+ "christmas-set": [
+  "Choose your four, The first line by heart | First lines by heart | jb tune 4 at 80, hard 7-9",
+  "Hands first, then count | Soft, fuller, soft | sn tune 5 at 72, hard 21-22",
+  "Four songs, four speeds | Joy to the World climbs back | jw tune 3 at 54, hard 12-15",
+  "The quiet between two songs | First lines by heart | ot tune 4 at 66, hard 4-5",
+  "When others sing along | Soft, fuller, soft | nt tune 2 at 60, hard 4-5",
+  "| Joy to the World climbs back | rr tune 3 at 84, hard 6-8",
+  "| First lines by heart | fn chords level 4 at 84",
+  "| Soft, fuller, soft | jb tune 4 at 88, hard 7-9",
+  "| Joy to the World climbs back | sn tune 5 at 84, hard 21-22",
+  "| First lines by heart | jw tune 3 at 66, hard 12-15"
+ ],
+ "song-of-your-own": [
+  "Listen with a question | A song by ear | vs tune 3 at 80, hard 5-8",
+  "Find the three hardest bars | Hardest bars: Auld Lang Syne | au tune 4 at 72, hard 5-8",
+  "The order that works | Hardest bars: Greensleeves | gre tune 4 at 72, hard 12-15",
+  "From paper to the app | A song by ear | sf tune 3 at 66, hard 5-8",
+  "Make your sheet easier | Hardest bars: Auld Lang Syne | fe tune 2 at 72, hard 9-12",
+  "One new thing at a time | Hardest bars: Greensleeves | can tune 5 at 60, hard 1-4",
+  "Decide the next day | A song by ear | hl chords level 3 at 110, hard 11-14"
+ ]
+}

@@ -308,7 +308,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok(JSON.stringify((await ids('now')).sort()) === JSON.stringify(all.sort()), '"You can play these now" holds exactly the songs whose chords are known', `${await ids('now')} / ${all}`);
       ok((await ids('tune')).length === 0, 'Tunes are not promised before the step about tab');
       ok(/ G step 8$/.test(await text('section.near [data-song=ts]')), 'The missing chord and its step stand beside the song', await text('section.near [data-song=ts]'));
-      for (const [word, id] of [['frere', 'fj'], ['im yours', 'iy'], ["I'm Yours", 'iy'], ['jingle  bells', 'jb'], ['beatles shout', 'ts'], ['raven', 'rr'], ['stilla natt', 'sn'], ['björnen sover', 'gn'], ['itsy bitsy', 'iv'], ['morgonstämning', 'mm']]) {
+      for (const [word, id] of [['frere', 'fj'], ['im yours', 'iy'], ["I'm Yours", 'iy'], ['jingle  bells', 'jb'], ['beatles shout', 'ts'], ['raven', 'rr'], ['stilla natt', 'sn'], ['björnen sover', 'gn'], ['itsy bitsy', 'iv'], ['morgonstämning', 'mm'], ['day by day', 'bd'], ['children of the heavenly father', 'try'], ['my bonnie lies over the ocean', 'bon']]) {
         await page.getByLabel('Search all songs').fill(word);
         ok((await page.locator(`.bp-list [data-song=${id}]`).count()) === 1, `The search finds "${word}"`);
       }
@@ -326,7 +326,7 @@ module.exports = async ({ ok, newPage, site }) => {
       const same = (ids) => JSON.stringify([...ids].sort()) === JSON.stringify(melodies);
       await page.getByRole('button', { name: 'All', exact: true }).click();
       const list = await signsIn(page);
-      ok(melodies.length === 45 && same(list.marked) && list.all.length === library.songs.length && !list.wrong.length, 'Every song with a melody has the sign for it, and no other song', [...list.wrong, list.marked.join(' ')].join('\n     '));
+      ok(melodies.length === 58 && same(list.marked) && list.all.length === library.songs.length && !list.wrong.length, 'Every song with a melody has the sign for it, and no other song', [...list.wrong, list.marked.join(' ')].join('\n     '));
       ok(['oj', 'gn', 'vm'].every((id) => list.marked.includes(id)) && !['wy', 'kh', 'bl', 'rf', 'bw', 'hr'].some((id) => list.marked.includes(id)), 'Not a song with chords only, not a riff and not a picking pattern', list.marked.join(' '));
       await page.getByRole('button', { name: 'With melody', exact: true }).click();
       const shelf = await signsIn(page);

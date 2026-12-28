@@ -17,7 +17,7 @@ const [{ steps }, { pianoLibrary }, { arrange }] = await Promise.all(['lessons/p
 
 const problems = [];
 let count = 0;
-const plain = (text) => text.replaceAll('\u00a0', ' ');
+const plain = (text) => text.replaceAll('\u00a0', ' ').replaceAll('\u2011', '-');
 
 // ---------- the notes ----------
 
@@ -123,7 +123,7 @@ says(song(1, 'jb').how, 'Bar 4 is one long 3', [fingers(tune('jb', 4)), beats(tu
   // The card about this comes two evenings later, with the Largo. This tune needs it more.
   says(whole, 'When you play the same key again, let it come up first', again > line.length / 3);
   const half = song(2, 'jb', ({ bars }) => bars).how;
-  says(half, 'You know the first four bars', step(1).songs.find(({ id }) => id === 'jb').bars, [1, 4]);
+  says(half, 'The first four bars are from step 1', step(1).songs.find(({ id }) => id === 'jb').bars, [1, 4]);
   says(half, 'From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”', [keys([...tune('jb', 5), ...tune('jb', 6)].slice(0, 6)), sung([...tune('jb', 5), ...tune('jb', 6)].slice(0, 5)), fingers(tune('jb', 5))], ['F4 F4 F4 F4 F4 E4', 'Oh, what fun it is', '4 4 4 4']);
   says(half, 'Bar 7 goes 3 2 2 3', fingers(tune('jb', 7)), '3 2 2 3');
   const bells = song(2, 'jb', ({ bars }) => !bars).how;

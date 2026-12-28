@@ -52,7 +52,7 @@ export const PIANO: Thing[] = [
   ...of('f-chord', 'F: finger 2 and the thumb', ['two F']),
   ...of('f-chord', 'From F to G7', ['stays F G7']),
   ...of('three-beats', 'ONE, two, three', ['time 3']),
-  ...of('three-beats', 'It begins on 3', ['begins am']),
+  ...of('three-beats', 'It begins on 3', ['begins bon']),
   ...of('thumb-under', 'Sharp, flat and natural', ['note 66', 'note 70']),
   ...of('read-jumps', 'From line to line', ['jump E4 G4', 'jump C5 G4'], ahead),
   ...of('read-jumps', 'From line to line', ['jump G4 A4']),

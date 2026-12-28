@@ -121,7 +121,7 @@ function checkAlone(step, i, taught) {
   if (/when the click came back/.test(ask)) need(by((tool) => tool.click === 'drop'), `the click never falls silent for "${ask}"`);
   if (/while you read/.test(ask)) need(read, `nothing to read for "${ask}"`);
   if (/tries|ring when you pick|one by one/.test(ask)) need(by((tool) => tool.kind === 'strings'), `no strings to pick for "${ask}"`);
-  if (/the song|Jingle Bells/.test(ask)) need(by((tool) => tool.kind === 'song') || /song/.test(task), `no song for "${ask}"`);
+  if (/the song|Jingle Bells|the tune of When the Saints/.test(ask)) need(by((tool) => tool.kind === 'song') || /song/.test(task), `no song for "${ask}"`);
   if (/blues/.test(ask)) need(by((tool) => tool.song?.id === 'bl'), `no blues for "${ask}"`);
 }
 
@@ -740,7 +740,7 @@ where = 'the steps after the F chord';
     ['Did at most two chords in each round come late?', 'Two hard pairs'], ['In bars 7 and 8 of Jingle Bells', 'The hop'], ['In the blues, did you find', 'The end of the blues'],
     ['Did the strum go on while you read?', 'Talk over it'], ['Did the low G in bar 12 come right on beat 3?', 'The third line'], ['Was the tune louder than the low notes', 'As soft as you can'],
     ['Did you get from bar 1 to bar 12', 'Gubben Noak by ear'], ['Were at most three notes wrong?', 'Gubben Noak by ear'], ['Did the long C in bar 4 last', 'Only the rhythm'], ['Did the left hand find C, F and G', 'From low note to low note'],
-    ['Did F come on the 1 of bar 5', 'Oh, what fun'], ['Did you hold “world” in bar 2', 'Eight keys down'], ['Did you find Dm without looking it up?', 'One easy pair, one hard'], ['Were you as fast in the last line', 'When the click goes quiet'],
+    ['Did F come on the 1 of bar 9', 'Oh! Susanna, both hands'], ['Did you hold “le”', 'Into the long note'], ['Did you find Dm without looking it up?', 'One easy pair, one hard'], ['Were you as fast in the last line', 'When the click goes quiet'],
   ]) {
     const found = [...steps, ...pianoSteps].flatMap((one) => one.check.items.flatMap((item, i) => (item.ask.startsWith(ask) ? [one.drills[plan.gapForm(one, i)].name] : [])));
     need(found.length === 1 && found[0] === name, `"${ask}" leads to ${found.join(' and ') || 'nothing'}, not to "${name}"`);
@@ -1035,14 +1035,15 @@ if (piano.steps.length) {
   const CALLED = { sa: 'When the Saints', nw: 'Largo' };
   const speaksOf = (text, { songs: own }) => new Set(own.map(({ id }) => id).filter((id) => text.includes(CALLED[id] ?? piano.songs.find((song) => song.id === id).title)));
   /**
-   * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
-   * so many days lie between two of them. With `goals` the exercises about some bars reach their goal on their first evening.
-   * `quiz` are answers to quick questions from before. `own` says whether the echo at the start is from the song of the evening.
+   * The evenings of every step up to the fifth, or `until` another one, by the step of their song. So many speeds of the song go
+   * through in each, and so many days lie between two of them. With `goals` the exercises about some bars reach their goal on their
+   * first evening. `quiz` are answers to quick questions from before, and `from` is the first evening of somebody who has `done` some
+   * steps already. `own` says whether the echo at the start is from the song of the evening, and `at` is the speed it ends with.
    */
-  const walked = (speeds, every = 1.6, goals = false, quiz = {}) => {
+  const walked = (speeds, every = 1.6, goals = false, quiz = {}, { until = 'two-whole-songs', from = SPRING, done = {} } = {}) => {
     const evenings = {};
-    let progress = { ...store.noProgress(), start: 'nothing', quiz };
-    for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
+    let progress = { ...store.noProgress(), start: 'nothing', quiz, done };
+    for (let now = from; !progress.done[until] && now < from + 300 * DAY; now += every * DAY) {
       let next = { day: days.begin(piano, progress, now, 'long'), progress };
       const [cards, exercises, mistakes, sung] = [[], [], [], []];
       let of;
@@ -1069,12 +1070,14 @@ if (piano.steps.length) {
         }
         next = days.onward({ ...next.day, seconds: 900 }, piano, next.progress, now);
       }
+      // After the last step the player chooses the songs.
+      if (!sung.length) { progress = next.progress; continue; }
       // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echo is from the step before.
       const before = plan.currentStep(piano.steps, progress, now);
       const bars = piano.songs.find(({ id }) => id === sung[0].id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' '));
       const echo = before.rhythms[progress.sessions.length % before.rhythms.length];
       const own = of === before ? bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo) : undefined;
-      (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own });
+      (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own, cards, exercises, at: store.lastOf(next.progress.tempos[pieces.songKey(sung[0])]) });
       // A mistake that sends the player to some bars of a song waits for that song: before it came in this step, its low notes are unknown.
       for (const { step, mistake, notice, fix } of mistakes) for (const id of speaksOf(`${notice} ${fix}`, step)) need(evenings[step.id]?.some(({ sung: list }) => list.some((entry) => entry.id === id)), `"${mistake}" speaks of ${id}, which has not come in ${step.id} yet`);
       progress = next.progress;
@@ -1112,6 +1115,75 @@ if (piano.steps.length) {
       came[id].forEach(({ is }, i) => need(!planned || is === planned[i], `${id}, evening ${i + 1} is "${is}", not "${planned?.[i]}"`));
     }
     need(came['both-hands'].length < EVENINGS['both-hands'].length, `the goal of its exercise does not end step 4 early: it has ${came['both-hands'].length} evenings`);
+  }
+  // From step 8 on as well the card, the exercise and the song of an evening are written for each other. evenings.json has them for
+  // somebody who plays one speed of a song in an evening, with this speed and with the hard bars that the page offers. With
+  // --evenings the file is written anew: read what has changed in it.
+  {
+    const file = new URL('./evenings.json', import.meta.url);
+    const cold = piano.steps.findIndex((step) => step.winter);
+    const inWinter = { until: piano.steps[cold].id, from: Date.UTC(2027, 10, 3, 18), done: Object.fromEntries(piano.steps.slice(0, cold).map(({ id }) => [id, { at: Date.UTC(2027, 10, 2, 18), how: 'lesson' }])) };
+    const { [piano.steps[cold].id]: carols } = walked(1, 1.6, false, {}, inWinter);
+    const came = { ...walked(1, 1.6, false, {}, { until: piano.steps.at(-1).id }), [piano.steps[cold].id]: carols };
+    const lines = Object.fromEntries(piano.steps.slice(7).map(({ id }) => [id, came[id].map(({ cards, exercises, sung: [entry], at }) => `${cards.join(', ')} | ${exercises.join(', ')} | ${pieces.songKey(entry).replace('song ', '')} at ${at}${entry.loop ? `, hard ${entry.loop.join('-')}` : ''}`.trim())]));
+    if (process.argv.includes('--evenings')) fs.writeFileSync(file, `${JSON.stringify(lines, null, 1)}\n`);
+    const planned = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const { id } of piano.steps.slice(7)) {
+      where = `piano, ${id}, its evenings`;
+      need(planned[id]?.length === lines[id].length, `there are ${lines[id].length}, not ${planned[id]?.length}`);
+      lines[id].forEach((evening, i) => need(evening === planned[id]?.[i], `evening ${i + 1} is "${evening}", not "${planned[id]?.[i]}"`));
+    }
+    where = 'evenings.json';
+    need(JSON.stringify(planned) === JSON.stringify(lines), 'it has other evenings than the steps. When the new ones are as you want them, node tools/tests/lessons.mjs --evenings writes them down');
+    // Whoever does everything at once goes on earlier. A song that waits for a card has the evening of this card all the same.
+    const atOnce = walked(9, 1.6, true, {}, { until: piano.steps.at(-1).id });
+    for (const { id, songs: own, points } of piano.steps.slice(7)) for (const entry of own.filter(({ after }) => after)) {
+      where = `piano, ${id}, the evenings of someone who does everything at once`;
+      const evening = atOnce[id].findIndex(({ sung }) => sung.includes(entry));
+      need(atOnce[id][evening]?.cards.includes(points[entry.after - 1].title), `${named(entry)} comes on evening ${evening + 1}, and “${points[entry.after - 1].title}” on evening ${atOnce[id].findIndex(({ cards }) => cards.includes(points[entry.after - 1].title)) + 1}`);
+    }
+  }
+  // A card of step 12 speaks of Drunken Sailor. It comes on the evening of this song also when a card before it is left out.
+  {
+    where = 'piano, read-jumps, the evenings of someone who sees jumps already';
+    const jumps = walked(1, 1.6, false, known, { until: 'read-jumps' })['read-jumps'];
+    const evening = jumps.findIndex(({ cards }) => cards.includes('Leave a finger out too'));
+    need(evening === 3 && jumps[evening].sung[0].id === 'ds' && jumps[0].cards[0] !== 'From line to line', `they are ${jumps.slice(0, 5).map(({ is }) => is).join(' / ')}`);
+  }
+  // Who taps "I feel ready for the next step" after the first evening of a step has had one of its songs, and later steps play the
+  // others again. What the words beside a song say about earlier evenings has to be true for this player as well, on every page of
+  // whatever step they stay in.
+  {
+    let ready = { ...store.noProgress(), start: 'nothing' };
+    const had = new Set();
+    let now = SPRING;
+    for (const step of piano.steps.filter(({ winter }) => !winter)) {
+      where = `piano, ${step.id}, someone who had only the first evening of every step before`;
+      const heard = new Set(had);
+      let stays = ready;
+      for (let i = 0; i < 2 * step.sessions; i += 1) {
+        const { progress, played: [entry] } = evening(stays, now + i * 1.6 * DAY, 'long');
+        stays = progress;
+        const says = entry.how.split(/(?<=[.:?])\s+/).find((sentence) => !sentence.endsWith('?') && /\b(?:you|hands) know\b(?! by sight)|, as before\b|\bnew is only\b|\bonly .* new\b/i.test(sentence));
+        need(!says || heard.has(entry.id), `beside ${named(entry)} stands “${says}”, and this player never had it`);
+        heard.add(entry.id);
+      }
+      const first = evening(ready, now, 'long');
+      first.played.forEach(({ id }) => had.add(id));
+      ready = { ...first.progress, done: { ...first.progress.done, [step.id]: { at: now, how: 'lesson' } } };
+      now += 1.6 * DAY;
+    }
+  }
+  // The start page waits for its three songs. For a song that has to wait the app goes through all later steps to find the one that
+  // brings it. It does so for the list of songs and once more for these three, and not at every comparison when it sorts them.
+  {
+    where = 'piano, the three songs of the start page';
+    const progress = { ...store.noProgress(), start: 'nothing', done: Object.fromEntries(piano.steps.slice(0, 3).map(({ id }) => [id, { at: SPRING - DAY, how: 'lesson' }])) };
+    const skill = shellSongs.skillOf(piano, progress, SPRING);
+    let looked = 0;
+    const later = new Proxy(skill.later, { get: (list, name) => { looked += name === 'find' ? 1 : 0; return Reflect.get(list, name); } });
+    const offers = shellSongs.threeSongs(piano.songs, { ...skill, later }, progress, {}, SPRING);
+    need(offers.length === 3 && looked >= piano.songs.length && looked <= 2 * piano.songs.length + 3, `the step of a song is looked up ${looked} times for ${piano.songs.length} songs`);
   }
   // A question of an earlier step pushes a mistake back by an evening. Here none comes in between, so every mistake comes as early as it can.
   where = 'piano, the evenings of someone who plays very often';
@@ -2105,7 +2177,9 @@ where = 'a backup';
         const now = NOW + 2 * evening * DAY;
         const then = store.withFirsts({ ...at, songs: { ...at.songs, [entry.id]: { at: now, times: (at.songs[entry.id]?.times ?? 0) + 1 } }, tempos: { ...at.tempos, [key]: [...(at.tempos[key] ?? []), { at: now, n: tempo }] } });
         const [line] = last.grown(at, then, course, now);
-        need(line.now === `Bars ${entry.bars[0]} to ${entry.bars[1]} without a stop, at ${tempo}` && (!evening || line.before === `${tempo - 4} last time`), `evening ${evening + 1} of bars ${entry.bars.join(' to ')} of ${entry.id}, ${knows ? 'known as a whole' : 'new'}: "${line.now}", ${line.before}`);
+        // The page of the song counts these bars from 1, so a part that begins later does not name other numbers here.
+        const [from, to] = entry.bars;
+        need(line.now === `${from === 1 ? `Bars 1 to ${to}` : `${to - from + 1} bars of it`} without a stop, at ${tempo}` && (!evening || line.before === `${tempo - 4} last time`), `evening ${evening + 1} of bars ${entry.bars.join(' to ')} of ${entry.id}, ${knows ? 'known as a whole' : 'new'}: "${line.now}", ${line.before}`);
         at = then;
       }
     }

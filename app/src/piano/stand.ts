@@ -19,6 +19,8 @@ export interface StandSound {
   pitches: number[];
   /** One for each pitch, also where no number is printed. */
   fingers: (number | null)[];
+  /** A note of a broken chord: all keys of this chord with their fingers. */
+  lies?: [key: number, finger: number | null][];
   /** The note is held on from the one before: it is on the page, and nothing is struck. */
   silent?: boolean;
   /** Only heard: a part of a chord that sounds longer than the rest. It has no note of its own on the page. */
@@ -40,7 +42,7 @@ function soundsOf(song: PianoSong, level: number): StandSound[] {
   const all = [...(pickup ? [{ bar: pickup, start: -pickup.beats }] : []), ...bars.map((bar, i) => ({ bar, start: i * song.beats }))];
   const placed = all.flatMap(({ bar, start }) => [...bar.right, ...bar.left].filter((step) => step.keys.length > 0).map((step) => ({ start: start + step.at, step })));
   return strikesOf(placed).flatMap(({ start: at, step, struck }): StandSound[] => {
-    const { hand, bar, beats, keys, fingers } = step;
+    const { hand, bar, beats, keys, fingers, lies } = step;
     const id = `${hand}${Math.round(at * 48)}`;
     const fingerOf = (key: number) => fingers[keys.indexOf(key)] ?? null;
     // A note that is only held on is shown and not struck. Of a chord some keys may sound longer than the others.
@@ -48,7 +50,7 @@ function soundsOf(song: PianoSong, level: number): StandSound[] {
     const lengths = [...new Set(struck.map((one) => one.beats))];
     return lengths.map((long, i) => {
       const pitches = struck.filter((one) => one.beats === long).map((one) => one.key);
-      return { id: i ? `${id}+${i}` : id, at, beats: long, bar, hand, pitches, fingers: pitches.map(fingerOf), ...(i ? { hidden: true } : {}) };
+      return { id: i ? `${id}+${i}` : id, at, beats: long, bar, hand, pitches, fingers: pitches.map(fingerOf), ...(lies && { lies }), ...(i ? { hidden: true } : {}) };
     });
   });
 }

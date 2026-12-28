@@ -113,7 +113,7 @@ export const part1: Step[] = [
     songs: [
       { id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [66, 80, 96], how: 'The beginning is from step 1. The middle goes 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning comes back. When you play the same key again, let it come up first.' },
       { id: 'jb', view: 'tune', level: 1, after: 4, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
-      { id: 'jb', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'You know the first four bars. From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”. Bar 7 goes 3 2 2 3. Listen to all eight bars once before you play.' },
+      { id: 'jb', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'The first four bars are from step 1. From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”. Bar 7 goes 3 2 2 3. Listen to all eight bars once before you play.' },
       { id: 'nw', view: 'tune', level: 1, tempos: [52, 60], how: 'Listen to it once before you play. Fingers: 3 5 5, 3 2 1, 2 3 5 3, and a long 2. Bars 5 and 6 are like bars 1 and 2. The end is 2 3 2 1, and a long 1.' },
       { id: 'gn', view: 'tune', level: 4, hand: 'r', after: 5, tempos: [72, 88], how: 'You play the tune, and the app plays a left hand under it. Now it is a whole piece. The left hand first changes in bar 2. Can you hear it? Hold the long C in bar 4 and in bar 12 for four beats.' },
     ],

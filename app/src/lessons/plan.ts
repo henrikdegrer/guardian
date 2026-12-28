@@ -253,7 +253,7 @@ const staysIn = (step: Step, list: StepSong[]) => Math.max(1, Math.min(STAYS, Ma
  */
 export function songToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number, all = list): StepSong | undefined {
   // Carols first, but a step with new chords begins with the song that was chosen for them. At the piano every song of a step
-  // prepares the next one, and many are carols. There the order stays as it is written, all year.
+  // prepares the next one. There the order stays as it is written, all year.
   const carols = isWinter(now) && (step.winter || !step.chords.length || sessionsOn(progress, step.id) >= STAYS);
   const piano = songs.some((song) => song.piano);
   const ordered = piano ? list : inSeason(list, songs, now, carols);

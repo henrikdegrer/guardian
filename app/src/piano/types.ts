@@ -89,6 +89,8 @@ export interface Step {
   held?: number[];
   /** How the sheet or the chord writes each key: -1 for a flat, 1 for a sharp, 0 for neither. */
   signs?: number[];
+  /** A note of a broken chord: all keys of this chord with their fingers. The hand lies on them while it plays one after the other. */
+  lies?: [key: number, finger: number | null][];
 }
 
 /** One bar with what each hand has in it. */

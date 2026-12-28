@@ -224,7 +224,8 @@ function DrillPart({ step: id, form, pair, once, then }: { step: string; form: n
   const onGrow = growing ? (n: number) => stage.change((p) => grownBy(p, step, form, n, stage.now())) : undefined;
   // To a click alone nobody would know what to play.
   const say = drill.kind === 'click' ? drill.how : once === 'cold' ? 'One minute before you practise anything. It shows what has stayed since last time.' : once === 'again' ? 'Once more, as easily as you can.' : drill.how;
-  if (drill.kind === 'song') return <SongPlay entry={drill.song} click={drill.click} task={drill.how} minutes={once ? 1 : drill.minutes} then={then} done={stage.next} />;
+  // At the piano the words of a whole song speak of all its rounds, and once more is one round.
+  if (drill.kind === 'song') return <SongPlay entry={drill.song} click={drill.click} task={stage.instrument === 'piano' && once === 'again' ? say : drill.how} minutes={once ? 1 : drill.minutes} then={then} done={stage.next} />;
   if (drill.kind === 'heart') return <Heart title={drill.name} say={say} entries={step.songs} once={!!once} then={then} done={stage.next} />;
   return <Tool exercise={drill} title={drill.name} say={say} goal={once ? undefined : drill.goal} once={!!once} pair={only} last={last} keep={keep} grew={grew} onGrow={onGrow} done={stage.next} then={then} />;
 }

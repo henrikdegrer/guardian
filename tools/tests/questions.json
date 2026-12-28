@@ -51,7 +51,7 @@
     ["two F", "f-chord", "F: finger 2 and the thumb", "", "", "Tap the two keys of F", "F3 A3", "This is F", "Its keys are F and A."],
     ["stays F G7", "f-chord", "From F to G7", "", "", "F to G7: which finger stays?", "Finger 2", "Finger 2 stays", "Finger 2 stays on F. Only the thumb moves, from A back to G."],
     ["time 3", "three-beats", "ONE, two, three", "", "", "How many beats in each bar?", "3", "Three beats", "The upper number at the start says how many beats a bar has."],
-    ["begins am", "three-beats", "It begins on 3", "", "", "On which beat does it begin?", "3", "On beat 3", "The 1 comes after the first bar line. The note before it is beat 3."],
+    ["begins bon", "three-beats", "It begins on 3", "", "", "On which beat does it begin?", "3", "On beat 3", "The 1 comes after the first bar line. The note before it is beat 3."],
     ["note 66", "thumb-under", "Sharp, flat and natural", "", "", "Which key is this note?", "F♯4", "This is F♯", "♯ means the next key to the right, here the black one."],
     ["note 70", "thumb-under", "Sharp, flat and natural", "", "", "Which key is this note?", "B♭4", "This is B♭", "♭ means the next key to the left, here the black one."],
     ["jump E4 G4", "read-jumps", "From line to line", "", "ahead", "Step, small jump or wide jump?", "Small", "A small jump", "From a line to the next line one white key is left out: a small jump."],

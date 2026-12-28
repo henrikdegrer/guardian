@@ -30,7 +30,7 @@ export const TILES: Record<Instrument, Tile[]> = {
   ],
   piano: [
     { name: 'Sitting and finding C', say: 'You find middle C at once without counting keys, and your elbows are as high as the keys.', steps: ['sit-and-sound'], ask: 'key C' },
-    { name: 'A tune with one hand', say: 'You play a short tune like Jingle Bells with your right hand, in time, and look at your hand only once or twice.', steps: ['tune-by-ear'] },
+    { name: 'A tune with one hand', say: 'You play a short tune like Gubben Noak with your right hand, in time, and look at your hand only once or twice.', steps: ['tune-by-ear'] },
     { name: 'Reading step by step', say: 'You play a line you have never seen, with notes that stay or move to the next key, with one wrong key at most.', steps: ['read-by-step'], ask: 'note 65' },
     { name: 'Both hands', say: 'You play a whole song with both hands to the end: the tune on the right, one low note in each bar on the left.', steps: ['both-hands', 'two-whole-songs'], ask: 'note 48' },
     { name: 'Smooth, and the hand moves', say: 'You play a tune without gaps between the notes, and your hand moves to a new place in time.', steps: ['connected-notes', 'moving-hand'], ask: 'note 69' },

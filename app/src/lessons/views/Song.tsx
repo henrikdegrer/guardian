@@ -218,7 +218,7 @@ export function SongPlay({ entry, fresh = false, click, then, done, quiet = fals
   // At the piano there is no part for the hard bars before the song. Who wants to begin with them can.
   const spot = song.piano && entry.loop && !quiet && !free && !played && !word && !task ? hardBars(song, entry) : null;
   // A long song from chord names has no room for the keys. They are one tap away.
-  const names = tune ? !!song.piano && isChart(song.piano) && piece.bars > 8 : piece.bars >= 8;
+  const names = tune ? piece.instrument === 'piano' && isChart(piece.song) && piece.bars > 8 : piece.bars >= 8;
   return (
     <stage.Screen
       title={song.title}

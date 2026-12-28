@@ -171,7 +171,13 @@ need(/wavy sign lasts one beat\. A block on a line: two\. A block that hangs fro
   const chord = paper.music.bars[0].chords.at(-1);
   need(paper.music.bars[0].right.some(({ keys: [key], at }) => made.nameOf(key) === chord.name && at !== chord.at) && right === String(chord.at + 1) && title.includes(`chord ${chord.name}`), `the note ${chord.name} is on another beat than the chord, and the question does not say which one it means: "${title}"`);
 }
-need(pages.pageOf('time 3').right === '3' && pages.pageOf('begins am').right === '3', 'the songs in three beats');
+need(pages.pageOf('time 3').right === '3' && pages.pageOf('begins bon').right === '3', 'the songs in three beats');
+{
+  // “In each bar” is said of every bar on the page. A note before bar 1 would be one with a single beat, and it is the picture of the other question.
+  const [each, begins] = ['time 3', 'begins bon'].map((id) => pages.pageOf(id).paper.music);
+  const { tune } = pianoLibrary.find(({ id }) => id === 'bon').piano;
+  need(!each.pickup && begins.pickup && each.bars.length === 1 && each.bars[0].beats === 3 && same(each.bars[0].right.map(({ keys }) => keys), tune[1].map(({ keys }) => keys)), `the question about the beats in each bar does not show bar 2 of My Bonnie alone: ${each.pickup ? 'there is a note before it, and ' : ''}the keys are ${each.bars.map(({ right }) => right.map(({ keys }) => keys).join(' ')).join(' | ')}`);
+}
 where = 'what the sentences say about the chords of the left hand';
 {
   /** The key under each finger, by its name. */

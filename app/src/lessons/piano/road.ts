@@ -6,10 +6,15 @@ import { part2 } from './part2';
 import { part3 } from './part3';
 import { part4 } from './part4';
 
-/** A row of finger numbers, like "3 5 1 2", is one bar for the eye. The page must not break it at the end of a line. */
-const inOnePiece = (text: string) => text.replace(/\b[1-5](?: [1-5])+\b/g, (row) => row.replaceAll(' ', '\u00a0'));
+/**
+ * A row of finger numbers, like "3 5 1 2", is one bar for the eye, and what stands in quotes with a hyphen, like “mo-bi-le” or
+ * “two-and”, is said in one go. The page must not break them at the end of a line.
+ */
+const inOnePiece = (text: string) => text
+  .replace(/\b[1-5](?: [1-5])+\b/g, (row) => row.replaceAll(' ', '\u00a0'))
+  .replace(/“[^”]*”/g, (said) => said.replace(/(\p{L})-(?=\p{L})/gu, '$1\u2011'));
 
-/** A step with the rows of numbers in its words in one piece: in its check, its cards and mistakes, and beside its exercises and songs. */
+/** A step in which the words of its check, its cards and mistakes, and those beside its exercises and songs are kept in one piece like this. */
 const printed = (step: Step): Step => ({
   ...step,
   check: { ...step.check, task: inOnePiece(step.check.task), ...(step.check.first && { first: inOnePiece(step.check.first) }) },

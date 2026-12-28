@@ -16,6 +16,7 @@ import json
 import pathlib
 import re
 import sys
+from fractions import Fraction
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HERE = ROOT / 'tools' / 'melodies'
@@ -29,8 +30,8 @@ INDENT = '    '
 
 def number(text, where):
     try:
-        value = float(text)
-    except ValueError:
+        value = float(Fraction(text))  # .5 or 1/3
+    except (ValueError, ZeroDivisionError):
         raise SystemExit(f'{where}: "{text}" is not a number')
     return int(value) if value == int(value) else value
 
@@ -60,7 +61,7 @@ def note(token, where):
     if len(parts) != 3:
         raise SystemExit(f'{where}: "{token}" should look like PITCH:syllable:beats or r:beats')
     string, fret = position(parts[0], where)
-    syllable = '–' if parts[1] == '-' else parts[1]
+    syllable = '–' if parts[1] == '-' else parts[1].replace('~', ' ')
     return [string, fret, syllable, number(parts[2], where)]
 
 

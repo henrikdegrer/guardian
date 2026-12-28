@@ -183,7 +183,11 @@ export function threeSongs(songs: Song[], skill: Skill, progress: Progress, play
   const group = (id: Group['id']) => turn(groups.find((g) => g.id === id)?.songs ?? []);
   /** The songs with something new, the nearest first. At the piano a song that can be played already is new enough. */
   const smallNews = (): AnyPiece[] => {
-    if (skill.instrument === 'piano') return [...group('now'), ...group('low'), ...[...group('near'), ...group('later')].sort((a, b) => (comesWith(a, skill) || 99) - (comesWith(b, skill) || 99))];
+    if (skill.instrument === 'piano') {
+      // The step of a song is looked up once and not at every comparison: the start page waits for this list.
+      const waiting = [...group('near'), ...group('later')].map((piece) => ({ piece, step: comesWith(piece, skill) || 99 }));
+      return [...group('now'), ...group('low'), ...waiting.sort((a, b) => a.step - b.step).map(({ piece }) => piece)];
+    }
     const nearest = [...group('later')].sort((a, b) => missing(a, skill).length - missing(b, skill).length);
     return [...group('near').filter((piece) => opensAt(piece, skill)), ...group('tune'), ...group('now'), ...group('near'), ...nearest];
   };

@@ -54,13 +54,15 @@ export function grown(before: Progress, after: Progress, { instrument, steps, so
     // Last time it may have been played with another strum or another hand, at a speed that is not comparable.
     const other = Object.entries(before.tempos).some(([name, speeds]) => name.startsWith(`song ${id} `) && (speeds.at(-1)?.at ?? 0) > (before.tempos[key]?.at(-1)?.at ?? 0));
     const tempo = lastOf(list);
-    // A step may have asked for a few bars only, and then the whole song still has its first time.
-    const bars = / bars (\d+)-(\d+)/.exec(key ?? '');
+    // A step may have asked for a few bars only, and then the whole song still has its first time. The page of the song counts the
+    // bars of such a part from 1. So one that begins later is told by how many bars it has.
+    const [from, to] = / bars (\d+)-(\d+)/.exec(key ?? '')?.slice(1).map(Number) ?? [];
+    const bars = from && (from === 1 ? `Bars 1 to ${to}` : `${to - from + 1} bars of it`);
     const part = partOf(key ?? '');
     const again = piano ? playedWhole(before).has(id) : endedWhole(before, 'guitar').has(id);
     const line: News = {
       about: `song ${id}`, what: all.find((s) => s.id === id)?.title ?? id,
-      now: `${bars ? `Bars ${bars[1]} to ${bars[2]} without a stop` : piano && / hand l/.test(key ?? '') ? 'The left hand to the end' : part ? `The ${part.toLowerCase()} to the end` : again ? 'To the end' : 'To the end for the first time'}${tempo ? `, at ${tempo}` : ''}`,
+      now: `${bars ? `${bars} without a stop` : piano && / hand l/.test(key ?? '') ? 'The left hand to the end' : part ? `The ${part.toLowerCase()} to the end` : again ? 'To the end' : 'To the end for the first time'}${tempo ? `, at ${tempo}` : ''}`,
       before: last === null ? undefined : `${last} ${other ? 'before' : 'last time'}`,
       first: key && tempo !== null ? firstWords(after.firsts.tempos[key], tempo, now, `${last} last time`) : undefined,
     };

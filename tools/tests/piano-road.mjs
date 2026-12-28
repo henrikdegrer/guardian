@@ -14,7 +14,7 @@ globalThis.window = { localStorage: { getItem: () => null, setItem: () => {}, re
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, { pianoLibrary, excerpt }, { arrange, isChart, plays, rightHandOnly }, { written }, { spell }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts', 'lessons/piano/made.ts', 'piano/music/keys.ts'].map(load));
+const [{ steps }, { pianoLibrary, excerpt }, { arrange, isChart, plays, rightHandOnly }, { shapeFor, written }, { spell }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts', 'lessons/piano/made.ts', 'piano/music/keys.ts'].map(load));
 const songs = new Map(pianoLibrary.map((song) => [song.id, song]));
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((file) => file.endsWith('.svg')).map((file) => file.slice(0, -4)));
 /** Drawings that are being made: a name with "-good" and "-bad" is a pair. */
@@ -101,12 +101,12 @@ function checkSong(entry, taught, what = entry.id) {
   const song = songs.get(entry.id);
   if (!need(song, `there is no song "${entry.id}"`)) return;
   const name = `${what} ${song.title}, level ${entry.level}`;
-  const chart = isChart(song.piano);
+  const chart = isChart(excerpt(song.piano, entry));
   need(entry.view === (chart ? 'chords' : 'tune'), `${name}: view has to be '${chart ? 'chords' : 'tune'}'`);
   need(entry.level >= 1 && entry.level <= 5, `${name}: no such level`);
   if (entry.part) need(song.parts?.some((part) => part.name === entry.part), `${name} has no part "${entry.part}"`);
   if (entry.bars) need(entry.bars[0] >= 1 && entry.bars[0] <= entry.bars[1] && entry.bars[1] <= song.chords.length, `${name} has no bars ${entry.bars}`);
-  if (entry.loop) need(entry.loop[0] >= 1 && entry.loop[1] <= song.chords.length && entry.loop[1] - entry.loop[0] < 4, `${name}: hard bars ${entry.loop}`);
+  if (entry.loop) need(entry.loop[0] >= 1 && entry.loop[1] <= excerpt(song.piano, entry).chords.length && entry.loop[1] - entry.loop[0] < 4, `${name}: hard bars ${entry.loop}`);
   for (const key of ['strum', 'swap', 'mine', 'wide', 'electric', 'full', 'both', 'first']) need(entry[key] === undefined, `${name}: "${key}" is only for the guitar`);
   need(entry.tempos.length > 0 && entry.tempos.every((tempo, i) => !i || tempo > entry.tempos[i - 1]), `${name}: the speeds do not rise`);
   need(entry.tempos.every((tempo) => tempo >= 40 && tempo <= (song.piano.unit === 8 ? 190 : 150)), `${name}: strange speeds`);
@@ -114,7 +114,9 @@ function checkSong(entry, taught, what = entry.id) {
   const missing = chordsIn(song, entry).filter((chord) => !taught.has(chord));
   need(!missing.length, `${name} needs ${missing.join(', ')}, not taught yet`);
   const cutOut = excerpt(song.piano, entry);
-  need(arrange(cutOut, entry.level).bars.length > 0, `${name} is empty`);
+  const made = arrange(cutOut, entry.level);
+  need(made.bars.length > 0, `${name} is empty`);
+  need(![...(made.pickup ? [made.pickup] : []), ...made.bars].some(({ right, left }) => [...right, ...left].some(({ held }) => held?.length)), `${name}: two notes are tied, and no card explains that sign`);
   // Without a number on its first note nobody knows where the hand begins.
   const first = [...cutOut.pickup, ...cutOut.tune.flat()].find((note) => note.keys.length);
   need(chart || entry.hand === 'l' || first?.fingers?.[0], `${name}${entry.bars ? `, bars ${entry.bars}` : ''} begins without a finger`);
@@ -143,6 +145,8 @@ function checkGoal({ how, goal, within, start, bars, target }, name) {
   need(!speed || Number(speed) === target, `${name}: the goal says ${speed}, and it ends at ${target}`);
   need(!start || new RegExp(`\\bbars ${start} and ${start + bars - 1}\\b`, 'i').test(how), `${name} begins with the bars ${start} to ${start + bars - 1}, and its words do not say so`);
 }
+/** What stands in quotes with a hyphen, like “mo-bi-le”, is said in one go. The road keeps it together with a hyphen that does not break. */
+const checkSaid = (text, name) => need(!/“[^”]*\p{L}-\p{L}[^”]*”/u.test(text), `${name}: the end of a line can cut ${/“[^”]*\p{L}-\p{L}[^”]*”/u.exec(text)?.[0]}`);
 const checkFirst = ({ how, loop }, name) => {
   for (const [said, a, b, c, d] of how.matchAll(/\b(?:begin|start) with bars (\d+) to (\d+)|\bBars (\d+) to (\d+) first/gi)) need(`${loop}` === `${a ?? c},${b ?? d}`, `${name}: "${said}", and the button has the bars ${loop}`);
 };
@@ -185,6 +189,7 @@ for (const step of steps) {
   need(step.mistakes.length >= 1 && step.mistakes.length <= 4, `${step.mistakes.length} mistakes`);
   for (const { mistake, notice, fix, show } of step.mistakes) { short(`mistake "${mistake}"`, mistake, 12); short(`the sign of "${mistake}"`, notice, 30); short(`the fix for "${mistake}"`, fix, 42); checkShow(show); }
   const { task, items, tools, show, first, read } = step.check;
+  for (const text of [task, first ?? '', ...step.points.map((point) => point.text), ...step.mistakes.flatMap(({ notice, fix }) => [notice, fix]), ...step.drills.map(({ how }) => how), ...step.songs.map(({ how }) => how)]) checkSaid(text, 'a sentence of the step');
   short('the task of the check', task, 62); if (first) short('what to do first', first, 30); need(!read, 'a text to read out loud is only for the guitar'); checkShow(show);
   need(items.length >= 3 && items.length <= 4, `the check has ${items.length} questions`);
   tools.forEach((tool, i) => checkExercise(tool, taught, `tool ${i + 1} of the check`));
@@ -201,7 +206,13 @@ for (const step of steps) {
   need(step.drills.length >= 1 && (step.sessions <= 6 || step.drills.length > 1), `${step.drills.length} exercises for ${step.sessions} sessions`);
   for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); checkGoal(drill, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
   need(step.songs.length >= 2 && step.songs.length <= 7, `${step.songs.length} songs`);
-  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); checkFirst(entry, `"how" of ${entry.id}`); }
+  for (const entry of step.songs) {
+    checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); checkFirst(entry, `"how" of ${entry.id}`);
+    // The page itself says how often a song goes round.
+    need(!/\bplay it (?:once|twice|\w+ times)\b/i.test(entry.how), `"how" of ${entry.id} says how often it is played, and the page says it too`);
+    // A page of chords begins on the 1. When the tune begins before it, whoever sings along has to know.
+    need(entry.view !== 'chords' || !songs.get(entry.id)?.piano.pickup.length || entry.how.includes('before the 1'), `"how" of ${entry.id} does not say that the singing begins before the 1`);
+  }
   need(new Set(step.songs.map((s) => `${s.id} ${s.level} ${s.bars} ${s.part} ${s.hand}`)).size === step.songs.length, 'the same song twice in the same way');
   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
@@ -218,6 +229,73 @@ for (const step of steps) {
 if (!wanted.length) for (const { id, check } of steps.slice(0, 5)) for (const { ask, alone } of check.items) for (const { song } of alone?.tools ?? []) {
   where = id;
   need(!song || songs.get(song.id)?.shelf !== 'xmas', `"${ask}" comes back alone in summer with ${songs.get(song?.id)?.title}`);
+}
+
+// ---------- only the first two steps have a carol, Jingle Bells, and the winter step ----------
+if (!wanted.length) for (const step of steps.slice(2).filter(({ winter }) => !winter)) {
+  where = step.id;
+  const said = JSON.stringify(step).replaceAll('\u00a0', ' ');
+  for (const { id, title, shelf } of songs.values()) need(shelf !== 'xmas' || !(said.includes(`"id":"${id}"`) || said.includes(title)), `it has ${title}, which is a carol`);
+}
+
+// ---------- the songs from step 8 on that wait for a card, and the card that says what is new in them ----------
+const WAITS = {
+  'f-chord': { bd: 'Three chords, very many songs' }, 'thumb-under': { mou: 'Sharp, flat and natural' }, 'whole-chords': { bd: 'From F to G7' },
+  pedal: { bra: 'Same chord, new pedal', can: 'Songs without the pedal' }, 'songs-from-chords': { ds: 'Where is the tune?', blo: 'A chord on every beat' },
+  'dotted-notes': { don: 'The short note leads on' }, 'broken-chords': { lb: 'Now add the pedal' }, 'play-through': { osg: 'For someone, if you like' },
+  'song-of-your-own': { fe: 'Make your sheet easier', can: 'One new thing at a time' },
+};
+if (!wanted.length) for (const { id: step, songs: own, points } of steps.slice(7)) {
+  where = step;
+  for (const { id, after = 0 } of own) {
+    const card = WAITS[step]?.[id];
+    need(after === (card ? points.findIndex(({ title }) => title === card) + 1 : 0), `${id} waits for ${after} cards, and it needs ${card ? `“${card}”` : 'none'}`);
+  }
+}
+
+// ---------- a chord that is new for the left hand was shown to it before the song: on a card, in an exercise, or in the words beside the song ----------
+if (!wanted.length) {
+  const [met, shown] = [new Set(), new Set()];
+  const together = (keys) => [...keys].sort((a, b) => a - b).join();
+  const showLeft = ({ keys, staff } = {}) => {
+    if (keys?.l) shown.add(together(keys.l.map((one) => [one].flat()[0])));
+    for (const note of staff?.l?.split(/[\s|]+/) ?? []) shown.add(together(note.split(':')[0].split('+').map(numberOf)));
+  };
+  for (const { id: step, points, mistakes, drills, songs: own } of steps) {
+    where = step;
+    for (const { show } of [...points, ...mistakes]) showLeft(show);
+    for (const { kind, hand, pairs } of drills) if (kind === 'changes' && hand === 'l') pairs.flat().forEach((chord) => met.add(chord));
+    for (const entry of own) if (entry.view === 'tune' && entry.level > 2 && entry.hand !== 'r') for (const chord of new Set(excerpt(songs.get(entry.id).piano, entry).chords.flatMap((bar) => bar.split(' ').filter(Boolean)))) {
+      const keys = together(shapeFor(chord, 'l', entry.level === 3 ? 2 : 3).map(([key]) => key));
+      need(met.has(chord) || shown.has(keys) || new RegExp(`\\b${chord}\\b`).test(entry.how), `${chord} is new for the left hand in ${entry.id}, and neither a card nor the words say how it goes`);
+      met.add(chord);
+    }
+  }
+}
+
+// ---------- the bars of a part of a song add up as they stand on the page ----------
+if (!wanted.length) for (const step of steps) for (const entry of step.songs.filter(({ bars }) => bars)) {
+  where = `${step.id}, ${entry.id}, bars ${entry.bars.join(' to ')}`;
+  const { pickup, tune, beats } = excerpt(songs.get(entry.id).piano, entry);
+  const long = (notes) => notes.reduce((sum, note) => sum + note.beats, 0);
+  const text = (notes) => notes.map((note) => `${note.keys}:${note.beats}`).join(' ');
+  // Only the last bar can be shorter, by the upbeat that stands before the first one and comes again in it.
+  tune.forEach((notes, i) => need(Math.abs(long(notes) - beats) < 1e-6 || (i === tune.length - 1 && Math.abs(long(notes) + long(pickup) - beats) < 1e-6), `bar ${i + 1} on the page has ${long(notes)} beats, and not ${beats}`));
+  need(!pickup.length || !text(tune.at(-1)).endsWith(` ${text(pickup)}`), 'the last bar ends with the notes before bar 1, and they come before every round anyway');
+}
+
+// ---------- in the song list a tune in which a finger goes over the thumb, or the thumb under the hand, waits for the step about it ----------
+if (!wanted.length) {
+  const [{ pianoSkill, levelNow }, { pianoPieces }] = await Promise.all(['shell/pianoSongs.ts', 'music/piece.ts'].map(load));
+  where = 'the song list without “The thumb passes under”';
+  for (const piece of pianoPieces) {
+    const notes = arrange(piece.song, 1).bars.flatMap(({ right }) => right);
+    // After a long note the hand has time to go there without that.
+    const crosses = notes.some(({ keys: [key], fingers: [finger] }, i) => { const { keys: [last], fingers: [from], beats } = notes[i - 1] ?? { keys: [], fingers: [] }; return beats < 3 && ((key < last && from === 1 && finger > 1) || (key > last && from > 1 && finger === 1)); });
+    // A step that brings the whole song shows what is in it. So these are all other steps.
+    const others = steps.filter(({ id, songs: own }) => id !== 'thumb-under' && !own.some((entry) => entry.id === piece.id && !entry.bars && !entry.part));
+    need(!crosses || !levelNow(piece, pianoSkill(steps, others, steps, { cards: {} })), `${piece.title} can be played already, and a finger goes over the thumb in it, or the thumb under the hand`);
+  }
 }
 
 // ---------- the signs for silence come before the first tune that begins its bars with one ----------
@@ -305,6 +383,7 @@ if (!wanted.length) {
     need(tile.steps.every((id, i) => !i || place(id) > place(tile.steps[i - 1])), `"${tile.name}" has its steps not in the order of the road`);
     need(!tile.steps.some((id) => steps[place(id)]?.winter), `"${tile.name}" stands for the carols, which are only on the road in winter`);
     need(!GUITAR.test(`${tile.name} ${tile.say}`), `"${tile.name}" has a word of the guitar`);
+    need(![...songs.values()].some(({ shelf, title }) => shelf === 'xmas' && tile.say.includes(title)), `"${tile.name}" names a carol, and the tiles stand there all year`);
     short(`"${tile.name}"`, tile.say, 34);
     // What a tile counts is what the checks of its steps count: the same number with the same two chords, and none left out.
     const counts = tile.steps.flatMap((id) => steps[place(id)]?.check.items ?? []).flatMap(({ ask }) => [...ask.matchAll(/(\d+) or more changes with (\S+) and ([^\s,?.]+)/g)].map(([, n, a, b]) => ({ n, pair: `${a} and ${b}` })));
