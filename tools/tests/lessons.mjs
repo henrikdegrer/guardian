@@ -250,6 +250,8 @@ function checkScreenAndSound(step, taught) {
 /** The app plays and counts. It must never say that it heard or saw the player. */
 const PRETENDS = /\b(the app|it|we|i)\s+(hears?|heard|listens?|listened|sees?|saw|notices?|noticed|detects?|recogni[sz]es?)\b/i;
 const everyText = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(everyText) : []);
+/** The tone of every text on both roads: it hears nothing, and it has no dash as a pause and no exclamation mark. One song has a mark in its title. */
+const checkTone = (step) => { for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!/[\u2013\u2014]| - |  /.test(text), `odd dash or space: ${text}`); need(!text.replaceAll('Oh! Susanna', '').includes('!'), `an exclamation mark: ${text}`); } };
 
 const taught = new Set();
 const ids = new Set();
@@ -301,7 +303,7 @@ steps.forEach((step, n) => {
   if (go) { const tool = tools.find((t) => t.kind === 'changes'); const drill = step.drills.find((d) => d.kind === 'changes'); need(drill.target === go && (!tool || (tool.enough ?? tool.target) === go), `${go} changes are enough to go on, but the exercise asks for ${drill.target} and a review for ${tool?.enough ?? tool?.target}`); }
   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
   need(step.from.length >= 2 && step.from.every(([, page]) => /^https:\/\//.test(page)), 'the sources');
-  for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!text.includes(' \u2014 ') && !text.includes('  '), `odd dash or space: ${text}`); }
+  checkTone(step);
   checkScreenAndSound(step, taught);
 });
 
@@ -737,6 +739,7 @@ where = 'the steps after the F chord';
   for (const [ask, name] of [
     ['Did at most two chords in each round come late?', 'Two hard pairs'], ['In bars 7 and 8 of Jingle Bells', 'The hop'], ['In the blues, did you find', 'The end of the blues'],
     ['Did the strum go on while you read?', 'Talk over it'], ['Did the low G in bar 12 come right on beat 3?', 'The third line'], ['Was the tune louder than the low notes', 'As soft as you can'],
+    ['Did you get from bar 1 to bar 12', 'Gubben Noak by ear'], ['Were at most three notes wrong?', 'Gubben Noak by ear'], ['Did the long C in bar 4 last', 'Only the rhythm'], ['Did the left hand find C, F and G', 'From low note to low note'],
     ['Did F come on the 1 of bar 5', 'Oh, what fun'], ['Did you hold “world” in bar 2', 'Eight keys down'], ['Did you find Dm without looking it up?', 'One easy pair, one hard'], ['Were you as fast in the last line', 'When the click goes quiet'],
   ]) {
     const found = [...steps, ...pianoSteps].flatMap((one) => one.check.items.flatMap((item, i) => (item.ask.startsWith(ask) ? [one.drills[plan.gapForm(one, i)].name] : [])));
@@ -827,6 +830,7 @@ where = 'the first evening';
 
 if (keep) fs.mkdirSync(`${keep}-piano`, { recursive: true });
 if (piano.steps.length) {
+  for (const step of piano.steps) { where = `piano, ${step.id}`; checkTone(step); }
   const { walk: play, winter: placed, open: asked } = walkerOf(piano);
   placed();
   asked();
@@ -888,9 +892,10 @@ if (piano.steps.length) {
   );
   /**
    * Goes through a session to its end and says no to every question about going on. Every song sounds, without its goal. Or
-   * else it breaks off (`through` is false): then no speed of it is kept, only that it had its turn.
+   * else it breaks off (`through` is false): then no speed of it is kept, only that it had its turn. `passed` says which songs
+   * are passed over.
    */
-  const evening = (progress, now, length, through = true) => {
+  const evening = (progress, now, length, through = true, passed = () => false) => {
     let next = { day: days.begin(piano, progress, now, length), progress };
     const played = [];
     while (!days.isOver(next.day)) {
@@ -901,11 +906,11 @@ if (piano.steps.length) {
         played.push(entry);
         if (through) next.progress = { ...next.progress, tempos: { ...next.progress.tempos, [pieces.songKey(entry)]: store.addScore(next.progress.tempos[pieces.songKey(entry)], 40, now) } };
       }
-      next = days.onward({ ...next.day, seconds: length === 'short' ? 300 : 900 }, piano, next.progress, now);
+      next = days.onward({ ...next.day, seconds: length === 'short' ? 300 : 900 }, piano, next.progress, now, block.kind === 'song' && passed(played.at(-1)));
     }
     return { progress: next.progress, played };
   };
-  const named = (entry) => `${entry?.id}${entry?.bars ? ` ${entry.bars}` : ''}, level ${entry?.level}`;
+  const named = (entry) => `${entry?.id}${entry?.bars ? ` ${entry.bars.join('-')}` : ''}, level ${entry?.level}${entry?.hand ? `, hand ${entry.hand}` : ''}`;
   for (const step of piano.steps) {
     where = `piano, ${step.id}, its songs`;
     const [goal, other] = step.songs;
@@ -914,12 +919,42 @@ if (piano.steps.length) {
     const five = evening(middle, SPRING, 'short');
     need(five.played.length === 1 && five.played[0] === other, `five minutes after ${named(other)} bring ${five.played.map(named)}`);
     need(JSON.stringify(five.progress.turns) === JSON.stringify(middle.turns), `five minutes count as the evening of ${named(other)}`);
+    const repeated = days.begin(piano, middle, SPRING, 'short').blocks.find(({ kind }) => kind === 'drill')?.form;
+    const practised = plan.formToday(step, { ...middle, sessions: middle.sessions.slice(0, -1) });
+    need(repeated === practised, `five minutes bring "${step.drills[repeated]?.name}", and the exercise of last time was "${step.drills[practised].name}"`);
+    // A song that is passed over has its turn, but it was not played. So five minutes still repeat the one before it, also when the
+    // player ends the session on its page and it never began. Once it has begun it is the song of last time.
+    const over = evening(middle, SPRING, 'long', false, () => true);
+    const turnsOf = ({ turns }, entry) => turns[`${step.id} ${pieces.songKey(entry)}`] ?? 0;
+    const [skipped] = over.played;
+    const nextFive = (progress) => evening(progress, SPRING + DAY / 2, 'short').played[0];
+    need(turnsOf(over.progress, skipped) === turnsOf(middle, skipped) + 1, `${named(skipped)} was passed over and had no turn`);
+    need(nextFive(over.progress) === other, `${named(skipped)} was passed over, and five minutes bring ${named(nextFive(over.progress))}, not ${named(other)}`);
+    const fresh = days.begin(piano, middle, SPRING, 'long');
+    const onItsPage = { ...fresh, index: fresh.blocks.findIndex(({ kind }) => kind === 'song'), seconds: 600 };
+    for (const [day, last] of [[onItsPage, other], [days.sounded(onItsPage, skipped.id), skipped]]) {
+      days.keepDay(day, 'piano');
+      const closed = days.settle(piano, middle, SPRING, true);
+      need(turnsOf(closed, skipped) === turnsOf(middle, skipped) + 1 && nextFive(closed) === last, `the session ends on the page of ${named(skipped)}, which ${last === other ? 'never began' : 'has begun'}, and five minutes bring ${named(nextFive(closed))}`);
+    }
+    // When every song has reached its last speed they go on taking turns, also after a "Not yet". One in which the app plays a hand
+    // asks for less than the others, and it has fewer speeds and so fewer evenings: without a rule for it a step for both hands
+    // would end with one hand.
+    for (const asked of [{}, { [step.id]: 0 }]) {
+      let done = { ...inStep(step, []), asked, tempos: Object.fromEntries(step.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING - DAY, n: entry.tempos.at(-1) }]])) };
+      for (let i = 0; i < 2 * step.songs.length; i++) {
+        const entry = plan.songToday(step, step.songs, piano.songs, done, SPRING);
+        need(!entry.hand, `when all songs went through${asked[step.id] === 0 ? ', after a "Not yet"' : ''}, ${named(entry)} comes before the ones with nothing left out`);
+        done = plan.turned(done, step, entry);
+      }
+    }
     // After a "Not yet" the song comes that the questions are about, also when it was the song of last time and has had more
     // evenings than the others, and then another one. After that the app asks again.
     const asked = evening(inStep(step, [...step.songs, goal], step.sessions), SPRING, 'long');
     need(asked.played[0] === goal, `after a "Not yet" comes ${named(asked.played[0])}, not ${named(goal)}`);
     const then = evening(asked.progress, SPRING + DAY, 'long');
     need(then.played[0].id !== goal.id, `on the two evenings after a "Not yet" there is only ${named(goal)}`);
+    if (step.id === 'tune-by-ear') need(!then.played[0].bars, `the second evening after a "Not yet" goes back to ${named(then.played[0])}`);
     need(!plan.enoughDue(step, asked.progress) && plan.enoughDue(step, then.progress), 'two sessions after a "Not yet" the app does not ask again');
     // For someone who finds the step hard no song goes through. The song of the questions comes on every second evening, the
     // others take turns between, and five minutes still repeat what was played last.
@@ -943,13 +978,22 @@ if (piano.steps.length) {
     // a row, whichever is the last one left, and also when it was the song of the evening before.
     const ripe = (state, entry) => ({ ...state, tempos: { ...state.tempos, [pieces.songKey(entry)]: store.addScore(undefined, entry.tempos.at(-1), SPRING - DAY) } });
     const twice = (list) => list.some((entry, i) => i > 0 && entry.id === list[i - 1].id);
-    const weeks = (state) => Array.from({ length: 6 }, (_, i) => { const { progress, played: [entry] } = evening(state, SPRING + i * DAY, 'long', false); state = progress; return entry; });
+    const weeks = (state, never, length = 6) => Array.from({ length }, (_, i) => { const { progress, played: [entry] } = evening(state, SPRING + i * DAY, 'long', false, (song) => song === never); state = progress; return entry; });
     const first = weeks(step.songs.filter(({ id }) => id === goal.id).reduce(ripe, inStep(step, step.songs, step.sessions)));
     need(!twice(first), `without the first song the evenings are ${first.map(named).join(' / ')}`);
     for (const last of step.songs) {
       const list = weeks(step.songs.filter(({ id }) => id !== last.id).reduce(ripe, inStep(step, [...step.songs.filter((entry) => entry !== last), last], step.sessions)));
       // The first song may come again on the evening of the question itself.
       need(!twice(last.id === goal.id ? list.slice(1) : [last, ...list]), `with only ${named(last)} left the evenings are ${list.map(named).join(' / ')}`);
+    }
+    // Somebody who does not like a song passes it over each time. That was not played, but it does not come again on the next
+    // evening because of that, and the others still have their turns: when the song of the questions went through, and when all
+    // others did.
+    for (const never of step.songs) for (const through of [[goal], step.songs.filter(({ id }) => id !== never.id)]) {
+      const list = weeks(through.reduce(ripe, inStep(step, [...step.songs.filter((entry) => entry !== never), never], step.sessions)), never, 12);
+      const says = `${named(never)} is passed over each time, ${through.map(named).join(', ')} went through, and the evenings are ${list.map(named).join(' / ')}`;
+      need(!twice(list), says);
+      need(step.songs.every((entry) => entry.id === never.id || through.some(({ id }) => id === entry.id) || list.includes(entry)), says);
     }
     // Several short sessions in a row go back from song to song. Each of them was played before, and none waits for a card.
     let rest = inStep(step, [...step.songs.slice(1), goal], step.sessions);
@@ -960,23 +1004,151 @@ if (piano.steps.length) {
     const once = inStep(step, waiting.slice(0, 1), 1, 1);
     if (waiting.length > 1 && waiting.length < step.songs.length && step.sessions - 1 < 2 * (step.songs.length - 1)) need(plan.songToday(step, waiting, piano.songs, once, SPRING, step.songs) !== waiting[0], `${named(waiting[0])} has two evenings, and then the time is short for the songs that wait`);
   }
+
+  // --- the evenings of steps 2, 4 and 5 ---
+  // There the card, the exercise and the song of an evening are written for each other. This is how they come to somebody who
+  // begins from nothing and for whom all goes well. Whoever changes these steps reads their evenings anew and writes them here.
+  const EVENINGS = {
+    'tune-by-ear': [
+      'Ears first | Gubben Noak by ear | gn, level 1', 'Five fingers, five keys | The first line by ear | jb 1-8, level 1', 'Let the key come up | Only the rhythm | nw, level 1',
+      'Count to four | The second line and the end | jb, level 1', 'Two misses? Make it smaller | Gubben Noak by ear | gn, level 4, hand r',
+    ],
+    'both-hands': [
+      'Where the left hand lives, Together on the 1 | First line, both hands | ml, level 2', 'The lower staff | First line, both hands | ml, level 2',
+      'Tap it before you play it | The low F, both hands | sa 1-12, level 2', 'Stop on the next 1 | The low F, both hands | sa 1-12, level 2',
+      'A left hand without a sound | Touch, then sound | gn, level 2, hand r', '| Touch, then sound | oj 1-4, level 2',
+      '| First line, both hands | oj 1-4, level 2', '| First line, both hands | ml, level 2',
+    ],
+    'two-whole-songs': [
+      'Three low notes, one place | From low note to low note | sa, level 2', 'Think of it on 4 | From low note to low note | sa, level 2',
+      'Two low notes in one bar | Two low notes in a bar | oj, level 2', 'One line, not the whole song | Two low notes in a bar | oj, level 2',
+      'The tune sings | As soft as you can | gn, level 2', 'Sleep on it | As soft as you can | gn, level 2',
+      '| From low note to low note | vm, level 2', '| From low note to low note | vm, level 2', '| Two low notes in a bar | lb, level 3, hand l',
+    ],
+  };
+  /** The songs of the same evenings for somebody who does all speeds of a song at once. Each has one evening, and then they come again. */
+  const AT_ONCE = {
+    'both-hands': ['ml, level 2', 'gn, level 2, hand r', 'sa 1-12, level 2', 'oj 1-4, level 2', 'ml, level 2', 'sa 1-12, level 2', 'oj 1-4, level 2', 'ml, level 2'],
+    'two-whole-songs': ['sa, level 2', 'vm, level 2', 'oj, level 2', 'gn, level 2', 'oj, level 2', 'lb, level 3, hand l', 'sa, level 2', 'gn, level 2', 'vm, level 2'],
+  };
+  /** Two songs are called by less than their title. */
+  const CALLED = { sa: 'When the Saints', nw: 'Largo' };
+  const speaksOf = (text, { songs: own }) => new Set(own.map(({ id }) => id).filter((id) => text.includes(CALLED[id] ?? piano.songs.find((song) => song.id === id).title)));
+  /**
+   * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
+   * so many days lie between two of them. `own` says which of the two echoes at the start are from the song of the evening.
+   */
+  const walked = (speeds, every = 1.6) => {
+    const evenings = {};
+    let progress = { ...store.noProgress(), start: 'nothing' };
+    for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
+      let next = { day: days.begin(piano, progress, now, 'long'), progress };
+      const [cards, exercises, mistakes, sung] = [[], [], [], []];
+      let of;
+      while (!days.isOver(next.day)) {
+        const block = days.blockOf(next.day);
+        const step = piano.steps.find(({ id }) => id === block.step);
+        if (block.kind === 'enough') next = days.decided(next.day, piano, next.progress, true, now);
+        if (block.kind === 'check') next = days.checked(next.day, piano, next.progress, block.items.map(() => true), now);
+        if (block.kind === 'card') cards.push(...block.points.map((n) => step.points[n].title));
+        if (block.kind === 'drill') {
+          const { name, bits } = step.drills[block.form];
+          exercises.push(name);
+          // By ear two bits work on the first evening of an exercise and all of them on its second. So step 3 is over after five sessions.
+          if (bits) next.progress = plan.drilled(next.progress, step, block.form, next.progress.tempos[plan.drillKey(step, block.form)] ? bits.length : 2, now);
+        }
+        if (block.kind === 'watch' && !block.old) mistakes.push({ step, ...step.mistakes[block.mistake] });
+        if (block.kind === 'song') {
+          const entry = step.songs[block.nth];
+          const key = pieces.songKey(entry);
+          for (let i = 0; i < speeds; i++) next.progress = { ...next.progress, tempos: { ...next.progress.tempos, [key]: store.addScore(next.progress.tempos[key], pieces.nextTempo(entry, store.lastOf(next.progress.tempos[key])), now) } };
+          sung.push(entry);
+          of = step;
+        }
+        next = days.onward({ ...next.day, seconds: 900 }, piano, next.progress, now);
+      }
+      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echoes are from the step before.
+      const before = plan.currentStep(piano.steps, progress, now);
+      const bars = piano.songs.find(({ id }) => id === sung[0].id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' '));
+      const own = of === before && bars.length > 0 && [0, 1].map((i) => before.rhythms[(progress.sessions.length + i) % before.rhythms.length]).map((echo) => bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo));
+      (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own });
+      // A mistake that sends the player to some bars of a song waits for that song: before it came in this step, its low notes are unknown.
+      for (const { step, mistake, notice, fix } of mistakes) for (const id of speaksOf(`${notice} ${fix}`, step)) need(evenings[step.id]?.some(({ sung: list }) => list.some((entry) => entry.id === id)), `"${mistake}" speaks of ${id}, which has not come in ${step.id} yet`);
+      progress = next.progress;
+    }
+    return evenings;
+  };
+  for (const [speeds, who] of [[1, 'one speed'], [2, 'two speeds'], [9, 'all speeds']]) {
+    where = `piano, the evenings of someone who plays ${who} of a song in an evening`;
+    const came = walked(speeds);
+    for (const [id, planned] of Object.entries(EVENINGS)) {
+      where = `piano, ${id}, the evenings of someone who plays ${who} of a song in an evening`;
+      const list = speeds === 9 && AT_ONCE[id] ? planned.map((evening, i) => evening.replace(/[^|]+$/, ` ${AT_ONCE[id][i]}`)) : planned;
+      need(came[id]?.length === list.length, `there are ${came[id]?.length}, not ${list.length}`);
+      list.forEach((evening, i) => need(came[id]?.[i]?.is === evening, `evening ${i + 1} is "${came[id]?.[i]?.is}", not "${evening}"`));
+      // The echo prepares the song: in step 2 the first of the two does, in steps 4 and 5 one of them, and there one evening may be without.
+      const echoes = (came[id] ?? []).flatMap(({ is, own }) => (own ? [{ is, own }] : []));
+      const without = echoes.filter(({ own }) => !(id === 'tune-by-ear' ? own[0] : own.includes(true)));
+      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : 1), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
+      // In the first weeks with both hands a new piece has two evenings, one after the other. After a week without it, it is new again.
+      if (speeds < 9 && id !== 'tune-by-ear') for (const entry of piano.steps.find((step) => step.id === id).songs.filter(({ hand }) => !hand)) {
+        const first = (came[id] ?? []).findIndex(({ sung }) => sung.includes(entry));
+        need(first >= 0 && came[id][first + 1]?.sung.includes(entry), `${named(entry)} comes on evening ${first + 1} for the first time, and not again on the next one`);
+      }
+    }
+  }
+  // A question of an earlier step pushes a mistake back by an evening. Here none comes in between, so every mistake comes as early as it can.
+  where = 'piano, the evenings of someone who plays very often';
+  walked(1, 0.2);
+  // A tune that comes back whole has new bars for both hands. So it begins no faster than its first part did.
+  const [hands, wholes] = ['both-hands', 'two-whole-songs'].map((id) => piano.steps.find((step) => step.id === id));
+  where = `piano, ${wholes.id}, its speeds`;
+  for (const part of hands.songs.filter(({ bars }) => bars)) {
+    const whole = wholes.songs.find(({ id, hand }) => id === part.id && !hand);
+    need(whole?.tempos[0] <= part.tempos[0], `${named(whole)} begins at ${whole?.tempos[0]}, and ${named(part)} began at ${part.tempos[0]}`);
+  }
+  // When a question of step 1 takes the place of a card in step 2, the song that goes with this card waits as well.
+  where = 'piano, tune-by-ear, a card that is put off';
+  for (const cards of [3, 4]) {
+    const before = EVENINGS['tune-by-ear'].slice(0, cards).map((evening) => two.songs.find((entry) => evening.endsWith(`| ${named(entry)}`)));
+    const late = { ...inStep(two, before, cards, cards), gaps: { [one.id]: { items: [0], left: 3 } } };
+    const { nth } = plan.planSession(piano.steps, piano.songs, late, SPRING, 'long', 'piano').find(({ kind }) => kind === 'song');
+    need(before.includes(two.songs[nth]), `without card ${cards + 1} comes ${named(two.songs[nth])}`);
+  }
 } else console.log('piano: there are no steps yet');
 
 // ---------- what is stored by its place ----------
 
 // How many cards of a step were shown is stored as a number, and a mistake or an exercise by its place in the list of the
-// step. places.json has the cards, mistakes and exercises of every step as they stood in version 0.10.0. A new one goes to
-// the end of its list. In the middle a new card would never come and an old one twice, and a new exercise would get the
-// numbers of an old one. When one only gets another name, change its name in places.json as well.
+// step. places.json has the cards, mistakes and exercises of every step in their order. A new one goes to the end of its list.
+// In the middle a new card would never come and an old one twice, and a new exercise would get the numbers of an old one. When
+// one only gets another name, change its name in places.json as well. An exercise about a song stands there with this song, its
+// level and its bars, or its bits by ear. It can keep its name and get another tune, and then the speeds of the old tune count
+// for the new one: whoever wants that writes the new song into places.json.
 {
   const places = JSON.parse(fs.readFileSync(new URL('places.json', import.meta.url), 'utf8'));
+  const written = ({ name, song, within, bits }) => {
+    const bars = within ?? bits ?? song?.bars;
+    return song ? [name, [song.id, song.part, song.level && `level ${song.level}`].filter(Boolean).join(' '), ...(bars ? [bars] : [])] : name;
+  };
   for (const { instrument, steps: all } of [guitar, piano]) for (const [id, lists] of Object.entries(places[instrument])) {
     where = `${instrument}, ${id}`;
     const step = all.find((one) => one.id === id);
     if (!need(step, 'this step is gone')) continue;
-    const now = [step.points.map(({ title }) => title), step.mistakes.map(({ mistake }) => mistake), step.drills.map(({ name }) => name)];
-    lists.forEach((list, i) => list.forEach((name, n) => need(now[i][n] === name, `${['card', 'mistake', 'exercise'][i]} ${n + 1} was "${name}" and is "${now[i][n]}"`)));
+    const now = [step.points.map(({ title }) => title), step.mistakes.map(({ mistake }) => mistake), step.drills.map(written)].map((list) => list.map((one) => JSON.stringify(one)));
+    lists.forEach((list, i) => list.forEach((was, n) => need(now[i][n] === JSON.stringify(was), `${['card', 'mistake', 'exercise'][i]} ${n + 1} was ${JSON.stringify(was)} and is ${now[i][n]}`)));
   }
+}
+
+// A step can give its exercises another order than the list has. It names each place once, and they come in this order.
+for (const { instrument, steps: all } of [guitar, piano]) for (const step of all.filter(({ order }) => order)) {
+  where = `${instrument}, ${step.id}, the order of its exercises`;
+  need([...step.order].sort((a, b) => a - b).join() === [...step.drills.keys()].join(), `it is ${step.order} for ${step.drills.length} exercises`);
+  const after = (sessions) => ({ ...store.noProgress(), sessions: Array.from({ length: sessions }, () => ({ at: SPRING, step: step.id, minutes: 15, long: true })) });
+  const came = step.order.map((_, turn) => plan.formToday(step, after(turn * (step.turn ?? 3))));
+  need(came.join() === step.order.join(), `it is ${step.order}, and they come as ${came}`);
+  // An exercise with a chord that no card has shown yet gives way to the one before it in the list, not to the one before it in this order.
+  need(!step.drills.some(({ kind }) => ['changes', 'strum', 'strings'].includes(kind)), 'an exercise with chords needs the order of the list');
 }
 
 // ---------- leaving steps out: skip ahead, place me again, and the way back ----------
@@ -1614,6 +1786,15 @@ where = 'a backup';
   const now2 = { ...store.noProgress(), done: { [step]: { at: 200, how: 'check' } }, songs: { hn: { at: 200, times: 1 } } };
   const before = { ...store.noProgress(), done: { [step]: { at: 100, how: 'nearly' } }, gaps: { [step]: { items: [0], left: 2 } }, songs: { hn: { at: 100, times: 9 } } };
   for (const both of [store.mergeProgress(now2, before), store.mergeProgress(before, now2)]) need(!both.gaps[step] && both.songs.hn.times === 9 && both.songs.hn.at === 200, 'a backup brings back a closed gap, or a song loses its rounds');
+  // The turns of the songs stand in the order in which these were played. The side that was used later knows it.
+  const [old, late] = [[100, { 'a x': 3, 'a z': 1, 'a y': 1 }], [200, { 'a y': 2, 'a x': 1 }]].map(([at, turns]) => ({ ...store.noProgress(), sessions: [{ at, step: 'a', minutes: 15, long: true }], turns }));
+  for (const both of [store.mergeProgress(old, late), store.mergeProgress(late, old)]) need(JSON.stringify(both.turns) === '{"a z":1,"a y":2,"a x":3}', `a backup changes which song was played last: ${JSON.stringify(both.turns)}`);
+  // The song that was passed over last time goes with them. In the middle of a session the side with more turns is the later one.
+  const [begun, on] = [{ turns: { 'a x': 1 }, passed: 'a x' }, { turns: { 'a x': 1, 'a y': 1 } }].map((more) => ({ ...store.noProgress(), sessions: [{ at: 100, step: 'a', minutes: 15, long: true }], ...more }));
+  for (const both of [store.mergeProgress(begun, on), store.mergeProgress(on, begun)]) need(!('passed' in both) && Object.keys(both.turns).join() === 'a x,a y', `a backup from the middle of a session: ${JSON.stringify([both.turns, both.passed])}`);
+  const skips = { ...on, turns: { 'a y': 1, 'a x': 1 }, passed: 'a y' };
+  for (const both of [store.mergeProgress(begun, skips), store.mergeProgress(skips, begun)]) need(both.passed === 'a y' && Object.keys(both.turns).join() === 'a y,a x', `a backup forgets the song that was passed over: ${JSON.stringify([both.turns, both.passed])}`);
+  need(store.toProgress(JSON.parse(JSON.stringify(skips))).passed === 'a y' && !('passed' in store.toProgress({ ...on, passed: 7 })), 'the song that was passed over is read wrong');
   // Two pairs in one question: both count. In a review the lower number is enough.
   const { items: [{ ask }], tools } = steps[4].check;
   const counted = (ad, de, review) => plan.counted(ask, tools, { changes: { [store.pairName('A', 'D')]: [{ n: ad, at: 5 }], ...(de ? { [store.pairName('D', 'E')]: [{ n: de, at: 5 }] } : {}) } }, 1, review);

@@ -360,5 +360,20 @@ module.exports = async ({ ok, newPage, site }) => {
     await close();
   }
 
-  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames)]);
+  /** It is February. On the guitar the carols wait for winter as well, though they were played most and waited longest. */
+  async function carols() {
+    const songs = Object.fromEntries(Object.entries({ jb: [40, 20], sn: [41, 15], os: [30, 4], oj: [3, 3], tb: [2, 2] }).map(([id, [days, times]]) => [id, { at: NOW - days * DAY, times }]));
+    const titles = async (block) => {
+      const { page, close } = await openWith('guitar', [block], player('guitar', 2, { songs }));
+      const all = await page.locator('.ls-cards button:visible').allInnerTexts();
+      await close();
+      return all.map((text) => text.split('\n')[0]).join();
+    };
+    const fun = await titles({ part: 'fun', kind: 'liked', minutes: 2 });
+    ok(fun === 'Ode to Joy,Three Little Birds,Oh! Susanna', 'On the guitar no carol is offered for fun outside winter', fun);
+    const old = await titles({ part: 'song', kind: 'old', minutes: 4 });
+    ok(old === 'Oh! Susanna,Ode to Joy,Three Little Birds,Silent Night,Jingle Bells', 'On the guitar the carols come last among the songs one can play then', old);
+  }
+
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols)]);
 };

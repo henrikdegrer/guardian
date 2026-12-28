@@ -343,7 +343,7 @@ module.exports = async ({ ok, newPage, site }) => {
 
       // The page before the skip.
       await twice('.bp-card [data-do=skip]');
-      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Ode to Joy, Jingle Bells, Vi äro musikanter and 2 more You did 2 of about 8 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
+      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Ode to Joy, When the Saints Go Marching In, Gubben Noak and 2 more You did 2 of about 9 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
       ok(!(await wordsOf(page)) && (await page.locator('.bp-move .chordbox').count()) === 0, 'The page has no word and no picture of the guitar', await wordsOf(page));
       await tap(`[data-stop=${STEPS[7]}]`);
       ok((await text('.bp-move h1')) === 'Skip to step 8?' && /You leave out 5 · Two whole songs 6 · Notes without a gap 7 · The hand moves You land on Step 8 · Two notes: C and G7 Goal: .* New chords: C, G7 Tap a later stop/.test(await text('.bp-move .bp-card')), 'A later stop moves the landing place, and the new chords of the step are named', await text('.bp-move .bp-card'));

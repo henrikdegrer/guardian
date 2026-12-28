@@ -331,13 +331,20 @@ const daysAgo = (at: number, now: number) => {
   return days < 1 ? 'today' : days === 1 ? 'yesterday' : days < 14 ? `${days} days ago` : days < 60 ? `${Math.round(days / 7)} weeks ago` : `${Math.round(days / 30)} months ago`;
 };
 
-/** Finished songs come back, the ones that waited longest first. */
+/** Carols wait for winter. Until then the player gets the other songs of these. */
+const inTime = (stage: ReturnType<typeof useStage>, ids: string[]) => {
+  const carol = (id: string) => !isWinter(stage.now()) && stage.songs.find((s) => s.id === id)?.shelf === 'xmas';
+  return { others: ids.filter((id) => !carol(id)), carols: ids.filter(carol) };
+};
+
+/** Finished songs come back, the ones that waited longest first. Outside winter the carols stand behind the others. */
 export function OldPart({ then, away }: { then: string; away: boolean }) {
   const stage = useStage();
   const [entry, setEntry] = useState<StepSong | null>(null);
   const due = songsDue(stage.progress, stage.now());
   const played = Object.entries(stage.progress.songs).sort(([, a], [, b]) => a.at - b.at).map(([id]) => id);
-  const list = [...new Set([...due, ...played])].flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 6);
+  const { others, carols } = inTime(stage, [...new Set([...due, ...played])]);
+  const list = [...others, ...carols].flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 6);
   const choice = list.length ? list : stage.steps[0].songs.flatMap((entry) => stage.songs.find((s) => s.id === entry.id) ?? []).slice(0, 3);
   if (entry) return <SongPlay key={entry.id} entry={entry} then="Another song" done={() => setEntry(null)} />;
   return (
@@ -359,19 +366,20 @@ export function LikedPart({ then, step, first }: { then: string; step?: string; 
   const stage = useStage();
   const [entry, setEntry] = useState<StepSong | null>(null);
   const evening = stage.progress.sessions.length;
-  // One old song that has waited long, another one every evening. Carols wait for winter.
-  const waiting = songsDue(stage.progress, stage.now()).filter((id) => isWinter(stage.now()) || stage.songs.find((s) => s.id === id)?.shelf !== 'xmas');
+  // One old song that has waited long, another one every evening.
+  const waiting = inTime(stage, songsDue(stage.progress, stage.now())).others;
   const due = waiting.length ? [waiting[evening % waiting.length]] : [];
-  const top = Object.entries(stage.progress.songs).sort(([, a], [, b]) => b.times - a.times || b.at - a.at).map(([id]) => id).slice(0, 6);
+  const top = inTime(stage, Object.entries(stage.progress.songs).sort(([, a], [, b]) => b.times - a.times || b.at - a.at).map(([id]) => id)).others.slice(0, 6);
   const turn = (evening * 2) % Math.max(1, top.length);
   const liked = [...top.slice(turn), ...top.slice(0, turn)];
   const own = stage.songs.filter((s) => s.imported).map((s) => s.id);
   const piano = stage.instrument === 'piano';
   // Who plays the piano already gets whole tunes on the first evening, not the few bars of the first step.
   const whole = !!first && piano;
-  const near = step && !whole ? stepOf(stage, step).songs.map((entry) => entry.id) : WELL_KNOWN[stage.instrument];
+  // Some steps have few songs that are no carols. Then another song that the player likes comes before the carols.
+  const near = inTime(stage, step && !whole ? stepOf(stage, step).songs.map((entry) => entry.id) : WELL_KNOWN[stage.instrument]);
   const early = first && !piano ? firstSongs(stage.now()) : [];
-  const list = (early.length ? early.map(({ id }) => id) : [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near])]).flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
+  const list = (early.length ? early.map(({ id }) => id) : [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near.others, ...liked, ...near.carols])]).flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
   if (entry) return <SongPlay key={entry.id} entry={entry} then={then} done={stage.next} free />;
   const fun = step ? stepOf(stage, step).fun : undefined;
   return (

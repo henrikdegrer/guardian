@@ -1,7 +1,9 @@
 // Checks the road for the piano without a browser: the words are short enough for their pages, every song, bar, key,
 // drawing and rhythm it names exists, no step asks for a chord before it was taught, and the speeds and sessions add up.
-// What the words beside a tune say about its fingers and about bars that come again is compared with its notes.
-// And every tune is whole on each of its five levels: no note is lost between the two hands.
+// What the words beside a tune say about its fingers and about bars that come again is compared with its notes, and the bars
+// and speeds they name with the ones the exercise, the button and the check have. What the sentences of the first five steps
+// say about the notes is in piano-words.mjs. And every tune is whole on each of its five levels: no note is lost between the
+// two hands.
 //   node tools/tests/piano-road.mjs [id of a step …]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -132,6 +134,22 @@ function checkWords(text, { id }, what) {
     need(to - from === last - first && Array.from({ length: to - from + 1 }, (_, i) => notes(from + i) && notes(from + i) === notes(first + i)).every(Boolean), `${what}: it is not so in ${song.title}: "${said}"`);
   }
 }
+/** The numbers in the words are the ones the page has: the bars and the speed of a goal, the bars an exercise begins with, the ones on the button "Bars 12 to 15 first", and the speed of a check. */
+function checkGoal({ how, goal, within, start, bars, target }, name) {
+  if (!within) return;
+  const [said, from, to] = /\bBars (\d+) to (\d+)/.exec(goal) ?? [];
+  need(!said || `${from},${to}` === `${within}`, `${name}: the goal says "${said}", and the exercise has the bars ${within}`);
+  const [, speed] = /\bat (?:speed )?(\d+)\b/.exec(goal) ?? [];
+  need(!speed || Number(speed) === target, `${name}: the goal says ${speed}, and it ends at ${target}`);
+  need(!start || new RegExp(`\\bbars ${start} and ${start + bars - 1}\\b`, 'i').test(how), `${name} begins with the bars ${start} to ${start + bars - 1}, and its words do not say so`);
+}
+const checkFirst = ({ how, loop }, name) => {
+  for (const [said, a, b, c, d] of how.matchAll(/\b(?:begin|start) with bars (\d+) to (\d+)|\bBars (\d+) to (\d+) first/gi)) need(`${loop}` === `${a ?? c},${b ?? d}`, `${name}: "${said}", and the button has the bars ${loop}`);
+};
+function checkSpeeds(task, tools, name) {
+  const played = tools.flatMap((tool) => (tool.kind === 'song' ? tool.song.tempos.slice(0, 1) : []));
+  for (const text of [task, ...tools.map((tool) => tool.song?.how ?? '')]) for (const [, speed] of played.length ? text.matchAll(/\bat (\d+)\b/g) : []) need(played.includes(Number(speed)), `${name}: "${text}" says ${speed}, and it is played at ${played}`);
+}
 const known = (taught) => (chord) => need(taught.has(chord), `${chord} was not taught yet`);
 function checkExercise(drill, taught, name) {
   const barsOf = (entry) => (entry.bars ? entry.bars[1] - entry.bars[0] + 1 : songs.get(entry.id)?.chords.length ?? 0);
@@ -139,7 +157,7 @@ function checkExercise(drill, taught, name) {
     case 'tries': return checkShow(drill.show);
     case 'click': return need(drill.beats >= 2 && drill.beats <= 6 && drill.tempo >= 40 && drill.tempo <= 140, `${name}: strange click`);
     case 'changes': drill.pairs.flat().forEach(known(taught)); need(drill.hand && drill.notes, `${name}: say which hand and how many notes`); return need(drill.pairs.length > 0 && drill.pairs.length <= 3 && drill.target >= 12 && drill.target <= 40, `${name}: a strange goal`);
-    case 'loop': checkSong(drill.song, taught, name); need(drill.within[0] >= 1 && drill.within[1] <= barsOf(drill.song) && drill.within[1] - drill.within[0] + 1 >= drill.bars && drill.bars >= 1, `${name}: bars ${drill.within} of ${barsOf(drill.song)}`); return need(drill.from < drill.target && drill.from >= 40, `${name}: speeds from ${drill.from} to ${drill.target}`);
+    case 'loop': checkSong(drill.song, taught, name); need(drill.within[0] >= 1 && drill.within[1] <= barsOf(drill.song) && drill.within[1] - drill.within[0] + 1 >= drill.bars && drill.bars >= 1, `${name}: bars ${drill.within} of ${barsOf(drill.song)}`); need(!drill.start || (drill.start >= drill.within[0] && drill.start + drill.bars - 1 <= drill.within[1]), `${name} cannot begin with bar ${drill.start}`); return need(drill.from < drill.target && drill.from >= 40, `${name}: speeds from ${drill.from} to ${drill.target}`);
     case 'song': checkSong(drill.song, taught, name); return need(drill.minutes >= 1 && drill.minutes <= 4, `${name}: ${drill.minutes} minutes`);
     case 'copy': checkSong(drill.song, taught, name); need(drill.bits.length >= 2 && drill.bits.length <= 5, `${name}: ${drill.bits.length} bits`); return drill.bits.forEach(([a, b]) => need(a >= 1 && a <= b && b <= barsOf(drill.song) && b - a < 4, `${name}: a bit of the bars ${a} to ${b}`));
     case 'read': need(drill.starts.length > 0 && drill.starts.every((key) => (drill.hand === 'l' ? key >= 41 && key <= 60 : key >= 60 && key <= 77)), `${name}: strange first keys ${drill.starts}`); return need(checkRhythm(drill.rhythm, name) === 2, `${name}: the rhythm of a line has two bars`);
@@ -170,19 +188,20 @@ for (const step of steps) {
   short('the task of the check', task, 62); if (first) short('what to do first', first, 30); need(!read, 'a text to read out loud is only for the guitar'); checkShow(show);
   need(items.length >= 3 && items.length <= 4, `the check has ${items.length} questions`);
   tools.forEach((tool, i) => checkExercise(tool, taught, `tool ${i + 1} of the check`));
+  checkSpeeds(task, tools, 'the check');
   need(tools.length <= 3, `${tools.length} tools in the check`);
   for (const { ask, card, fix, alone } of items) {
     need(ask.endsWith('?'), `not a question: ${ask}`); short(`"${ask}"`, ask, 26);
     need(card === undefined || step.points[card], `card ${card} of "${ask}"`); need(fix === undefined || step.mistakes[fix], `mistake ${fix} of "${ask}"`); need(card !== undefined || fix !== undefined, `"${ask}" leads nowhere`);
-    if (alone) { short(`alone "${ask}"`, alone.task, 40); checkShow(alone.show); need(!alone.read, 'read'); alone.tools.forEach((tool) => checkExercise(tool, taught, `alone "${ask}"`)); } else need(tools.length > 0, `"${ask}" comes back alone and has nothing to do`);
+    if (alone) { short(`alone "${ask}"`, alone.task, 40); checkShow(alone.show); need(!alone.read, 'read'); alone.tools.forEach((tool) => checkExercise(tool, taught, `alone "${ask}"`)); checkSpeeds(alone.task, alone.tools, `alone "${ask}"`); } else need(tools.length > 0, `"${ask}" comes back alone and has nothing to do`);
     if (/or more changes/.test(ask)) need([...tools, ...(alone?.tools ?? [])].some((tool) => tool.kind === 'changes' && tool.pairs.some(([a, b]) => ask.includes(`${a} and ${b}`))), `no count belongs to "${ask}"`);
   }
   // Every exercise has its turn within the usual number of sessions.
   need((step.turn ?? 3) >= 1 && Math.ceil(step.sessions / (step.turn ?? 3)) >= step.drills.length || step.id === 'sit-and-sound', `with ${step.turn ?? 3} sessions for each exercise ${step.drills.length} exercises do not fit into ${step.sessions}`);
   need(step.drills.length >= 1 && (step.sessions <= 6 || step.drills.length > 1), `${step.drills.length} exercises for ${step.sessions} sessions`);
-  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
+  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); checkGoal(drill, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
   need(step.songs.length >= 2 && step.songs.length <= 7, `${step.songs.length} songs`);
-  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); }
+  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); checkFirst(entry, `"how" of ${entry.id}`); }
   need(new Set(step.songs.map((s) => `${s.id} ${s.level} ${s.bars} ${s.part} ${s.hand}`)).size === step.songs.length, 'the same song twice in the same way');
   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
@@ -207,6 +226,25 @@ if (!wanted.length) {
   const saints = step.songs.find(({ id }) => id === 'sa');
   where = step.id;
   need(saints?.after === step.points.findIndex(({ show }) => show && 'staff' in show && show.staff.rests) + 1, 'When the Saints does not wait for the card that explains its rests');
+}
+
+// ---------- the first songs for both hands: people stop where the low note changes, so the bars that are offered as the hard ones have such a change ----------
+if (!wanted.length) {
+  const { hardBars } = await load('lessons/songs.ts');
+  for (const step of steps.slice(3, 5)) for (const entry of step.songs.filter(({ level, hand }) => level === 2 && !hand)) {
+    where = step.id;
+    const song = songs.get(entry.id);
+    const { a, b } = hardBars(song, entry);
+    const low = arrange(excerpt(song.piano, entry), entry.level).bars.slice(a, b + 1).flatMap(({ left }) => left.flatMap(({ keys }) => keys));
+    need(new Set(low).size > 1, `the hard bars of ${song.title} are ${a + 1} to ${b + 1}, and the left hand has the same key in all of them`);
+  }
+}
+
+// ---------- the rhythms to echo in steps 2 to 5 are from two bars of a song of the same step ----------
+if (!wanted.length) for (const step of steps.slice(1, 5)) {
+  where = step.id;
+  const sung = new Set(step.songs.flatMap(({ id }) => { const bars = songs.get(id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' ')); return bars.slice(1).map((bar, i) => `${bars[i]} | ${bar}`); }));
+  for (const rhythm of step.rhythms) need(sung.has(rhythm), `no song of the step has the rhythm ${rhythm}`);
 }
 
 // ---------- the tunes: on every level each note is struck, by the right hand or, where the song says so, by the left thumb ----------

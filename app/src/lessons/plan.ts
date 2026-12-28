@@ -216,10 +216,17 @@ export type SongFacts = Song;
 const turnKey = (step: Step, entry: StepSong) => `${step.id} ${songKey(entry)}`;
 const turnsOf = (progress: Progress, step: Step, entry: StepSong) => progress.turns[turnKey(step, entry)] ?? 0;
 
-/** After a song was the song of the day. Its name moves to the end: the order of the names says which song was played last. */
-export function turned(progress: Progress, step: Step, entry: StepSong): Progress {
-  const { [turnKey(step, entry)]: times = 0, ...others } = progress.turns;
-  return { ...progress, turns: { ...others, [turnKey(step, entry)]: times + 1 } };
+/**
+ * After a song was the song of the day. Its name moves to the end: the order of the names says which song was played last. A song
+ * that the player passed over has had its turn as well, but it was not played. So its name stays where it is, or stands first,
+ * and it is written down as the one that was passed over last time.
+ */
+export function turned(progress: Progress, step: Step, entry: StepSong, passed = false): Progress {
+  const name = turnKey(step, entry);
+  const { passed: _, ...rest } = progress;
+  const { [name]: times = 0, ...others } = progress.turns;
+  const turn = { [name]: times + 1 };
+  return { ...rest, ...(passed ? { passed: name } : {}), turns: !passed ? { ...others, ...turn } : times ? { ...progress.turns, ...turn } : { ...turn, ...others } };
 }
 /** The songs of these steps that had a turn, the one of last time at the end. A speed would not tell: a song that broke off has none. */
 const hadTurn = (steps: Step[], progress: Progress): { step: Step; entry: StepSong }[] =>
@@ -235,8 +242,9 @@ const staysIn = (step: Step, list: StepSong[]) => Math.max(1, Math.min(STAYS, Ma
 
 /**
  * Today's song out of a list: one that has not reached its goal, a few sessions each. When only one of them is left, it takes
- * turns with the finished ones, so that nobody plays the same song every evening. `all` are these songs and the ones that still
- * wait for a card: at the piano they need their turns as well, so the others do not stay longer because of them.
+ * turns with the finished ones, so that nobody plays the same song every evening. Of the finished ones a song in which the app
+ * plays one hand comes last: it asks less than the others. `all` are these songs and the ones that still wait for a card: at
+ * the piano they need their turns as well, so the others do not stay longer because of them.
  */
 export function songToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number, all = list): StepSong | undefined {
   // Carols first, but a step with new chords begins with the song that was chosen for them. At the piano every song of a step
@@ -251,16 +259,18 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
   const left = piano && ordered.some((entry) => !behind(entry)) ? ordered.filter((entry) => !behind(entry)) : ordered;
   const [open, finished] = [left.filter(isOpen), left.filter((entry) => !isOpen(entry))];
   const turns = (entry: StepSong) => turnsOf(progress, step, entry);
+  const helped = (entry: StepSong) => Number(!!entry.hand && !isOpen(entry));
+  const fewest = (some: StepSong[]) => [...some].sort((a, b) => helped(a) - helped(b) || turns(a) - turns(b))[0];
   // After a "Not yet" the first song of the list comes again, because in nearly every step the questions are about that one.
   // Next time it is another song, and of these the one with the fewest turns, whether the first one went through or not. Once
-  // that one is at its last speed, no song has this place, and none comes twice in a row. A finished one comes between when
-  // only one is left.
+  // that one is at its last speed, no song has this place, and none comes twice in a row, also when the player passed it over.
+  // A finished one comes between when only one is left.
   const since = sessionsOn(progress, step.id) - (progress.asked[step.id] ?? -AGAIN);
   if (piano && since < AGAIN) {
     if (!since && open.length && open[0] === left[0]) return open[0];
-    const before = hadTurn([step], progress).at(-1)?.entry.id;
+    const before = (step.songs.find((entry) => turnKey(step, entry) === progress.passed) ?? hadTurn([step], progress).at(-1)?.entry)?.id;
     const others = [open, finished].map((some) => some.filter(({ id }) => id !== before)).find((some) => some.length);
-    if (others) return [...others].sort((a, b) => turns(a) - turns(b))[0];
+    if (others) return fewest(others);
     if (open.length) return open[0];
   }
   const rounds = (entry: StepSong) => Math.floor(turns(entry) / staysIn(step, piano ? all : list));
@@ -268,7 +278,7 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
   const played = list.reduce((sum, entry) => sum + turns(entry), 0);
   return open.length && !(last && played % 2)
     ? [...open].sort((a, b) => rounds(a) - rounds(b))[0]
-    : [...finished].sort((a, b) => turns(a) - turns(b))[0];
+    : fewest(finished);
 }
 
 /** The chords a card shows. The shape "G 1-2-3-4" is a way to play G. */
@@ -333,8 +343,14 @@ export function reached(step: Step, progress: Progress): boolean {
   return drill.kind === 'strings' && last >= 4;
 }
 
-/** The form of an exercise in a session of its step, counted from 0. It changes every three sessions, or as often as the step says. */
-const formAt = (step: Step, session: number): number => Math.floor(session / (step.turn ?? 3)) % step.drills.length;
+/**
+ * The form of an exercise in a session of its step, counted from 0. It changes every three sessions, or as often as the step
+ * says, and in the order the step gives them.
+ */
+function formAt(step: Step, session: number): number {
+  const turn = Math.floor(session / (step.turn ?? 3)) % step.drills.length;
+  return step.order?.[turn] ?? turn;
+}
 /** The form of the exercise for today. */
 export const formToday = (step: Step, progress: Progress): number => formAt(step, sessionsOn(progress, step.id));
 /** The chords of an exercise, called as the cards call them. */

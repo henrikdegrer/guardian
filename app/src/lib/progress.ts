@@ -60,6 +60,11 @@ export interface Progress {
   songs: Record<string, { at: number; times: number }>;
   /** In how many sessions a song was the song of the day, by step and song. */
   turns: Record<string, number>;
+  /**
+   * The song of last time, named as in `turns`, when the player passed it over. Another one was the last to be played, but the
+   * next session does not bring the same song again.
+   */
+  passed?: string;
   /** Where the player began: from nothing, or somewhere on the road, which the quick checks find out. */
   start?: 'nothing' | 'finding' | 'found';
   /** A step the player picked on the road. It comes before the others until it is finished. */
@@ -135,6 +140,7 @@ export function toProgress(value: unknown): Progress {
       : [],
     songs: entries(value.songs, (e) => (isObject(e) && isNumber(e.at) && isNumber(e.times) ? { at: e.at, times: e.times } : null)),
     turns: entries(value.turns, number),
+    ...(typeof value.passed === 'string' ? { passed: value.passed } : {}),
     ...(value.start === 'nothing' || value.start === 'finding' || value.start === 'found' ? { start: value.start } : {}),
     ...(typeof value.chosen === 'string' ? { chosen: value.chosen } : {}),
     ...(isNumber(value.back) ? { back: value.back } : {}),
@@ -258,6 +264,12 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
   // A gap belongs to the last word about its step: where the step was looked at later, the gap may be closed already.
   const knows = (id: string) => (done[id] && done[id] !== a.done[id] ? b : a);
   const gaps = Object.fromEntries(Object.keys({ ...b.gaps, ...a.gaps }).flatMap((id) => { const gap = knows(id).gaps[id]; return gap ? [[id, gap]] : []; }));
+  // The names of the turns stand in the order in which the songs were played, so the side that was used last has the last word.
+  // In the middle of a session it is not in the list yet. Then the side with more turns is the later one.
+  const lastDay = (side: Progress) => side.sessions.at(-1)?.at ?? 0;
+  const allTurns = (side: Progress) => Object.values(side.turns).reduce((sum, n) => sum + n, 0);
+  const [first, later] = (lastDay(b) - lastDay(a) || allTurns(b) - allTurns(a)) > 0 ? [a, b] : [b, a];
+  const order = [...Object.keys(first.turns).filter((name) => !(name in later.turns)), ...Object.keys(later.turns)];
   const songs = newer(a.songs, b.songs);
   const changes = lists(a.changes, b.changes);
   const tempos = lists(a.tempos, b.tempos);
@@ -278,7 +290,8 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
     tempos,
     sessions: [...a.sessions, ...b.sessions.filter((s) => !a.sessions.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at),
     songs: Object.fromEntries(Object.entries(songs).map(([id, song]) => [id, { ...song, times: Math.max(a.songs[id]?.times ?? 0, b.songs[id]?.times ?? 0) }])),
-    turns: higher(a.turns, b.turns),
+    turns: Object.fromEntries(order.map((name) => [name, Math.max(a.turns[name] ?? 0, b.turns[name] ?? 0)])),
+    ...(later.passed ? { passed: later.passed } : {}),
     // A place that was found stays found.
     ...(a.start || b.start ? { start: [a.start, b.start].includes('found') ? 'found' as const : a.start ?? b.start } : {}),
     ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),

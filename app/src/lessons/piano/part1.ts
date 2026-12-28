@@ -13,6 +13,7 @@ const FIVE_NOTES: CheckItem['alone'] = { task: 'Let finger 3 fall on a D and lis
 const NOAK_TUNE: CheckItem['alone'] = { task: 'Play the tune of Gubben Noak from start to end at 80. Right hand, the thumb begins on C.', tools: [{ kind: 'song', song: { id: 'gn', view: 'tune', level: 1, tempos: [80], how: '' }, minutes: 1 }] };
 const ODE_TUNE: CheckItem['alone'] = { task: 'Play the tune of Ode to Joy from start to end at 72. The left thumb takes the low G in bar 12.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 1, tempos: [72], how: 'Now the tune of Ode to Joy from start to end at 72. The left thumb takes the low G in bar 12.' }, minutes: 1 }] };
 const MARY_BOTH: CheckItem['alone'] = { task: 'Play Mary Had a Little Lamb with both hands at 72, one low note in each bar.', tools: [{ kind: 'song', song: { id: 'ml', view: 'tune', level: 2, tempos: [72], how: '' }, minutes: 1 }] };
+const SAINTS_BOTH: CheckItem['alone'] = { task: 'Play When the Saints with both hands at 84. The low notes are C with finger 5, F with 2, G with the thumb. In bar 14 there are two: C on 1, G on 3.', tools: [{ kind: 'song', song: { id: 'sa', view: 'tune', level: 2, tempos: [84], how: '' }, minutes: 1 }] };
 const ODE_BOTH: CheckItem['alone'] = { task: 'Play Ode to Joy with both hands at 72. In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, tempos: [72], how: 'Now Ode to Joy with both hands at 72. In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3.' }, minutes: 1 }] };
 
 export const part1: Step[] = [
@@ -79,45 +80,48 @@ export const part1: Step[] = [
       show: { keys: { r: RIGHT_FIVE } },
       tools: NOAK_TUNE.tools,
       items: [
-        { ask: 'Did you get from bar 1 to bar 12 without stopping?', fix: 0, alone: NOAK_TUNE },
-        { ask: 'Were at most three notes wrong?', card: 4, alone: NOAK_TUNE },
+        { drill: 3, ask: 'Did you get from bar 1 to bar 12 without stopping?', fix: 0, alone: NOAK_TUNE },
+        { drill: 3, ask: 'Were at most three notes wrong?', card: 4, alone: NOAK_TUNE },
         { drill: 2, ask: 'Did the long C in bar 4 last until the next 1?', fix: 1, alone: NOAK_TUNE },
-        { ask: 'Did you look at your hand only once or twice?', fix: 2, alone: NOAK_TUNE },
+        { drill: 3, ask: 'Did you look at your hand only once or twice?', fix: 2, alone: NOAK_TUNE },
       ],
     },
     points: [
       { title: 'Ears first', text: 'In an exercise by ear you hear a few notes three times. The first time, only listen. Then hum along. Then find them on the piano. Was it the same? You decide, because the app cannot hear you. Only after that do you see the notes.', show: { keys: { r: [[64, 3]] } } },
       { title: 'Five fingers, five keys', text: 'All tunes in this step lie on these five keys, so your hand never moves. Fingers that are not playing rest on their keys. In bar 3 of Jingle Bells you jump from finger 5 to finger 1. Do not look: the thumb is already there.', show: { keys: { r: RIGHT_FIVE } } },
-      { title: 'Let the key come up', text: 'In bar 1 of the Largo the key G comes twice. Such a key has to go almost all the way up before it can sound again. Go up with it, then let the hand fall a few centimetres. Small gaps are fine until step 6.', show: { art: 'piano-drop' } },
+      { title: 'Let the key come up', text: 'In Gubben Noak the same key often comes again at once, and so does G in the slow Largo. Such a key has to go almost all the way up first. Go up with it, then let the hand fall. Small gaps are fine for now.', show: { art: 'piano-drop' } },
       { title: 'Count to four', text: 'A beat is the steady pulse you could walk to. Here four beats make one bar. In Jingle Bells “all” starts on 3 and lasts a little past 4. “The” is short and comes just before the next 1. “Way” fills a whole bar.', show: { staff: { r: 'E4:1,3 G4:1,5 C4:1.5,1 D4:0.5,2 | E4:4,3', words: ['1', '2', '3, 4', 'and', '1, 2, 3, 4'] } } },
       { title: 'Two misses? Make it smaller', text: 'If the same bit goes wrong twice, do not try it a third time. Take half of it, for example only bar 6 of Gubben Noak: 5 4 4. When that is right three times in a row, add the next bar: 2 2 2 2.', show: { staff: { r: 'G4:2,5 F4:1,4 F4:1,4 | D4:1,2 D4:1,2 D4:1,2 D4:1,2' } } },
     ],
     mistakes: [
       { mistake: 'You start again from bar 1 after every slip.', notice: 'Bar 1 is perfect, and you have hardly played bar 8.', fix: 'Leave the slip behind and come in again on the next 1. When the tune is over, go back to that one bar, and then play it together with the bar before it.' },
-      { mistake: 'Long notes are too short.', notice: 'After “bells” or “way” in Jingle Bells you are ahead of the app.', fix: 'Keep the key down and count out loud until the note is over: 3, 4 for “bells”, and 1, 2, 3, 4 for “way”.', show: { staff: { r: 'E4:1,3 E4:1 E4:2 | E4:4', words: ['1', '2', '3, 4', '1, 2, 3, 4'] } } },
+      { mistake: 'Long notes are too short.', notice: 'After a long note in the Largo, or after “way” in Jingle Bells, you are ahead of the app.', fix: 'Keep the key down and count out loud until the note is over. Here are bars 1 and 4 of the Largo: 3, 4 for the long G, and 1, 2, 3, 4 for the D.', show: { staff: { r: 'E4:1.5,3 G4:0.5,5 G4:2 | D4:4,2', words: ['1, 2', 'and', '3, 4', '1, 2, 3, 4'] } } },
       { mistake: 'You look at your hand for every note.', notice: 'Your head goes up and down all the time.', fix: 'Look once, put the thumb on C, and then look straight ahead. Play 1 2 3 4 5 and back until your fingers trust their keys. Then play the tune.', show: { keys: { r: RIGHT_FIVE } } },
       { mistake: 'The thumb hangs off the keys.', notice: 'While the other fingers play, your thumb hangs in the air in front of the keys.', fix: 'Lay it back on its C, on the side of its tip, and do not press. All five fingers stay over their five keys.', show: { art: 'piano-edge' } },
     ],
     drills: [
-      { name: 'The first line by ear', how: 'Finger 3 begins on E. First bar 1. Bar 2 is the same, so bar 3 comes next, then bars 3 and 4, then the whole line. In bar 3, listen for the jump up and the big jump down.', goal: 'Bars 1 to 4 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 1], [3, 3], [3, 4], [1, 4]] },
-      { name: 'The second line and the end', how: 'Finger 4 begins on F and stays there for a while. Listen for the moment when the tune moves for the first time. Bars 9 to 14 are bars 1 to 6 again. So next comes the end, bars 15 and 16. It begins with finger 5.', goal: 'Bars 5 to 8 and 13 to 16 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [15, 16], [13, 16]] },
-      { name: 'Only the rhythm', how: 'Two rhythms from Jingle Bells and one from a slow tune, the Largo, all on one key. Listen for the long notes. Then play the same, and keep the key down as long as each note lasts.', goal: 'All three sound like the ones you heard', kind: 'echo', rhythms: ['1 1 2 | 1 1 2', '1 1 1.5 0.5 | 4', '1.5 0.5 2 | 1.5 0.5 2'], tempo: 72 },
+      { name: 'The first line by ear', how: 'The beginning of Jingle Bells. Finger 3 begins on E. First comes bar 1. Bar 2 is the same, so bar 3 is next, then bars 3 and 4, then the whole line. In bar 3, listen for the jump up and the big jump down.', goal: 'Bars 1 to 4 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 1], [3, 3], [3, 4], [1, 4]] },
+      { name: 'The second line and the end', how: 'Jingle Bells goes on. Finger 4 begins on F and stays there for a while. Listen for the moment when the tune moves. Bars 9 to 14 are bars 1 to 6 again. So next comes the end, bars 15 and 16. It begins with finger 5.', goal: 'Bars 5 to 8 and 13 to 16 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [15, 16], [13, 16]] },
+      { name: 'Only the rhythm', how: 'Three rhythms, all on G. The first is “jingle all the way”. The other two are the first half of a slow tune, the Largo. Listen for the long notes, and keep the key down just as long.', goal: 'All three sound like the ones you heard', kind: 'echo', rhythms: ['1 1 1.5 0.5 | 4', '1.5 0.5 2 | 1.5 0.5 2', '1.5 0.5 1.5 0.5 | 4'], tempo: 72 },
       { name: 'Gubben Noak by ear', how: 'The middle of the tune, bars 5 to 8. Finger 3 begins on E and plays the same key four times. Listen for the jump up to a long note. After these bars the beginning comes again.', goal: 'Bars 5 to 8 right without the notes', kind: 'copy', song: { id: 'gn', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [5, 8]] },
     ],
-    // Gubben Noak waits for its exercise by ear. It stands first, so that it is also the first one to come again: the questions
-    // at the end are about it.
+    // The card, the exercise and the song of an evening are about the same tune, and the first evening belongs to Gubben Noak. Its
+    // exercise was added last, so it has the last place.
+    order: [3, 0, 2, 1],
+    // After a "Not yet" the songs come again in the order of this list: first Gubben Noak, because the questions at the end are
+    // about it, and then the whole of Jingle Bells and not its first half. On its first evening it waits for its card.
     songs: [
-      { id: 'gn', view: 'tune', level: 1, after: 4, loop: [5, 8], tempos: [66, 80, 96], how: 'Fingers: 1 1 1 3, 2 2 2 4, 3 3 2 2, and a long 1. Then 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning again. When a key comes again, let it come up first.' },
-      { id: 'nw', view: 'tune', level: 4, hand: 'r', after: 5, tempos: [52, 60], how: 'You play the tune, and the app plays a left hand under it. Now it is a whole piece. Hold the long notes in bars 4 and 8 for four beats. The left hand first changes in bar 3. Can you hear it?' },
+      { id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [66, 80, 96], how: 'The beginning is from step 1. The middle goes 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning comes back. When you play the same key again, let it come up first.' },
+      { id: 'jb', view: 'tune', level: 1, after: 4, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
       { id: 'jb', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'You know the first four bars. From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”. Bar 7 goes 3 2 2 3. Listen to all eight bars once before you play.' },
-      { id: 'jb', view: 'tune', level: 1, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
       { id: 'nw', view: 'tune', level: 1, tempos: [52, 60], how: 'Listen to it once before you play. Fingers: 3 5 5, 3 2 1, 2 3 5 3, and a long 2. Bars 5 and 6 are like bars 1 and 2. The end is 2 3 2 1, and a long 1.' },
+      { id: 'gn', view: 'tune', level: 4, hand: 'r', after: 5, tempos: [72, 88], how: 'You play the tune, and the app plays a left hand under it. Now it is a whole piece. The left hand first changes in bar 2. Can you hear it? Hold the long C in bar 4 and in bar 12 for four beats.' },
     ],
-    enough: ['Did you play bars 1 to 4 of Jingle Bells right without looking at the notes?', 'Did you play Gubben Noak or Jingle Bells from start to end without starting over?'],
+    enough: ['Did you play a whole line by ear, without looking at the notes?', 'Did you play Gubben Noak or Jingle Bells from start to end without starting over?'],
     note: 'Three wrong notes are allowed.',
     fun: 'Look for another tune on the same five keys. “Imse vimse spindel” begins with the thumb: C C C D, then E.',
     // From the songs of the step, and so in the next one. In the usual order each comes on the evening of its song.
-    rhythms: ['1 1 1 1 | 2 2', '1.5 0.5 1.5 0.5 | 4', '1 1 2 | 1 1 2', '1 1 1 0.5 0.5 | 1 1 1 1', '1.5 0.5 2 | 1.5 0.5 2'],
+    rhythms: ['1 1 1 0.5 0.5 | 1 1 1 1', '1 1 1 1 | 2 2', '1 1 1 1 | 2 1 1', '1 1 2 | 1 1 2', '1.5 0.5 2 | 1.5 0.5 2'],
     sessions: 5,
     turn: 1,
     from: [
@@ -193,7 +197,7 @@ export const part1: Step[] = [
     stage: 'Foundations',
     title: 'Both hands together',
     goal: 'You can play an easy song with both hands, such as Mary Had a Little Lamb: the tune, and one low note in each bar.',
-    cue: 'Together on the 1',
+    cue: 'A low note on every 1',
     chords: [],
     check: {
       task: 'Play Mary Had a Little Lamb with both hands at 72, twice through. Right finger 3 begins on E. The left hand plays one note on each 1 and holds it: C, C, G, C, and then the same again.',
@@ -207,35 +211,40 @@ export const part1: Step[] = [
       ],
     },
     points: [
-      { title: 'Where the left hand lives', text: 'Find the next C to the left of middle C. Your left little finger, 5, goes there. The others follow to the right, and the thumb is on G. For the first songs you only need these two: finger 5 and the thumb.', show: { keys: { l: LEFT_FIVE } } },
+      { title: 'Where the left hand lives', text: 'Find the next C to the left of middle C. Your left little finger, 5, goes there. The others follow to the right, and the thumb is on G. For the first song you only need these two: finger 5 and the thumb.', show: { keys: { l: LEFT_FIVE } } },
       { title: 'Together on the 1', text: 'On 1 both hands fall at the same moment: right E, left C. Then the right hand plays on, and the left hand does nothing but hold its key. On the next 1 both fall together again.', show: { staff: { r: 'E4:1,3 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2', l: 'C3:4,5 | C3:4' } } },
       { title: 'The lower staff', text: 'The left hand has a staff of its own. Its big sign is the bass clef, and the two dots stand above and below the line where F sits. G is in the space just above F. C is in the second space from below.', show: { staff: { l: 'C3:1,5 F3:1,2 G3:2,1', words: ['C', 'F', 'G'] } } },
-      { title: 'Tap it before you play it', text: 'Tap bar 5 of Jingle Bells on your thighs. The left hand taps once, on 1, and stays there. The right hand taps the rhythm of the tune: “Oh, what fun it”. When it works twice, play the bar. This helps with any bar that gets stuck.', show: { staff: { r: 'F4:1,4 F4:1 F4:1.5 F4:0.5', l: 'F3:4,2', words: ['1', '2', '3, 4', 'and'] } } },
-      { title: 'Stop on the next 1', text: 'Most stops happen between two bars. So play one bar with both hands and the first beat of the next, and stop there. Hold it. Are both keys right? Then start from that beat and go on to the next 1.', show: { staff: { r: 'E4:1,3 E4:1 E4:2 | E4:1 -:1 -:2', l: 'C3:4,5 | C3:1 -:1 -:2', words: ['1', '2', '3, 4', 'stop'] } } },
+      { title: 'Tap it before you play it', text: 'Tap bar 2 of When the Saints on your thighs. Start with the right hand down. On 1 it comes up while the left hand goes down and stays. Then the right hand taps 2, 3, 4: “go march-ing”. When it works twice, play the bar.', show: { staff: { r: '-:1 C4:1,1 E4:1,3 F4:1,4', l: 'C3:4,5', words: ['1', '2', '3', '4'], rests: true } } },
+      { title: 'Stop on the next 1', text: 'Most stops happen between two bars. So play bar 6 of When the Saints with both hands, then the first beat of bar 7, and stop there. Hold it. Are both keys right? Then start from that beat and go on to the next 1.', show: { staff: { r: 'C4:2,1 E4:2,3 | D4:1,2 -:1 -:2', l: 'C3:4,5 | G3:1,1 -:1 -:2', words: ['1, 2', '3, 4', 'stop'] } } },
       { title: 'A left hand without a sound', text: 'Play the tune as usual. On each 1 the left finger only touches its key and does not press it down. After two rounds give it a little weight, just enough for a soft note. That is how quiet it should be.', show: { art: 'piano-ghost' } },
     ],
     mistakes: [
-      { mistake: 'The left hand lets go when the right hand moves.', notice: 'In Mary Had a Little Lamb the low note is gone by beat 3.', fix: 'Play bar 1, stop on beat 3 and look at your left hand. Is the key still down? Do the same in bar 4, where the right hand jumps and the left hand most wants to go along.' },
-      { mistake: 'The left hand copies the right hand.', notice: 'In bar 1 of Jingle Bells you hear the low C three times and not once.', fix: 'Play only the first two beats of bar 1: both hands, then right alone. Say “both, right” as you play. When that is safe, add the long note.', show: { staff: { r: 'E4:1,3 E4:1 E4:2', l: 'C3:4,5', words: ['both', 'right', 'right'] } } },
+      { mistake: 'The left hand lets go when the right hand moves.', notice: 'The low note is gone by beat 3, and you hear only the tune.', fix: 'Play one bar, stop on beat 3 and look at your left hand. Is the key still down? Try bar 4 of Mary Had a Little Lamb, where the right hand jumps.' },
+      { mistake: 'The left hand copies the right hand.', notice: 'In bar 1 of Mary Had a Little Lamb you hear the low C four times and not once.', fix: 'Play only the first two notes of bar 1: both hands, then right alone. Say “both, right” as you play. When that is safe, play the whole bar: both, right, right, right.', show: { staff: { r: 'E4:1,3 D4:1,2 C4:1,1 D4:1,2', l: 'C3:4,5', words: ['both', 'right', 'right', 'right'] } } },
       { mistake: 'You wait until each hand is perfect by itself.', notice: 'Each hand can play its part, but you have hardly tried them together.', fix: 'Playing together is a skill of its own. Two bars are enough to begin with. The first day feels slow and clumsy. That is normal, and what you learn with both hands stays well overnight.' },
       { mistake: 'Your shoulders creep up.', notice: 'After a line with both hands your shoulders are nearer to your ears than before.', fix: 'Before a hard bar, pull both shoulders up on purpose while you breathe in. Breathe out and let them sink. Then play the bar, a little slower. Feel where your shoulders are after it.', show: { art: 'piano-shoulders' } },
     ],
     drills: [
       { name: 'First line, both hands', how: 'Mary Had a Little Lamb. In bars 1 and 2 the left hand plays the same low C, so you can think of the tune. In bar 3 the tune goes to D, and the left thumb plays G. In bar 4 it is C again.', goal: 'Bars 1 to 4 clean at 72', kind: 'loop', song: { id: 'ml', view: 'tune', level: 2, tempos: [52, 72], how: '' }, bars: 2, within: [1, 4], from: 52, target: 72 },
-      { name: 'Second line, both hands', how: 'Bars 5 to 8 of Jingle Bells, with a new low note: F with finger 2 in bar 5. Then C with finger 5 in bar 6, and G with the thumb in bars 7 and 8. Say the next finger before its bar begins.', goal: 'Bars 5 to 8 clean at 72', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [52, 72], how: '' }, bars: 2, within: [5, 8], from: 52, target: 72 },
+      { name: 'The low F, both hands', how: 'When the Saints, bars 9 to 12. The low note is C, then F with finger 2, which is new. You begin with bars 10 and 11. On “num” the tune has G over this F. It sounds a little strange for one beat, but it is right.', goal: 'Bars 9 to 12 clean at 72', kind: 'loop', song: { id: 'sa', view: 'tune', level: 2, tempos: [56, 72], how: '' }, bars: 2, within: [9, 12], start: 10, from: 56, target: 72 },
       { name: 'Touch, then sound', how: 'Bars 1 to 4 of Mary Had a Little Lamb, without the app. In the first round the left finger only touches its key on each 1. In the second round it plays very softly. These two rounds count as one try.', goal: 'The tune is clearly louder than the low notes.', kind: 'tries', show: { keys: { r: [[64, 3]], l: [[48, 5], [55, 1]] } } },
     ],
+    // Two hands at once are new enough, so each song for both has two evenings, one after the other. When the Saints waits for the
+    // card about its bar 2, which comes with the exercise for the low F, and it stops before bar 14, which has two low notes. Then
+    // Gubben Noak is a rest: the player has only the tune, known since step 2, and hears low notes as soft as the card of that
+    // evening wants them. It has one speed and so one evening. The last evening goes to Mary Had a Little Lamb.
     songs: [
       { id: 'ml', view: 'tune', level: 2, tempos: [56, 66, 76], how: 'A whole tune with both hands, and only two low notes: C with finger 5, G with the thumb. G comes in bars 3 and 7, when the tune goes to D. Say “thumb” before it. Does every low note last until the next 1?' },
+      { id: 'sa', view: 'tune', level: 2, bars: [1, 12], after: 4, loop: [6, 9], tempos: [60, 72, 84], how: 'In the last count say 1, then begin on 2, 3, 4. The low note is C, then G on the second “in”, C again on “be”, F on “num-ber”. After “when the” the tune goes back to “saints”. The end comes in step 5.' },
+      { id: 'gn', view: 'tune', level: 2, hand: 'r', tempos: [80], how: 'You play the tune, and the app plays the low notes. Listen to how soft they are. In bars 3, 8 and 11 there are two of them, and the second one comes on beat 3. Can you hear the change?' },
       { id: 'oj', view: 'tune', level: 2, bars: [1, 4], tempos: [56, 64, 72], how: 'The low note changes in every bar: C, G, C, G. That is little finger, thumb, little finger, thumb, and the hand stays where it is. In bar 2 both hands play a G: right finger 5, left thumb.' },
-      { id: 'jb', view: 'tune', level: 2, bars: [1, 8], loop: [4, 5], tempos: [56, 72], how: 'The low note is C in bars 1 to 4. Then it is F, C, G, G, with fingers 2, 5, 1, 1. On “Oh” in bar 5 both hands change at once, so begin with bars 4 and 5.' },
-      { id: 'nw', view: 'tune', level: 2, tempos: [52, 60], how: 'Two low notes under a slow tune: C, C, G, G, then C, C, G, C. Give them only a little weight. In bars 4 and 8 both hands hold for four beats. Listen there: is the tune louder?' },
-      { id: 'gn', view: 'tune', level: 2, hand: 'r', tempos: [72, 88], how: 'You play the tune, and the app plays the low notes. Listen to how soft they are. In bars 3, 8 and 11 there are two of them, and the second one comes on beat 3. Can you hear the change?' },
     ],
-    enough: ['Did you play Mary Had a Little Lamb, or the first half of Jingle Bells, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
+    enough: ['Did you play Mary Had a Little Lamb, or the first part of When the Saints, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
     note: 'Slow is fine here. The next step uses the same low notes.',
     fun: 'Hold the low C with the left hand. Make up a tune with the right hand on its five keys. When the C has faded, play it again.',
-    rhythms: ['1 1 2 | 4', '1 1 1.5 0.5 | 4', '2 2 | 1 1 2'],
+    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has two of
+    // them. In the usual order one of the two is from the song of that evening, but not on the last one.
+    rhythms: ['2 1 1 | 1 1 1 1', '1 1 1 1 | 1 1 2', '1 1 1 1 | 1.5 0.5 2', '2 2 | 1 3'],
     reads: [
       { kind: 'read', starts: [62, 65], rhythm: '1 1 2 | 1 1 2' },
       { kind: 'read', hand: 'l', starts: [48, 55], rhythm: '2 2 | 4' },
@@ -254,56 +263,58 @@ export const part1: Step[] = [
     id: 'two-whole-songs',
     stage: 'Foundations',
     title: 'Two whole songs',
-    goal: 'You can play Jingle Bells and Ode to Joy with both hands to the end, with the tune louder than the low notes.',
+    goal: 'You can play When the Saints and Ode to Joy with both hands to the end, with the tune louder than the low notes.',
     cue: 'The tune sings, the left whispers',
     chords: [],
     check: {
-      task: 'Play Jingle Bells with both hands at 76, and then Ode to Joy at 72. The left hand plays the low notes: C with finger 5, F with 2, G with the thumb. In bars 8 to 11 of Ode to Joy, and in the last bar, there are two of them: G on 1, C on 3.',
+      task: 'Play When the Saints with both hands at 84, and then Ode to Joy at 72. The low notes are C with finger 5, F with 2, G with the thumb. In bar 14 of When the Saints there are two: C on 1, G on 3.',
       show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } },
-      tools: [{ kind: 'song', song: { id: 'jb', view: 'tune', level: 2, tempos: [76], how: '' }, minutes: 1 }, ...ODE_BOTH.tools],
+      tools: [...SAINTS_BOTH.tools, ...ODE_BOTH.tools],
       items: [
         { ask: 'Did you play Ode to Joy to the end without stopping?', card: 3, alone: ODE_BOTH },
         { drill: 1, ask: 'Did the low note change on beat 3 in bars 8 to 11 of Ode to Joy?', card: 2, alone: { task: 'Play bars 8 to 11 of Ode to Joy with both hands, round and round. G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, bars: [8, 11], tempos: [72], how: '' }, minutes: 1 }] } },
         { drill: 2, ask: 'Was the tune louder than the low notes all the time?', card: 4, alone: ODE_BOTH },
-        { ask: 'Did the left hand find its keys without your eyes?', card: 0, alone: ODE_BOTH },
+        { ask: 'Did the left hand find C, F and G in When the Saints without your eyes?', card: 0, alone: SAINTS_BOTH },
       ],
     },
     points: [
-      { title: 'Three low notes, one place', text: 'C with finger 5, F with 2, G with the thumb: that is all these two songs need. Ode to Joy has only C and G. Jingle Bells has F in bars 5 and 13. Close your eyes and play C, F, G, C a few times.', show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } } },
-      { title: 'Think of it on 4', text: 'A new low note begins in your head, one beat early. In bar 6 of Jingle Bells, say “thumb” on beat 4. Then the G falls on the next 1 by itself. Practise from beat 4 into the 1, not from 1 to 4.', show: { staff: { r: 'F4:1,4 E4:1 E4:1 E4:0.5 E4:0.5 | E4:1 D4:1 D4:1 E4:1', l: 'C3:4,5 | G3:4,1', words: ['1', '2', '3', 'thumb', '', '1', '2', '3', '4'] } } },
+      { title: 'Three low notes, one place', text: 'When the Saints and Ode to Joy need only three low notes: C with finger 5, F with 2, G with the thumb. F comes only in bars 11 and 12 of When the Saints. Close your eyes and play C, F, G, C a few times.', show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } } },
+      { title: 'Think of it on 4', text: 'A new low note begins in your head, one beat early. In bar 10 of When the Saints, say “low F” on beat 4. Then the low F falls on the next 1 by itself. Practise from beat 4 into the 1, not from 1 to 4.', show: { staff: { r: 'E4:2,3 G4:2,5 | G4:1,5 F4:3,4', l: 'C3:4,5 | F3:4,2', words: ['1, 2', '3, low F', '1', '2, 3, 4'] } } },
       { title: 'Two low notes in one bar', text: 'In bars 8 to 11 of Ode to Joy, and in the last bar, the left hand plays G on 1 and C on 3. Begin with bar 9, the easiest. On 3 the right hand goes up to E and the left hand down to C.', show: { staff: { r: 'D4:1,2 D4:1 E4:1 C4:1', l: 'G3:2,1 C3:2,5', words: ['1', '2', '3', '4'] } } },
       { title: 'One line, not the whole song', text: 'When you play a whole song, you mostly practise bars that you can already play. So choose the four bars where you stopped last time, and play them until they are right three times in a row. Then start one bar earlier and play past them.' },
       { title: 'The tune sings', text: 'Low notes are strong by nature, so the left hand needs less than you think. Let the right arm be heavy and the left arm light. Play E and the low C together and listen: which one stands out? It should be the E.', show: { keys: { r: [[64, 3]], l: [[48, 5]] } } },
-      { title: 'Sleep on it', text: 'What does not work today often goes better tomorrow, because your brain goes on learning while you sleep. Let the hard bars be the last thing you practise, once and slowly. Do not learn another new tune after them. That can disturb what you have just learned.' },
+      { title: 'Sleep on it', text: 'What does not work today often goes better tomorrow, because your brain goes on learning while you sleep. If you play on after a session, end with the hard bars, once and slowly, and not with another new tune. That can disturb what you have just learned.' },
     ],
     mistakes: [
       { mistake: 'The left hand is as loud as the tune.', notice: 'You hear a row of low notes, and the tune is hard to follow.', fix: 'Play the line twice with a left hand that only touches the keys, as in step 4. Then let it sound, but begin with the fingertips on the keys. From there a note is soft.', show: { art: 'piano-ghost' } },
-      { mistake: 'You slow down before every new low note.', notice: 'The app is on the 1 before you are.', fix: 'Take only the two bars around that change, at a speed where nothing waits. Bars 6 and 7 of Jingle Bells are a good place. When it runs, add one bar in front.' },
+      { mistake: 'You slow down before every new low note.', notice: 'The app is on the 1 before you are.', fix: 'Take only the two bars around that change, at a speed where nothing waits. Bars 10 and 11 of When the Saints are a good place. When it runs, add one bar in front.' },
       { mistake: 'In Ode to Joy the change on 3 is forgotten.', notice: 'On beat 3 of bar 9 only the right hand moves.', fix: 'Play bars 8 to 11 with the left hand alone and count out loud: G on 1, C on 3. After two rounds add the right hand, first only in bar 9.', show: { staff: { l: 'G3:2,1 C3:2,5 | G3:2 C3:2', words: ['1', '3', '1', '3'] } } },
     ],
     drills: [
-      { name: 'From low note to low note', how: 'Bars 5 to 8 of Jingle Bells. The low notes are F, C, G, G, with fingers 2, 5, 1, 1. Listen to the first beat of each bar: do both hands sound as one?', goal: 'Bars 5 to 8 clean at 76', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [56, 76], how: '' }, bars: 2, within: [5, 8], from: 56, target: 76 },
+      { name: 'From low note to low note', how: 'The end of When the Saints, bars 12 to 15. You begin with bars 14 and 15. Bar 14 has two low notes, C on 1 and G on 3. On 3 both hands move: do they sound as one? Bars 12 and 13 have F and C.', goal: 'Bars 12 to 15 clean at 84', kind: 'loop', song: { id: 'sa', view: 'tune', level: 2, tempos: [60, 84], how: '' }, bars: 2, within: [12, 15], start: 14, from: 60, target: 84 },
       { name: 'Two low notes in a bar', how: 'In bars 9 to 11 of Ode to Joy the left hand plays G on 1 and C on 3. In bar 12 it waits for two beats. Then the left thumb plays the last note, as loud as the tune.', goal: 'Bars 9 to 12 clean at 66', kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [48, 66], how: '' }, bars: 2, within: [9, 12], from: 48, target: 66 },
       { name: 'As soft as you can', how: 'The first line of Ode to Joy, without the app. The right hand sings. The left hand plays C, G, C, G as softly as the piano allows. If a low note stays silent now and then, that is fine.', goal: 'The tune is clearly louder, from the first bar to the last.', kind: 'tries', show: { keys: { r: [[64, 3]], l: [[48, 5], [55, 1]] } } },
     ],
-    // What has two low notes in a bar waits for the card about them, and the low notes under chord letters come last. Ode to Joy and
-    // Jingle Bells stand first, so that both come a second time within the sessions of the step.
+    // As in step 4 each piece for both hands has two evenings, one after the other, and the two songs of the step come first. Ode to
+    // Joy and Gubben Noak have several bars with two low notes and wait for the card about them. When the Saints has one such bar,
+    // near its end, and the exercise of its two evenings begins there. The low notes under the names of chords come last.
     songs: [
       { id: 'oj', view: 'tune', level: 2, after: 3, loop: [8, 11], tempos: [56, 66, 76], how: 'Bars 8 to 11 first: G on 1, C on 3. Bar 16 has the same two notes. In bar 12 the left hand does not play on the 1. It waits for beat 3, where its G belongs to the tune.' },
-      { id: 'jb', view: 'tune', level: 2, loop: [13, 16], tempos: [60, 72, 80], how: 'All 16 bars. For the end, bars 13 to 16, the low notes are F, C, G, C. In bar 15 both hands begin on a G: right finger 5, left thumb. The last C is held for four beats in both hands.' },
-      { id: 'vm', view: 'tune', level: 2, tempos: [66, 76, 88], how: 'The left thumb begins, and in bar 4 it comes in once more on beat 4. These two notes are as loud as the tune. The low notes on each 1 are soft: C, C, G, C, four times. Say “thumb” before each G.' },
+      { id: 'sa', view: 'tune', level: 2, loop: [12, 15], tempos: [60, 72, 84, 96], how: 'Bar 14 is the only one with two low notes: C on 1, and G with the thumb on 3, together with the D of the right hand. So begin with bars 12 to 15.' },
       { id: 'gn', view: 'tune', level: 2, after: 3, loop: [1, 4], tempos: [60, 72, 84], how: 'Bars 1 to 4 come again at the end, so play them first. Bar 3 has two low notes, C on 1 and G on 3. In bar 8 it is G, then C, and both hands change on 3. Do they sound as one?' },
+      { id: 'vm', view: 'tune', level: 2, tempos: [66, 76, 88], how: 'The left thumb begins, and in bar 4 it comes in once more on beat 4. These two notes are as loud as the tune. The low notes on each 1 are soft: C, C, G, C, four times. Say “thumb” before each G.' },
       { id: 'lb', view: 'chords', level: 3, hand: 'l', after: 6, tempos: [56, 66], how: 'You are the bass player. The letters are names of chords. Play the note with the same letter, on 1 and on 3. Finger 5 plays the second C below middle C, 2 plays F, 1 plays G. For Am the thumb moves to A.' },
     ],
-    enough: ['Did you play Jingle Bells or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
+    enough: ['Did you play When the Saints or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
     note: 'It may be slow, and it may have wrong notes.',
     fun: 'Play the tune of Gubben Noak one octave higher: begin with the thumb on the next C to the right. There it sounds like a music box.',
-    rhythms: ['1 1 1 1 | 1.5 0.5 2', '1 0.5 0.5 1 1 | 2 2', '1 1 1 0.5 0.5 | 2 2', '2 1 1 | 4'],
+    // From Vi äro musikanter, Gubben Noak, When the Saints and Ode to Joy, so that most evenings have one from their own song.
+    rhythms: ['1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 2 2', '2 2 | 1 3', '1 1 1 1 | 1 0.5 0.5 1 1'],
     reads: [
       { kind: 'read', starts: [60, 64, 67], rhythm: '1 1 1 1 | 1 1 2' },
       { kind: 'read', hand: 'l', starts: [48, 52, 55], rhythm: '1 1 2 | 2 2' },
     ],
-    sessions: 8,
+    sessions: 9,
     turn: 2,
     from: [
       ['Tim Topham', 'https://topmusic.co/using-ghosting-to-balance-the-hands/'],

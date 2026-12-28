@@ -200,6 +200,11 @@ export interface Step {
   mistakes: Mistake[];
   /** One exercise in several forms. Every third session brings the next one, so that a long step does not get dull. */
   drills: Drill[];
+  /**
+   * The exercises in the order in which they come, by their place in the list, when that is another one than in the list.
+   * Their results are kept by place, so a new first one cannot simply stand first.
+   */
+  order?: number[];
   songs: StepSong[];
   /** Questions that say whether it is good enough to go on. They ask for less than the check. */
   enough: string[];

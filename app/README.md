@@ -73,6 +73,7 @@ The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are f
 ```
 node tools/tests/lessons.mjs                    # plays both roads many times, without a browser
 node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
+node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
 node tools/tests/hands.mjs                      # checks the fingers below the music at every moment of every song
 node tools/tests/band.mjs                       # plays every tune with a clock of its own, and looks when the page is told what
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side

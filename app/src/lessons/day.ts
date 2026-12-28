@@ -104,24 +104,26 @@ export function decided(day: Day, course: Course, progress: Progress, goOn: bool
 }
 
 /**
- * What a part leaves behind when the player goes on from it: a card or a mistake was shown, a song had its turn. Five minutes
- * at the piano only repeat the song of last time. That is no turn, or the songs would run ahead of their cards.
+ * What a part leaves behind when the player goes on from it: a card or a mistake was shown, a song had its turn, also when it
+ * was passed over. Five minutes at the piano only repeat the song of last time. That is no turn, or the songs would run ahead
+ * of their cards.
  */
-function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now: number): Progress {
+function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now: number, passed: boolean): Progress {
   const block = blockOf(day);
   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
   if (!step) return progress;
   if (block.kind === 'card') return shown(progress, step, block.points);
   if (block.kind === 'watch') return watched(progress, step, block.mistake, now);
   if (instrument === 'piano' && day.length === 'short') return progress;
-  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth]) : progress;
+  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth], passed) : progress;
 }
 
 /** On to the next part. The session is written down before the last word. `passed`: the player passed this part over. */
 export function onward(day: Day, course: Course, progress: Progress, now: number, passed = false): Next {
-  const seen = leaves(day, course, progress, now);
+  const went = day.went?.[day.index] ?? { done: !passed };
+  const seen = leaves(day, course, progress, now, !went.done);
   const index = Math.min(day.index + 1, day.blocks.length - 1);
-  const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: day.went[day.index] ?? { done: !passed } } } : {}) };
+  const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: went } } : {}) };
   if (day.blocks[index].kind !== 'end' || day.index === index) return { day: next, progress: seen };
   return { day: next, progress: closed(seen, day.blocks, currentStep(course.steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
 }
@@ -136,11 +138,11 @@ const TOO_SHORT = 4 * 60;
 export const counts = (day: Day): boolean =>
   !isOver(day) && day.seconds >= TOO_SHORT && day.blocks.slice(0, day.index + 1).some((block) => ['drill', 'song', 'other', 'old'].includes(block.kind));
 
-/** The player ends the session early. What was done counts, and a song in which they stopped had its turn. */
+/** The player ends the session early. What was done counts, and a song in which they stopped had its turn, also when it never began. */
 function left(day: Day, course: Course, progress: Progress, now: number): Progress {
   if (!counts(day)) return progress;
   const block = blockOf(day);
-  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(day, course, progress, now) : progress;
+  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(day, course, progress, now, !!day.went && !day.went[day.index]?.done) : progress;
   return closed(seen, day.blocks.slice(0, day.index + 1), currentStep(course.steps, seen, now), now, Math.round(day.seconds / 60), day.length);
 }
 

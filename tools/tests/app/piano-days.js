@@ -64,12 +64,13 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- by ear ----------
   {
     // The first try of the day is the exercise of last time, and it says which song it means.
-    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1, { tempos: { 'drill tune-by-ear 0': [{ at: NOW - DAY, n: 2 }] } }));
+    const { drills, order } = steps[stepAt('tune-by-ear')];
+    const [first, second] = order.map((place) => drills[place]);
+    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1, { tempos: { [`drill tune-by-ear ${order[0]}`]: [{ at: NOW - DAY, n: 2 }] } }));
     let now = await read();
     for (let i = 0; i < 12 && now.kind !== 'cold'; i++) now = now.running || now.answers.length ? await tap(now.answers.length ? 'answer' : 'main') : await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
-    const [first, second] = steps[stepAt('tune-by-ear')].drills;
     ok(now.kind === 'cold' && now.title === first.name, 'The first try of the day is the exercise of last time', now.title);
-    ok(/Jingle Bells, bars 1 to 4\. Start on E with finger 3/.test(now.say), 'It says which song and which bars', now.say);
+    ok(/Gubben Noak, bars 5 to 8\. Start on E with finger 3/.test(now.say), 'It says which song and which bars', now.say);
     for (let i = 0; i < 6 && now.kind !== 'drill'; i++) now = await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
     ok(now.title === second.name, 'The exercise itself is the next one', now.title);
     fits(faults, 'The start of an evening');
@@ -219,6 +220,16 @@ module.exports = async ({ ok, newPage, site }) => {
     const { tempos } = await stored();
     ok(tempos['song oj tune 4'].length === 2 && !tempos['song oj tune 5'], 'For fun a song comes back as it was played', Object.keys(tempos).join());
     await close();
+  }
+
+  {
+    // It is February. The carols of December are the songs that were played most and that waited longest, but they wait for winter.
+    const songs = { jb: { at: NOW - 40 * DAY, times: 20 }, sn: { at: NOW - 41 * DAY, times: 15 }, oj: { at: NOW - 3 * DAY, times: 3 }, gn: { at: NOW - 2 * DAY, times: 2 } };
+    const titles = async (block) => { const { page, close } = await openAt(before('tune-by-ear', 2, { songs }), block); const all = await page.locator('.ls-cards button').allInnerTexts(); await close(); return all.map((text) => text.split('\n')[0]); };
+    const fun = await titles({ part: 'fun', kind: 'liked', minutes: 2 });
+    ok(fun.length === 3 && fun.includes('Ode to Joy') && !fun.some((title) => /Jingle Bells|Silent Night/.test(title)), 'For fun no carol is offered outside winter', fun.join());
+    const old = await titles({ part: 'song', kind: 'old', minutes: 4 });
+    ok(old.join() === 'Ode to Joy,Gubben Noak,Silent Night,Jingle Bells', 'Among the songs one can play the carols come last then', old.join());
   }
 
   // ---------- songs from chord names ----------
