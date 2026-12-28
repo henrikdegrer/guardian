@@ -78,7 +78,7 @@ interface StaffProps { piece: PianoPiece; level: number; sounds: Sound[]; from: 
 /** A row of staves. As in the kit, but it also comes out right when it is drawn while the page has stepped back. */
 function Staff({ piece, level, sounds, from, to, width, scale, numbers, lit, here, onBar }: StaffProps) {
   const host = useRef<HTMLDivElement | null>(null);
-  const [drawn, setDrawn] = useState<Drawn | null>(null);
+  const [drawn, setDrawn] = useState<(Drawn & { clef: number }) | null>(null);
   const lights = useRef(new Set<Element>());
   const names = useRef<{ el: Element; bar: number }[]>([]);
   useLayoutEffect(() => {
@@ -100,7 +100,8 @@ function Staff({ piece, level, sounds, from, to, width, scale, numbers, lit, her
       const x = (at.left + at.width / 2 - box.left) / share;
       return { el: sign, bar: bars.find((b) => x < b.x + b.width)?.bar ?? to };
     });
-    setDrawn({ ...result, bars });
+    const clef = el.querySelector('.abcjs-clef');
+    setDrawn({ ...result, bars, clef: clef ? (clef.getBoundingClientRect().top - box.top) / share : Infinity });
   }, [piece, level, sounds, from, to, width, scale, numbers]);
   useEffect(() => {
     for (const el of lights.current) el.classList.remove('lit', 'left');
@@ -119,7 +120,8 @@ function Staff({ piece, level, sounds, from, to, width, scale, numbers, lit, her
     <div className="staves" style={{ width, height: drawn?.height }}>
       {drawn?.bars.map((b) => <button type="button" key={b.bar} className={`staffbar${here === b.bar ? ' here' : ''}`} style={{ left: b.x, width: b.width }} disabled={!onBar || b.bar < 0} aria-label={`Bar ${b.bar + 1}`} onClick={() => onBar?.(b.bar)} />)}
       <div className="ink" ref={host} />
-      <span className="bp-number">{from + 1}</span>
+      {/* It ends above the tip of the clef. In a low row the clef begins further up. */}
+      <span className="bp-number" style={{ top: Math.min(28, drawn?.clef ?? 28) }}>{from + 1}</span>
     </div>
   );
 }

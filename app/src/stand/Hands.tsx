@@ -16,7 +16,7 @@ interface HandsProps {
 }
 
 export function Hands(props: HandsProps) {
-  const [ref, { width, height }] = useSize<HTMLDivElement>();
+  const [ref, { width, height }] = useSize<HTMLDivElement>(props.music.playing);
   const Picture = props.music.piece.instrument === 'piano' ? PianoKeys : GuitarNeck;
   return <div className="bp-below" ref={ref}>{width > 0 && height > 0 && <Picture {...props} width={width} height={height} />}</div>;
 }

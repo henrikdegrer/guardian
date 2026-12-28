@@ -153,6 +153,7 @@ module.exports = async ({ ok, newPage, site }) => {
         for (const fault of faults(now, instrument, chords)) wrong.push(`${at}, ${when}: ${fault}`);
         if (now.rows < 2) wrong.push(`${at}, ${when}: only one row`);
       }
+      for (const fault of await tools.page.evaluate(pageFaults)) wrong.push(`${at}, while it plays: ${fault}`);
       if (played.length < 8) wrong.push(`${at}: it does not play`);
       // With a tab the numbers on the neck are frets, so there the switch is not called after the fingers.
       if (still.tool !== (id === 'ag' ? 'Neck shown' : 'Fingers shown')) wrong.push(`${at}: the tool says "${still.tool}"`);
@@ -221,6 +222,57 @@ module.exports = async ({ ok, newPage, site }) => {
       await tools.close();
     }
     ok(there > 3 && later > 3 && !wrong.length, 'Before the music the notes of a lesson keep their size, and the switch says whether the fingers are there or come when it plays', some(wrong) || `${there} with them, ${later} without`);
+  };
+  /** The iPad is turned while a page is open. It gets the width of the screen again, and so does everything on it. */
+  const turned = async () => {
+    const wrong = [];
+    for (const [instrument, id, step] of [['piano', 'sn', 'play-through'], ['piano', 'lb', 'two-whole-songs'], ['guitar', 'ag'], ['guitar', 'cr'], ['guitar', 'jb', 'tune-from-tab']]) for (const where of step ? ['stand', 'lesson'] : ['stand']) {
+      const tools = where === 'stand' ? await open(instrument, SIZES[0]) : await lesson(instrument, step, roads[instrument].find((one) => one.id === step).songs.findIndex((one) => one.id === id && !one.bars), SIZES[0]);
+      if (where === 'stand') await tools.song(id);
+      const wide = () => tools.page.evaluate(() => { const [sheet, area] = [document.querySelector('.bp-page'), document.querySelector('.bp-paper, .bp-peek')].map((el) => el.getBoundingClientRect()); return sheet.right > area.right + 1 || sheet.right > innerWidth; });
+      for (const [width, height] of [SIZES[2], SIZES[0], SIZES[1], SIZES[2]]) {
+        await tools.page.setViewportSize({ width, height });
+        await tools.page.waitForTimeout(40);
+        await tools.pass(600);
+        const at = `${instrument} ${id}, ${where}, turned to ${width} by ${height}`;
+        if (await wide()) wrong.push(`${at}: the page is wider than its place`);
+        for (const fault of [...await tools.page.evaluate(pageFaults), ...faults(await tools.read(), instrument, instrument === 'guitar' && id === 'cr').filter((fault) => fault !== 'no fingers')]) wrong.push(`${at}: ${fault}`);
+      }
+      await tools.close();
+    }
+    ok(!wrong.length, 'When the iPad is turned, the notes and the fingers have the width of the screen again, on the stand and in a lesson', some(wrong));
+  };
+  /** A song that goes round twice in a lesson: the bar that sounds is on the page in the second round as well, and the line at the
+   * edge says where the next row stands until the last bar of all. */
+  const TWICE = [
+    ['piano', 'tune-by-ear', ({ id, bars }) => id === 'jb' && !bars, SIZES[0]], ['piano', 'pedal', ({ id }) => id === 'am', SIZES[1]],
+    ['guitar', 'tune-from-tab', ({ id, view }) => id === 'jb' && view === 'tune', SIZES[1]], ['guitar', 'c-and-am', ({ id, view }) => id === 'ag' && view === 'chords', SIZES[0]],
+  ];
+  const theSecondRound = async ([instrument, step, is, size]) => {
+    const nth = roads[instrument].find(({ id }) => id === step).songs.findIndex(is);
+    const tools = await lesson(instrument, step, nth, size);
+    const { page, tap } = tools;
+    for (let i = 0; i < 3 && !(await page.locator('main.bp-look.running').count()); i += 1) await tap('[data-do=main]:visible');
+    for (let i = 0; i < 40 && (await tools.read()).counting; i += 1) await page.clock.runFor(400);
+    const all = [];
+    for (let i = 0; i < 700 && await page.locator('main.bp-look.running').count(); i += 1) {
+      all.push(await page.evaluate(() => {
+        const seen = (el) => el.getClientRects().length > 0;
+        const number = (el) => Number(/^Bar (\d+)/.exec(el.getAttribute('aria-label') ?? '')?.[1] ?? 0);
+        const rows = [...document.querySelectorAll('.bp-slot')].filter(seen).map((el) => ({ bars: [...el.querySelectorAll('.staffbar, .bar')].map(number).filter(Boolean), here: [...el.querySelectorAll('.here')].map(number).filter(Boolean)[0], old: el.classList.contains('gone'), due: el.classList.contains('due') }));
+        const at = rows.find(({ here, old }) => here && !old);
+        return { bar: at?.here, ends: !!at && at.here === at.bars.at(-1), next: rows.find(({ due }) => due)?.bars[0] };
+      }));
+      await page.clock.runFor(300);
+    }
+    // The bars one after the other, as they were marked, and which row the line pointed to in the last bar of each row.
+    const bars = all.map(({ bar }) => bar).filter((bar, i, list) => bar !== list[i - 1]);
+    const total = Math.max(...bars.filter(Boolean));
+    const round = Array.from({ length: total }, (_, i) => i + 1);
+    const again = all.findIndex(({ bar }, i) => i && bar === 1 && all[i - 1].bar === total);
+    const wrong = all.filter(({ ends, bar, next }, i) => ends && next !== (bar < total ? bar + 1 : i < again ? 1 : undefined)).map(({ bar, next }) => `bar ${bar}: the line stands at ${next}`);
+    ok(nth >= 0 && total > 11 && again > 0 && String(bars) === String([...round, ...round]) && !wrong.length, `The second round of a song is on the page of a lesson too (${instrument}, ${step})`, some(wrong) || String(bars.map((bar) => bar ?? 'none')));
+    await tools.close();
   };
   /** The arrows of a strum are the notes of its page. */
   const theArrows = async () => {
@@ -395,8 +447,8 @@ module.exports = async ({ ok, newPage, site }) => {
   };
 
   // Three pages at a time.
-  const work = [...STAND.map((one) => () => onTheStand(one)), ...LESSONS.map((one) => () => inALesson(one)), beforeItPlays, theArrows, theSwitch, eachItsOwn, theHandMoves, ...[...SIZES, NARROW].map((size) => () => amongTheTools(size)), ...[SIZES[0], SIZES[2]].map((size) => () => myOwn(size))];
-  // ONLY=before,arrows,tools,own,moves: just these.
-  if (process.env.ONLY) work.splice(0, work.length, ...process.env.ONLY.split(',').map((name) => ({ before: beforeItPlays, arrows: theArrows, tools: () => amongTheTools(SIZES[1]), own: async () => { await myOwn(SIZES[0]); await myOwn(SIZES[2]); }, moves: theHandMoves })[name]));
+  const work = [...STAND.map((one) => () => onTheStand(one)), ...LESSONS.map((one) => () => inALesson(one)), ...TWICE.map((one) => () => theSecondRound(one)), beforeItPlays, turned, theArrows, theSwitch, eachItsOwn, theHandMoves, ...[...SIZES, NARROW].map((size) => () => amongTheTools(size)), ...[SIZES[0], SIZES[2]].map((size) => () => myOwn(size))];
+  // ONLY=before,turned,arrows,tools,own,moves,twice: just these.
+  if (process.env.ONLY) work.splice(0, work.length, ...process.env.ONLY.split(',').map((name) => ({ before: beforeItPlays, turned, arrows: theArrows, tools: () => amongTheTools(SIZES[1]), own: async () => { await myOwn(SIZES[0]); await myOwn(SIZES[2]); }, moves: theHandMoves, twice: async () => { for (const one of TWICE) await theSecondRound(one); } })[name]));
   await Promise.all([1, 2, 3].map(async () => { while (work.length) await work.shift()(); }));
 };

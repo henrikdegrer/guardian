@@ -66,7 +66,7 @@ export function Neck({ dots, frets = 5, capo = 0, width, height }: { dots: Dot[]
           <g key={i} className={`dot ${d.kind}`}>
             <circle cx={x} cy={y(d.string)} r={r} />
             {d.kind !== 'now' && <circle className="ring" cx={x} cy={y(d.string)} r={r - 3.5} />}
-            <text x={x} y={y(d.string)} dy="0.35em" style={{ fontSize: d.fret > 9 ? r * 0.95 : `max(${(r * 1.1).toFixed(1)}px, var(--least, 20px))` }}>{d.fret}</text>
+            <text x={x} y={y(d.string)} dy="0.35em" style={{ fontSize: d.fret > 9 && d.kind !== 'now' ? r * 0.95 : `max(${(r * (d.fret > 9 ? 0.95 : 1.1)).toFixed(1)}px, var(--least, 20px))` }}>{d.fret}</text>
           </g>
         );
       })}
@@ -97,7 +97,7 @@ export function Keys({ from = 48, to = 79, lit, width, height, names = 'c', onKe
         <g key={m} className={`white${cls(m)}`} onPointerDown={onKey ? () => onKey(m) : undefined}>
           <rect x={x.get(m)! + 0.8} y="0" width={w - 1.6} height={height - 1} rx={Math.min(7, w * 0.14)} />
           {ring(m, x.get(m)! + w / 2, height - w * 0.485, w * 0.36)}
-          {finger(m) ? <text className="finger" x={x.get(m)! + w / 2} y={height - w * 0.3} fontSize={w * 0.52}>{finger(m)}</text>
+          {finger(m) ? <text className="finger" x={x.get(m)! + w / 2} y={height - w * 0.3} fontSize={lit?.get(m)?.next ? w * 0.52 : Math.max(Math.min(20, w * 0.8), w * 0.52)}>{finger(m)}</text>
             : names !== 'none' && (names === 'all' || m % 12 === 0) && <text className="letter" x={x.get(m)! + w / 2} y={height - w * 0.24} fontSize={Math.min(20, w * 0.38)}>{LETTERS[m % 12]}</text>}
         </g>
       ))}

@@ -3,7 +3,9 @@
 :root { --pale: 0.42; } :root[data-look='light'] { --pale: 0.52; }
 
 /* ---- the page of music ---- */
-.bp-page { display: flex; flex-direction: column; }
+/* The line beside the row that comes next lies in the edge of the page, so nothing is cut off there. Its music may not hold the
+   page as wide as it was when the iPad is turned. */
+.bp-page { display: flex; flex-direction: column; min-width: 0; overflow: visible; }
 .bp-slots { display: flex; flex-direction: column; }
 .bp-slot { position: relative; flex: none; transition: opacity 0.3s; }
 .bp-slot.gone { opacity: 0.35; }
@@ -22,7 +24,7 @@
 .bp-page .tab .chordname.same { opacity: var(--pale); }
 .bp-page .tab .bar.here .chordname { opacity: 1; }
 .bp-number { position: absolute; left: 0; top: 8px; font-size: max(20px, var(--least, 0px)); line-height: 1; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-.bp-tab .bp-number { transform: translateY(-86%); }
+.bp-tab .bp-number { transform: translateY(-86%); } .staves > .bp-number { transform: translateY(-100%); }
 .bp-count { position: absolute; left: 0; right: 0; display: grid; place-items: center; pointer-events: none; }
 .bp-count .count-in { gap: 0; }
 .bp-count .count-in b { border-radius: 0; background: none; font-size: var(--count); letter-spacing: -0.02em; color: var(--line2); }
@@ -65,7 +67,7 @@
 .bp-stage.covered .bp-paper { opacity: 0; visibility: hidden; }
 .bp-help { position: absolute; left: var(--edge); right: var(--edge); top: 12px; bottom: var(--under); }
 /* The fingers below the music, here and in the lessons. Six strings need more height than the keys, or their numbers are too small. */
-[data-below] { display: grid; grid-template-rows: minmax(0, 1fr) var(--below); row-gap: 24px; }
+[data-below] { display: grid; grid-template: minmax(0, 1fr) var(--below) / minmax(0, 1fr); row-gap: 24px; }
 [data-below='piano'] { --below: clamp(160px, 21%, 220px); } [data-below='guitar'] { --below: clamp(240px, 34%, 290px); }
 .bp-below { min-width: 0; min-height: 0; } .bp-below svg { display: block; } .bp-below .keys .letter { font-size: max(20px, var(--least, 0px)); }
 
@@ -170,11 +172,17 @@
 /* It also covers the strip of the drafts. */
 .bp-full { position: fixed; inset: 0; z-index: 5; background: var(--bg); touch-action: none; animation: bp-arrive 0.2s; --edge: max(24px, env(safe-area-inset-left)); --low: max(0px, calc(env(safe-area-inset-bottom) - 12px)); }
 .bp-sheet { position: absolute; left: var(--edge); right: var(--edge); top: max(10px, env(safe-area-inset-top)); bottom: calc(46px + var(--low)); }
+/* Here the notes come first, so the keys and the neck are only as high as on the smaller iPad. */
+.bp-sheet[data-below='piano'] { --below: 160px; } .bp-sheet[data-below='guitar'] { --below: 240px; }
 .bp-sheet .page { pointer-events: none; }
 .bp-full .bp-thread { bottom: calc(19px + var(--low)); } .bp-full .bp-pause { bottom: var(--low); height: 72px; padding-bottom: 9px; }
 .bp-margin { position: absolute; left: var(--edge); right: calc(var(--edge) - 14px); bottom: var(--low); height: 46px; display: flex; align-items: center; gap: 4px; font-size: 20px; color: var(--muted); white-space: nowrap; pointer-events: none; }
 .bp-margin > i { flex: 1; } .bp-margin .of { margin-right: 24px; font-weight: 600; color: var(--soft); }
 .bp-margin [role='alert'] { line-height: 1.1; white-space: normal; text-wrap: balance; color: var(--ink); }
+/* Beside three buttons it needs two lines when the page is upright. On a narrow one it takes the place of the page number too. */
+.bp-margin .how { min-width: 0; line-height: 1.1; white-space: normal; text-wrap: balance; } .bp-margin :is(.of, button) { flex: none; }
+@media (max-width: 800px) { .bp-margin:has(.how) .of { display: none; } }
+@media (max-width: 900px) { .bp-margin:has([role='alert']) :is(.of, [data-do='fingers'], [data-do='size']) { display: none; } }
 /* The signs are small, but the finger may land well above them. */
 .bp-margin button { position: relative; display: grid; place-items: center; min-width: 64px; height: 46px; padding: 0 14px; font-size: 20px; font-weight: 600; color: var(--soft); pointer-events: auto; }
 .bp-margin button::before { content: ''; position: absolute; inset: -18px 0 0; }

@@ -14,6 +14,7 @@ import { About } from './About';
 import { BigPage, type Size } from './BigPage';
 import type { Fit } from './fit';
 import { Hands } from './Hands';
+import { usePedal } from './pedal';
 import type { Player } from './player';
 import { loadSize, saveSize } from './size';
 
@@ -44,10 +45,6 @@ const LEDGE_UP = 76;
 let saidOnce = false;
 /** What the marks on the neck and on the keys mean. At the piano a ring comes only when the hand moves, and the keys of the hand that the player plays are never full. */
 const SIGNS = { neck: 'Full is now, a ring comes next. ', keys: 'Full is now. A ring shows where the hand goes next. ', own: 'A ring shows where the hand goes next. ' };
-
-/** What a page-turner pedal and a keyboard send. */
-const FORWARD = ['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'];
-const BACK = ['PageUp', 'ArrowLeft', 'ArrowUp'];
 
 export function Stage({ player, title, tools, onLeave, next, nextOnPause = false, hand, onDelete }: StageProps) {
   const { music, on, begun, calm } = player;
@@ -81,8 +78,8 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
    * the names of the chords. A short song shows these anyway, and then there is nothing to ask for. */
   const [shown, setShown] = useShown(instrument);
   const shapes = instrument === 'guitar' && view === 'chords';
-  const [pictured, setPictured] = useState(false);
-  const useful = shapes && pictured ? tools.filter((tool) => tool !== 'fingers') : tools;
+  const [given, setGiven] = useState(false);
+  const useful = shapes && given ? tools.filter((tool) => tool !== 'fingers') : tools;
   const fingers = shown && useful.includes('fingers');
   const below = fingers && !shapes;
   /** To the start of the row, or of the one before it when the music is there already. */
@@ -94,24 +91,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
     if (on) player.play(to); else music.toBar(to);
   };
   const forward = () => { if (on) player.pause(); else if (ended) next.go(); else play(); };
-  const latest = useRef({ back, forward, calm });
-  latest.current = { back, forward, calm };
-  useEffect(() => {
-    if (full) return;
-    // Who goes from button to button with the Tab key presses the button with Enter. For everyone else it is the pedal.
-    let tabbed = false;
-    const touch = () => { tabbed = false; };
-    const press = (e: KeyboardEvent) => {
-      if (e.key === 'Tab') tabbed = true;
-      const by = FORWARD.includes(e.key) ? 'forward' : BACK.includes(e.key) ? 'back' : null;
-      if (!by || (tabbed && (e.key === ' ' || e.key === 'Enter'))) return;
-      e.preventDefault();
-      if (!e.repeat && !latest.current.calm) latest.current[by]();
-    };
-    window.addEventListener('keydown', press);
-    window.addEventListener('pointerdown', touch);
-    return () => { window.removeEventListener('keydown', press); window.removeEventListener('pointerdown', touch); };
-  }, [full]);
+  usePedal({ forward: () => { if (!calm) forward(); }, back: () => { if (!calm) back(); } }, full);
 
   if (full) return <Full player={player} title={title} hand={hand} onClose={() => setFull(false)} />;
   if (fixing && piece.instrument === 'piano') return <FixStand song={piece.song} level={music.level} bar={music.bar} tempo={music.tempo} onClose={() => setFixing(false)} />;
@@ -119,7 +99,7 @@ export function Stage({ player, title, tools, onLeave, next, nextOnPause = false
     <section className={`bp-stage${on ? ' on' : ' off'}${about ? ' covered' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onPointerUp={on ? player.pause : undefined}
       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
       <div className="bp-paper" data-below={below ? instrument : undefined}>
-        <BigPage music={music} numbers taps={!on} hand={hand} shapes={fingers && shapes} fingers={fingers} low={below} onFit={(now) => { fit.current = now; setPictured(now.picture > 0 && !now.asked); }} smaller={smaller} onSize={setSize} />
+        <BigPage music={music} numbers taps={!on} hand={hand} shapes={fingers && shapes} fingers={fingers} low={below} onFit={(now) => { fit.current = now; setGiven(now.kind === 'chords' && now.asked === undefined); }} smaller={smaller} onSize={setSize} />
         {below && <Hands music={music} hand={hand} taps={!on} />}
       </div>
       {about && <div className="bp-help"><About music={music} onBar={(at) => { music.tapBar(at); setPanel(null); }} onDelete={onDelete} /></div>}

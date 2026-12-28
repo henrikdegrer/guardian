@@ -18,7 +18,7 @@ A new version comes by itself when you open the app with a connection. If you st
 - **Today.** The next 20 minutes, or 15 at the piano, planned from what you have done: getting ready, something new, an exercise, a song. Or a song that plays from one tap.
 - **Road.** All steps from the first sound to whole songs. Each one has pictures of what your hands do, common mistakes with drawings that move from the wrong way to the right way, exercises, songs, and a check at the end. You can read a step without taking it, and you can skip ahead.
 - **So far.** Your own numbers over the weeks, for each instrument: sessions, the first and the newest count of every exercise, songs played to the end, and a few first times. You choose how many sessions make a full week.
-- **Songs.** Songs with tab or notes, chords and sound, first the ones you can play now. At the piano the list says how to begin a song: with the tune, one low note, two notes or whole chords. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes.
+- **Songs.** Songs with tab or notes, chords and sound, first the ones you can play now. At the piano the list says how to begin a song: with the tune, one low note, two notes or whole chords. A tap anywhere pauses. On pause you find the speed, the level, repeat, the fingers, two buttons for smaller and larger notes, and a full screen of the notes, with the fingers when you want them there.
 - **Add a song.** Photograph a sheet and Claude reads it into chords and tab, or into notes for both hands.
 - **Settings.** Dark or light, backup, your Claude key, starting over.
 
@@ -81,6 +81,6 @@ node tools/tests/app.js                         # drives the built app in Chromi
 APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
 ```
 
-The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app. `piano` reads a sheet for the piano, `piano-shell` has the switch, the piano's sessions, its road and its songs, `piano-tools` its exercises, and `piano-days` what a player notices from one evening to the next. `quiz` has the quick questions of both instruments.
+The parts are the files in `tools/tests/app/`: `import`, `camera` and `songs` (your own songs, the backup, the settings), `offline` (without a connection, and the update from an earlier version), and one each for the lessons, the stand and the places of the app. `piano` reads a sheet for the piano, `piano-shell` has the switch, the piano's sessions, its road and its songs, `piano-tools` its exercises, and `piano-days` what a player notices from one evening to the next. `fingers` has the keys, the neck and the shapes below the music, `full` the same in the full screen, with every song, and `quiz` the quick questions of both instruments.
 
 Claude and the camera are simulated, so the test needs no key and sends nothing. A real camera, a real read and Safari on the iPad have to be tried by hand.

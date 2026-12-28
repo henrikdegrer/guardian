@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { CountIn } from '../music/Bits';
 import { useSize } from '../music/Sheet';
 import type { Music } from '../music/useMusic';
-import { differ, fitMusic, fitShapes, fitSmaller, fitWhole, type Fit } from './fit';
+import { fitMusic, fitShapes, fitSmaller, fitWhole, larger, wholeShapes, type Fit } from './fit';
 import { BeatLine, Row } from './rows';
 
 export interface BigPageProps {
@@ -17,8 +17,9 @@ export interface BigPageProps {
   numbers?: boolean;
   /** Piano: only this hand is to be played. The notes of the other one are pale. */
   hand?: 'l' | 'r';
-  /** The whole piece on one page when it can still be read well, instead of the size for playing. */
-  whole?: boolean;
+  /** The whole piece on one page when it can still be read well, instead of the size for playing. 'larger': on more pages, as long
+   * as the music gets larger by it. */
+  whole?: boolean | 'larger';
   /** Guitar: the shape of every chord below its name, also in a long song. Fewer bars have room then. */
   shapes?: boolean;
   /** Piano: the small keys of a short chart have their finger numbers. */
@@ -29,8 +30,8 @@ export interface BigPageProps {
   leaf?: boolean;
   /** Whether a tap on a bar chooses it. */
   taps?: boolean;
-  /** Tells how the music was laid out, and whether the other size would look different. */
-  onFit?: (fit: Fit, other: boolean) => void;
+  /** Tells how the music was laid out, and a moment later for a whole piece whether it can also be larger. */
+  onFit?: (fit: Fit, more?: boolean) => void;
   /** So many steps smaller than the largest music, to see more bars at once. */
   smaller?: number;
   /** Tells which step it is, which can be fewer than was asked for, and whether it is the smallest one. */
@@ -61,54 +62,75 @@ function arrange(before: number[] | null, at: { rows: number; places: number; cu
 }
 
 export function BigPage({ music, inView = 16, quiet = false, numbers = false, hand, whole = false, shapes = false, fingers = true, low = false, leaf = false, taps = true, onFit, smaller = 0, onSize }: BigPageProps) {
-  const [ref, { width, height }] = useSize<HTMLDivElement>();
-  const letters = useLetters();
   const { piece, view, level, loop, now, playing, bar } = music;
+  const [ref, { width, height }] = useSize<HTMLDivElement>(`${playing} ${low}`);
+  const letters = useLetters();
   // While bars are repeated, the page shows only them, as large as they fit.
   const first = loop?.a ?? 0;
   const count = loop ? loop.b - loop.a + 1 : piece.bars;
   const ready = width > 0 && height > 0;
   const box = { width, height };
   const range = { first, count };
-  const layIn = (place: typeof box, all: boolean) => {
-    if (all) return fitWhole(music, place, range);
-    const plain = fitMusic(music, place, range, inView, low);
+  const layIn = (place: typeof box, all: boolean): Fit => {
+    const plain = all ? fitWhole(music, place, range, low) : fitMusic(music, place, range, inView, low);
     // A short song shows the shapes anyway.
-    return (shapes && !plain.picture && fitShapes(music, place, range)?.fit) || plain;
+    if (piece.instrument !== 'guitar' || view !== 'chords' || plain.picture) return plain;
+    const shaped = all ? wholeShapes(music, place, range) : fitShapes(music, place, range)?.fit;
+    return shaped ? (shapes ? shaped : { ...plain, asked: false }) : plain;
   };
-  const sizedIn = (place: typeof box) => (layIn(place, false).asked && fitShapes(music, place, range, smaller)) || fitSmaller(music, place, range, inView, smaller, low);
+  const sizedIn = (place: typeof box) => {
+    const { asked } = layIn(place, false);
+    const sized = (asked && fitShapes(music, place, range, smaller)) || fitSmaller(music, place, range, inView, smaller, low);
+    return { ...sized, fit: { ...sized.fit, asked } };
+  };
   // The numbers of the count-in may not cover a single row, so it leaves them their place.
   const covered = ({ rows, head, row }: Fit) => numbers && rows === 1 && head + row > height - COUNT;
   const lower = { width, height: height - COUNT };
-  const lay = (all: boolean) => { const laid = layIn(box, all); return covered(laid) ? layIn(lower, all) : laid; };
+  /** What was worked out for this page. The full screen compares two ways to fill it, and with staves each of them takes a moment. */
+  const known = useMemo(() => new Map<boolean, Fit>(), [piece, view, level, music.sounds, width, height, first, count, inView, shapes, low, letters]);
+  const lay = (all: boolean): Fit => {
+    if (!known.has(all)) { const laid = layIn(box, all); known.set(all, covered(laid) ? layIn(lower, all) : laid); }
+    return known.get(all)!;
+  };
+  const grows = () => larger(lay(false), lay(true), piece, range);
   const { fit, step, last } = useMemo(() => {
     if (!ready) return { fit: null, step: 0, last: true };
-    if (whole || !onSize) return { fit: lay(whole), step: 0, last: true };
+    if (whole || !onSize) return { fit: lay(whole === 'larger' ? !grows() : whole), step: 0, last: true };
     const sized = sizedIn(box);
     return covered(sized.fit) ? sizedIn(lower) : sized;
-  }, [ready, piece, view, level, music.sounds, width, height, first, count, inView, whole, shapes, low, letters, smaller]);
+  }, [ready, known, whole, smaller]);
   useLayoutEffect(() => { if (fit) onSize?.({ step, last }); }, [fit]);
   useLayoutEffect(() => {
     if (!fit || !onFit) return;
-    onFit(fit, !whole);
+    onFit(fit);
     if (!whole) return;
-    // To find out takes a moment with staves, so the page comes first.
-    const timer = window.setTimeout(() => onFit(fit, differ(lay(false), fit)), 60);
+    // The page comes first.
+    const timer = window.setTimeout(() => onFit(fit, grows()), 60);
     return () => window.clearTimeout(timer);
   }, [fit]);
 
   const rows = fit ? Math.ceil(count / fit.perRow) : 0;
   const places = fit?.rows ?? 1;
   const row = fit ? Math.floor(Math.max(0, bar - first) / fit.perRow) : 0;
-  // In a loop the rows of the next round follow the last row of this one.
+  // When the music goes round, the rows of the next round follow the last row of this one.
   const round = useRef(0);
   const start = useRef(0);
+  /** So many rows come in all, with those of every round. */
+  const all = useRef(0);
   const kept = useRef<{ fit: unknown; slots: number[] } | null>(null);
-  if (kept.current?.fit !== fit) { kept.current = null; round.current = 0; start.current = 0; }
+  if (kept.current?.fit !== fit) { kept.current = null; round.current = 0; start.current = 0; all.current = rows; }
   const wasPlaying = useRef(false);
   if (playing && !wasPlaying.current) start.current = round.current; // it goes on where the page was left
-  if (playing && now) round.current = start.current + now.round;
+  if (playing && now) { round.current = start.current + now.round; all.current = (start.current + music.rounds) * rows; }
   wasPlaying.current = playing;
+  if (!playing && rows > places) {
+    // Without music only bars that are repeated go on after the last one.
+    all.current = loop ? Infinity : Math.min(all.current, (round.current + 1) * rows);
+    // The marked bar can stand on the page as part of another round. When it is not there, the page begins anew.
+    const there = kept.current?.slots.find((n) => n < all.current && mod(n, rows) === row);
+    round.current = Math.floor((there ?? 0) / rows);
+    if (there === undefined && !loop) all.current = rows;
+  }
   const current = rows > places ? round.current * rows + row : row;
   const beatsIn = fit && now && !now.counting ? ((bar - first) % fit.perRow) * piece.beats + now.count - 1 : 0;
   const settled = !fit || beatsIn >= (fit.perRow * piece.beats) / 4;
@@ -122,9 +144,10 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
   const counting = !!now?.counting;
   const here = quiet && !playing ? undefined : bar;
   const at = Math.max(0, slots.indexOf(leaf ? row : current));
-  // In the last bar of a row a line at the edge shows where the next one stands.
-  const next = rows > places ? current + 1 : loop ? mod(row + 1, rows) : row + 1;
-  const due = playing && !counting && rows > 1 && bar === first + Math.min(count, (row + 1) * fit.perRow) - 1 ? slots.indexOf(next) : -1;
+  // In the last bar of a row a line at the edge shows where the next one stands, as long as there is one.
+  const next = rows > places ? current + 1 : mod(row + 1, rows);
+  const more = rows > 1 && round.current * rows + row + 1 < all.current;
+  const due = playing && !counting && more && bar === first + Math.min(count, (row + 1) * fit.perRow) - 1 ? slots.indexOf(next) : -1;
   const used = fit.head + slots.length * fit.row + fit.gap * (slots.length - 1);
   const single = numbers && slots.length === 1;
   const top = single ? Math.max(0, Math.min((height - used) / 2, height - used - COUNT)) : (height - used) / 2;
@@ -141,8 +164,8 @@ export function BigPage({ music, inView = 16, quiet = false, numbers = false, ha
       <div className="bp-slots" style={{ gap: fit.gap }}>
         {slots.map((n, s) => {
           // A place with nothing new to show keeps its old row, but pale. In a book it stays empty.
-          const gone = (!loop || leaf) && n >= rows;
-          const shown = gone ? (leaf ? -1 : n - places) : mod(n, rows);
+          const gone = n >= (leaf ? rows : all.current);
+          const shown = gone && leaf ? -1 : mod(gone ? n - places : n, rows);
           const from = first + shown * fit.perRow;
           const to = Math.min(first + count, from + fit.perRow) - 1;
           const cut = s > 0 && n !== slots[s - 1] + 1 && !gone;

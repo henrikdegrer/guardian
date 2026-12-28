@@ -94,7 +94,7 @@ export function Frame({ title, say, children, main, side = [], tools, running = 
 export function Sheet({ music, taps = false }: { music: Music; taps?: boolean }) {
   const { playing, view } = music;
   const { instrument } = music.piece;
-  const [ref, { width, height }] = useSize<HTMLDivElement>();
+  const [ref, { width, height }] = useSize<HTMLDivElement>(playing);
   const [shown] = useShown(instrument);
   const always = useAlways(music);
   const book = taps && !playing && instrument === 'piano';

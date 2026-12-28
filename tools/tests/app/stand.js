@@ -34,7 +34,7 @@ function writtenSound() {
   window.setInterval = (work, ms, ...rest) => every(work, ms === 1000 ? 1000 / 15 : ms, ...rest);
 }
 
-/** What is wrong with the page of music as it is now. `least` are the sizes that can be read from a stand while it plays. Also for the part "fingers". */
+/** What is wrong with the page of music as it is now. `least` are the sizes that can be read from a stand while it plays. Also for the parts "fingers" and "full". */
 function pageFaults(least) {
   const faults = new Set();
   const paper = document.querySelector('.bp-paper, .bp-sheet, .bp-peek').getBoundingClientRect();
@@ -66,6 +66,20 @@ function pageFaults(least) {
       if (number && name && number.getBoundingClientRect().bottom > name.getBoundingClientRect().top + 3) faults.add('a chord lies on the number of its bar');
       if (size(bar.querySelector('.chordbig') ?? bar) < 32) faults.add('a chord name is small');
     }
+  }
+  // What is drawn in one row of notes ends above what is drawn in the next. The box of a text has empty space above and below its letters.
+  let end = -Infinity;
+  for (const slot of document.querySelectorAll('.bp-slot')) {
+    const parts = [...slot.querySelectorAll('.staves :is(.abcjs-staff, .abcjs-notehead, .abcjs-chord, .abcjs-annotation, .abcjs-lyric)')].map((el) => { const box = el.getBoundingClientRect(); const air = el.matches('text') || el.querySelector('tspan') ? box.height * 0.2 : 0; return { top: box.top + air, bottom: box.bottom - air, height: box.height }; }).filter(({ height }) => height);
+    if (!parts.length) continue;
+    if (Math.min(...parts.map(({ top }) => top)) < end - 1) faults.add('rows of notes lie on each other');
+    end = Math.max(...parts.map(({ bottom }) => bottom));
+  }
+  // The number of a row of notes ends above the tip of the clef, which is in its middle. The digits end a little above their line.
+  for (const staves of document.querySelectorAll('.bp-slot .staves')) {
+    const [number, clef] = ['.bp-number', '.abcjs-clef'].map((name) => staves.querySelector(name).getBoundingClientRect());
+    if (number.bottom - 0.14 * number.height > clef.top + 0.5 && number.right > clef.left + 0.42 * clef.width) faults.add('a number lies on the clef');
+    if (number.top + 0.12 * number.height < 0) faults.add('a number is cut off');
   }
   const paused = document.querySelector('.bp-stage.off');
   const scaled = paused ? Number(paused.style.getPropertyValue('--share')) : 1;

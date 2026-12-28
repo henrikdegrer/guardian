@@ -362,4 +362,16 @@ async function answerTicks(page, knows = true) {
   return n;
 }
 
-module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy, signsIn, answerTicks };
+/** Puts songs of one's own among those that the device keeps. The app reads them when it is opened again. */
+const keepSongs = (page, songs) => page.evaluate((list) => new Promise((done, fail) => {
+  const opening = indexedDB.open('guitair', 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore('songs', { keyPath: 'id' });
+  opening.onerror = fail;
+  opening.onsuccess = () => {
+    const work = opening.result.transaction('songs', 'readwrite');
+    for (const song of list) work.objectStore('songs').put(song);
+    work.oncomplete = () => { opening.result.close(); done(); };
+  };
+}), songs);
+
+module.exports = { openPart, library, built, DEFAULT_MODEL, KEY, ground, brassy, signsIn, answerTicks, keepSongs };

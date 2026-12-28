@@ -2,7 +2,7 @@
 // Build first (cd app && npm run build), then run from the repo root:
 //   node tools/tests/app.js                   every part, side by side
 //   node tools/tests/app.js camera import     only these parts (last: the last page of a session and the sessions of a week; read: a step read on the Road;
-//                                             sofar: the player's own numbers over the weeks)
+//                                             sofar: the player's own numbers over the weeks; full: the full screen with the fingers)
 // It tests docs/app. APP=/some/folder tests a build in another folder, before it is published.
 // OLD=/some/folder with an earlier build lets the part "offline" try the update from that one.
 // To keep screenshots for a look:  SHOTS=/some/folder node tools/tests/app.js   (add SHOTS_SCALE=2 for sharp ones)
