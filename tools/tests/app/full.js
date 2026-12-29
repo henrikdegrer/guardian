@@ -91,7 +91,7 @@ module.exports = async ({ ok, newPage, site }) => {
     return {
       ...tools, tap, close: () => tools.context.close(),
       /** The page is measured again in the time of the browser, and whether there is another size is worked out a moment later. */
-      settle: async () => { await page.clock.runFor(40); await page.waitForTimeout(25); await page.clock.runFor(100); },
+      settle: async () => { await page.clock.runFor(40); await page.evaluate(() => new Promise((done) => { const eye = new ResizeObserver(() => { eye.disconnect(); done(); }); eye.observe(document.body); })); await page.clock.runFor(100); },
       read: async () => { const now = await page.evaluate(readFull); now.faults.push(...await page.evaluate(pageFaults)); return now; },
       kept: (name) => page.evaluate((key) => localStorage.getItem(key), name),
       press: async (key, ms = 60) => { await page.keyboard.press(key); await page.clock.runFor(ms); },

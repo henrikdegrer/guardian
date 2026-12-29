@@ -44,6 +44,19 @@ function group(host: Element, size: number) {
   }
 }
 
+/** A tie begins right over its note, where the finger number stands as well. The number then stands a little to the left of it. */
+function besideTies(host: Element) {
+  const ties = [...host.querySelectorAll<SVGGraphicsElement>('.abcjs-tie')].map((tie) => tie.getBBox());
+  if (!ties.length) return;
+  for (const el of host.querySelectorAll<SVGTextElement>('.abcjs-note.abcjs-v0 .abcjs-annotation')) {
+    const box = el.getBBox();
+    const tie = ties.find((t) => t.x > box.x && t.x < box.x + box.width && t.y < box.y + box.height && t.y + t.height > box.y);
+    if (!tie) continue;
+    const by = box.x + box.width + 1 - tie.x;
+    for (const part of [el, ...el.querySelectorAll('tspan')]) if (part.hasAttribute('x')) part.setAttribute('x', (Number(part.getAttribute('x')) - by).toFixed(1));
+  }
+}
+
 /** Two words are closer than a few pixels. Measured in the drawing itself, because the page may stand back at the moment. */
 function touching(svg: SVGSVGElement, scale: number): boolean {
   const words = [...svg.querySelectorAll<SVGGraphicsElement>('.abcjs-lyric')].map((word) => word.getBBox()).filter((box) => box.width > 0);
@@ -67,6 +80,7 @@ export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }:
     format: { vocalfont: `"${WORDS}" 13`, gchordfont: '"Literata" 15 bold', annotationfont: `Inter ${number * 0.75} bold`, stretchlast: 1 },
   });
   group(host, number);
+  besideTies(host);
   const svg = host.querySelector('svg')!;
   const ink = svg.getBBox();
   // abcjs enlarges with a transform, which leaves the layout box small. Here the drawing is enlarged by its viewBox instead.

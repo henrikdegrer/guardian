@@ -136,18 +136,29 @@ export function arrange(song: Song, level: number, shapes: Record<string, Shape>
     });
     return { notes, end: at };
   };
+  /** The string of a short note that is tied over the bar line: it ends the bar before, and this one begins with a rest. */
+  const tiedInto = (i: number): number => {
+    const before = (i ? tab[i - 1] : song.pick).at(-1);
+    return before && before[3] < 1 && tab[i][0]?.[0] === 0 ? before[0] : 0;
+  };
   /** The same with the chords of the bar under them: on the strings below the note that sounds, or at level 3 only on the lowest. */
-  const withChords = (bar: Note[], names: string[]): PlacedNote[] => {
+  const withChords = (bar: Note[], names: string[], tied: number): PlacedNote[] => {
     const { notes, end } = tuneIn(bar);
     names.slice(0, 2).forEach((name, i) => {
       const at = i ? secondChordAt(song.beats) : 0;
       if (at > end - CLOSE) return;
       const over = notes.find((n) => !n.alone && n.at < at + CLOSE && n.at + n.beats > at + CLOSE);
       const frets = shapeFrets(findShape(shapes, name));
-      const below = Object.keys(frets).map(Number).filter((s) => s > (over ? over.pos[0][0] : 0)).sort((a, b) => a - b);
+      const string = over ? over.pos[0][0] : notes.some((n) => !n.alone && n.at < at) ? 0 : tied;
+      const all = Object.keys(frets).map(Number).sort((a, b) => a - b);
+      const under = all.filter((s) => s > string);
+      const below = under.length || over ? under : all;
       const own = (level === 3 ? below.slice(-1) : below).map((s): Position => [s, frets[s]]);
       if (!own.length) return;
       if (over && over.at > at - CLOSE) { over.pos.push(...own); return; }
+      // Where the tune rests longer than half a bar, the first chord ends here.
+      const first = notes.find((n) => n.alone);
+      if (first) first.beats = Math.min(first.beats, at - first.at);
       const next = notes.findIndex((n) => n.at > at);
       const until = next < 0 ? end : notes[next].at;
       notes.splice(next < 0 ? notes.length : next, 0, { text: '', at, beats: until - at, index: bar.length + i, pos: own, shown: true, alone: true });
@@ -161,7 +172,7 @@ export function arrange(song: Song, level: number, shapes: Record<string, Shape>
     chords,
     hard: song.chords.map((bar) => bar.trim().endsWith('*')),
     chartOnly,
-    bars: tab.map((bar, i) => ((level === 3 || level === 5) && i <= last ? withChords(bar, (chords[i] ?? '').split(' ').filter(Boolean)) : tuneIn(bar).notes)),
+    bars: tab.map((bar, i) => ((level === 3 || level === 5) && i <= last ? withChords(bar, (chords[i] ?? '').split(' ').filter(Boolean), tiedInto(i)) : tuneIn(bar).notes)),
     pick: tuneIn(song.pick).notes.map((n) => ({ ...n, shown: level !== 1 })),
     pickBeats: song.pick.reduce((sum, n) => sum + n[3], 0),
     octaveUp,

@@ -203,7 +203,7 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
   },
   'first-tab': {
     box: [760, 330],
-    label: 'Two bars of tab. The top line is string 1, the thinnest. A 0 is an open string. The upright line ends the bar.',
+    label: 'Two bars of tab. The top line is string 1, the thinnest. A 0 is an open string. The numbers 1, 2 and 3 below are the counts. The upright line ends the bar.',
     draw: () => {
       const y = (s: number) => 74 + (s - 1) * 30;
       return (
@@ -218,6 +218,8 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
           <text className="figlabel start" x="410" y="22">0: open string, no finger</text>
           <path className="pointer" d={`M431 32V${y(2) - 18}M425 ${y(2) - 26}L431 ${y(2) - 17}L437 ${y(2) - 26}`} />
           <text className="figlabel" x="380" y="318">This line ends the bar</text>
+          <text className="figlabel start" x="540" y="318">1 2 3: count along</text>
+          <path className="pointer" d={`M579 298V${y(6) + 40}M573 ${y(6) + 48}L579 ${y(6) + 39}L585 ${y(6) + 48}`} />
           <path className="pointer" d={`M380 298V${y(6) + 8}M374 ${y(6) + 16}L380 ${y(6) + 7}L386 ${y(6) + 16}`} />
         </>
       );

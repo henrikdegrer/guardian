@@ -93,9 +93,12 @@ function tabByWords(piece: GuitarPiece, level: number, width: number, perRow: nu
   const inside = bars.slice(first, first + count);
   const lead = piece.lead && first === 0 ? piece.lead : 0;
   const share = (perRow * piece.beats) / (perRow * piece.beats + lead);
+  // The pickup takes its room from the bars of its own row only.
+  const [begin, rest] = [inside.slice(0, perRow), inside.slice(perRow)];
   const fits = (gap: number) => {
-    const row = perRow * Math.max(...inside.map((bar) => barNeeds(bar, gap, words(gap))));
-    return Math.max(row + (lead ? barNeeds(pick, gap, words(gap)) : 0), row / share) + gap <= width;
+    const wide = (some: typeof bars) => perRow * Math.max(0, ...some.map((bar) => barNeeds(bar, gap, words(gap))));
+    const row = wide(begin);
+    return Math.max(row + (lead ? barNeeds(pick, gap, words(gap)) : 0), row / share, wide(rest)) + gap <= width;
   };
   let [low, high] = [least, 56];
   if (!fits(low)) return words === tiny ? low : 0;

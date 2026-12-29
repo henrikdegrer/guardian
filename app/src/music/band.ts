@@ -208,7 +208,9 @@ export class Band {
   private guitar(c: AudioContext, sound: Sound, at: number, beat: number, capo = 0) {
     // A string that is struck again ends its old tone. A tune is one voice, and what lies under it another.
     if (sound.strum) this.change(sound.chord, at);
-    else if (sound.pitches.length > 1) for (const string of [...this.ringing.keys()]) if (string < 0) this.end(string, at);
+    else if (sound.pitches.length > 1 || sound.under) for (const string of [...this.ringing.keys()]) if (string < 0) this.end(string, at);
+    /** The tune is voice 0. A chord that stands alone has none of it. */
+    const low = sound.under ? 1 : 0;
     sound.pitches.forEach((midi, i) => {
       const tone = stringTone(c, midi + capo);
       const source = c.createBufferSource();
@@ -216,10 +218,10 @@ export class Band {
       source.buffer = tone.buffer;
       source.playbackRate.value = tone.speed;
       const when = at + (sound.strum ? i * (sound.soft ? 0.011 : 0.016) : 0);
-      gain.gain.value = sound.strum ? (sound.soft ? 0.16 : sound.accent ? 0.3 : 0.24) : sound.hidden ? 0.22 : i === 0 ? 0.6 : 0.3;
+      gain.gain.value = sound.strum ? (sound.soft ? 0.16 : sound.accent ? 0.3 : 0.24) : sound.hidden ? 0.22 : i + low === 0 ? 0.6 : 0.3;
       if (sound.muted) gain.gain.setTargetAtTime(0, when + 0.012, 0.014);
       else if (sound.strum) gain.gain.setTargetAtTime(0, when + Math.max(0.5, beat * 1.9), 0.08);
-      const string = sound.strings?.[i] ?? -i;
+      const string = sound.strings?.[i] ?? -(i + low);
       this.end(string, when);
       this.ringing.set(string, gain.gain);
       source.connect(gain).connect(this.out!);

@@ -142,10 +142,15 @@ for (const piece of guitarPieces.filter(({ views }) => views.includes('notes')))
       /** The tune as it is written: what sounds when, and where it rests. */
       const tune = notes.map(([string, fret, , long]) => { const from = when(at); at += long; return { string, fret, from, to: when(at) }; });
       const chords = n === 3 || n === 5 ? piece.harmony[bar].slice(0, 2).map((name, i) => ({ name, at: i ? secondChordAt(beats) : 0 })) : [];
+      /** A short note before the bar line rings on over the rest after it. */
+      const before = (bar ? tab[bar - 1] : piece.song.pick).at(-1);
+      if (before?.[3] < 1) for (const rest of tune) { if (rest.string) break; rest.tied = before[0]; }
       const wanted = new Map(tune.filter(({ string }) => string).map(({ string, fret, from }) => [from, [pitch(string, fret)]]));
       for (const chord of bar <= end ? chords : []) {
         const over = tune.find(({ from, to }) => chord.at >= from - 0.001 && chord.at < to - 0.001);
-        const strings = Object.entries(shapeFrets(findShape(library.shapes, chord.name))).map(([string, fret]) => [Number(string), fret]).filter(([string]) => string > (over?.string ?? 0));
+        const all = Object.entries(shapeFrets(findShape(library.shapes, chord.name))).map(([string, fret]) => [Number(string), fret]);
+        const lower = all.filter(([string]) => string > (over?.string || over?.tied || 0));
+        const strings = lower.length || over?.string ? lower : all;
         const own = (n === 3 ? strings.slice(-1) : strings).map(([string, fret]) => pitch(string, fret));
         if (!own.length) continue;
         under++;
@@ -157,6 +162,41 @@ for (const piece of guitarPieces.filter(({ views }) => views.includes('notes')))
       need(here.length === wanted.size && here.every((sound) => tone(sound.pitches) === tone(wanted.get(sound.at) ?? [])), `it has ${here.map((sound) => `${sound.at}: ${sound.pitches}`).join(', ')}, and not ${[...wanted].map(([from, pitches]) => `${from}: ${pitches}`).join(', ')}`);
       need(here.every((sound, i) => sound.beats > 0 && (!i || sound.at > here[i - 1].at) && sound.at + sound.beats <= at + 0.002), 'a note has no length, or lasts longer than its bar');
     });
+  }
+}
+
+// ---- a chord where the tune holds a note or rests: it is shown, and lit until the next note or chord begins ----
+let lone = 0;
+for (const piece of guitarPieces.filter(({ views }) => views.includes('notes'))) for (const n of [3, 5]) {
+  const plain = piece.tab(2).bars;
+  piece.tab(n).bars.forEach((notes, bar) => {
+    const need = (fine, text) => { if (!fine) problems.push(`guitar, ${piece.id}, level ${n}, bar ${bar + 1}: ${text}`); };
+    const end = plain[bar].reduce((sum, note) => sum + note.beats, 0);
+    need(notes.filter(({ alone }) => !alone).length === plain[bar].length, 'a chord of its own is not marked as one');
+    notes.forEach((note, i) => {
+      if (!note.alone) return;
+      lone++;
+      const until = notes[i + 1]?.at ?? piece.beats;
+      need(note.shown, 'a chord under the tune is heard and not shown');
+      need(Math.abs(note.at + note.beats - until) < 0.01 || (!notes[i + 1] && note.at + note.beats <= until), `the chord on beat ${note.at + 1} is lit for ${note.beats} beats`);
+    });
+  });
+}
+if (lone < 40) problems.push(`guitar: only ${lone} chords stand alone under a tune`);
+
+// ---- how a string sounds: a note of the tune rings until it ends, also over a chord, and what lies under the tune is softer ----
+for (const piece of guitarPieces.filter(({ views }) => views.includes('notes'))) for (const { n } of piece.levels.notes) {
+  const need = (fine, text) => { if (!fine) problems.push(`guitar, ${piece.id}, level ${n}: ${text}`); };
+  const band = new Band();
+  band.out = part();
+  const speaker = new Speaker();
+  let tones = [];
+  speaker.createGain = () => { const tone = { ...part(), gain: { ...value(), setTargetAtTime: (_, when) => { tone.end ??= when; } } }; tones.push(tone); return tone; };
+  // One beat is one second here.
+  const rung = piece.sounds('notes', n).map((sound) => { tones = []; band.guitar(speaker, sound, sound.at, 1); return { sound, tones }; });
+  for (const { sound: { id, at, beats, under: alone }, tones: [first, ...others] } of rung) {
+    if (alone) need([first, ...others].every(({ gain }) => gain.value <= 0.3), `the chord ${id} under the tune is as loud as a note of the tune`);
+    else need((first.end ?? Infinity) > at + beats - 0.02 && others.every(({ gain }) => gain.value < first.gain.value), `the note ${id} rings for ${first.end - at} of its ${beats} beats, or is not louder than what lies under it`);
   }
 }
 
@@ -177,6 +217,19 @@ for (const { song, lead } of guitarPieces.filter(({ lead, views }) => lead && vi
   }
 }
 if (!led) problems.push('guitar: no tune begins before the 1 in its second round');
+
+// ---- the neck below a tune that begins before the 1: the app strums under it, and its first notes are on the neck again all the same ----
+for (const { song, lead } of guitarPieces.filter(({ lead, views }) => lead && views.includes('notes'))) {
+  const neck = async (options) => {
+    const piece = guitarPiece(song, options);
+    const sounds = piece.sounds('notes', 2);
+    const picks = picksOf(piece, 2, sounds);
+    const told = await played(piece, { sounds, loop: { a: 0, b: piece.bars - 1 }, rounds: 2 });
+    return [...new Set(told.filter(({ pages: [{ round, position }] }) => round === 0 && position() >= (piece.bars - 1) * piece.beats).flatMap(({ pages: [page] }) => dotsAt(picks, page).map(({ string, fret, kind }) => `${string}-${fret} ${kind}`)))].sort().join(', ');
+  };
+  const [alone, over] = [await neck({}), await neck({ both: true })];
+  if (alone !== over) problems.push(`guitar, ${song.id}: before the second round the neck shows ${alone || 'nothing'}, and over the strums of the app ${over || 'nothing'}`);
+}
 
 // ---- the same band once more, with a clock that begins at 0 again ----
 {

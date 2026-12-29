@@ -38,11 +38,13 @@ export interface Sound {
   silent?: boolean;
   /** Only heard, softly: a note that this level leaves out of the page. */
   hidden?: boolean;
+  /** Guitar: a chord that comes where the tune rests or holds a note. It lies under the tune. */
+  under?: boolean;
 }
 
 /** When the music goes round, its pickup comes again in the last beats of the last bar, if the tune has ended there. Strums may go on under it. */
-export const roomForPickup = (sounds: Pick<Sound, 'at' | 'beats' | 'bar' | 'strum'>[], to: number, beats: number, lead: number): boolean =>
-  !sounds.some((s) => !s.strum && s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
+export const roomForPickup = (sounds: Pick<Sound, 'at' | 'beats' | 'bar' | 'strum' | 'under'>[], to: number, beats: number, lead: number): boolean =>
+  !sounds.some((s) => !s.strum && !s.under && s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
 
 export interface Level {
   n: number;
@@ -152,7 +154,7 @@ export function guitarPiece(song: Song, { strum: goal, mine, both = false }: Pie
     const { bars, pick } = tab(level);
     // Where only the first notes are for the player, the app plays the rest of the tune softly.
     const row = (placed: typeof pick, b: number, from: number): Sound[] =>
-      melodyEvents(placed).map((e, i) => ({ id: `n${b}-${e.note}`, at: from + e.at, beats: placed[i].beats, bar: b, pitches: e.pitches, hidden: !placed[i].shown }));
+      melodyEvents(placed).map((e, i) => ({ id: `n${b}-${e.note}`, at: from + e.at, beats: placed[i].beats, bar: b, pitches: e.pitches, hidden: !placed[i].shown, under: placed[i].alone }));
     return [...row(pick, -1, -lead), ...bars.flatMap((bar, b) => row(bar, b, b * song.beats))];
   };
   const soft = (sounds: Sound[]) => sounds.map((sound) => ({ ...sound, soft: true }));

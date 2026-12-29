@@ -20,7 +20,8 @@ export const tabHeight = (gap: number, words: Words = true) => (TOP + 5 + (words
 const numberSize = (gap: number) => Math.max(20, gap * 0.6);
 const afterNumber = (bar: number, gap: number) => 0.45 * gap + String(bar + 1).length * 0.62 * numberSize(gap);
 
-const wordWidth = (text: string, size: number) => text.length * size * 0.555;
+/** About how wide a word is. An apostrophe is so narrow that it takes no room of its own. */
+const wordWidth = (text: string, size: number) => text.replaceAll('’', '').length * size * 0.555;
 /** The room every note needs up to the next one, or up to the end of the bar. Words stand in the middle under their notes, so half of each counts. */
 const roomAfter = (shown: PlacedNote[], gap: number, words: Words): number[] => shown.map((n, k) => {
   const next = shown[k + 1];
@@ -38,14 +39,17 @@ export function barNeeds(notes: PlacedNote[], gap: number, words: Words): number
   return padOf(shown, gap, words) + 0.15 * gap + roomAfter(shown, gap, words).reduce((sum, need) => sum + need, 0);
 }
 
-/** Where each note of a bar stands: in proportion to time, but never closer than its word needs. */
+/** Where each note of a bar stands: in proportion to time, but never closer than its word needs. A rest at the start of a bar
+ * has a place like a note, so that it can be seen. */
 function spread(notes: PlacedNote[], beats: number, width: number, gap: number, words: Words): number[] {
   const shown = notes.filter((n) => n.shown);
   if (!shown.length) return [];
   const pad = padOf(shown, gap, words);
   const room = width - pad - 0.15 * gap;
-  const lengths = shown.map((n, i) => (shown[i + 1]?.at ?? beats) - n.at);
-  const needs = roomAfter(shown, gap, words);
+  const rest = shown[0].at;
+  const lengths = [rest, ...shown.map((n, i) => (shown[i + 1]?.at ?? beats) - n.at)];
+  const own = roomAfter(shown, gap, words);
+  const needs = [rest ? Math.max(0, Math.min(0.9 * gap, room - own.reduce((a, b) => a + b, 0))) : 0, ...own];
   let low = 0;
   let high = room;
   for (let i = 0; i < 24; i++) {
@@ -55,9 +59,17 @@ function spread(notes: PlacedNote[], beats: number, width: number, gap: number, 
     else low = share;
   }
   const out: number[] = [];
-  let x = pad + (shown[0].at / beats) * Math.max(0, room - needs.reduce((a, b) => a + b, 0)) * 0.5;
-  shown.forEach((_, k) => { out.push(x); x += Math.max(needs[k], low * lengths[k]); });
+  let x = pad;
+  needs.forEach((need, k) => { if (k) out.push(x); x += Math.max(need, low * lengths[k]); });
   return out;
+}
+
+/** Where a beat stands: over the note that begins on it, or in proportion to time between the notes around it. */
+function placeOf(at: number, notes: PlacedNote[], xs: number[], beats: number, width: number, gap: number): number {
+  const points = [[0, 0.95 * gap], ...notes.filter((n) => n.shown).map((n, k) => [n.at, xs[k]]), [beats, width]];
+  const next = points.findIndex(([time]) => time > at);
+  const [[from, left], [to, right]] = [points[next - 1], points[next]];
+  return left + ((at - from) / (to - from)) * (right - left);
 }
 
 interface BarProps {
@@ -168,7 +180,7 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
           <rect className="paper" x="0" y={over} width={b.width} height={height - gap * 0.1 - over} rx={gap * 0.3} />
           <rect className="topline" x={gap * 0.3} y={over} width={b.width - gap * 0.6} height={line} rx={2} />
           <line className="barline" x1="0" x2="0" y1={top} y2={top + 5 * gap} strokeWidth={Math.max(1.5, gap * 0.07)} />
-          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beats={piece.beats} width={b.width} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : Math.max(0.85 * gap, b.bar === from ? edge - b.x : 0)} />}
+          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beat={placeOf(secondChordAt(piece.beats), b.notes, b.xs, piece.beats, b.width, gap)} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : Math.max(0.85 * gap, b.bar === from ? edge - b.x : 0)} />}
           <TabBar notes={b.notes} xs={b.xs} width={b.width} gap={gap} bar={b.bar} words={words} lit={litIn(lit, 'n', b.bar)} number={numbers} />
         </g>
       ))}
@@ -177,14 +189,18 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
   );
 }
 
-function ChordNames({ chords, before, beats, width, gap, size, first, left }: { chords: string[]; before?: string; beats: number; width: number; gap: number; size: number; first: boolean; left: number }) {
-  // Two names in one bar keep a gap between them. Where the strings are far apart, half a bar has no room for a large one.
-  const most = chords.length > 1 ? ((secondChordAt(beats) / beats) * (width - gap)) / (0.85 * chords[0].length + 0.3) : size;
+/** The names over a bar. `beat` is where the beat stands on which the second chord begins. */
+function ChordNames({ chords, before, beat, gap, size, first, left }: { chords: string[]; before?: string; beat: number; gap: number; size: number; first: boolean; left: number }) {
+  // Two names in one bar keep a gap between them. The second one stands over its beat, or a little to the right of it when the
+  // first one needs the room. Where that is not enough, both are smaller.
+  const long = 0.85 * (chords[0]?.length ?? 0) + 0.3;
+  const second = Math.max(beat - 0.1 * gap, Math.min(beat + 0.5 * gap, 0.85 * gap + long * size));
+  const most = chords.length > 1 ? (second - 0.85 * gap) / long : size;
   return (
     <>
       {chords.map((name, i) => {
         const same = i === 0 && !first && before === name;
-        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? 0.85 * gap + (secondChordAt(beats) / beats) * (width - gap) : left} y={(TOP - 0.92) * gap} fontSize={Math.min(size, most)}>{name}</text>;
+        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? second : left} y={(TOP - 0.92) * gap} fontSize={Math.min(size, most)}>{name}</text>;
       })}
     </>
   );
