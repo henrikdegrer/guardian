@@ -11,10 +11,14 @@ const piano = read('piano/data/songs.json');
 /** The six open strings, by their number, as keys. */
 const OPEN = [0, 64, 59, 55, 50, 45, 40];
 const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** Older songs in which one of the two instruments has some simpler chords. */
-const SIMPLER = ['sn', 'jb', 'oj', 'ag', 'ot', 'ww', 'dh', 'jw', 'oc', 'an', 'dd'];
+/** Songs in which one of the two instruments has some simpler chords. */
+const SIMPLER = ['sn', 'jb', 'oj', 'ag', 'ot', 'ww', 'dh', 'jw', 'oc', 'an', 'dd', 'dai'];
 /** Older songs whose words are divided in another way, or that have the count in their place. */
 const DIVIDED = ['oj', 'os', 'jw'];
+
+/** How many beats a strum has, where its name says it. */
+const STRUMS = { 'D-DU': 2, 'D-DU-DU': 3, 'D--': 3, 'D-D-D-D': 4, 'D-DU-UDU': 4, 'D-U-D-U': 4 };
+const year = (text) => /\b1[4-9]\d\d\b/.exec(text)?.[0];
 
 const problems = [];
 let [tunes, chords] = [0, 0];
@@ -38,6 +42,9 @@ const most = (list) => [...new Set(list)].sort((a, b) => list.filter((one) => on
 for (const song of piano) {
   const other = guitar.get(song.id);
   if (!other) { problems.push(`${song.title} is only at the piano`); continue; }
+  // The year stands in both lists as well. Where the piano names none, there is nothing to compare.
+  if (year(song.by) && year(song.by) !== year(other.meta)) problems.push(`${song.title} is from ${year(song.by)} at the piano and from ${year(other.meta)} on the guitar`);
+  if (song.learn > song.tempo) problems.push(`${song.title} opens at ${song.learn}, faster than it is played (${song.tempo})`);
   /** Every note and every chord with its place, and how far the piano has it above the guitar. */
   const far = [];
   if (song.tune.length && other.tab.length) {
@@ -67,6 +74,12 @@ for (const song of piano) {
 // The hyphen stands behind the part of a word that goes on. Only over a bar line may it stand in front of the next part, where the bar
 // before is so full of words that one more sign would make the whole page smaller.
 for (const { title, pick, tab } of guitar.values()) for (const bar of [pick, ...tab]) for (const [, , word = ''] of bar.slice(1)) if (/^-\p{L}/u.test(word)) problems.push(`${title}: "${word}" begins with a hyphen`);
+// A strum has the beats of its bar, and the tunes lie in open position, only Scarborough Fair reaches fret 5.
+for (const { id, title, meta, beats, strum, pick, tab } of guitar.values()) {
+  if (STRUMS[strum] && STRUMS[strum] !== beats) problems.push(`${title} has ${beats} beats in a bar, and its strum ${strum} has ${STRUMS[strum]}`);
+  if (/riff|picking pattern|exercise/i.test(meta)) continue;
+  [pick, ...tab].forEach((bar, i) => bar.forEach(([string, fret]) => { if (string && fret > (id === 'sf' ? 5 : 4)) problems.push(`${title}, bar ${i}: fret ${fret} is not in open position`); }));
+}
 console.log(`${tunes} tunes and the chords of ${chords} songs are the same for both instruments`);
 for (const problem of problems.slice(0, 30)) console.log(`  ${problem}`);
 console.log(problems.length ? `${problems.length} problems` : 'no problems');

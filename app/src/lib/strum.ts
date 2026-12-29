@@ -30,6 +30,7 @@ const NAMED: Record<string, Pattern> = {
   '4 D-U-D-U': { beats: 4, marks: 'DUDUDUDU' },
   '4 D-U shuffle': { beats: 4, marks: 'DUDUDUDU', swing: true },
   '4 bass-strum': { beats: 4, marks: 'B-D-B-D-' },
+  '4 habanera': { beats: 4, marks: 'B--UD-D-' },
   '4 all downstrokes, like a march': { beats: 4, marks: 'D-D-D-D-' },
   '4 reggae offbeat': { beats: 4, marks: '-D-D-D-D' },
   '4 with a muted chuck': { beats: 4, marks: 'D-XU-UXU' },
@@ -97,6 +98,7 @@ const NAMES: Record<string, [name: string, text: string]> = {
   'D-XU-UXU': ['With a muted stroke', 'D-XU-UXU, X is a muted stroke'],
   'B---B---': ['Only the bass notes', 'The bass string on 1 and 3'],
   'B-D-B-D-': ['Bass and strum', 'The bass string on 1 and 3, a strum on 2 and 4'],
+  'B--UD-D-': ['The habanera beat', 'The bass string on 1, up just before 3, down on 3 and 4'],
   'B-----': ['Only the bass notes', 'The bass string on 1'],
   'B-D-D-': ['Bass and strum', 'The bass string on 1, a strum on 2 and 3'],
 };

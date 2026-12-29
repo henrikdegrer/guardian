@@ -99,14 +99,16 @@
 #   notes that differ were settled by a third version. The chords are simple ones.
 # Swan Lake: the oboe part on Wikimedia Commons (lilla-piano) and three settings in the PDMX collection agree, first 8 bars. Moved from B minor. The
 #   lowest note of bars 3 and 7 is F, as in the score; two easy settings have E.
-# Habanera: two scores with the voice agree, a piano score and a lead sheet have the same keys. Lengths doubled. The verse goes straight on to the
-#   refrain, as in the lead sheet. The answers of the choir in bars 16 and 20 are written an octave lower, as there. Under bars 4 to 6 the opera has G
-#   minor; here A7 and D minor. Words: English Wikipedia.
+# Habanera: two scores with the voice agree, a piano score and a lead sheet have the same keys. Lengths doubled. The second half of the verse and the
+#   verse of the choir are left out, so the refrain comes after 8 bars. The answers of the choir in bars 16 and 20 stand where the sopranos sing them,
+#   an octave lower than in the piano score. Under bars 4 to 6 the opera has G minor; here A7 and D minor. The tune goes back to El arreglito by
+#   Sebastián Iradier, printed in 1863. Words, by Bizet himself: English Wikipedia.
 # Toreador Song: the refrain. A part for flute, an easy piano march and a ring tone agree, and two full piano scores of the prelude have the same notes
 #   with small turns in bars 9 to 11. Moved from F to C, so that there are no barre chords. Bar 5 has a second D for the words, as the ring tone has.
 #   Words: English Wikipedia.
-# Eine kleine Nachtmusik: three editions of the first violin agree, bars 1 to 18, without trills and grace notes. Bars 11 to 18 lie an octave higher
-#   than in the score, as in a lead sheet, or they would go down to the lowest string.
+# Eine kleine Nachtmusik: three editions of the first violin agree, bars 1 to 17, without trills and grace notes. Bar 18 is one long note as an
+#   ending; in the score the music goes on. Bars 11 to 18 lie an octave higher than in the score, as in a lead sheet, or they would go down to the
+#   lowest string.
 # William Tell Overture: the gallop at the end. A violin print of 1885 and three other versions agree, but for one short note. In bar 3 the second B is
 #   two short notes, as in six of nine versions. Lengths doubled, moved from E. Bars 23 and 24 are bars 7 and 8 again.
 # Minuet in G: the edition of the Bach-Gesellschaft in the Mutopia Project and two scores in the MuseTrainer library agree, first part. Without
@@ -117,15 +119,16 @@
 #   octaves, the lower one is kept. A C that is tied over the bar line is written as the note and a rest. The chords are those of the left hand, without
 #   C7 and F minor.
 # Daisy Bell: the chorus as in the first print of 1892 (PDMX collection), without the turn in bar 19, compared with six other versions. Many sing "upon
-#   the seat" today, with one more note; the print has "on the seat". Words: there.
+#   the seat" today, with one more note; the print has "on the seat". Words: there. In bars 13 and 14 the piano has D minor instead of D7, which its
+#   lessons do not teach.
 # La cumparsita: eight versions were compared. Bars 1 to 8 are the same in all of them, bars 9 to 14 as in the three that agree. Moved from G minor,
 #   lengths doubled. The words of 1924 are left out.
 # Dark Eyes: the Hommage-Valse of 1879 and five versions of the song were compared. The last notes of bars 9 and 11 are as in the two oldest prints;
 #   three versions leap down there. The words are Russian and are left out.
 # Spanish Romance: a guitar score in the Mutopia Project, one among the examples of Rosegarden and a version for lute agree. Only the tune, which is the
 #   first note of every three, an octave lower than it is played. Nobody knows who wrote it; it was printed in 1919.
-# The Entertainer and the Minuet are played at about 144 and 116, the Blue Danube at 160 and more, and the gallop twice as fast as here: on the guitar a
-#   song opens at a speed for learning.
+# The Entertainer and the Minuet are played at about 144 and 116, the Blue Danube at 160 and more, and the gallop more than twice as fast as here: on
+#   the guitar a song opens at a speed for learning.
 
 song sn | Silent Night | Gruber, 1818 · G major · 3/4
 shelf xmas
@@ -1197,14 +1200,14 @@ song mou | In the Hall of the Mountain King | Edvard Grieg, 1875 · E minor · 4
 shelf famous
 time 4 | tempo 80 | strum D-D-D-D
 chords Em | Em | Em | G | Em | Em | Em | G
-bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::1
-bar A#3::.5 F#3::.5 A#3::1 A3::.5 F3::.5 A3::1
-bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::.5 E4::.5
-bar D4::.5 B3::.5 G3::.5 B3::.5 D4::2
-bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::1
-bar A#3::.5 F#3::.5 A#3::1 A3::.5 F3::.5 A3::1
-bar E3::.5 F#3::.5 G3::.5 A3::.5 B3::.5 G3::.5 B3::.5 E4::.5
-bar D4::.5 B3::.5 G3::.5 B3::.5 D4::2
+bar E3:1:.5 F#3:&:.5 G3:2:.5 A3:&:.5 B3:3:.5 G3:&:.5 B3:4:1
+bar A#3:1:.5 F#3:&:.5 A#3:2:1 A3:3:.5 F3:&:.5 A3:4:1
+bar E3:1:.5 F#3:&:.5 G3:2:.5 A3:&:.5 B3:3:.5 G3:&:.5 B3:4:.5 E4:&:.5
+bar D4:1:.5 B3:&:.5 G3:2:.5 B3:&:.5 D4:3:2
+bar E3:1:.5 F#3:&:.5 G3:2:.5 A3:&:.5 B3:3:.5 G3:&:.5 B3:4:1
+bar A#3:1:.5 F#3:&:.5 A#3:2:1 A3:3:.5 F3:&:.5 A3:4:1
+bar E3:1:.5 F#3:&:.5 G3:2:.5 A3:&:.5 B3:3:.5 G3:&:.5 B3:4:.5 E4:&:.5
+bar D4:1:.5 B3:&:.5 G3:2:.5 B3:&:.5 D4:3:2
 
 song can | Pachelbel’s Canon | Johann Pachelbel, before 1706 · C major · 4/4 · beginning
 shelf famous
@@ -1385,29 +1388,29 @@ song bun | Morning Has Broken | Scottish Gaelic folk tune, printed in 1888 · D 
 shelf famous
 time 3 | tempo 120 | strum D-DU-DU
 chords D | D | A7 | A7 | G | D | D | D | G | D | A7 | A7 | D | G | G | D | D | A7 | D | D | G | A7 | D | D
-bar D3::1 F#3::1 A3::1
-bar D4::3
-bar E4::3
-bar C#4::1 B3::1 A3::1
-bar B3::1.5 C#4::.5 B3::1
-bar A3::3
-bar D3::1 E3::1 F#3::1
-bar A3::3
-bar B3::3
-bar A3::1 F#3::1 D3::1
-bar E3::3
+bar D3:1:1 F#3:2:1 A3:3:1
+bar D4:1:3
+bar E4:1:3
+bar C#4:1:1 B3:2:1 A3:3:1
+bar B3:1:1.5 C#4:2&:.5 B3:3:1
+bar A3:1:3
+bar D3:1:1 E3:2:1 F#3:3:1
+bar A3:1:3
+bar B3:1:3
+bar A3:1:1 F#3:2:1 D3:3:1
+bar E3:1:3
 bar r:3
-bar A3::1 F#3::1 A3::1
-bar D4::3
-bar B3::3
-bar A3::1 F#3::1 D3::1
-bar D3::3
-bar E3::3
-bar F#3::1 E3::1 F#3::1
-bar A3::3
-bar B3::3
-bar E3::1 F#3::1 E3::1
-bar D3::3
+bar A3:1:1 F#3:2:1 A3:3:1
+bar D4:1:3
+bar B3:1:3
+bar A3:1:1 F#3:2:1 D3:3:1
+bar D3:1:3
+bar E3:1:3
+bar F#3:1:1 E3:2:1 F#3:3:1
+bar A3:1:3
+bar B3:1:3
+bar E3:1:1 F#3:2:1 E3:3:1
+bar D3:1:3
 bar r:3
 
 # Twelve classical tunes and old hits, shared by both instruments. Their sources stand at the top of this file.
@@ -1426,7 +1429,7 @@ bar A3::4
 
 song hab | Habanera | Georges Bizet, 1875 · D major, verse in D minor · 4/4 · from Carmen
 shelf famous
-time 4 | tempo 96 | strum bass-strum
+time 4 | tempo 96 | strum habanera
 chords Dm | Dm | Dm | A7 | Dm | Dm | A7 | Dm D | D | D | D | Em | Em | Em | A7 | D | D | D | D | Em | Em | Em | A7 | D
 parts 1 Verse, 9 Chorus
 pick D4:L’a-:1 C#4:mour:1
@@ -1489,7 +1492,7 @@ bar B3::.5 B3::.5 C4::.5 B3::.25 C4::.25 D4::1 r:1
 bar D4::2 E4::2
 bar C4::1 C4::1 B3::1 B3::1
 bar A3::1 A3::1 G3::.5 F#3::.5 E3::.5 F#3::.5
-bar G3::.5 r:.5 A3::.5 r:.5 B3::.5 r:1.5
+bar G3::.5 r:.5 A3::.5 r:.5 B3::.5 r:.5 r:1
 bar D4::2 E4::2
 bar D4::.5 C4::.5 C4::.5 C4::.5 C4::.5 B3::.5 B3::.5 B3::.5
 bar B3::.5 A3::.5 A3::.5 A3::.5 G3::.5 F#3::.5 E3::.5 F#3::.5
@@ -1497,8 +1500,8 @@ bar G3::4
 
 song tel | William Tell Overture | Gioachino Rossini, 1829 · G major · 4/4 · the gallop at the end
 shelf famous
-time 4 | tempo 144 | strum bass-strum
-chords G | G | G | D7 | G | G | D7 | G | Em | Em | Em | Em | Em | Em | Em D | D | G | G | G | D7 | G | G | D7 | G
+time 4 | tempo 120 | strum bass-strum
+chords G | G | G | D7 | G | G | D7 | G | Em | Em | Em | Em | Em | Em | Em | D | G | G | G | D7 | G | G | D7 | G
 parts 1 Gallop, 9 Middle, 17 Gallop
 pick D3::.5 D3::.5
 bar D3::1 D3::.5 D3::.5 D3::1 D3::.5 D3::.5
@@ -1595,7 +1598,7 @@ bar r:2.5 C4::.5 D4::.5 D#4::.5
 bar E4::.5 C4::.5 D4::.5 E4::1 B3::.5 D4::1
 bar C4::3 D3::.5 D#3::.5
 bar E3::.5 C4::1 E3::.5 C4::1 E3::.5 C4::.5
-bar r:3 A3::.5 G3::.5
+bar r:2 r:1 A3::.5 G3::.5
 bar F#3::.5 A3::.5 C4::.5 E4::1 D4::.5 C4::.5 A3::.5
 bar D4::3 D3::.5 D#3::.5
 bar E3::.5 C4::1 E3::.5 C4::1 E3::.5 C4::.5
@@ -1610,7 +1613,7 @@ bar C4::3
 song dai | Daisy Bell | Harry Dacre, 1892 · G major · 3/4 · chorus, “Isabella” in Swedish
 shelf famous
 time 3 | tempo 126 | strum D-DU-DU
-chords G | G | G | G | C | C | G | G | D7 | D7 | G | Em | Am | Am | D7 | D7 | D7 | D7 | G | G | Em | C | G | D7 | G | D7 | G | D7 | G | D7 | G | G
+chords G | G | G | G | C | C | G | G | D7 | D7 | G | Em | A7 | A7 | D7 | D7 | D7 | D7 | G | G | Em | C | G | D7 | G | D7 | G | D7 | G | D7 | G | G
 bar D4:Dai-:3
 bar B3:sy:3
 bar G3:Dai-:3
@@ -1636,7 +1639,7 @@ bar E3:ford:2 G3:a:1
 bar E3:car-:1 D3:riage:2
 bar r:2 D3:but:1
 bar G3:you’ll:2 B3:look:1
-bar A3:sweet:1 r:2
+bar A3:sweet:1 r:1 r:1
 bar G3:on:2 B3:the:1
 bar A3:seat:1 r:1 B3:of:.5 C4:a:.5
 bar D4:bi-:1 B3:cy-:1 G3:cle:1
@@ -1687,7 +1690,7 @@ bar r:1 B3::1 C4::1
 bar B3::1.5 A3::.5 A3::1
 bar A3::1
 
-song rom | Spanish Romance | Anonymous, 19th century · E minor · 3/4 · first part of “Jeux interdits”, the tune of “Du är den ende”
+song rom | Spanish Romance | Anonymous, 19th century · E minor · 3/4 · first part, known from the film Jeux interdits (“Förbjuden lek”), the tune of “Du är den ende”
 shelf famous
 time 3 | tempo 80 | strum D-DU-DU
 chords Em | Em | Em | Em | Em | Em | Am | Am | B7 | B7 | Em | Em | B7 | B7 | Em | Em

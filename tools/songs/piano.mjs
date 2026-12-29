@@ -6,6 +6,7 @@
 //   bars     { bar: chords } in the guitar's key, where another chord fits the tune better
 //   swap     { chord: chord } in the piano's key, for a chord the player has not learned
 //   words    the same words with commas and full stops. They also tell where the tune breathes.
+//   bare     the counts that stand under the tune on the guitar are left out
 //   fingers  one sign for every note. A list with dots prints exactly these numbers. A list without dots gives
 //            the finger of every note, and a number is printed where the hand moves.
 //   left     which notes of the tune the left hand takes, counted from 1
@@ -214,7 +215,7 @@ export const PIANO = {
   },
   // In bars 2 and 6 the whole hand slides one key down. The two B flats need their sign, or they would be written as A sharp.
   mou: {
-    by: 'Edvard Grieg, 1875', part: 'beginning', swedish: 'I bergakungens sal', tempo: 138, stage: 4, learn: 50, move: 17, flat: [12, 38],
+    by: 'Edvard Grieg, 1875', part: 'beginning', swedish: 'I bergakungens sal', tempo: 138, bare: true, stage: 4, learn: 50, move: 17, flat: [12, 38],
     chords: 'Am | Am | Am | C | Am | Am | Am | C',
     fingers: '1 . . . . . . | 4 . . 4 2 4 | 1 . . . . 1 2 . | . . 1 2 . | 1 . . . . . . | 4 . . 4 2 4 | 1 . . . . 1 2 . | . . 1 2 .',
   },
@@ -270,7 +271,7 @@ export const PIANO = {
   },
   // Only the tune: the words of 1931 are not free. Bar 12 is empty in the tune, and the left hand plays on.
   bun: {
-    by: 'Scottish Gaelic folk tune, printed in 1888', stage: 3, learn: 84, move: 10,
+    by: 'Scottish Gaelic folk tune, printed in 1888', bare: true, stage: 3, learn: 84, move: 10,
     chords: 'C | C | G7 | G7 | F | C | C | C | F | C | G7 | G7 | C | F | F | C | C | G7 | C | C | F | G7 | C | C',
     fingers: '1 2 3 | 5 | 5 | . . . | 2 . . | . | 1 . . | . | 5 | . . 1 | 2 | 3 2 3 | 5 | 4 | . 2 1 | 1 | 2 | . . . | . | 5 | 2 . . | .',
   },
@@ -284,7 +285,7 @@ export const PIANO = {
   // on D to A, and where the refrain begins only finger 3 changes, from F to F sharp. After the comma in bar 18 the thumb takes G, as in the scale of D, and
   // in bar 23 it goes under finger 2, from G sharp to A.
   hab: {
-    by: 'Georges Bizet, 1875', part: 'verse and chorus, shortened', swedish: 'Habaneran ur Carmen', tempo: 144, stage: 4, learn: 60, move: 12,
+    by: 'Georges Bizet, 1875', part: 'verse in D minor and chorus, shortened', swedish: 'Habaneran ur Carmen', tempo: 144, stage: 4, learn: 60, move: 12,
     chords: 'Dm | Dm | Dm | A7 | Dm | Dm | A7 | Dm D | D | D | D | Em | Em | Em | A7 | D | D | D | D | Em | Em | Em | A7 | D',
     words: 'L’a- mour | est un oi- seau re- | bel- le que nul ne | peut _ _ ap- _ pri- voi- | ser, et c’est | bien en vain qu’on l’ap- | pel- le, s’il lui con- | vient _ _ de _ re- fu- | ser. L’a- mour est | en- fant de Bo- | hême, il n’a ja- | mais, ja- mais con- nu de | loi. Si tu ne | m’ai- mes pas, je | t’ai- _ me, si | je t’ai- me, prends garde à | toi! Prends garde à | toi! Si tu ne | m’ai- mes pas, si | tu ne m’ai- mes pas, je | t’aime! Prends garde à | toi! Mais si je | t’ai- me, si je | t’ai- _ me, prends garde à | toi!',
     fingers: '5 4 | 3 5 5 4 3 | 2 5 5 4 3 | 2 3 2 1 2 3 2 | 1 5 4 | 3 5 5 4 3 | 2 2 5 4 3 | 2 3 2 1 2 3 2 | 1 5 1 2 | 3 5 3 2 | 1 1 2 3 | 4 4 4 4 5 4 | 3 5 1 2 | 3 5 3 2 | 1 2 3 1 | 2 2 2 2 3 2 | 1 1 2 3 | 4 5 3 2 | 1 2 3 1 | 2 2 2 2 5 4 | 1 1 2 3 | 4 5 3 2 | 1 2 1 2 | 4 3 2 1 4 3 | 2',
@@ -293,7 +294,7 @@ export const PIANO = {
   // back in bar 5, down to B in bar 7. There finger 3 takes F sharp, so that the little finger reaches the high B, the top of the tune. In bars 10 and 11 the thumb
   // opens the hand down to C and to G. No finger goes over the thumb.
   tor: {
-    by: 'Georges Bizet, 1875', part: 'chorus', swedish: 'Toreadorarian', tempo: 108, stage: 4, learn: 60, move: 24,
+    by: 'Georges Bizet, 1875', part: 'chorus, moved from F major', swedish: 'Toreadorarian', tempo: 108, stage: 4, learn: 60, move: 24,
     chords: 'C | C | G7 C | Am G | Dm | Am | Em B7 | E | Dm | C | C G7 | C',
     words: 'To- ré- a- dor, en | gar- _ _ _ de! | To- ré- a- dor! | To- ré- a- dor! | Et son- ge bien, oui, | son- ge~en com- bat- tant | qu’un œil noir te re- | garde, | et que l’a- mour t’at- tend, | To- ré- a- dor, | l’a- mour, l’a- mour t’at- | tend!',
     fingers: '4 5 4 2 2 | 2 1 2 3 2 | 3 1 4 2 | 4 2 5 1 | 1 1 5 4 3 | 2 1 2 3 2 | 1 3 3 2 3 | 5 | 5 4 5 1 2 3 | 2 1 5 4 | 2 1 5 4 3 | 2',
@@ -305,29 +306,31 @@ export const PIANO = {
     fingers: '2 1 2 1 | 2 1 2 4 5 | 5 3 5 3 | 5 3 2 3 1 | 2 2 4 3 2 | 2 1 1 3 5 1 | 3 2 2 4 3 2 | 2 1 1 3 5 2 | 3 3 2 1 2 3 1 2 1 2 | 3 3 4 3 4 5 | 4 5 | 3 3 2 2 | 1 4 3 2 1 2 | 3 4 5 | 4 5 | 4 3 3 3 3 2 2 2 | 2 1 1 4 3 2 1 2 | 3',
   },
   // The thumb plays every low G. In bar 7 the hand moves up while the long note sounds. In bar 11 the whole hand moves down from A to E,
-  // so that no finger has to go over the thumb.
+  // so that no finger has to go over the thumb. In bars 13 to 16 fingers 2 to 5 lie on E, F sharp, G and A. Only the last high G has finger 5,
+  // because the thumb takes the low G after it.
   tel: {
-    by: 'Gioachino Rossini, 1829', part: 'gallop at the end', swedish: 'Wilhelm Tell', stage: 3, learn: 80, move: 17,
-    chords: 'C | C | C | G7 | C | C | G7 | C | Am | Am | Am | Am | Am | Am | Am G | G | C | C | C | G7 | C | C | G7 | C',
-    fingers: '1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 5 4 | 3 2 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 5 4 | 5 4 5 1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1',
+    by: 'Gioachino Rossini, 1829', part: 'gallop at the end', swedish: 'Wilhelm Tell', tempo: 144, stage: 4, learn: 80, move: 17,
+    chords: 'C | C | C | G7 | C | C | G7 | C | Am | Am | Am | Am | Am | Am | Am | G | C | C | C | G7 | C | C | G7 | C',
+    fingers: '1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 5 4 | 3 2 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 4 3 | 4 3 5 1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1',
   },
   // At the piano it stands in C, although its name says G. Bars 5 and 6 have the same figure with the same fingers, the second time one key lower. So the
   // thumb lies on B in bar 7, and no finger has to go over it. It is the same in bars 13 to 15.
   min: {
-    by: 'Christian Petzold, about 1725', part: 'first half', swedish: 'Menuett', tempo: 116, stage: 3, learn: 60, move: 5,
-    chords: 'C | C | F | C | Dm | C | G7 C | G7 | C | C | F | C | Dm | C | G7 | C',
+    by: 'Christian Petzold, about 1725', part: 'first half, moved from G major', swedish: 'Menuett', tempo: 116, stage: 3, learn: 60, move: 5,
+    chords: 'C | C | F | C | Dm | C | G7 C | G7 | C | C | F | C | Dm | C | G7 | C', early: [7],
     fingers: '5 1 2 3 4 | 5 1 1 | 3 1 2 3 4 | 5 1 1 | 4 5 4 3 2 | 4 5 4 3 2 | 1 2 3 4 2 | 3 | 5 1 2 3 4 | 5 1 1 | 3 1 2 3 4 | 5 1 1 | 4 5 4 3 2 | 4 5 4 3 2 | 3 4 3 2 1 | 2',
   },
   // The thumb takes over the last note of a climb, so that finger 5 reaches the answer an octave above it. In the rest after the answer the hand
-  // goes down again. It has to jump into bars 18 and 22, where the thumb goes up to the next C, and into bar 28.
+  // goes down again. It has to jump into bars 18 and 22, where the thumb goes up to the next C. In bar 27 the thumb goes under
+  // finger 3 to G, so that finger 5 reaches the E of bar 28.
   blu: {
     by: 'Johann Strauss II, 1867', part: 'first waltz', swedish: 'An der schönen blauen Donau', tempo: 160, stage: 4, learn: 80, move: 17,
     chords: 'C | C | C | C | C | G7 | G7 | G7 | G7 | G7 | G7 | G7 | G7 | C | C | C | C | C | C | C | C | F | F | F | Dm | G7 | G7 | C | C | F | G7 | C',
-    fingers: '1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 1 5 | 5 4 | 4 1 | 1 2 5 | 1 5 | 5 3 | 3 1 | 1 2 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 5 | 3 4 | 5 | 3 1 | 2 1 | 5 4 | 1',
+    fingers: '1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 1 5 | 5 4 | 4 1 | 1 2 5 | 1 5 | 5 3 | 3 1 | 1 2 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 5 | 3 1 | 5 | 3 1 | 2 1 | 5 4 | 1',
   },
   // Before bars 1, 5 and 9 the thumb goes from D to E under finger 2. In bar 7 it takes the black key, so that F sharp, A, C and E lie under one hand.
   ent: {
-    by: 'Scott Joplin, 1902', part: 'first part', tempo: 144, stage: 4, learn: 60, move: 12,
+    by: 'Scott Joplin, 1902', part: 'first part, known from the film The Sting (“Blåsningen”)', tempo: 144, stage: 4, learn: 60, move: 12,
     chords: 'C | F C | C G7 | C | C | F C | D7 | G7 | C | F C | C G7 | C | C | F | C G7 | C',
     fingers: '1 2 | 1 5 1 5 1 5 | 1 2 3 | 4 2 3 4 1 3 | 2 1 2 | 1 5 1 5 1 5 | 3 2 | 1 2 3 5 4 3 2 | 4 1 2 | 1 5 1 5 1 5 | 1 2 3 | 4 2 3 4 1 3 | 2 2 3 | 4 2 3 4 2 3 2 | 4 2 3 4 2 3 2 | 4 2 3 4 1 3 | 2',
   },
@@ -352,7 +355,7 @@ export const PIANO = {
   },
   // In bar 4 the hand opens to an octave, so that the little finger reaches the high A without a jump. G sharp in bar 10 has finger 4.
   rom: {
-    by: 'Anonymous, 19th century', part: 'first part', swedish: 'Spansk romans', tempo: 90, stage: 4, learn: 66, move: 17,
+    by: 'Anonymous, 19th century', part: 'first part, known from the film Jeux interdits (“Förbjuden lek”)', swedish: 'Du är den ende', tempo: 90, stage: 4, learn: 66, move: 17,
     chords: 'Am | Am | Am | Am | Am | Am | Dm | Dm | E7 | E7 | Am | Am | E7 | E7 | Am | Am',
     fingers: '5 5 5 | 5 4 3 | 3 2 1 | 1 2 3 | 5 5 5 | 5 4 3 | 3 2 1 | 1 2 3 | 2 3 2 | 4 3 2 | 5 4 3 | 3 2 1 | 2 2 2 | 2 3 2 | 1 1 1 | 1',
   },

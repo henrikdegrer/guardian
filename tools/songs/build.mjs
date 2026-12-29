@@ -135,6 +135,8 @@ function takeWords(s, text) {
   notes.forEach((n, i) => { n.word = mine[i].replaceAll('~', ' '); });
 }
 
+/** Notes to which the whole hand jumps, without a breath before them. */
+const JUMPS = ['lu 42', 'blu 41', 'blu 50'];
 function takeFingers(s, move, unit, major, given) {
   const beat = unit === 8 ? 3 : 1;
   const flats = [5, 10].includes(major);
@@ -150,6 +152,15 @@ function takeFingers(s, move, unit, major, given) {
   }
   const mine = given && list(given);
   if (mine && mine.length !== notes.length) throw new Error(`${s.id}: ${mine.length} fingers for ${notes.length} notes`);
+  // A slip in a line of fingers. Without a breath between two notes the higher key has the higher finger, two neighbouring keys have two
+  // fingers, and the thumb goes at most three keys past another finger, never past the little one. Where the hand jumps, JUMPS says so.
+  mine?.forEach((f, i) => {
+    const [from, to] = [Number(mine[i - 1]), Number(f)];
+    const far = i ? notes[i].key - notes[i - 1].key : 0;
+    if (!from || !to || !far || notes[i].breath || JUMPS.includes(`${s.id} ${i + 1}`)) return;
+    const past = from === 1 && far < 0 ? to : to === 1 && far > 0 ? from : 0;
+    if (from === to ? Math.abs(far) < 3 : past ? past === 5 || Math.abs(far) > 3 : from > 1 && to > 1 && far > 0 !== to > from) throw new Error(`${s.id}: note ${i + 1} has finger ${to} after finger ${from}, and lies ${Math.abs(far)} keys ${far > 0 ? 'above' : 'below'} the note before`);
+  });
   const shown = mine?.includes('.')
     ? mine.map((f) => (f === '.' ? null : Number(f)))
     : printed(notes, mine?.map(Number) ?? fingersFor(notes, flats), flats);
@@ -192,6 +203,7 @@ function convert(s) {
     return { ...song, pickup: [], tune: [] };
   }
   if (own.words) takeWords(s, own.words);
+  if (own.bare) for (const n of tuneOf(s)) n.word = '';
   takeFingers(s, move, unit, major, own.fingers);
   const all = sounding(tuneOf(s));
   own.left?.forEach((i) => { all[i - 1].left = true; });
