@@ -19,7 +19,7 @@ export function About({ music, onBar, onDelete }: { music: Music; onBar: (bar: n
     <div className="bp-facts">
       <div>
         <h2>{piece.title}</h2>
-        <p>{piece.instrument === 'piano' ? factsOf(piece.song) : piece.song.meta}</p>
+        <p>{(piece.instrument === 'piano' ? factsOf(piece.song) : piece.song.meta).replace(/ (?=(major|minor)\b)/g, '\u00a0')}</p>
         {record && <><h3>Fits the record</h3><p><b>{record.by}</b>{record.capo ? `Put a capo on fret ${record.capo} to play along.` : 'You need no capo to play along.'}</p></>}
         {guitar && chords && (
           <>

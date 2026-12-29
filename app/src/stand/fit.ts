@@ -355,6 +355,8 @@ export function fitMusic(music: Music, box: Box, range: Range, inView: number, l
 const WHOLE = { tab: 16, staves: 36, chords: 52 };
 const PAGES = { tab: 19, staves: 38, chords: 58 };
 const TWO_ROWS = 33;
+/** The smallest words of a tab in the full screen. No song had smaller ones before the Habanera, which is full of them. */
+const LEAST_WORDS = 13.6;
 
 /** So many bars of a chart stand on every page when there are so many pages. */
 const each = (count: number, pages: number) => (pages === 1 ? count : Math.ceil(count / pages / 4) * 4);
@@ -394,7 +396,7 @@ export function fitWhole(music: Music, box: Box, range: Range, low = false): Fit
       const rows = Math.ceil(all / pages);
       if (rows === last?.rows) continue;
       const size = sizeOf(perRow, rows);
-      const good = enough(tab ? size : size * STAFF, pages);
+      const good = enough(tab ? size : size * STAFF, pages) && (tab?.(perRow, rows)?.word || Infinity) >= LEAST_WORDS;
       if (last && !good && size < last.size * 1.02 && (tab || fits(last.size))) return last;
       last = { perRow, rows, size, pages, good: good || (!tab && rows === 2 && height < width && size * STAFF >= TWO_ROWS) };
       if (last.good || rows === 1) return last;

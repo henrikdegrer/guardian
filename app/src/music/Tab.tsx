@@ -33,10 +33,13 @@ const roomAfter = (shown: PlacedNote[], gap: number, words: Words): number[] => 
 /** The first note stands so far from the bar line that its word does not reach into the bar before. */
 const padOf = (shown: PlacedNote[], gap: number, words: Words) => Math.max(0.95 * gap, words && shown.length ? wordWidth(shown[0].text, sizeOf(words, gap)) / 2 + 0.1 * gap : 0);
 
+/** The least room for a rest at the start of a bar. With less, the first note would seem to come on the 1. */
+const REST = 0.6;
+
 /** The width a bar needs so that its words and numbers stay apart. */
 export function barNeeds(notes: PlacedNote[], gap: number, words: Words): number {
   const shown = notes.filter((n) => n.shown);
-  return padOf(shown, gap, words) + 0.15 * gap + roomAfter(shown, gap, words).reduce((sum, need) => sum + need, 0);
+  return padOf(shown, gap, words) + (shown[0]?.at ? REST * gap : 0) + 0.15 * gap + roomAfter(shown, gap, words).reduce((sum, need) => sum + need, 0);
 }
 
 /** Where each note of a bar stands: in proportion to time, but never closer than its word needs. A rest at the start of a bar
@@ -66,6 +69,8 @@ function spread(notes: PlacedNote[], beats: number, width: number, gap: number, 
 
 /** Where a beat stands: over the note that begins on it, or in proportion to time between the notes around it. */
 function placeOf(at: number, notes: PlacedNote[], xs: number[], beats: number, width: number, gap: number): number {
+  // A song of one's own can have one beat in a bar. A second chord there has no beat to stand over.
+  if (at >= beats) return width / 2;
   const points = [[0, 0.95 * gap], ...notes.filter((n) => n.shown).map((n, k) => [n.at, xs[k]]), [beats, width]];
   const next = points.findIndex(([time]) => time > at);
   const [[from, left], [to, right]] = [points[next - 1], points[next]];
@@ -95,6 +100,8 @@ const TabBar = memo(function TabBar({ notes, xs, width, gap, bar, words, lit, nu
     if (from < width) d += `M${from.toFixed(1)} ${y(s)}H${width.toFixed(1)}`;
     return d;
   }).join('');
+  // Large words over strings that are close to each other keep clear of a number on the lowest string: a count could be read as one more.
+  const under = (TOP + 5) * gap + Math.max(1.28 * gap, 0.55 * gap + 0.73 * sizeOf(words, gap));
   return (
     <>
       <path className="string" d={lines} strokeWidth={Math.max(1, gap * 0.045)} />
@@ -108,7 +115,7 @@ const TabBar = memo(function TabBar({ notes, xs, width, gap, bar, words, lit, nu
                 <text className="fret" x={xs[k]} y={y(p[0]) + gap * 0.335} fontSize={gap * 0.93}>{p[1]}</text>
               </g>
             ))}
-            {words && <text className="word" x={xs[k]} y={(TOP + 5 + 1.28) * gap} style={{ '--size': `${sizeOf(words, gap).toFixed(1)}px` } as CSSProperties}>{n.text}</text>}
+            {words && <text className="word" x={xs[k]} y={under} style={{ '--size': `${sizeOf(words, gap).toFixed(1)}px` } as CSSProperties}>{n.text}</text>}
           </g>
         );
       })}
@@ -180,7 +187,7 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
           <rect className="paper" x="0" y={over} width={b.width} height={height - gap * 0.1 - over} rx={gap * 0.3} />
           <rect className="topline" x={gap * 0.3} y={over} width={b.width - gap * 0.6} height={line} rx={2} />
           <line className="barline" x1="0" x2="0" y1={top} y2={top + 5 * gap} strokeWidth={Math.max(1.5, gap * 0.07)} />
-          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beat={placeOf(secondChordAt(piece.beats), b.notes, b.xs, piece.beats, b.width, gap)} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : Math.max(0.85 * gap, b.bar === from ? edge - b.x : 0)} />}
+          {chords && b.bar >= 0 && <ChordNames chords={piece.harmony[b.bar]} before={piece.harmony[b.bar - 1]?.at(-1)} beat={placeOf(secondChordAt(piece.beats), b.notes, b.xs, piece.beats, b.width, gap)} width={b.width} gap={gap} size={chordSize} first={b.bar === from} left={numbers ? afterNumber(b.bar, gap) : Math.max(0.85 * gap, b.bar === from ? edge - b.x : 0)} />}
           <TabBar notes={b.notes} xs={b.xs} width={b.width} gap={gap} bar={b.bar} words={words} lit={litIn(lit, 'n', b.bar)} number={numbers} />
         </g>
       ))}
@@ -190,17 +197,21 @@ export function TabRow({ piece, level, from, to, perRow, width, gap, words = tru
 }
 
 /** The names over a bar. `beat` is where the beat stands on which the second chord begins. */
-function ChordNames({ chords, before, beat, gap, size, first, left }: { chords: string[]; before?: string; beat: number; gap: number; size: number; first: boolean; left: number }) {
+function ChordNames({ chords, before, beat, width, gap, size, first, left }: { chords: string[]; before?: string; beat: number; width: number; gap: number; size: number; first: boolean; left: number }) {
   // Two names in one bar keep a gap between them. The second one stands over its beat, or a little to the right of it when the
-  // first one needs the room. Where that is not enough, both are smaller.
+  // first one needs the room. Where that is not enough, or where the second one would reach into the next bar, both are smaller.
   const long = 0.85 * (chords[0]?.length ?? 0) + 0.3;
-  const second = Math.max(beat - 0.1 * gap, Math.min(beat + 0.5 * gap, 0.85 * gap + long * size));
-  const most = chords.length > 1 ? (second - 0.85 * gap) / long : size;
+  const both = chords.length > 1 ? Math.min(size, (width - 0.85 * gap) / (long + 0.85 * chords[1].length)) : size;
+  const second = Math.max(beat - 0.1 * gap, Math.min(beat + 0.5 * gap, 0.85 * gap + long * both));
+  // A song of one's own can have more than two in a bar. They share the room from the second one on.
+  const each = (width - second) / (chords.length - 1);
+  const crowd = chords.length > 2 ? each / (0.85 * Math.max(...chords.slice(1).map((name) => name.length)) + 0.3) : size;
+  const most = chords.length > 1 ? Math.min(both, crowd, (second - 0.85 * gap) / long) : size;
   return (
     <>
       {chords.map((name, i) => {
         const same = i === 0 && !first && before === name;
-        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? second : left} y={(TOP - 0.92) * gap} fontSize={Math.min(size, most)}>{name}</text>;
+        return <text key={i} className={`chordname${same ? ' same' : ''}`} x={i ? second + (i - 1) * each : left} y={(TOP - 0.92) * gap} fontSize={most}>{name}</text>;
       })}
     </>
   );

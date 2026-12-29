@@ -201,15 +201,21 @@ for (const piece of guitarPieces.filter(({ views }) => views.includes('notes')))
 }
 
 // ---- a tune that begins before the 1: when it goes round over strums, its first notes come again as they do without them ----
+// A chord that lies under the end of the tune takes no room from them either. No song of the library has one there, so one is made up.
+const ending = guitarPiece({ ...guitarPieces[0].song, id: 'made up', beats: 4, chords: ['G', 'G D7'], pick: [[3, 0, '', 1]], tab: [[[2, 0, '', 4]], [[2, 0, '', 2], [0, 0, '', 2]]] });
 let led = 0;
-for (const { song, lead } of guitarPieces.filter(({ lead, views }) => lead && views.includes('notes'))) {
+for (const { song, lead, bars } of [...guitarPieces.filter(({ lead, views }) => lead && views.includes('notes')), ending]) {
   const again = async (options, view, n) => {
     const piece = guitarPiece(song, options);
-    const told = await played(piece, { sounds: piece.sounds(view, n), loop: { a: 0, b: piece.bars - 1 }, rounds: 2 });
-    return new Set(told.filter(({ pages: [{ round, position }] }) => round === 0 && position() >= piece.bars * piece.beats - lead - 0.01).flatMap(({ pages: [{ now }] }) => [...now.lit].filter((id) => /^n-1-/.test(id)))).size;
+    const told = await played(piece, { sounds: piece.sounds(view, n), loop: { a: 0, b: bars - 1 }, rounds: 2 });
+    return new Set(told.filter(({ pages: [{ round, position }] }) => round === 0 && position() >= bars * piece.beats - lead - 0.01).flatMap(({ pages: [{ now }] }) => [...now.lit].filter((id) => /^n-1-/.test(id)))).size;
   };
   const alone = await again({}, 'notes', 2);
   led += alone;
+  for (const n of [3, 5]) {
+    const over = await again({}, 'notes', n);
+    if (over !== alone) problems.push(`guitar, ${song.id}: its tune begins with ${alone} notes in the second round, and with ${over} on level ${n}`);
+  }
   for (const strum of ['', 'full']) {
     const n = strum ? guitarPiece(song).levels.chords.at(-1).n : 1;
     const over = await again({ both: true }, 'chords', n);

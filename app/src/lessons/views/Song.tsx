@@ -15,7 +15,7 @@ import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { currentStep, mainSongs, songsDue } from '../plan';
 import { chordsNeeded, firstSongs, hardBars, inAnyTime, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songAt, songKey, tempoToday } from '../songs';
-import type { Click, StepSong } from '../types';
+import type { Click, Step, StepSong } from '../types';
 import { Choice, Five } from './answers';
 import { BarPick, Speed, StrumPick } from './controls';
 import { about, lineOf, roundsFor, stepOf, useStage, useTimeUp, type Act } from './stage';
@@ -250,7 +250,9 @@ export function SongPart({ step: id, nth, then }: { step: string; nth: number; t
   const stage = useStage();
   const step = stepOf(stage, id);
   const entry = songAt(step, nth) ?? step.songs[0];
-  return <SongPlay entry={entry} fresh={step.chords.length > 0 && mainSongs(step).includes(entry)} then={then} done={stage.next} />;
+  // Also a song that has waited for its season since midnight, while this session was left.
+  const main = mainSongs(step).includes(entry) || (!step.songs.includes(entry) && entry.view === step.songs[0].view);
+  return <SongPlay entry={entry} fresh={step.chords.length > 0 && main} then={then} done={stage.next} />;
 }
 
 /** The hard bars before the whole song. */
@@ -289,7 +291,8 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   const step = currentStep(steps, progress, stage.now());
   const reached = steps.filter((s) => s === step || progress.done[s.id]);
   // In the step of today a song that waits for its season counts only when it had a turn there: until then no evening brings that form.
-  const known = reached.flatMap((s) => inAnyTime(s).filter((entry) => progress.done[s.id] || s.songs.includes(entry) || progress.turns[`${s.id} ${songKey(entry)}`])).filter(({ id }) => id === song.id);
+  const met = (s: Step) => inAnyTime(s).filter((entry) => progress.done[s.id] || s.songs.includes(entry) || progress.turns[`${s.id} ${songKey(entry)}`]);
+  const known = reached.flatMap(met).filter(({ id }) => id === song.id);
   if (song.piano) {
     // Someone who knows a whole tune does not get only the bars that are new.
     const whole = known.filter(({ bars, part, hand }) => !bars && !part && !hand);
@@ -305,13 +308,13 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   // The steps before the one with whole tunes have easier forms than the first evening.
   const easier = steps.slice(0, steps.findIndex(({ id }) => id === 'tune-from-tab'));
   const early = playedFirst(song, progress);
-  if (early && !reached.some((s) => !easier.includes(s) && inAnyTime(s).some(({ id }) => id === song.id))) return early;
+  if (early && !reached.some((s) => !easier.includes(s) && met(s).some(({ id }) => id === song.id))) return early;
   const tempos = [Math.max(40, Math.round((song.tempo * 0.7) / 2) * 2), song.tempo];
   if (!entry) return { id: song.id, how: '', view: song.chords.some((bar) => bar.trim()) ? 'chords' : 'tune', tempos };
   if (entry.mine) {
-    const met = reached.filter((s) => progress.done[s.id] || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
+    const taught = reached.filter((s) => progress.done[s.id] || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
     const whole = { ...entry, mine: undefined };
-    if (chordsNeeded(song, whole).every((name) => met.includes(name))) {
+    if (chordsNeeded(song, whole).every((name) => taught.includes(name))) {
       // The chords of a step that was left out were never shown here: the song comes whole, but the page does not say "know".
       const shown = reached.filter((s) => isFinished(progress, s.id) || sessionsOn(progress, s.id) > 0).flatMap((s) => s.chords);
       const all = chordsNeeded(song, whole).every((name) => shown.includes(name));

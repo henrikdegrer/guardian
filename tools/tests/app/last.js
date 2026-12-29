@@ -19,7 +19,7 @@ module.exports = async ({ ok, newPage, site }) => {
   globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
   const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
   const load = async (file) => (await runnerImport(path.resolve(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-  const { inItsTime } = await load('lessons/songs.ts');
+  const { inItsTime, songKey } = await load('lessons/songs.ts');
   const written = (await load('lessons/guitar.ts')).steps;
   const roads = { guitar: inItsTime(written, false), piano: (await load('lessons/piano/road.ts')).steps };
   const songs = { guitar: require('../../../app/src/data/library.json').songs, piano: (await load('lessons/piano/songs.ts')).pianoLibrary };
@@ -415,6 +415,17 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(first.length > 1 && byHeart.length > 1 && !all.some((name) => songs.guitar.some((song) => song.title === name && isCarol(song.id))), 'Outside winter no carol is offered to somebody who can play nothing yet, and none to play by heart', all.join());
   }
 
+  /** Who played a carol whole on the first evening has it whole in spring too. In the step of the day it waits for winter, and the steps before had parts of it. */
+  async function firstEvening() {
+    const title = 'Jingle Bells';
+    const at = written.filter(({ winter }) => !winter).findIndex(({ id }) => id === 'tune-from-tab');
+    const { page, tap, close } = await openWith('guitar', [{ part: 'song', kind: 'old', minutes: 4 }], player('guitar', at, { songs: { jb: { at: NOW - 60 * DAY, times: 2 } }, tempos: { 'song jb tune 2': [{ at: NOW - 60 * DAY, n: 96 }] } }));
+    await tap(`.ls-cards button:visible:has-text("${title}")`);
+    const say = await page.locator('main.bp-look .bp-say').innerText();
+    await close();
+    ok(at > 0 && /^The whole tune/.test(say), `On the guitar ${title} stays whole for somebody who played all of it on the first evening`, `step ${at + 1}: ${say}`);
+  }
+
   /** The app stays open while the season turns: what is opened after that has the songs of the new season, on both days. */
   async function turn() {
     const wrong = [];
@@ -440,6 +451,20 @@ module.exports = async ({ ok, newPage, site }) => {
     titles.push(await night.page.locator('main.bp-look h1').innerText());
     await night.close();
     ok(titles.join() === 'Gubben Noak,Gubben Noak', 'A session that runs over midnight keeps its songs', titles.join());
+    // A song with new chords begins with the same strum when the session is picked up after midnight.
+    const other = [];
+    const pairs = roads.guitar.filter(({ winter, chords, songs: [first] }) => !winter && chords.length && first.view === 'chords').flatMap((step) => step.songs.map((entry, nth) => ({ step, entry, nth })).filter(({ nth }) => step.songs[nth].view === 'chords' && written.find(({ id }) => id === step.id).songs[nth].carol));
+    for (const { step, entry, nth } of pairs) {
+      const at = roads.guitar.filter(({ winter }) => !winter).indexOf(step);
+      const [before, after] = await Promise.all([eve, +new Date(2027, 10, 1, 0, 10)].map(async (now) => {
+        const { page, close } = await openWith('guitar', [{ part: 'song', kind: 'song', step: step.id, nth, song: songKey(entry), minutes: 4 }], player('guitar', at, { changes: {}, tempos: {} }, eve), now);
+        const text = await page.locator('main.bp-look').innerText();
+        await close();
+        return text.replace(/\s+/g, ' ');
+      }));
+      if (before !== after) other.push(`${step.id}: ${before.slice(0, 200)}, and then ${after.slice(0, 200)}`);
+    }
+    ok(pairs.length > 5 && !other.length, 'A song that a session was begun with is the same when it is picked up after midnight', other.join(' | ') || `${pairs.length} songs`);
     // What was learned with chords outside winter is offered by heart in winter as well.
     const own = written.filter(({ winter }) => !winter);
     const at = own.findIndex(({ drills }) => drills.some(({ kind }) => kind === 'heart'));
@@ -451,5 +476,5 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(all.includes(name), `In winter ${name}, learned in the spring, is offered by heart`, all.join());
   }
 
-  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols).then(otherSeason).then(turn)]);
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols).then(otherSeason).then(firstEvening).then(turn)]);
 };

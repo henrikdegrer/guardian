@@ -71,7 +71,7 @@ The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are f
 ## Tests
 
 ```
-node tools/tests/lessons.mjs                    # plays both roads many times, without a browser
+node tools/tests/lessons.mjs                    # plays both roads many times, without a browser; with --guitar in half the time
 node tools/tests/lessons.mjs --evenings         # writes tools/tests/evenings.json anew when a step of the piano has changed: read what is different in it
 node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
 node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
@@ -81,6 +81,7 @@ node tools/tests/band.mjs                       # plays every tune with a clock 
 node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers
 node tools/tests/tunes.mjs                      # holds the tab of the guitar and the notes of the piano against each other, song by song
 node tools/tests/guitar-words.mjs               # holds what the guitar's steps say about their songs against the songs, in winter and outside winter
+node tools/tests/tab.mjs                        # works out every page of tab at four sizes: what can be read, and that no name, word or rest gets lost
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
 APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
 ```

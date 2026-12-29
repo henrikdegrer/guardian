@@ -103,9 +103,10 @@
 #   verse of the choir are left out, so the refrain comes after 8 bars. The answers of the choir in bars 16 and 20 stand where the sopranos sing them,
 #   an octave lower than in the piano score. Under bars 4 to 6 the opera has G minor; here A7 and D minor. The tune goes back to El arreglito by
 #   Sebastián Iradier, printed in 1863. Words, by Bizet himself: English Wikipedia.
-# Toreador Song: the refrain. A part for flute, an easy piano march and a ring tone agree, and two full piano scores of the prelude have the same notes
-#   with small turns in bars 9 to 11. Moved from F to C, so that there are no barre chords. Bar 5 has a second D for the words, as the ring tone has.
-#   Words: English Wikipedia.
+# Toreador Song: the refrain. A part for flute has the same notes, with short rests after some long ones. An easy piano march and a ring tone have the
+#   same keys: the march ends bar 7 with two even notes, and the lengths of the ring tone are its own. Two full piano scores of the prelude have small
+#   turns in bars 9 to 11, and the one in the Mutopia Project has no sharp in bar 9 and no last note in bar 11. Moved from F to C, so that there are no
+#   barre chords. Bar 5 has a second D for the words, as the ring tone has. Words: English Wikipedia.
 # Eine kleine Nachtmusik: three editions of the first violin agree, bars 1 to 17, without trills and grace notes. Bar 18 is one long note as an
 #   ending; in the score the music goes on. Bars 11 to 18 lie an octave higher than in the score, as in a lead sheet, or they would go down to the
 #   lowest string.
