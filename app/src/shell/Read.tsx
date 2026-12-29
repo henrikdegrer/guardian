@@ -47,7 +47,7 @@ const nothing = () => undefined;
 export function Read({ lessons, progress, now, step, from, onBack }: ReadProps) {
   const { instrument, steps, songs } = lessons;
   // The number the step had on the Road when the page was opened.
-  const [number] = useState(() => road(steps, now, progress).indexOf(step) + 1);
+  const [number] = useState(() => road(steps, now, progress).findIndex(({ id }) => id === step.id) + 1);
   const pages = useMemo(() => pagesOf(step), [step]);
   const [at, setAt] = useState(() => Math.max(0, pages.findIndex(({ kind }) => kind === from)));
   const page = pages[at];

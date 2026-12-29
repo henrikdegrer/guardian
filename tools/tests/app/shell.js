@@ -473,7 +473,7 @@ module.exports = async ({ ok, newPage, site }) => {
       ok((await text('.bp-move h1')) === 'Skip to step 10?', 'It opens the page before the skip, and a double tap skips nothing', await text('main'));
       const said = await text('.bp-move .bp-card');
       ok(/You leave out Step 9 · C and Am New chords: Am, C, Fmaj7 /.test(said) && /You did 2 of about 12 sessions/.test(said) && /You land on Step 10 · Never a late beat Goal: get through a whole song/.test(said), 'The page says what is left out and where the player lands', said);
-      ok(/Songs: Riptide, Little Drummer Boy, Amazing Grace and 3 more You did/.test(said) && (await page.locator('.bp-move .chordbox').count()) === 3, 'With its chord boxes and its songs, of which three are named and the rest are counted', said);
+      ok(/Songs: Riptide, Have You Ever Seen the Rain, Amazing Grace and 3 more You did/.test(said) && (await page.locator('.bp-move .chordbox').count()) === 3, 'With its chord boxes and its songs, of which three are named and the rest are counted', said);
       ok(said.includes('A step you leave out is not lost. It comes back once as a short check, after a week. On the Road you can take it after all.'), 'And that a step that is left out is not lost');
       ok(!brassy(await colours(page, '.bp-move [data-do=skip]')) && (await text('.bp-move [data-do=skip]')) === 'Skip to step 10' && (await page.locator('.bp-move .bp-main').count()) === 0, 'The button that skips names the step and is not brass', (await colours(page, '.bp-move [data-do=skip]')).join());
       ok(whole(await read('guitair.lessons')) === whole(before) && !(await read('guitair.moved')), 'Nothing is stored before the button that skips');

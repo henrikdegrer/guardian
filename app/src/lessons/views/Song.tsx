@@ -14,7 +14,7 @@ import { opening } from '../../piano/stand';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { currentStep, mainSongs, songsDue } from '../plan';
-import { chordsNeeded, firstSongs, hardBars, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songKey, tempoToday } from '../songs';
+import { chordsNeeded, firstSongs, hardBars, inAnyTime, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songKey, tempoToday } from '../songs';
 import type { Click, StepSong } from '../types';
 import { Choice, Five } from './answers';
 import { BarPick, Speed, StrumPick } from './controls';
@@ -288,7 +288,7 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   const { steps, progress } = stage;
   const step = currentStep(steps, progress, stage.now());
   const reached = steps.filter((s) => s === step || progress.done[s.id]);
-  const known = reached.flatMap((s) => s.songs).filter(({ id }) => id === song.id);
+  const known = reached.flatMap(inAnyTime).filter(({ id }) => id === song.id);
   if (song.piano) {
     // Someone who knows a whole tune does not get only the bars that are new.
     const whole = known.filter(({ bars, part, hand }) => !bars && !part && !hand);
@@ -304,7 +304,7 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   // The steps before the one with whole tunes have easier forms than the first evening.
   const easier = steps.slice(0, steps.findIndex(({ id }) => id === 'tune-from-tab'));
   const early = playedFirst(song, progress);
-  if (early && !reached.some((s) => !easier.includes(s) && s.songs.some(({ id }) => id === song.id))) return early;
+  if (early && !reached.some((s) => !easier.includes(s) && inAnyTime(s).some(({ id }) => id === song.id))) return early;
   const tempos = [Math.max(40, Math.round((song.tempo * 0.7) / 2) * 2), song.tempo];
   if (!entry) return { id: song.id, how: '', view: song.chords.some((bar) => bar.trim()) ? 'chords' : 'tune', tempos };
   if (entry.mine) {
@@ -332,7 +332,7 @@ const daysAgo = (at: number, now: number) => {
 };
 
 /** Carols wait for winter. Until then the player gets the other songs of these. */
-const inTime = (stage: ReturnType<typeof useStage>, ids: string[]) => {
+export const inTime = (stage: ReturnType<typeof useStage>, ids: string[]) => {
   const carol = (id: string) => !isWinter(stage.now()) && stage.songs.find((s) => s.id === id)?.shelf === 'xmas';
   return { others: ids.filter((id) => !carol(id)), carols: ids.filter(carol) };
 };
@@ -360,6 +360,8 @@ export function OldPart({ then, away }: { then: string; away: boolean }) {
 
 /** For someone who has played nothing in the app yet: songs that many people know. At the piano they are the same all year, so none of them is a carol. */
 const WELL_KNOWN = { guitar: ['oj', 'sn', 'am'], piano: ['gn', 'oj', 'sa'] };
+/** On the guitar these come before a carol outside winter. */
+const NO_CAROLS = ['sa', 'ag'];
 
 /** The last minutes: anything the player likes. */
 export function LikedPart({ then, step, first }: { then: string; step?: string; first?: boolean }) {
@@ -379,7 +381,7 @@ export function LikedPart({ then, step, first }: { then: string; step?: string; 
   // Some steps have few songs that are no carols. Then another song that the player likes comes before the carols.
   const near = inTime(stage, step && !whole ? stepOf(stage, step).songs.map((entry) => entry.id) : WELL_KNOWN[stage.instrument]);
   const early = first && !piano ? firstSongs(stage.now()) : [];
-  const list = (early.length ? early.map(({ id }) => id) : [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near.others, ...liked, ...near.carols])]).flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
+  const list = (early.length ? early.map(({ id }) => id) : [...new Set([...own.slice(0, 1), ...due, ...liked.slice(0, 2), ...near.others, ...liked, ...(near.carols.length && !piano ? NO_CAROLS : []), ...near.carols])]).flatMap((id) => stage.songs.find((s) => s.id === id) ?? []).slice(0, 3);
   if (entry) return <SongPlay key={entry.id} entry={entry} then={then} done={stage.next} free />;
   const fun = step ? stepOf(stage, step).fun : undefined;
   return (

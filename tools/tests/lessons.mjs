@@ -6,8 +6,8 @@
 // add up, none may ask them for something no card has shown, none may be held up by long pauses, and what an older version
 // of the app has stored must do no harm. The first numbers that are kept for good, the sessions of a week and what the last
 // page of a session says have their checks after that, and so have the numbers of the page "So far" and the pages of a step
-// that is read on the Road. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--keep <folder>]
-// With --keep the progress of the first player before every session goes into files, as starting points for the browser.
+// that is read on the Road. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--guitar] [--keep <folder>]
+// With --guitar the walks at the piano are left out, which takes half the time. With --keep the progress of the first player before every session goes into files, as starting points for the browser.
 // Those of the piano go into a folder beside it, whose name ends with -piano.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,10 +22,13 @@ globalThis.window = { localStorage: { getItem: (key) => kept.get(key) ?? null, s
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ steps }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store, { TILES }, move, picks, shellSongs, made] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts', 'lessons/tiles.ts', 'shell/move.ts', 'shell/road.ts', 'shell/songs.ts', 'lessons/made.ts'].map(load));
+const [{ steps: written }, { steps: pianoSteps }, { pianoLibrary }, plan, days, pieces, strum, store, { TILES }, move, picks, shellSongs, made] = await Promise.all(['lessons/guitar.ts', 'lessons/piano/road.ts', 'lessons/piano/songs.ts', 'lessons/plan.ts', 'lessons/day.ts', 'lessons/songs.ts', 'lib/strum.ts', 'lib/progress.ts', 'lessons/tiles.ts', 'shell/move.ts', 'shell/road.ts', 'shell/songs.ts', 'lessons/made.ts'].map(load));
 const [last, goals, week, sofar, { PIANO }] = await Promise.all(['lessons/last.ts', 'lib/goal.ts', 'shell/Week.tsx', 'lib/sofar.ts', 'lessons/things.ts'].map(load));
 const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json'), 'utf8'));
 const songs = new Map(library.songs.map((song) => [song.id, song]));
+// On the guitar a carol is in its step only in winter. For the rest of the year another song has its place. So this road has two
+// forms, and what is about songs is checked in both. Where nothing else is said, `steps` is the one for most of the year.
+const [steps, stepsInWinter] = [false, true].map((cold) => pieces.inItsTime(written, cold));
 const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
 const SKETCHES = ['strings', 'first-tab', 'read-box', 'frets', 'blocks', 'loops', 'capo', 'angle', 'small', 'land', 'covered', 'swap', 'five'];
 
@@ -121,7 +124,7 @@ function checkAlone(step, i, taught) {
   if (/when the click came back/.test(ask)) need(by((tool) => tool.click === 'drop'), `the click never falls silent for "${ask}"`);
   if (/while you read/.test(ask)) need(read, `nothing to read for "${ask}"`);
   if (/tries|ring when you pick|one by one/.test(ask)) need(by((tool) => tool.kind === 'strings'), `no strings to pick for "${ask}"`);
-  if (/the song|Jingle Bells|the tune of When the Saints/.test(ask)) need(by((tool) => tool.kind === 'song') || /song/.test(task), `no song for "${ask}"`);
+  if (/the song|the tune of When the Saints/.test(ask)) need(by((tool) => tool.kind === 'song') || /song/.test(task), `no song for "${ask}"`);
   if (/blues/.test(ask)) need(by((tool) => tool.song?.id === 'bl'), `no blues for "${ask}"`);
 }
 
@@ -225,6 +228,7 @@ function checkMinutes(tool, name, turn) {
 
 /** The chords that are on the road in every month. A winter step is only there in winter. */
 const allYear = new Set();
+const isCarol = ({ id }) => songs.get(id)?.shelf === 'xmas';
 
 /** Everything above, for one step. `taught` are the chords of all steps up to this one. */
 function checkScreenAndSound(step, taught) {
@@ -233,7 +237,7 @@ function checkScreenAndSound(step, taught) {
   for (const entry of entriesOf(step)) {
     const song = songs.get(entry.id);
     if (!song) continue;
-    // Every song of a step that is on the road all year can come in any month, a carol too: it only waits behind the others.
+    // A step that is on the road all year can also be reached in winter by somebody who has left the winter step out.
     const winterOnly = pieces.chordsNeeded(song, entry).filter((chord) => taught.has(chord) && !allYear.has(chord));
     need(step.winter || !winterOnly.length, `${song.title} (${entry.view}) is played in every month and needs ${winterOnly.join(', ')}, which only a winter step teaches: outside winter no card has shown it`);
     checkPlays(entry);
@@ -250,14 +254,17 @@ function checkScreenAndSound(step, taught) {
 /** The app plays and counts. It must never say that it heard or saw the player. */
 const PRETENDS = /\b(the app|it|we|i)\s+(hears?|heard|listens?|listened|sees?|saw|notices?|noticed|detects?|recogni[sz]es?)\b/i;
 const everyText = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(everyText) : []);
+/** What names a carol. */
+const CAROLS = new RegExp(`\\b(carols?|christmas|winter|jingle|${library.songs.filter(({ shelf }) => shelf === 'xmas').map(({ title }) => title.replace(/[^\p{L}\p{N}' ]/gu, '.')).join('|')})\\b`, 'iu');
 /** The tone of every text on both roads: it hears nothing, and it has no dash as a pause and no exclamation mark. One song has a mark in its title. */
 const checkTone = (step) => { for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!/[\u2013\u2014]| - |  /.test(text), `odd dash or space: ${text}`); need(!text.replaceAll('Oh! Susanna', '').includes('!'), `an exclamation mark: ${text}`); } };
 
 const taught = new Set();
 const ids = new Set();
 let stage = 0;
-steps.forEach((step, n) => {
-  where = `step ${n + 1} (${step.id})`;
+/** Everything that one step of the guitar has to keep. `cold`: in the form for the winter. */
+const checkStep = (cold) => (step, n) => {
+  where = `step ${n + 1} (${step.id})${cold ? ' in winter' : ''}`;
   need(!ids.has(step.id), 'the id is used twice');
   ids.add(step.id);
   need(STAGES.indexOf(step.stage) >= stage, `the stage ${step.stage} comes too late`);
@@ -295,8 +302,16 @@ steps.forEach((step, n) => {
   for (const entry of step.songs) { checkSong(entry, taught); need(words(entry.how) <= 45, `${entry.id}: "how" has ${words(entry.how)} words`); }
   const kinds = new Set(step.songs.map((entry) => entry.view));
   need(kinds.size === 2 || n === 0, 'only one kind of song');
-  const outside = (list) => list.filter((entry) => songs.get(entry.id)?.shelf !== 'xmas').length;
+  const outside = (list) => list.filter((entry) => !isCarol(entry)).length;
   need(step.winter || n === 0 || (outside(plan.mainSongs(step)) > 0 && outside(plan.otherSongs(step)) > 0), 'nothing to play but carols');
+  // No carol outside winter: not as a song, and not on a card, in an exercise or in the check, which are the same all year.
+  if (!step.winter) {
+    need(cold || !step.songs.some(isCarol), `outside winter it has ${step.songs.filter(isCarol).map(({ id }) => songs.get(id).title).join(', ')}`);
+    const { songs: own, resting: _, from: __, ...rest } = step;
+    need(!entriesOf({ ...step, songs: [] }).some(isCarol), `a carol in an exercise or in the check: ${entriesOf({ ...step, songs: [] }).filter(isCarol).map(({ id }) => id)}`);
+    const named = everyText([rest, cold ? [] : own]).filter((text) => CAROLS.test(text));
+    need(!named.length, `a carol outside winter: ${named.join(' | ')}`);
+  }
   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
   // The number that lets the player go on is the same in the question, in the exercise and in a review.
   const go = Number(/(\d+) or more changes/.exec(step.enough[0])?.[1]);
@@ -305,12 +320,38 @@ steps.forEach((step, n) => {
   need(step.from.length >= 2 && step.from.every(([, page]) => /^https:\/\//.test(page)), 'the sources');
   checkTone(step);
   checkScreenAndSound(step, taught);
-});
+};
+for (const cold of [true, false]) {
+  for (const set of [taught, ids, allYear]) set.clear();
+  stage = 0;
+  (cold ? stepsInWinter : steps).forEach(checkStep(cold));
+}
+
+// A carol and the song that has its place in the other months are played in the same way, so the step is the same step.
+for (const [n, step] of written.entries()) {
+  where = `step ${n + 1} (${step.id})`;
+  const [year, winter] = [steps[n], stepsInWinter[n]];
+  need(!step.winter || !step.resting, 'a winter step has no other season');
+  need(step.songs.every((entry) => !entry.carol?.carol), 'a carol with a carol');
+  for (const [i, { carol, ...song }] of step.songs.entries()) {
+    if (!carol) { need(step.winter || !isCarol(song), `${song.id} is a carol, and nothing has its place outside winter`); continue; }
+    const name = `${songs.get(song.id)?.title} in the place of ${songs.get(carol.id)?.title}`;
+    need(isCarol(carol) && !isCarol(song), `${name}: which of them is the carol?`);
+    need(carol.view === song.view && !carol.last === !song.last && (carol.level ?? 0) === (song.level ?? 0), `${name}: one is a tune and one has chords, or one stands at the end`);
+    // The strum may also be the one that the step has in its other songs.
+    const strums = [carol, ...step.songs.filter((other) => !other.carol)].map((other) => other.strum);
+    need(strums.includes(song.strum) || songs.get(carol.id).beats !== songs.get(song.id).beats, `${name}: another strum, ${song.strum} and not ${carol.strum}`);
+    need(year.songs[i].id === song.id && !year.songs[i].carol && winter.songs[i].id === carol.id && winter.songs[i].how === carol.how, `${name}: the place in the two seasons`);
+    need(pieces.inAnyTime(year).some((entry) => entry.how === carol.how) && pieces.inAnyTime(winter).some((entry) => entry.how === song.how), `${name}: the one that waits is lost`);
+  }
+  need(['mainSongs', 'otherSongs'].every((list) => plan[list](year).map((entry) => year.songs.indexOf(entry)).join() === plan[list](winter).map((entry) => winter.songs.indexOf(entry)).join()), 'the songs with the main thing are not the same ones in winter');
+  need(new Set(year.songs.map((entry) => pieces.songKey(entry))).size === year.songs.length && new Set(winter.songs.map((entry) => pieces.songKey(entry))).size === winter.songs.length, 'two songs that cannot be told apart');
+}
 
 if (process.argv.includes('--read')) {
   for (const [n, step] of steps.entries()) {
     console.log(`\n${n + 1}. ${step.title} (${step.sessions}) ${step.chords.join(' ')}`);
-    for (const entry of step.songs) { const song = songs.get(entry.id); console.log(`   ${entry.view.padEnd(6)} ${song.title}, ${entry.view === 'tune' ? `level ${entry.level}` : pieces.simplified(song, entry).chords.join(' | ')}  ${entry.tempos.join(' ')}`); }
+    for (const entry of [...step.songs, ...(step.resting ?? [])]) { const song = songs.get(entry.id); console.log(`   ${entry.view.padEnd(6)} ${song.title}, ${entry.view === 'tune' ? `level ${entry.level}` : pieces.simplified(song, entry).chords.join(' | ')}  ${entry.tempos.join(' ')}`); }
   }
   console.log('');
 }
@@ -320,9 +361,12 @@ if (process.argv.includes('--read')) {
 const DAY = 86_400_000;
 const PRACTISED = ['drill', 'again', 'cold', 'line', 'spot', 'song', 'other'];
 
-/** Everything that walks one of the two roads. */
-function walkerOf(course) {
-  const { instrument, steps, songs: list } = course;
+/** Everything that walks one of the two roads. A course that has another form in winter gives it with `at`. */
+function walkerOf(given) {
+  const { instrument, songs: list } = given;
+  let course = given;
+  let { steps } = given;
+  const turnTo = (now) => { course = given.at?.(now) ?? given; ({ steps } = course); };
   const songs = new Map(list.map((song) => [song.id, song]));
   const piano = instrument === 'piano';
   const LONG = plan.MINUTES[instrument];
@@ -420,6 +464,8 @@ function walkerOf(course) {
     if (block.kind === 'song' || block.kind === 'other') {
       const entry = step.songs[block.nth];
       if (!need(entry, `no song for ${step.id}`)) return progress;
+      // A winter step that was begun is finished, also when January is over.
+      need(piano || !isCarol(entry) || pieces.isWinter(now) || (step.winter && !progress.done[step.id]), `${songs.get(entry.id).title} of ${step.id} on ${new Date(now).toDateString()}`);
       const song = songs.get(entry.id);
       const rungs = strum.rungsTo(song.beats, entry.strum);
       const marks = entry.view === 'chords' && !piano ? rungs[pieces.rungToday(song, entry, step.chords.length > 0, progress)] : undefined;
@@ -450,6 +496,7 @@ function walkerOf(course) {
     let progress = { ...store.noProgress(), start: player.start };
     let now = player.from;
     let count = 0;
+    turnTo(now);
     const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {}, out: [], pages: [] };
     const met = new Set();
     // A player who ticks tiles before the first session begins where the tiles say.
@@ -459,6 +506,7 @@ function walkerOf(course) {
     let cameBack = -9;
     for (; count < player.limit && plan.currentStep(steps, progress, now); count++) {
       if (player.pause?.at === count) now += player.pause.days * DAY;
+      turnTo(now);
       // A skip in the middle of the road: over the step of today, as "Skip ahead" does it.
       if (player.skips?.includes(count)) { const [skip] = move.skipsFrom(course, progress, now); if (skip) progress = skip.after; }
       const earned = Object.keys(progress.done).filter((id) => store.isFinished(progress, id));
@@ -554,6 +602,7 @@ function walkerOf(course) {
       now += player.every * DAY;
     }
     where = called;
+    turnTo(now);
     const left = plan.road(steps, now).filter((step) => !progress.done[step.id]);
     need(player.unfinished || !left.length, `not finished after ${count} sessions: ${left.map((s) => s.id)}`);
     need(!Object.values(progress.gaps).length || player.unfinished || left.length === 0, 'gaps are left');
@@ -591,8 +640,12 @@ function walkerOf(course) {
    */
   function open() {
     let count = 0;
-    for (const [at, step] of steps.entries()) for (const other of steps.slice(0, at)) for (const item of other.check.items.keys()) {
-      const now = step.winter || other.winter ? YULE : SPRING;
+    for (const now of given.at ? [SPRING, YULE] : [SPRING]) for (const at of steps.keys()) for (const nth of steps.slice(0, at).keys()) for (const item of steps[nth].check.items.keys()) {
+      turnTo(now);
+      const [step, other] = [steps[at], steps[nth]];
+      const cold = step.winter || other.winter;
+      // In winter only the steps come that are other ones then.
+      if (given.at ? (now === YULE) !== Boolean(cold || step.resting) && !(now === SPRING && step.resting && !cold) : false) continue;
       const way = plan.road(steps, now);
       const before = steps.slice(0, at).filter((one) => way.includes(one));
       const first = plan.cardsToday(step, store.noProgress()).length;
@@ -625,7 +678,7 @@ function walkerOf(course) {
   return { checkBlock, bodyOf, walk, winter, open };
 }
 
-const guitar = { instrument: 'guitar', steps, songs: library.songs };
+const guitar = { instrument: 'guitar', steps, songs: library.songs, at: (now) => ({ instrument: 'guitar', steps: pieces.isWinter(now) ? stepsInWinter : steps, songs: library.songs }) };
 const piano = { instrument: 'piano', steps: pianoSteps, songs: pianoLibrary };
 
 const YULE = Date.UTC(2026, 11, 23, 18);
@@ -637,29 +690,35 @@ const { walk, winter, open } = walkerOf(guitar);
 const fresh = walk({ name: 'from nothing, in spring', start: 'nothing', knows: 0, pace: 1.6, from: SPRING, every: 2.4, limit: 300, show, keep });
 for (const step of steps.filter((s) => fresh.seen.taught[s.id])) step.drills.forEach((drill, i) => need(step.sessions < 7 || fresh.seen.forms.has(`${step.id} ${i}`), `the exercise "${drill.name}" of ${step.id} never came`));
 // A step is played with different songs: nobody should hear the same one every evening.
+/** The songs of a step in the order they take turns, for most of the year and for the winter. */
+const listsOf = ({ id }) => [['song', plan.mainSongs], ['other', plan.otherSongs]].map(([kind, of]) => ({ kind, lists: [steps, stepsInWinter].map((road) => of(road.find((one) => one.id === id))) }));
 for (const step of steps.filter((s) => fresh.seen.taught[s.id])) {
-  for (const [kind, list] of [['song', plan.mainSongs(step)], ['other', plan.otherSongs(step)]]) {
+  for (const { kind, lists } of listsOf(step)) {
     const played = fresh.seen.songs[`${step.id} ${kind}`] ?? [];
     const stuck = played.some((id, i) => i >= 3 && played.slice(i - 3, i).every((other) => other === id));
     const finished = (entry) => (store.lastOf(fresh.progress.tempos[pieces.goalKey(songs.get(entry.id), entry)]) ?? 0) >= entry.tempos.at(-1);
-    need(!stuck || list.filter((entry) => !finished(entry)).length < 2, `${step.id}: the same song came more than three times in a row: ${played.join(' ')}`);
+    need(!stuck || lists.some((list) => list.filter((entry) => !finished(entry)).length < 2), `${step.id}: the same song came more than three times in a row: ${played.join(' ')}`);
   }
 }
 // The song a step is built around comes in it, and a step about a strum has the strum in its songs, also for slow hands.
 const STRUMS = steps.filter((step) => !step.chords.length && step.drills[0].kind === 'strum' && step.songs[0].view === 'chords');
 need(STRUMS.length >= 3, 'the steps about a strum');
 const twenty = { ...store.noProgress(), changes: Object.fromEntries([...taught].flatMap((a) => [...taught].map((b) => [store.pairName(a, b), [{ n: 20, at: 1 }]]))) };
-for (const step of STRUMS) for (const now of [YULE, SPRING]) {
+for (const { id } of STRUMS) for (const now of [YULE, SPRING]) {
+  const step = guitar.at(now).steps.find((one) => one.id === id);
   const entry = plan.songToday(step, plan.mainSongs(step), library.songs, twenty, now);
   const song = songs.get(entry.id);
-  where = `step ${steps.indexOf(step) + 1} (${step.id})`;
+  where = `step ${steps.findIndex((one) => one.id === id) + 1} (${id})`;
   need(pieces.rungToday(song, entry, false, twenty) === strum.rungsTo(song.beats, entry.strum).length - 1, `with 20 changes ${song.title} does not begin with the strum of the step`);
   need(pieces.tempoToday(song, entry, entry.strum, twenty) <= 66, `with 20 changes ${song.title} begins too fast`);
 }
 const strums = (walked) => { for (const step of STRUMS.filter((s) => walked.seen.taught[s.id])) { const list = walked.seen.strums[step.id] ?? []; need(list.filter(Boolean).length * 2 >= list.length, `${step.id}: only ${list.filter(Boolean).length} of ${list.length} songs had the strum of the step`); } };
 where = 'from nothing, in spring';
 strums(fresh);
-for (const step of steps.filter((s) => fresh.seen.taught[s.id])) for (const [kind, list] of [['song', plan.mainSongs(step)], ['other', plan.otherSongs(step)]]) need(!fresh.seen.songs[`${step.id} ${kind}`] || fresh.seen.songs[`${step.id} ${kind}`].includes(list[0].id), `${songs.get(list[0].id).title} never came in ${step.id}`);
+for (const step of steps.filter((s) => fresh.seen.taught[s.id])) for (const { kind, lists } of listsOf(step)) {
+  const played = fresh.seen.songs[`${step.id} ${kind}`];
+  need(!played || lists.some(([first]) => played.includes(first.id)), `${lists.map(([first]) => songs.get(first.id).title)} never came in ${step.id}`);
+}
 const player = walk({ name: 'plays a little, at Christmas', start: 'finding', knows: 7, pace: 2, from: YULE, every: 2.4, limit: 300, pause: { at: 6, days: 14 }, show });
 need(player.count < fresh.count, 'someone who plays already needs as long as someone who does not');
 walk({ name: 'knows everything', start: 'finding', knows: 20, pace: 9, from: YULE, every: 2.4, limit: 60, show });
@@ -737,7 +796,7 @@ where = 'the steps after the F chord';
   }
   // After a "not yet" the week goes to the exercise that trains what was missing, not to the first one of the step.
   for (const [ask, name] of [
-    ['Did at most two chords in each round come late?', 'Two hard pairs'], ['In bars 7 and 8 of Jingle Bells', 'The hop'], ['In the blues, did you find', 'The end of the blues'],
+    ['Did at most two chords in each round come late?', 'Two hard pairs'], ['Did your hand keep swinging when the chord changed?', 'Through the change'], ['From bar 4 to bar 5 of the blues', 'The hop'], ['In the last four bars, did you find', 'The end of the blues'],
     ['Did the strum go on while you read?', 'Talk over it'], ['Did the low G in bar 12 come right on beat 3?', 'The third line'], ['Was the tune louder than the low notes', 'As soft as you can'],
     ['Did you get from bar 1 to bar 12', 'Gubben Noak by ear'], ['Were at most three notes wrong?', 'Gubben Noak by ear'], ['Did the long C in bar 4 last', 'Only the rhythm'], ['Did the left hand find C, F and G', 'From low note to low note'],
     ['Did F come on the 1 of bar 9', 'Oh! Susanna, both hands'], ['Did you hold “le”', 'Into the long note'], ['Did you find Dm without looking it up?', 'One easy pair, one hard'], ['Were you as fast in the last line', 'When the click goes quiet'],
@@ -829,7 +888,7 @@ where = 'the first evening';
 // ---------- the same at the piano ----------
 
 if (keep) fs.mkdirSync(`${keep}-piano`, { recursive: true });
-if (piano.steps.length) {
+if (!process.argv.includes('--guitar')) {
   for (const step of piano.steps) { where = `piano, ${step.id}`; checkTone(step); }
   const { walk: play, winter: placed, open: asked } = walkerOf(piano);
   placed();
@@ -1205,8 +1264,8 @@ if (piano.steps.length) {
   }
 
   // --- a winter step that is finished ---
-  // At the piano all of its songs are carols. So the question about it waits for the next winter, and until then five minutes do
-  // not go back to it. With the guitar it comes back all year: its question is about the changes to a chord, and not about a song.
+  // Its songs are carols, so until the next winter five minutes do not go back to it. At the piano the question about it waits as
+  // well. With the guitar it comes back all year: it is about the changes to a chord, and not about a song.
   const JANUARY = Date.UTC(2027, 0, 3, 18);
   /** Every step up to this one was finished, the winter step on 3 January. Its songs were the last ones that were played. */
   const endedWith = ({ steps: all }, until) => {
@@ -1252,19 +1311,17 @@ if (piano.steps.length) {
       need(last.drills.every((_, form) => forms.includes(form)), `with ${lengths.join(' and ')} evenings in turn they bring only ${[...new Set(forms)].map((form) => last.drills[form].name).join(', ')}`);
     }
   }
-  {
-    where = 'piano, five minutes after the winter step';
-    const at = piano.steps.findIndex((step) => step.winter);
-    for (const [now, from] of [[JANUARY + DAY, piano.steps[at]], [JANUARY + 10 * DAY, piano.steps[at - 1]]]) {
-      const five = days.begin(piano, endedWith(piano, at + 1), now, 'short').blocks.filter(({ step }) => step);
-      need(five.map(({ kind }) => kind).join() === 'drill,song' && five.every(({ step }) => step === from.id), `on ${new Date(now).toDateString()} they are from ${five.map(({ kind, step }) => `${step} (${kind})`).join(' and ')}, not from ${from.id}`);
+  for (const course of [piano, guitar]) {
+    where = `${course.instrument}, five minutes after the winter step`;
+    const at = course.steps.findIndex((step) => step.winter);
+    for (const [now, nth] of [[JANUARY + DAY, at], [JANUARY + 10 * DAY, at - 1]]) {
+      const then = course.at?.(now) ?? course;
+      const from = then.steps[nth];
+      const five = days.begin(then, endedWith(then, at + 1), now, 'short').blocks.filter(({ step }) => step);
+      need(five.at(-1).kind === 'song' && five.at(-1).step === from.id, `on ${new Date(now).toDateString()} their song is from ${five.map(({ kind, step }) => `${step} (${kind})`).join(' and ')}, not from ${from.id}`);
+      if (course === piano) need(five.map(({ kind, step }) => `${kind} ${step}`).join() === `drill ${from.id},song ${from.id}`, `on ${new Date(now).toDateString()} they are from ${five.map(({ kind, step }) => `${step} (${kind})`).join(' and ')}`);
+      need(pieces.isWinter(now) || !isCarol(from.songs[five.at(-1).nth]), `a carol on ${new Date(now).toDateString()}`);
     }
-  }
-  {
-    where = 'guitar, five minutes after the winter step';
-    const at = guitar.steps.findIndex((step) => step.winter);
-    const five = days.begin(guitar, endedWith(guitar, at + 1), JANUARY + 10 * DAY, 'short').blocks.filter(({ kind }) => kind === 'song');
-    need(five.length === 1 && five[0].step === guitar.steps[at].id, `ten days later their song is from ${five.map(({ step }) => step)}, and on the guitar it is still from ${guitar.steps[at].id}`);
   }
   for (const course of [piano, guitar]) {
     where = `${course.instrument}, a year after the winter step`;
@@ -1272,14 +1329,14 @@ if (piano.steps.length) {
     const came = [];
     let progress = endedWith(course, course.steps.length);
     for (let now = JANUARY + 3 * DAY; now < JANUARY + 360 * DAY; now += 3 * DAY) {
-      progress = through(course, progress, now, 'long', ({ step }) => { if (step) came.push({ step, now }); });
+      progress = through(course.at?.(now) ?? course, progress, now, 'long', ({ step }) => { if (step) came.push({ step, now }); });
     }
     const back = came.filter(({ step }) => step === cold.id).map(({ now }) => now);
     need(back.some(pieces.isWinter), 'it does not come back in the next winter');
     need(back.every(pieces.isWinter) === (course === piano), `it comes back on ${back.map((now) => new Date(now).toDateString()).join(', ')}`);
     need(new Set(came.map(({ step }) => step)).size >= course.steps.length - 2, `only ${new Set(came.map(({ step }) => step)).size} steps come back in a year`);
   }
-} else console.log('piano: there are no steps yet');
+} else console.log('piano: its walks were left out');
 
 // ---------- what is stored by its place ----------
 

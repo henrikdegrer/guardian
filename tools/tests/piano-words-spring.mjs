@@ -454,7 +454,7 @@ says(song('moving-hand', 'cc'), 'G with 5, then 4, in bar 3, and D with 1, then 
   says(carol('jb'), 'You learn its first four bars by heart in an exercise, so look at the page only from bar 5 on', [drills[0].name, drawn(drills[0].show.staff.r).length], ['First lines by heart', 4]);
   says(carol('jb'), 'Then come F, C, G7 and G7', row('jb', 5, 8), 'F, C, G7, G7');
   // The guitar has the same notes with the same lengths, and there 144 is called nearly as fast as people sing it. Twice 88 is a little more.
-  const { tempos: quick } = guitar.flatMap((one) => one.songs).find(({ id, how }) => id === 'jb' && how.includes('nearly as fast as people sing it'));
+  const { tempos: quick } = guitar.flatMap((one) => one.songs).map((entry) => entry.carol ?? entry).find(({ id, how }) => id === 'jb' && how.includes('nearly as fast as people sing it'));
   says(carol('jb'), 'At 88 it goes half as fast as people sing it', [last(songs.find(({ id }) => id === 'jb')?.tempos ?? []), last(quick) < 2 * 88 && last(quick) > 1.6 * 88], [88, true]);
   const broken = (id, from, to) => uniq(range(from, to).map((bar) => `${chords(id, bar)}: ${left(id, bar, 5).map(kf).join(' ')}`)).sort();
   says(carol('sn'), 'The left hand rocks as in Brahms’ Lullaby', broken('sn', 1, 22), broken('bra', 1, 15));

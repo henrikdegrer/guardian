@@ -74,7 +74,9 @@ module.exports = async ({ ok, newPage, site }) => {
   globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
   const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
   const load = async (file) => (await runnerImport(path.resolve(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-  const roads = { guitar: (await load('lessons/guitar.ts')).steps, piano: (await load('lessons/piano/road.ts')).steps };
+  // It is March. The carols of the guitar wait for winter, and other songs have their places.
+  const { inItsTime } = await load('lessons/songs.ts');
+  const roads = { guitar: inItsTime((await load('lessons/guitar.ts')).steps, false), piano: (await load('lessons/piano/road.ts')).steps };
   const { toSong } = await load('lib/sheet.ts');
   const suffix = (instrument) => (instrument === 'piano' ? '.piano' : '');
 
@@ -186,7 +188,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- in the lessons ----------
   const LESSONS = [
     ['piano', 'tune-by-ear', ({ id, bars }) => id === 'jb' && !bars, 'a tune'], ['piano', 'two-whole-songs', ({ id }) => id === 'lb', 'the left hand alone'], ['piano', 'songs-from-chords', ({ id }) => id === 'kh', 'a short song from chords'], ['piano', 'songs-from-chords', ({ id }) => id === 'cr', 'a long song from chords'],
-    ['guitar', 'tune-from-tab', ({ id, view }) => id === 'jb' && view === 'tune', 'a tab'], ['guitar', 'never-a-late-beat', ({ id }) => id === 'pf', 'the chords of a long song'], ['guitar', 'two-chords-one-song', ({ id }) => id === 'hn', 'the chords of a short song'],
+    ['guitar', 'tune-from-tab', ({ id, view }) => id === 'gn' && view === 'tune', 'a tab'], ['guitar', 'never-a-late-beat', ({ id }) => id === 'pf', 'the chords of a long song'], ['guitar', 'two-chords-one-song', ({ id }) => id === 'hn', 'the chords of a short song'],
   ];
   const inALesson = async ([instrument, step, is, what]) => {
     const nth = roads[instrument].find(({ id }) => id === step).songs.findIndex(is);
@@ -216,7 +218,7 @@ module.exports = async ({ ok, newPage, site }) => {
   // ---------- before the music, in the lessons ----------
   // The notes are as large there as they can be. The fingers come at once only where the page has room for both.
   const BEFORE = [
-    ['piano', 'sit-and-sound', 'oj', 'tune'], ['piano', 'c-and-g7', 'oj', 'tune'], ['piano', 'christmas-set', 'sn', 'tune'], ['guitar', 'tunes-down-and-up', 'ds', 'tune'], ['guitar', 'strum-with-a-gap', 'os', 'tune'], ['guitar', 'five-songs-by-heart', 'kh', 'chords'], ['guitar', 'one-finger-stays', 'uh', 'chords'], ['guitar', 'steady-hand', 'ld', 'chords'],
+    ['piano', 'sit-and-sound', 'oj', 'tune'], ['piano', 'c-and-g7', 'oj', 'tune'], ['piano', 'christmas-set', 'sn', 'tune'], ['guitar', 'tunes-down-and-up', 'ds', 'tune'], ['guitar', 'strum-with-a-gap', 'os', 'tune'], ['guitar', 'five-songs-by-heart', 'kh', 'chords'], ['guitar', 'one-finger-stays', 'os', 'chords'], ['guitar', 'steady-hand', 'sa', 'chords'],
   ];
   const beforeItPlays = async () => {
     const wrong = [];
@@ -240,7 +242,7 @@ module.exports = async ({ ok, newPage, site }) => {
   /** The iPad is turned while a page is open. It gets the width of the screen again, and so does everything on it. */
   const turned = async () => {
     const wrong = [];
-    for (const [instrument, id, step] of [['piano', 'bra', 'play-through'], ['piano', 'lb', 'two-whole-songs'], ['guitar', 'ag'], ['guitar', 'cr'], ['guitar', 'jb', 'tune-from-tab']]) for (const where of step ? ['stand', 'lesson'] : ['stand']) {
+    for (const [instrument, id, step] of [['piano', 'bra', 'play-through'], ['piano', 'lb', 'two-whole-songs'], ['guitar', 'ag'], ['guitar', 'cr'], ['guitar', 'oj', 'tune-from-tab']]) for (const where of step ? ['stand', 'lesson'] : ['stand']) {
       const tools = where === 'stand' ? await open(instrument, SIZES[0]) : await lesson(instrument, step, roads[instrument].find((one) => one.id === step).songs.findIndex((one) => one.id === id && !one.bars), SIZES[0]);
       if (where === 'stand') await tools.song(id);
       const wide = () => tools.page.evaluate(() => { const [sheet, area] = [document.querySelector('.bp-page'), document.querySelector('.bp-paper, .bp-peek')].map((el) => el.getBoundingClientRect()); return sheet.right > area.right + 1 || sheet.right > innerWidth; });
@@ -260,7 +262,7 @@ module.exports = async ({ ok, newPage, site }) => {
    * edge says where the next row stands until the last bar of all. */
   const TWICE = [
     ['piano', 'tune-by-ear', ({ id, bars }) => id === 'jb' && !bars, SIZES[0]], ['piano', 'pedal', ({ id }) => id === 'bra', SIZES[1]],
-    ['guitar', 'tune-from-tab', ({ id, view }) => id === 'jb' && view === 'tune', SIZES[1]], ['guitar', 'c-and-am', ({ id, view }) => id === 'ag' && view === 'chords', SIZES[0]],
+    ['guitar', 'tune-from-tab', ({ id, view }) => id === 'gn' && view === 'tune', SIZES[1]], ['guitar', 'c-and-am', ({ id, view }) => id === 'ag' && view === 'chords', SIZES[0]],
   ];
   const theSecondRound = async ([instrument, step, is, size]) => {
     const nth = roads[instrument].find(({ id }) => id === step).songs.findIndex(is);

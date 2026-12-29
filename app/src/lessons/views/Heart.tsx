@@ -9,10 +9,10 @@ import { useMusic, type Music } from '../../music/useMusic';
 import { DOUBLE_TAP } from '../../piano/hooks';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
-import { songKey, tempoToday } from '../songs';
+import { inAnyTime, songKey, tempoToday } from '../songs';
 import type { StepSong } from '../types';
 import { Speed } from './controls';
-import { SongCards } from './Song';
+import { SongCards, inTime } from './Song';
 import { lineOf, useStage, type Stage } from './stage';
 
 const ROUNDS = ['With the chart', 'Without the chart', 'With the chart again'];
@@ -84,10 +84,10 @@ function HeartSong({ entry, song, once, then, done, onOther }: { entry: StepSong
 export function Heart({ title, say, entries, once = false, then, done }: { title: string; say?: string; entries: StepSong[]; once?: boolean; then: string; done: () => void }) {
   const stage = useStage();
   const [chosen, setChosen] = useState<StepSong | null>(null);
-  // Only the way a finished step or this one plays a song. The ones that went through with chords come first.
+  // Only the way a finished step or this one plays a song. The ones that went through with chords come first. Carols wait for winter.
   const list = useMemo(() => {
-    const all = [...stage.steps.filter((step) => stage.progress.done[step.id]).flatMap((step) => step.songs), ...entries].filter((entry) => entry.view === 'chords' && !entry.mine);
-    return [...new Set(all.map((entry) => entry.id))].flatMap((id) => {
+    const all = [...stage.steps.filter((step) => stage.progress.done[step.id]).flatMap(inAnyTime), ...entries].filter((entry) => entry.view === 'chords' && !entry.mine);
+    return inTime(stage, [...new Set(all.map((entry) => entry.id))]).others.flatMap((id) => {
       const entry = [...all].reverse().find((e) => e.id === id);
       const song = stage.songs.find((s) => s.id === id);
       return entry && song ? [{ entry, song, last: reachedWith(stage, song, entry)?.tempo ?? 0, times: stage.progress.songs[id]?.times ?? 0 }] : [];

@@ -102,6 +102,8 @@ export interface StepSong {
   last?: boolean;
   /** It waits until so many cards of its step were shown. */
   after?: number;
+  /** In winter this carol comes in its place. It teaches the same, and has its own words and speeds. */
+  carol?: StepSong;
 }
 
 export type Exercise =
@@ -210,6 +212,8 @@ export interface Step {
    */
   order?: number[];
   songs: StepSong[];
+  /** The songs that wait for their season: the carols, or in winter the songs whose places they take. No session brings them. */
+  resting?: StepSong[];
   /** Questions that say whether it is good enough to go on. They ask for less than the check. */
   enough: string[];
   note?: string;

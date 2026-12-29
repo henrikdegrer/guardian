@@ -8,6 +8,7 @@ import type { Step } from './lessons/types';
 import { steps as guitarSteps } from './lessons/guitar';
 import { steps as pianoSteps } from './lessons/piano/road';
 import { asSong, pianoLibrary } from './lessons/piano/songs';
+import { inItsTime, isWinter } from './lessons/songs';
 import { Session } from './lessons/views/Session';
 import { keepAnswer } from './lib/draft';
 import { loadChoice, otherThan, saveChoice } from './lib/instrument';
@@ -69,16 +70,21 @@ const DELETE_TROUBLE = 'The song could not be deleted. Please try again.';
 const WRITE_TROUBLE = 'This device keeps nothing for the app at the moment, so your progress is lost when you close it. Check that the browser is not in private mode and has free space.';
 const MARKS: Record<ImportStatus, string | undefined> = { idle: undefined, reading: 'Claude is reading', ready: 'Claude has read your song', failed: 'The reading failed' };
 
-/** The road of each instrument, and the songs that come with the app for it. */
-const COURSES: Record<Instrument, Lessons> = {
-  guitar: { instrument: 'guitar', steps: guitarSteps, songs: library.songs },
-  piano: { instrument: 'piano', steps: pianoSteps, songs: pianoLibrary },
-};
+/** The songs that come with the app for each instrument, and its road, for most of the year and for the winter. */
+const LIBRARIES: Record<Instrument, Song[]> = { guitar: library.songs, piano: pianoLibrary };
+const roadsOf = (steps: Step[]) => ({ year: inItsTime(steps, false), winter: inItsTime(steps, true) });
+const ROADS: Record<Instrument, ReturnType<typeof roadsOf>> = { guitar: roadsOf(guitarSteps), piano: roadsOf(pianoSteps) };
+/** What the app has for an instrument at this time of the year. */
+const courseOf = (instrument: Instrument, now: number): Lessons => ({ instrument, steps: ROADS[instrument][isWinter(now) ? 'winter' : 'year'], songs: LIBRARIES[instrument] });
 const instrumentOf = (song: OwnSong): Instrument => (isForPiano(song) ? 'piano' : 'guitar');
 const songOf = (song: OwnSong): Song => (isForPiano(song) ? asSong(song) : song);
 
 /** The progress on this device. A session that was left and is not picked up any more counts from here on. */
-const progressOf = (instrument: Instrument): Progress => settle(COURSES[instrument], cleaned(COURSES[instrument].steps, loadProgress(instrument)), Date.now());
+function progressOf(instrument: Instrument): Progress {
+  const now = Date.now();
+  const course = courseOf(instrument, now);
+  return settle(course, cleaned(course.steps, loadProgress(instrument)), now);
+}
 
 type Screen = null
   | { name: 'session'; length: 'long' | 'short'; day: Day | null }
@@ -190,7 +196,6 @@ interface PracticeProps {
 /** One instrument: its places, its sessions and its songs. */
 function Practice({ ref, top, onPlace, soFar, onSoFar, own, refresh, trouble, onTrouble, settings, onSettings }: PracticeProps) {
   const { place, instrument } = top;
-  const { steps } = COURSES[instrument];
   const [screen, setScreen] = useState<Screen>(null);
   const [aside, setAside] = useState<Aside>(null);
   const [progress, setProgress] = useState<Progress>(() => progressOf(instrument));
@@ -199,7 +204,9 @@ function Practice({ ref, top, onPlace, soFar, onSoFar, own, refresh, trouble, on
   const [now, setNow] = useState(Date.now);
   const left = useRef(nothingLeft());
   const mine = useMemo(() => own.filter((song) => instrumentOf(song) === instrument).map(songOf), [own]);
-  const course = useMemo((): Lessons => ({ instrument, steps, songs: [...mine, ...COURSES[instrument].songs] }), [mine]);
+  // A session keeps the songs it began with, because the season only changes with the time above.
+  const { steps } = courseOf(instrument, now);
+  const course = useMemo((): Lessons => ({ instrument, steps, songs: [...mine, ...LIBRARIES[instrument]] }), [steps, mine]);
   const { songs } = course;
   const skill = useMemo(() => skillOf(course, progress, now), [progress, now]);
 
@@ -271,7 +278,12 @@ function Practice({ ref, top, onPlace, soFar, onSoFar, own, refresh, trouble, on
     // A session that waits belongs to the time before the backup: at its end everything in it would be news. So it is written down first.
     if (here.progress) { forgetMove(instrument); changeProgress(mergeProgress(settled(true), cleaned(steps, here.progress))); }
     if (here.played) { const add = here.played; changePlayed((before) => mergePlayed(before, add)); }
-    if (there.progress) { forgetMove(other); saveProgress(mergeProgress(settle(COURSES[other], progressOf(other), Date.now(), true), cleaned(COURSES[other].steps, there.progress)), other); }
+    if (there.progress) {
+      const at = Date.now();
+      const course = courseOf(other, at);
+      forgetMove(other);
+      saveProgress(mergeProgress(settle(course, progressOf(other), at, true), cleaned(course.steps, there.progress)), other);
+    }
     if (there.played) savePlayed(mergePlayed(loadPlayed(other), there.played), other);
     void keepStorage();
     await refresh();

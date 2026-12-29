@@ -1,6 +1,7 @@
 // The last page of a session and the sessions of a week, at both instruments: what the page lists with much news, with little
 // and with none, that it fits and is aligned on every page the app has, the full button, the end of a stage, what is said about
 // parts that were passed over, the number of sessions in the settings, on the start page and in a backup, and the first numbers.
+// And songs that were learned in one season and are played in the other, in which the guitar lessons have another song in their place.
 const fs = require('fs');
 const path = require('path');
 const { createRequire } = require('module');
@@ -11,33 +12,36 @@ const { fakeSound } = require('./piano-tools');
 const app = path.resolve(__dirname, '../../../app');
 const DAY = 86_400_000;
 const NOW = +new Date(2027, 1, 18, 18);
+const WINTER = +new Date(2027, 11, 9, 18);
 const SIZES = [[1376, 1032], [1376, 894], [1032, 1376], [1032, 1238], [1194, 834]];
 
 module.exports = async ({ ok, newPage, site }) => {
   globalThis.window ??= { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
   const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
   const load = async (file) => (await runnerImport(path.resolve(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-  const roads = { guitar: (await load('lessons/guitar.ts')).steps, piano: (await load('lessons/piano/road.ts')).steps };
+  const { inItsTime } = await load('lessons/songs.ts');
+  const written = (await load('lessons/guitar.ts')).steps;
+  const roads = { guitar: inItsTime(written, false), piano: (await load('lessons/piano/road.ts')).steps };
   const songs = { guitar: require('../../../app/src/data/library.json').songs, piano: (await load('lessons/piano/songs.ts')).pianoLibrary };
   const songOf = { guitar: ['wt', 'chords'], piano: ['jb', 'tune'] };
   const suffix = (instrument) => (instrument === 'piano' ? '.piano' : '');
 
   /** A player who has finished so many steps, with first numbers of some weeks ago. */
-  const player = (instrument, steps, more = {}) => {
+  const player = (instrument, steps, more = {}, now = NOW) => {
     const [song, view] = songOf[instrument];
     const own = roads[instrument].filter(({ winter }) => !winter);
-    const list = (n) => [{ at: NOW - 60 * DAY, n }, { at: NOW - 3 * DAY, n: n + 6 }];
+    const list = (n) => [{ at: now - 60 * DAY, n }, { at: now - 3 * DAY, n: n + 6 }];
     return {
-      done: Object.fromEntries(own.slice(0, steps).map((step, i) => [step.id, { at: NOW - (90 - i) * DAY, how: 'lesson', seen: 3 }])), start: 'nothing', cards: { [own[steps].id]: 1 },
-      changes: { 'A–D': list(12), 'D–E': list(20), 'A–E': list(30) }, tempos: { [`song ${song} ${view}`]: list(60) }, songs: { [song]: { at: NOW - 3 * DAY, times: 4 } },
-      sessions: [{ at: NOW - 9 * DAY, step: own[steps].id, minutes: 15, long: true }, { at: NOW - DAY, step: own[steps].id, minutes: 15, long: true }], ...more,
+      done: Object.fromEntries(own.slice(0, steps).map((step, i) => [step.id, { at: now - (90 - i) * DAY, how: 'lesson', seen: 3 }])), start: 'nothing', cards: { [own[steps].id]: 1 },
+      changes: { 'A–D': list(12), 'D–E': list(20), 'A–E': list(30) }, tempos: { [`song ${song} ${view}`]: list(60) }, songs: { [song]: { at: now - 3 * DAY, times: 4 } },
+      sessions: [{ at: now - 9 * DAY, step: own[steps].id, minutes: 15, long: true }, { at: now - DAY, step: own[steps].id, minutes: 15, long: true }], ...more,
     };
   };
 
-  async function openAt(instrument, progress, { size = [1376, 1032], look = 'dark', stored = {}, music = false } = {}) {
+  async function openAt(instrument, progress, { size = [1376, 1032], look = 'dark', stored = {}, music = false, now = NOW } = {}) {
     const tools = await newPage({ viewport: { width: size[0], height: size[1] } });
     const { page } = tools;
-    await page.clock.install({ time: NOW });
+    await page.clock.install({ time: now });
     // Music that runs with the clock of the test.
     if (music) await page.addInitScript(fakeSound);
     await page.addInitScript((all) => { if (sessionStorage.filled) return; sessionStorage.filled = 1; for (const [name, value] of Object.entries(all)) localStorage.setItem(name, value); }, { 'guitair.instrument': instrument, 'guitair.look': look, [`guitair.lessons${suffix(instrument)}`]: JSON.stringify(progress), ...stored });
@@ -213,9 +217,9 @@ module.exports = async ({ ok, newPage, site }) => {
   }
 
   /** A session that is made up of these parts, between the page to get ready and an end. It is opened at the first of them. */
-  async function openWith(instrument, blocks, progress) {
+  async function openWith(instrument, blocks, progress, now = NOW) {
     const all = [{ part: 'ready', kind: 'ready', minutes: 2 }, ...blocks, { part: 'end', kind: 'end', minutes: 0 }];
-    const tools = await openAt(instrument, progress, { music: true, stored: { [`guitair.session${suffix(instrument)}`]: JSON.stringify({ length: 'long', blocks: all, index: 1, seconds: 120, before: progress, at: NOW, went: { 0: { done: true } } }) } });
+    const tools = await openAt(instrument, progress, { music: true, now, stored: { [`guitair.session${suffix(instrument)}`]: JSON.stringify({ length: 'long', blocks: all, index: 1, seconds: 120, before: progress, at: now, went: { 0: { done: true } } }) } });
     await tools.tap('[data-do=start]');
     return tools;
   }
@@ -375,5 +379,41 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(old === 'Oh! Susanna,Ode to Joy,Three Little Birds,Silent Night,Jingle Bells', 'On the guitar the carols come last among the songs one can play then', old);
   }
 
-  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols)]);
+  /**
+   * On the guitar another song has the place of a carol outside winter, and the carol has it in winter. What was learned in the
+   * other season is still there among the songs one can play, and it is played the way the step had it.
+   */
+  async function otherSeason() {
+    const title = (id) => songs.guitar.find((song) => song.id === id).title;
+    const isCarol = (id) => songs.guitar.find((song) => song.id === id).shelf === 'xmas';
+    const names = async (page) => (await page.locator('.ls-cards button:visible').allInnerTexts()).map((text) => text.split('\n')[0]);
+    const own = written.filter(({ winter }) => !winter);
+    for (const now of [NOW, WINTER]) {
+      const cold = now === WINTER;
+      const wrong = [];
+      // Each song that waits for the other season, after the last step that had it. The step of today may have it in a new form.
+      const pairs = own.flatMap((step, at) => step.songs.filter(({ carol }) => carol).map(({ carol, ...song }) => ({ at, entry: cold ? song : carol })));
+      const last = [...new Map(pairs.map((one) => [one.entry.id, one])).values()].filter(({ at, entry }) => at < own.length - 1 && !own.slice(0, at + 2).some((step) => step.songs.some((one) => one.id === entry.id && !one.carol)));
+      for (const { at, entry } of last) {
+        const { page, tap, close } = await openWith('guitar', [{ part: 'song', kind: 'old', minutes: 4 }], player('guitar', at + 1, { songs: { [entry.id]: { at: now - 60 * DAY, times: 5 } } }, now), now);
+        await tap(`.ls-cards button:visible:has-text("${title(entry.id)}")`);
+        const { say, tab } = await page.evaluate(() => ({ say: document.querySelector('main.bp-look .bp-say')?.innerText ?? '', tab: [...document.querySelectorAll('.bp-peek .tab')].some((el) => el.getClientRects().length > 0) }));
+        if (!say.includes(entry.how.split(/(?<=[.?]) /)[0]) || tab !== (entry.view === 'tune')) wrong.push(`${title(entry.id)}, ${entry.view}: ${tab ? 'tab' : 'chords'}, ${say.slice(0, 90)}`);
+        await close();
+      }
+      ok(last.length > 5 && !wrong.length, `On the guitar a song that was learned in the other season is played in ${cold ? 'winter' : 'February'} the way its step had it`, wrong.join(' | ') || `${last.length} songs`);
+    }
+    // Who can play nothing yet gets easy songs, and who plays by heart gets the songs with chords of all steps.
+    const easy = await openWith('guitar', [{ part: 'song', kind: 'old', minutes: 4 }], player('guitar', 0, { songs: {}, tempos: {} }));
+    const first = await names(easy.page);
+    await easy.close();
+    const at = own.findIndex(({ drills }) => drills.some(({ kind }) => kind === 'heart'));
+    const heart = await openWith('guitar', [{ part: 'drill', kind: 'drill', step: own[at].id, form: own[at].drills.findIndex(({ kind }) => kind === 'heart'), minutes: 3 }], player('guitar', at));
+    const byHeart = await names(heart.page);
+    await heart.close();
+    const all = [...first, ...byHeart];
+    ok(first.length > 1 && byHeart.length > 1 && !all.some((name) => songs.guitar.some((song) => song.title === name && isCarol(song.id))), 'Outside winter no carol is offered to somebody who can play nothing yet, and none to play by heart', all.join());
+  }
+
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols).then(otherSeason)]);
 };

@@ -809,9 +809,9 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
   if (length === 'short') {
     const weak = slowestPair(steps, progress, WEAK[instrument]);
     // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
-    // left out has nothing to repeat, so it is the last one the player really had, or else the step of today. At the piano the
-    // carols of a winter step that is over wait for the next winter.
-    const season = instrument === 'piano' ? steps.filter((s) => s === step || inTime(s, now)) : steps;
+    // left out has nothing to repeat, so it is the last one the player really had, or else the step of today. The carols of a
+    // winter step that is over wait for the next winter.
+    const season = steps.filter((s) => s === step || inTime(s, now));
     const one = step && progress.cards[step.id] ? step : lastFinished(season, progress) ?? step ?? steps[0];
     // At the piano a new song comes with a card and an exercise about it, on an evening of its own. So five minutes repeat the one
     // of last time. When short sessions follow each other, each goes back by one more, to another song. The songs that were played

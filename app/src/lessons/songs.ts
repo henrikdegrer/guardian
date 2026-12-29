@@ -4,7 +4,7 @@ import { barChords, isChartOnly, loopFor } from '../lib/engine';
 import { bestOf, lastOf, pairName, type Progress } from '../lib/progress';
 import { freeBeats, rungsTo, secondChordAt } from '../lib/strum';
 import type { Song } from '../types';
-import type { StepSong } from './types';
+import type { Step, StepSong } from './types';
 
 const namesIn = (bar: string) => bar.replace('*', '').split(' ').filter(Boolean);
 
@@ -172,6 +172,20 @@ export const isWinter = (now: number): boolean => {
   const day = new Date(now);
   return day.getMonth() >= 10 || (day.getMonth() === 0 && day.getDate() <= 6);
 };
+
+/**
+ * The steps in winter, or in the rest of the year. A carol and the song that has its place in the other months teach the same.
+ * The one that waits for its season stays with the step, because a song that was learned is still played the way the step had it.
+ */
+export function inItsTime(steps: Step[], winter: boolean): Step[] {
+  const one = ({ carol, ...song }: StepSong, cold: boolean): StepSong => (cold && carol) || song;
+  return steps.map((step) => {
+    const pairs = step.songs.filter(({ carol }) => carol);
+    return pairs.length ? { ...step, songs: step.songs.map((entry) => one(entry, winter)), resting: pairs.map((entry) => one(entry, !winter)) } : step;
+  });
+}
+/** Every song of a step, also the ones that wait for their season. The ones of today stand last. */
+export const inAnyTime = ({ songs, resting = [] }: Pick<Step, 'songs' | 'resting'>): StepSong[] => [...resting, ...songs];
 
 /** The first evening of someone who plays already: two songs with common chords and a whole tune, none of them the way a beginner plays it. */
 const FIRST: StepSong[] = [

@@ -212,7 +212,7 @@ const SKETCHES: Record<Sketch, { box: [number, number]; label: string; draw: () 
           <path className="tabline" d={[60, 380].map((x) => `M${x} ${y(2)}h38m26 0h48m26 0h48m26 0h108`).join('')} />
           {[60, 380, 700].map((x) => <path key={x} className="tabline strong" d={`M${x} ${y(1)}V${y(6)}`} />)}
           {[0, 1, 2].flatMap((n) => [60, 380].map((x) => <text key={`${x}${n}`} className="fretbig" x={x + 51 + n * 74} y={y(2) + 10}>0</text>))}
-          {['Jin', 'gle', 'bells'].flatMap((w, n) => [60, 380].map((x) => <text key={`${x}${w}`} className="fignote" x={x + 51 + n * 74} y={y(6) + 30}>{w}</text>))}
+          {['1', '2', '3'].flatMap((w, n) => [60, 380].map((x) => <text key={`${x}${w}`} className="fignote" x={x + 51 + n * 74} y={y(6) + 30}>{w}</text>))}
           <text className="figlabel start" x="60" y="22">Top line: string 1, the thinnest</text>
           <path className="pointer" d={`M50 28V${y(1)}H58`} />
           <text className="figlabel start" x="410" y="22">0: open string, no finger</text>

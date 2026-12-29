@@ -94,6 +94,31 @@ The last page of a session says what has grown, in numbers the player counted, t
 
 The page "So far" shows the player's own numbers over the weeks, for each instrument. It opens from the week on Today and from the Road. On top stands one sentence, then and now, from the pair of chords that has gained most between its first and its newest count, at least two weeks apart. When no pair has grown it is a song, and otherwise the number of sessions. Below it are the sessions of the last twelve weeks as dots, with a line at the player's own number, the first and the newest number of every pair and, at the piano, of every exercise that ends with a number, the songs that were played to the end with their first and newest speed, the steps, and a few first times with their dates. A verse, a chorus or some bars are not the song. When the last twelve weeks have no session, the picture goes and the number of weeks stays. A number that went down is shown as it is, without a word about it. Nothing is said about weeks without a session, there is no average and no percentage, and nothing lists what is still to be reached. A number older than six weeks is given with its month and is not called "now". The speeds of a song are only compared when it was played with the same strum or on the same level. A first day is kept from the time it happens, so it never moves, and a first day that nobody can know is left out.
 
+## The Christmas songs of the guitar road
+
+Nearly one in five songs of the guitar lessons was a Christmas song, in every month. Now these 21 come only in winter, from 1 November to 6 January, as the step with B7 always did. In the other months another song has each place.
+
+| Christmas song | In the other months | Step |
+|---|---|---|
+| Jingle Bells | Gubben Noak | 1, 2, 3, 5, 6, 11 |
+| Little Drummer Boy | When the Saints | 4 |
+| | Have You Ever Seen the Rain | 9 |
+| Up on the Housetop | Oh! Susanna | 5 |
+| | Twist and Shout | 17 |
+| We Three Kings | Vem kan segla förutan vind | 6 |
+| Last Christmas | Bad Moon Rising | 7, twice |
+| Feliz Navidad | My Bonnie | 8 |
+| Silent Night | Brahms' Lullaby | 11 |
+| | Perfect | 18 |
+| Rudolph | Små grodorna | 12 |
+| Away in a Manger | Morning Has Broken | 12 |
+| Deck the Halls | In the Hall of the Mountain King, tune and chords | 13 |
+| Sankta Lucia | Brahms' Lullaby, with bass notes | 20 |
+
+Each of them does the work of the song it stands in for. A tune is a tune and chords are chords, and the strum is that of the step. The bars that are worked on first hold the same kind of difficulty. Gubben Noak has the whole path of Jingle Bells, because its tune needs the same five notes and no quick ones.
+
+No card, no exercise and no check names or plays a carol, in any month. So the rest of a step is the same all year, and only its songs change. They change between two sessions and never inside one. A song that was learned in one season stays among the songs the player knows in the other, in the way it was learned, except that no carol is offered outside winter.
+
 ## The songs of the piano road
 
 At the piano every song of a step prepares the next one, so their order is the same all year. Before, many of them were Christmas songs: from step 8 on a carol came on 52 of 98 evenings, in the middle of spring and summer. Now steps 8 to 19 and step 21 have classical tunes, hymns and folk songs that most people in Sweden know, and no carol. No pop song was added. The 33 Christmas songs stay in the song list, and Jingle Bells stays in steps 1 and 2.
@@ -115,7 +140,7 @@ One thing went with the carols: no tune from step 8 on has a row of keys upwards
 
 Every composer of these tunes, and every writer of their words, died before 1956, and every tune was printed before 1931. Where the notes come from stands at the top of `tools/melodies/songs.txt`. Morning Has Broken has no words, because those of 1931 are not free.
 
-The winter step, "Four carols in a row", is step 20 and comes only from November to early January. Before, the player knew five of its seven songs from earlier steps. Now only the tune of Jingle Bells is known. So every song begins one or two speeds slower than before, its words say where the hands go, and the exercise with the whole of Silent Night waits until this song had an evening. It has fourteen evenings and not ten as before, so every song comes on two of them: the last question of the step asks for four carols on two days each. When the winter is over, the step rests until the next November, also one that was begun and then left out: its question does not come back, and five minutes do not go back to its songs. With the guitar that is as before, because the question of its winter step is about a change of chords.
+The winter step, "Four carols in a row", is step 20 and comes only from November to early January. Before, the player knew five of its seven songs from earlier steps. Now only the tune of Jingle Bells is known. So every song begins one or two speeds slower than before, its words say where the hands go, and the exercise with the whole of Silent Night waits until this song had an evening. It has fourteen evenings and not ten as before, so every song comes on two of them: the last question of the step asks for four carols on two days each. When the winter is over, the step rests until the next November, also one that was begun and then left out: its question does not come back, and five minutes do not go back to its songs. With the guitar the songs of the winter step rest as well, but its question comes back all year, because it is about a change of chords.
 
 ## Leaving steps out
 
@@ -141,6 +166,7 @@ The cards and the common mistakes of any step can be read on the Road, behind "R
 - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
 - At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. In the first five steps every song has its turn before the app asks whether the step is good enough, also when the exercise reaches its goal early. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
 - The songs of the piano from step 8 on. That everybody knows them is a guess: for Tryggare kan ingen vara, Den blomstertid nu kommer and Vårvindar friska it depends on age and school. A new piece has two evenings or more in nearly every case, but for whoever gets through everything at once, Tryggare kan ingen vara, Morning Has Broken, the Mountain King, Den blomstertid nu kommer and Spring have one, and Vårvindar friska has none. The fingers follow prints where a print has some. The lullaby is there as a song or an exercise on 16 of the 98 evenings, between the end of March and July for this player, and whether that is too much nobody knows. In steps 13 and 15 a tune is shown as its chords only, because the player can sing it. The slower speeds of the winter step and its fourteen evenings are a guess too. Nobody has played these tunes with these fingers, or gone through these evenings.
+- The songs that stand in for the Christmas songs at the guitar. Their speeds are worked out from those of the carols, and nobody has played them in these forms. That everybody knows Gubben Noak, Små grodorna and Vem kan segla förutan vind is a guess. In step 11 bar 7 of Gubben Noak has A7, so that the step has its hop from A7 to D7 in a song. The song list has D7 there.
 - The quick questions: how many, how often, that two right answers are enough to leave a card out, and that a few taps show which ticks are right.
 - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
 - The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
