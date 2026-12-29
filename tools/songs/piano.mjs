@@ -274,6 +274,70 @@ export const PIANO = {
     chords: 'C | C | G7 | G7 | F | C | C | C | F | C | G7 | G7 | C | F | F | C | C | G7 | C | C | F | G7 | C | C',
     fingers: '1 2 3 | 5 | 5 | . . . | 2 . . | . | 1 . . | . | 5 | . . 1 | 2 | 3 2 3 | 5 | 4 | . 2 1 | 1 | 2 | . . . | . | 5 | 2 . . | .',
   },
+  // In bar 3 the hand opens: fingers 1, 2, 4 and 5 lie on F, A, C and E. It goes back to its five keys while the long A sounds in bar 4.
+  swa: {
+    by: 'Pyotr Ilyich Tchaikovsky, 1877', part: 'theme of the swans', swedish: 'Svansjön', tempo: 80, stage: 3, learn: 60, move: 12,
+    chords: 'Am Dm | Am | Am F | Am | Am Dm | Am | Am F | Am',
+    fingers: '5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2 4 3 2 | 5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2',
+  },
+  // The thumb stays on the low G in bars 1 to 4. No finger crosses: in bars 9, 13 and 17 the finger changes on a repeated note.
+  ein: {
+    by: 'Wolfgang Amadeus Mozart, 1787', part: 'beginning', tempo: 132, stage: 4, learn: 60, move: 17,
+    chords: 'C | C | G7 | G7 | C | G7 | C | G7 | C | C | C F | G7 Am | Dm G7 | C | C F | G7 Am | Dm G7 | C',
+    fingers: '2 1 2 1 | 2 1 2 4 5 | 5 3 5 3 | 5 3 2 3 1 | 2 2 4 3 2 | 2 1 1 3 5 1 | 3 2 2 4 3 2 | 2 1 1 3 5 2 | 3 3 2 1 2 3 1 2 1 2 | 3 3 4 3 4 5 | 4 5 | 3 3 2 2 | 1 4 3 2 1 2 | 3 4 5 | 4 5 | 4 3 3 3 3 2 2 2 | 2 1 1 4 3 2 1 2 | 3',
+  },
+  // The thumb plays every low G. In bar 7 the hand moves up while the long note sounds. In bar 11 the whole hand moves down from A to E,
+  // so that no finger has to go over the thumb.
+  tel: {
+    by: 'Gioachino Rossini, 1829', part: 'gallop at the end', swedish: 'Wilhelm Tell', stage: 3, learn: 80, move: 17,
+    chords: 'C | C | C | G7 | C | C | G7 | C | Am | Am | Am | Am | Am | Am | Am G | G | C | C | C | G7 | C | C | G7 | C',
+    fingers: '1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 5 4 | 3 2 1 2 2 | 2 2 2 2 2 2 | 2 5 2 5 | 2 5 5 4 | 5 4 5 1 1 | 1 1 1 1 1 1 | 2 3 4 1 1 | 1 1 1 2 4 4 | 3 2 1 1 1 | 1 1 1 1 1 1 | 2 3 4 2 4 | 5 4 3 2 | 1 3 1',
+  },
+  // At the piano it stands in C, although its name says G. Bars 5 and 6 have the same figure with the same fingers, the second time one key lower. So the
+  // thumb lies on B in bar 7, and no finger has to go over it. It is the same in bars 13 to 15.
+  min: {
+    by: 'Christian Petzold, about 1725', part: 'first half', swedish: 'Menuett', tempo: 116, stage: 3, learn: 60, move: 5,
+    chords: 'C | C | F | C | Dm | C | G7 C | G7 | C | C | F | C | Dm | C | G7 | C',
+    fingers: '5 1 2 3 4 | 5 1 1 | 3 1 2 3 4 | 5 1 1 | 4 5 4 3 2 | 4 5 4 3 2 | 1 2 3 4 2 | 3 | 5 1 2 3 4 | 5 1 1 | 3 1 2 3 4 | 5 1 1 | 4 5 4 3 2 | 4 5 4 3 2 | 3 4 3 2 1 | 2',
+  },
+  // The thumb takes over the last note of a climb, so that finger 5 reaches the answer an octave above it. In the rest after the answer the hand
+  // goes down again. It has to jump into bars 18 and 22, where the thumb goes up to the next C, and into bar 28.
+  blu: {
+    by: 'Johann Strauss II, 1867', part: 'first waltz', swedish: 'An der schönen blauen Donau', tempo: 160, stage: 4, learn: 80, move: 17,
+    chords: 'C | C | C | C | C | G7 | G7 | G7 | G7 | G7 | G7 | G7 | G7 | C | C | C | C | C | C | C | C | F | F | F | Dm | G7 | G7 | C | C | F | G7 | C',
+    fingers: '1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 1 5 | 5 4 | 4 1 | 1 2 5 | 1 5 | 5 3 | 3 1 | 1 2 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 2 | 2 1 | 1 3 5 | 1 5 | 5 3 | 3 1 | 1 3 5 | 5 | 3 4 | 5 | 3 1 | 2 1 | 5 4 | 1',
+  },
+  // Before bars 1, 5 and 9 the thumb goes from D to E under finger 2. In bar 7 it takes the black key, so that F sharp, A, C and E lie under one hand.
+  ent: {
+    by: 'Scott Joplin, 1902', part: 'first part', tempo: 144, stage: 4, learn: 60, move: 12,
+    chords: 'C | F C | C G7 | C | C | F C | D7 | G7 | C | F C | C G7 | C | C | F | C G7 | C',
+    fingers: '1 2 | 1 5 1 5 1 5 | 1 2 3 | 4 2 3 4 1 3 | 2 1 2 | 1 5 1 5 1 5 | 3 2 | 1 2 3 5 4 3 2 | 4 1 2 | 1 5 1 5 1 5 | 1 2 3 | 4 2 3 4 1 3 | 2 2 3 | 4 2 3 4 2 3 2 | 4 2 3 4 2 3 2 | 4 2 3 4 1 3 | 2',
+  },
+  // In bars 20 to 26 one finger lies on each of the five keys G A C D E, B is left out. The hand moves only after long notes and in rests.
+  dai: {
+    by: 'Harry Dacre, 1892', part: 'chorus', swedish: 'Isabella', tempo: 144, stage: 3, learn: 84, move: 17,
+    chords: 'C | C | C | C | F | F | C | C | G7 | G7 | C | Am | Dm | Dm | G7 | G7 | G7 | G7 | C | C | Am | F | C | G7 | C | G7 | C | G7 | C | G7 | C | C',
+    words: 'Dai- | sy, | Dai- | sy, | give me your | an- swer, | do! | I’m | half | cra- | zy, | all for the | love of | you! | It | won’t be a | styl- ish | mar- riage, | I | can’t af- | ford a | car- riage, | but | you’ll look | sweet | on the | seat of a | bi- cy- cle | built for | two!',
+    fingers: '5 | 4 | 2 | 1 | 2 3 4 | 2 4 | 1 | 2 | 5 | 3 | 1 | 1 2 3 | 4 5 | 4 | 3 | 4 3 2 | 5 3 | 2 1 | 4 | 5 3 | 2 3 | 2 1 | 1 | 3 5 | 4 | 1 3 | 2 3 4 | 5 3 1 | 2 1 | 4',
+  },
+  // Every pair of bars has its own shape: 1 5 3 2 and 3 4 3 2 3. In bar 14 finger 2 goes over the thumb to G sharp, and in bar 16 finger 3 to A.
+  cum: {
+    by: 'Gerardo Matos Rodríguez, 1916', part: 'first part', tempo: 120, stage: 4, learn: 60, move: 12,
+    chords: 'E7 | E7 | Am | Am | E7 | E7 | Am | Am | Dm | Dm | Am | Am | E7 | E7 | Am E7 | Am',
+    fingers: '1 5 3 2 | 3 4 3 2 3 | 1 5 3 2 | 3 4 3 2 3 | 1 5 3 2 | 3 4 3 2 3 | 1 5 3 2 | 3 4 3 2 3 | 1 3 2 3 | 2 3 2 3 2 | 1 3 2 3 | 2 3 2 3 2 | 3 5 4 5 | 4 3 2 1 2 | 1 5 4 3 2 1 | 3 1 3',
+  },
+  // The hand has two places and changes them only in a rest: fingers 2 3 4 on D sharp, E and F, then the thumb on E and 2 to 5 on G sharp, A, B and C.
+  dar: {
+    by: 'Florian Hermann, 1879', swedish: 'Svarta ögon', tempo: 112, stage: 4, learn: 72, move: 12,
+    chords: 'E7 | E7 | Am | Am | E7 | E7 | Am | Am | Dm | Dm | Am | Am | E7 | E7 | Am | Am',
+    fingers: '2 3 | 4 3 3 | 2 3 | 4 3 3 | 1 3 | 3 2 2 | 4 5 | 4 3 3 | 3 5 | 5 4 4 | 4 5 | 4 3 3 | 2 3 | 4 3 3 | 4 5 | 4 3 3 | 3',
+  },
+  // In bar 4 the hand opens to an octave, so that the little finger reaches the high A without a jump. G sharp in bar 10 has finger 4.
+  rom: {
+    by: 'Anonymous, 19th century', part: 'first part', swedish: 'Spansk romans', tempo: 90, stage: 4, learn: 66, move: 17,
+    chords: 'Am | Am | Am | Am | Am | Am | Dm | Dm | E7 | E7 | Am | Am | E7 | E7 | Am | Am',
+    fingers: '5 5 5 | 5 4 3 | 3 2 1 | 1 2 3 | 5 5 5 | 5 4 3 | 3 2 1 | 1 2 3 | 2 3 2 | 4 3 2 | 5 4 3 | 3 2 1 | 2 2 2 | 2 3 2 | 1 1 1 | 1',
+  },
 };
 
 /** Songs with notes in the guitar file that are a guitar part and not a tune: the piano takes only their chords. */

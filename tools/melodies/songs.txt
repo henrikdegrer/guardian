@@ -94,6 +94,32 @@
 # Morning Has Broken: only the tune, Bunessan. Two settings on thesession.org agree, 40 of 40 notes. The score in the Wikipedia article has one
 #   long note in bar 5. Two notes of six beats are written as three beats and a rest. The words of 1931 are not free and are left out.
 # The Mountain King is played at about 138 and La donna è mobile sung at about 140. Here they are slower: on the guitar a song opens at this speed.
+#
+# Sources for the classical tunes and old hits from Swan Lake to Spanish Romance. They were compared note by note, most of them by a script, and the
+#   notes that differ were settled by a third version. The chords are simple ones.
+# Swan Lake: the oboe part on Wikimedia Commons (lilla-piano) and three settings in the PDMX collection agree, first 8 bars. Moved from B minor. The
+#   lowest note of bars 3 and 7 is F, as in the score; two easy settings have E.
+# Eine kleine Nachtmusik: three editions of the first violin agree, bars 1 to 18, without trills and grace notes. Bars 11 to 18 lie an octave higher
+#   than in the score, as in a lead sheet, or they would go down to the lowest string.
+# William Tell Overture: the gallop at the end. A violin print of 1885 and three other versions agree, but for one short note. In bar 3 the second B is
+#   two short notes, as in six of nine versions. Lengths doubled, moved from E. Bars 23 and 24 are bars 7 and 8 again.
+# Minuet in G: the edition of the Bach-Gesellschaft in the Mutopia Project and two scores in the MuseTrainer library agree, first part. Without
+#   ornaments. It was long thought to be by Bach, because it stands in his wife's notebook.
+# The Blue Danube: the Mutopia Project, John Chambers' setting and four more agree, first waltz. The answers above each climb end with a rest, as in a
+#   string quartet. Moved from D, with every note in its own octave.
+# The Entertainer: the print of 1902 in the Mutopia Project and six other settings agree, first strain. Lengths doubled. Where the print has the tune in
+#   octaves, the lower one is kept. A C that is tied over the bar line is written as the note and a rest. The chords are those of the left hand, without
+#   C7 and F minor.
+# Daisy Bell: the chorus as in the first print of 1892 (PDMX collection), without the turn in bar 19, compared with six other versions. Many sing "upon
+#   the seat" today, with one more note; the print has "on the seat". Words: there.
+# La cumparsita: eight versions were compared. Bars 1 to 8 are the same in all of them, bars 9 to 14 as in the three that agree. Moved from G minor,
+#   lengths doubled. The words of 1924 are left out.
+# Dark Eyes: the Hommage-Valse of 1879 and five versions of the song were compared. The last notes of bars 9 and 11 are as in the two oldest prints;
+#   three versions leap down there. The words are Russian and are left out.
+# Spanish Romance: a guitar score in the Mutopia Project, one among the examples of Rosegarden and a version for lute agree. Only the tune, which is the
+#   first note of every three, an octave lower than it is played. Nobody knows who wrote it; it was printed in 1919.
+# The Entertainer and the Minuet are played at about 144 and 116, the Blue Danube at 160 and more, and the gallop twice as fast as here: on the guitar a
+#   song opens at a speed for learning.
 
 song sn | Silent Night | Gruber, 1818 · G major · 3/4
 shelf xmas
@@ -1377,6 +1403,256 @@ bar B3::3
 bar E3::1 F#3::1 E3::1
 bar D3::3
 bar r:3
+
+# Ten classical tunes and old hits, shared by both instruments. Their sources stand at the top of this file.
+song swa | Swan Lake | Pyotr Ilyich Tchaikovsky, 1877 · A minor · 4/4 · theme of the swans
+shelf famous
+time 4 | tempo 76 | strum D-D-D-D
+chords Am Dm | Am | Am F | Am | Am Dm | Am | Am F | Am
+bar E4::2 A3::.5 B3::.5 C4::.5 D4::.5
+bar E4::1.5 C4::.5 E4::1.5 C4::.5
+bar E4::1.5 A3::.5 C4::.5 A3::.5 F3::.5 C4::.5
+bar A3::2 r:.5 D4::.5 C4::.5 B3::.5
+bar E4::2 A3::.5 B3::.5 C4::.5 D4::.5
+bar E4::1.5 C4::.5 E4::1.5 C4::.5
+bar E4::1.5 A3::.5 C4::.5 A3::.5 F3::.5 C4::.5
+bar A3::4
+
+song ein | Eine kleine Nachtmusik | Wolfgang Amadeus Mozart, 1787 · G major · 4/4 · beginning
+shelf famous
+time 4 | tempo 88 | strum D-D-D-D
+chords G | G | D7 | D7 | G | D7 | G | D7 | G | G | G C | D7 Em | Am D7 | G | G C | D7 Em | Am D7 | G
+bar G3::1 r:.5 D3::.5 G3::1 r:.5 D3::.5
+bar G3::.5 D3::.5 G3::.5 B3::.5 D4::1 r:1
+bar C4::1 r:.5 A3::.5 C4::1 r:.5 A3::.5
+bar C4::.5 A3::.5 F#3::.5 A3::.5 D3::1 r:1
+bar G3::.5 r:.5 G3::1.5 B3::.5 A3::.5 G3::.5
+bar G3::.5 F#3::.5 F#3::1.5 A3::.5 C4::.5 F#3::.5
+bar A3::.5 G3::.5 G3::1.5 B3::.5 A3::.5 G3::.5
+bar G3::.5 F#3::.5 F#3::1.5 A3::.5 C4::.5 F#3::.5
+bar G3::.5 G3::.5 F#3::.5 E3::.25 F#3::.25 G3::.5 G3::.5 A3::.5 G3::.25 A3::.25
+bar B3::.5 B3::.5 C4::.5 B3::.25 C4::.25 D4::1 r:1
+bar D4::2 E4::2
+bar C4::1 C4::1 B3::1 B3::1
+bar A3::1 A3::1 G3::.5 F#3::.5 E3::.5 F#3::.5
+bar G3::.5 r:.5 A3::.5 r:.5 B3::.5 r:1.5
+bar D4::2 E4::2
+bar D4::.5 C4::.5 C4::.5 C4::.5 C4::.5 B3::.5 B3::.5 B3::.5
+bar B3::.5 A3::.5 A3::.5 A3::.5 G3::.5 F#3::.5 E3::.5 F#3::.5
+bar G3::4
+
+song tel | William Tell Overture | Gioachino Rossini, 1829 · G major · 4/4 · the gallop at the end
+shelf famous
+time 4 | tempo 144 | strum bass-strum
+chords G | G | G | D7 | G | G | D7 | G | Em | Em | Em | Em | Em | Em | Em D | D | G | G | G | D7 | G | G | D7 | G
+parts 1 Gallop, 9 Middle, 17 Gallop
+pick D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 D3::1 D3::.5 D3::.5
+bar G3::1 A3::1 B3::1 D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 G3::1 B3::.5 B3::.5
+bar A3::1 F#3::1 D3::1 D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 D3::1 D3::.5 D3::.5
+bar G3::1 A3::1 B3::1 G3::.5 B3::.5
+bar D4::2.5 C4::.5 B3::.5 A3::.5
+bar G3::1 B3::1 G3::1 B3::.5 B3::.5
+bar B3::1 B3::.5 B3::.5 B3::1 B3::.5 B3::.5
+bar B3::1 E4::1 B3::1 E4::1
+bar B3::1 E4::1 B3::1 A3::1
+bar G3::1 F#3::1 E3::1 B3::.5 B3::.5
+bar B3::1 B3::.5 B3::.5 B3::1 B3::.5 B3::.5
+bar B3::1 E4::1 B3::1 E4::1
+bar B3::1 E4::1 D4::1 C#4::1
+bar D4::1 C#4::1 D4::1 D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 D3::1 D3::.5 D3::.5
+bar G3::1 A3::1 B3::1 D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 G3::1 B3::.5 B3::.5
+bar A3::1 F#3::1 D3::1 D3::.5 D3::.5
+bar D3::1 D3::.5 D3::.5 D3::1 D3::.5 D3::.5
+bar G3::1 A3::1 B3::1 G3::.5 B3::.5
+bar D4::2.5 C4::.5 B3::.5 A3::.5
+bar G3::1 B3::1 G3::1
+
+song min | Minuet in G | Christian Petzold, about 1725 · G major · 3/4 · from the Notebook for Anna Magdalena Bach
+shelf famous
+time 3 | tempo 100 | strum D-DU-DU
+chords G | G | C | G | Am | G | D7 G | D7 | G | G | C | G | Am | G | D7 | G
+bar D4::1 G3::.5 A3::.5 B3::.5 C4::.5
+bar D4::1 G3::1 G3::1
+bar E4::1 C4::.5 D4::.5 E4::.5 F#4::.5
+bar G4::1 G3::1 G3::1
+bar C4::1 D4::.5 C4::.5 B3::.5 A3::.5
+bar B3::1 C4::.5 B3::.5 A3::.5 G3::.5
+bar F#3::1 G3::.5 A3::.5 B3::.5 G3::.5
+bar A3::3
+bar D4::1 G3::.5 A3::.5 B3::.5 C4::.5
+bar D4::1 G3::1 G3::1
+bar E4::1 C4::.5 D4::.5 E4::.5 F#4::.5
+bar G4::1 G3::1 G3::1
+bar C4::1 D4::.5 C4::.5 B3::.5 A3::.5
+bar B3::1 C4::.5 B3::.5 A3::.5 G3::.5
+bar A3::1 B3::.5 A3::.5 G3::.5 F#3::.5
+bar G3::3
+
+song blu | The Blue Danube | Johann Strauss II, 1867 · G major · 3/4 · first waltz
+shelf famous
+time 3 | tempo 120 | strum D-DU-DU
+chords G | G | G | G | G | D7 | D7 | D7 | D7 | D7 | D7 | D7 | D7 | G | G | G | G | G | G | G | G | C | C | C | Am | D7 | D7 | G | G | C | D7 | G
+pick G2::1
+bar G2::1 B2::1 D3::1
+bar D3::2 D4::1
+bar D4::1 r:1 B3::1
+bar B3::1 r:1 G2::1
+bar G2::1 B2::1 D3::1
+bar D3::2 D4::1
+bar D4::1 r:1 C4::1
+bar C4::1 r:1 F#2::1
+bar F#2::1 A2::1 E3::1
+bar E3::2 E4::1
+bar E4::1 r:1 C4::1
+bar C4::1 r:1 F#2::1
+bar F#2::1 A2::1 E3::1
+bar E3::2 E4::1
+bar E4::1 r:1 B3::1
+bar B3::1 r:1 G2::1
+bar G2::1 B2::1 D3::1
+bar G3::2 G4::1
+bar G4::1 r:1 D4::1
+bar D4::1 r:1 G2::1
+bar G2::1 B2::1 D3::1
+bar G3::2 G4::1
+bar G4::1 r:1 E4::1
+bar E4::1 r:1 A2::1
+bar A2::1 C3::1 E3::1
+bar E3::3
+bar r:1 C#3::1 D3::1
+bar B3::3
+bar r:1 G3::1 B2::1
+bar B2::2 A2::1
+bar E3::2 D3::1
+bar G2::2
+
+song ent | The Entertainer | Scott Joplin, 1902 · C major · 4/4 · first part, known from the film The Sting (“Blåsningen”)
+shelf famous
+time 4 | tempo 108 | strum bass-strum
+chords C | F C | C G7 | C | C | F C | D7 | G7 | C | F C | C G7 | C | C | F | C G7 | C
+pick D3::.5 D#3::.5
+bar E3::.5 C4::1 E3::.5 C4::1 E3::.5 C4::.5
+bar r:2.5 C4::.5 D4::.5 D#4::.5
+bar E4::.5 C4::.5 D4::.5 E4::1 B3::.5 D4::1
+bar C4::3 D3::.5 D#3::.5
+bar E3::.5 C4::1 E3::.5 C4::1 E3::.5 C4::.5
+bar r:3 A3::.5 G3::.5
+bar F#3::.5 A3::.5 C4::.5 E4::1 D4::.5 C4::.5 A3::.5
+bar D4::3 D3::.5 D#3::.5
+bar E3::.5 C4::1 E3::.5 C4::1 E3::.5 C4::.5
+bar r:2.5 C4::.5 D4::.5 D#4::.5
+bar E4::.5 C4::.5 D4::.5 E4::1 B3::.5 D4::1
+bar C4::3 C4::.5 D4::.5
+bar E4::.5 C4::.5 D4::.5 E4::1 C4::.5 D4::.5 C4::.5
+bar E4::.5 C4::.5 D4::.5 E4::1 C4::.5 D4::.5 C4::.5
+bar E4::.5 C4::.5 D4::.5 E4::1 B3::.5 D4::1
+bar C4::3
+
+song dai | Daisy Bell | Harry Dacre, 1892 · G major · 3/4 · chorus, “Isabella” in Swedish
+shelf famous
+time 3 | tempo 126 | strum D-DU-DU
+chords G | G | G | G | C | C | G | G | D7 | D7 | G | Em | Am | Am | D7 | D7 | D7 | D7 | G | G | Em | C | G | D7 | G | D7 | G | D7 | G | D7 | G | G
+bar D4:Dai-:3
+bar B3:sy:3
+bar G3:Dai-:3
+bar D3:sy:2 r:1
+bar E3:give:1 F#3:me:1 G3:your:1
+bar E3:an-:2 G3:swer:1
+bar D3:do:3
+bar r:3
+bar A3:I’m:3
+bar D4:half:3
+bar B3:cra-:3
+bar G3:zy:2 r:1
+bar E3:all:1 F#3:for:1 G3:the:1
+bar A3:love:2 B3:of:1
+bar A3:you:3
+bar r:2 B3:It:1
+bar C4:won’t:1 B3:be:1 A3:a:1
+bar D4:styl-:2 B3:ish:1
+bar A3:mar-:1 G3:riage:2
+bar r:2 A3:I:1
+bar B3:can’t:2 G3:af-:1
+bar E3:ford:2 G3:a:1
+bar E3:car-:1 D3:riage:2
+bar r:2 D3:but:1
+bar G3:you’ll:2 B3:look:1
+bar A3:sweet:1 r:2
+bar G3:on:2 B3:the:1
+bar A3:seat:1 r:1 B3:of:.5 C4:a:.5
+bar D4:bi-:1 B3:cy-:1 G3:cle:1
+bar A3:built:2 D3:for:1
+bar G3:two:3
+bar r:3
+
+song cum | La cumparsita | Gerardo Matos Rodríguez, 1916 · A minor · 4/4 · tango, first part
+shelf famous
+time 4 | tempo 96 | strum D-D-D-D
+chords E7 | E7 | Am | Am | E7 | E7 | Am | Am | Dm | Dm | Am | Am | E7 | E7 | Am E7 | Am
+bar E3::1 D4::1 B3::1 G#3::1
+bar r:.5 E3::.5 F3::.5 E3::.5 D#3::1 E3::1
+bar E3::1 E4::1 C4::1 A3::1
+bar r:.5 E3::.5 F3::.5 E3::.5 D#3::1 E3::1
+bar E3::1 D4::1 B3::1 G#3::1
+bar r:.5 E3::.5 F3::.5 E3::.5 D#3::1 E3::1
+bar E3::1 E4::1 C4::1 A3::1
+bar r:.5 E3::.5 F3::.5 E3::.5 D#3::1 E3::1
+bar D3::1 A3::1 G#3::1 A3::1
+bar r:.5 G#3::.5 A3::.5 G#3::.5 A3::1 G#3::1
+bar C3::1 A3::1 G#3::1 A3::1
+bar r:.5 G#3::.5 A3::.5 G#3::.5 A3::1 G#3::1
+bar B3::1 E4::1 D4::1 E4::1
+bar r:.5 D4::.5 C4::.5 B3::.5 A3::1 G#3::1
+bar A3::1.5 F4::.5 E4::.5 D4::.5 C4::.5 B3::.5
+bar A3::1 E3::1 A3::1 r:1
+
+song dar | Dark Eyes | Florian Hermann, 1879 · A minor · 3/4 · “Ochi chyornye” in Russian
+shelf famous
+time 3 | tempo 100 | strum D-DU-DU
+chords E7 | E7 | Am | Am | E7 | E7 | Am | Am | Dm | Dm | Am | Am | E7 | E7 | Am | Am
+pick D#3::1 E3::1
+bar F3::1.5 E3::.5 E3::1
+bar r:1 D#3::1 E3::1
+bar F3::1.5 E3::.5 E3::1
+bar r:1 E3::1 A3::1
+bar A3::1.5 G#3::.5 G#3::1
+bar r:1 B3::1 C4::1
+bar B3::1.5 A3::.5 A3::1
+bar r:1 A3::1 C4::1
+bar C4::1.5 B3::.5 B3::1
+bar r:1 B3::1 C4::1
+bar B3::1.5 A3::.5 A3::1
+bar r:1 D#3::1 E3::1
+bar F3::1.5 E3::.5 E3::1
+bar r:1 B3::1 C4::1
+bar B3::1.5 A3::.5 A3::1
+bar A3::1
+
+song rom | Spanish Romance | Anonymous, 19th century · E minor · 3/4 · first part of “Jeux interdits”, the tune of “Du är den ende”
+shelf famous
+time 3 | tempo 80 | strum D-DU-DU
+chords Em | Em | Em | Em | Em | Em | Am | Am | B7 | B7 | Em | Em | B7 | B7 | Em | Em
+bar B3::1 B3::1 B3::1
+bar B3::1 A3::1 G3::1
+bar G3::1 F#3::1 E3::1
+bar E3::1 G3::1 B3::1
+bar E4::1 E4::1 E4::1
+bar E4::1 D4::1 C4::1
+bar C4::1 B3::1 A3::1
+bar A3::1 B3::1 C4::1
+bar B3::1 C4::1 B3::1
+bar D#4::1 C4::1 B3::1
+bar B3::1 A3::1 G3::1
+bar G3::1 F#3::1 E3::1
+bar F#3::1 F#3::1 F#3::1
+bar F#3::1 G3::1 F#3::1
+bar E3::1 E3::1 E3::1
+bar E3::3
 
 # ---------------------------------------------------------------------------
 # Chord charts only (no bar lines).
