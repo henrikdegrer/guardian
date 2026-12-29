@@ -1,6 +1,7 @@
 // Turns a song into what the screen shows and the sound plays: the tab at a chosen level,
 // a picking pattern for songs that only have chords, the loop, and the layout of the rows.
 import type { Note, Shape, Song } from '../types';
+import { secondChordAt } from './strum';
 
 /** MIDI pitch of each open string, 1 = high e. */
 export const OPEN: Record<number, number> = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
@@ -11,11 +12,15 @@ export interface PlacedNote {
   text: string;
   /** Start within the bar, in beats. */
   at: number;
-  /** Index in the bar's note list, used to light the note that sounds. */
+  /** How long it lasts, in beats. */
+  beats: number;
+  /** Index in the bar's note list, used to light the note that sounds. A chord that stands alone is counted on from there. */
   index: number;
   /** The melody position first, then any bass or chord notes added by the level. */
   pos: Position[];
   shown: boolean;
+  /** A chord where no note of the tune begins. All of it was added by the level. */
+  alone?: boolean;
 }
 
 export interface PlayEvent {
@@ -93,6 +98,9 @@ export function pickingBar(bar: string, beats: number, shapes: Record<string, Sh
   return out;
 }
 
+/** Less than this, in beats, is the same moment. */
+const CLOSE = 0.01;
+
 function place(pitch: number, ranges: [number, number][]): Position | null {
   for (const [low, high] of ranges) {
     for (let string = 1; string <= 6; string++) {
@@ -105,8 +113,9 @@ function place(pitch: number, ranges: [number, number][]): Position | null {
 
 /**
  * The song at one of five levels:
- * 1 the first note of each bar, 2 the whole tune in open position, 3 plus a bass note at the start of each bar,
- * 4 higher up the neck, 5 chord melody (the chord under the first note of each bar).
+ * 1 the first note of each bar, 2 the whole tune in open position, 3 plus a bass note for each chord of a bar,
+ * 4 higher up the neck, 5 chord melody (each chord of a bar under the tune). A chord comes on its beat, also where the tune
+ * rests or holds a note.
  */
 export function arrange(song: Song, level: number, shapes: Record<string, Shape>): Arranged {
   const chords = barChords(song);
@@ -117,35 +126,43 @@ export function arrange(song: Song, level: number, shapes: Record<string, Shape>
   const neck = (string: number, fret: number): Position =>
     place(OPEN[string] + fret + (octaveUp ? 12 : 0), octaveUp ? [[7, 10], [5, 12]] : [[5, 8], [4, 9]]) ?? [string, fret];
 
-  const arrangeBar = (bar: Note[], chord: string | null): PlacedNote[] => {
-    const out: PlacedNote[] = [];
+  /** The notes of the tune in a bar, and where the bar ends. */
+  const tuneIn = (bar: Note[]): { notes: PlacedNote[]; end: number } => {
+    const notes: PlacedNote[] = [];
     let at = 0;
-    bar.forEach((n, index) => {
-      if (n[0] > 0) {
-        const first = out.length === 0;
-        const pos: Position[] = [level === 4 ? neck(n[0], n[1]) : [n[0], n[1]]];
-        const frets = shapeFrets(findShape(shapes, chord));
-        const strings = Object.keys(frets).map(Number);
-        if (first && level === 3 && strings.length) {
-          const low = Math.max(...strings);
-          if (low > n[0]) pos.push([low, frets[low]]);
-        }
-        if (first && level === 5) {
-          strings.filter((s) => s > n[0]).sort((a, b) => a - b).forEach((s) => pos.push([s, frets[s]]));
-        }
-        out.push({ text: n[2], at, index, pos, shown: level !== 1 || first });
-      }
-      at += n[3];
+    bar.forEach(([string, fret, text, beats], index) => {
+      if (string > 0) notes.push({ text, at, beats, index, pos: [level === 4 ? neck(string, fret) : [string, fret]], shown: level !== 1 || !notes.length });
+      at += beats;
     });
-    return out;
+    return { notes, end: at };
   };
+  /** The same with the chords of the bar under them: on the strings below the note that sounds, or at level 3 only on the lowest. */
+  const withChords = (bar: Note[], names: string[]): PlacedNote[] => {
+    const { notes, end } = tuneIn(bar);
+    names.slice(0, 2).forEach((name, i) => {
+      const at = i ? secondChordAt(song.beats) : 0;
+      if (at > end - CLOSE) return;
+      const over = notes.find((n) => !n.alone && n.at < at + CLOSE && n.at + n.beats > at + CLOSE);
+      const frets = shapeFrets(findShape(shapes, name));
+      const below = Object.keys(frets).map(Number).filter((s) => s > (over ? over.pos[0][0] : 0)).sort((a, b) => a - b);
+      const own = (level === 3 ? below.slice(-1) : below).map((s): Position => [s, frets[s]]);
+      if (!own.length) return;
+      if (over && over.at > at - CLOSE) { over.pos.push(...own); return; }
+      const next = notes.findIndex((n) => n.at > at);
+      const until = next < 0 ? end : notes[next].at;
+      notes.splice(next < 0 ? notes.length : next, 0, { text: '', at, beats: until - at, index: bar.length + i, pos: own, shown: true, alone: true });
+    });
+    return notes;
+  };
+  // When the tune has ended no chord comes any more.
+  const last = tab.reduce((found, bar, i) => (bar.some(([string]) => string > 0) ? i : found), -1);
 
   return {
     chords,
     hard: song.chords.map((bar) => bar.trim().endsWith('*')),
     chartOnly,
-    bars: tab.map((bar, i) => arrangeBar(bar, (chords[i] ?? '').split(' ')[0] || null)),
-    pick: arrangeBar(song.pick, null).map((n) => ({ ...n, shown: level !== 1 })),
+    bars: tab.map((bar, i) => ((level === 3 || level === 5) && i <= last ? withChords(bar, (chords[i] ?? '').split(' ').filter(Boolean)) : tuneIn(bar).notes)),
+    pick: tuneIn(song.pick).notes.map((n) => ({ ...n, shown: level !== 1 })),
     pickBeats: song.pick.reduce((sum, n) => sum + n[3], 0),
     octaveUp,
   };

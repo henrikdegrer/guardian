@@ -2,7 +2,8 @@
 // looks at the fingers whenever the page is told something. It must not matter whether the page is drawn at once or a few
 // milliseconds later. And a hand sees where it goes before it has to be there, in every round, also the one that the player
 // plays, for which nothing lights up. What the fingers look like is checked in hands.mjs. On the guitar every chord that stands in
-// a bar is strummed there, at every strum. Run it with: node tools/tests/band.mjs
+// a bar is strummed there, at every strum, and on the levels with a bass note or a chord under the tune it comes on its beat, also
+// where the tune rests or holds a note. A tune over strums begins every round as it does without them. Run it with: node tools/tests/band.mjs
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -38,7 +39,7 @@ globalThis.window = { localStorage: { getItem: () => null, setItem: nothing, rem
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
 const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
 const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
-const [{ Band }, { guitarPieces, pianoPieces }, { dotsAt, keysAt, picksOf, pressesOf }] = await Promise.all(['music/band.ts', 'music/piece.ts', 'stand/places.ts'].map(load));
+const [{ Band }, { guitarPiece, guitarPieces, pianoPieces }, { dotsAt, keysAt, picksOf, pressesOf }, { OPEN, findShape, shapeFrets }, { library }, { secondChordAt }] = await Promise.all(['music/band.ts', 'music/piece.ts', 'stand/places.ts', 'lib/engine.ts', 'lib/library.ts', 'lib/strum.ts'].map(load));
 
 // From here on the app goes by the clock of the test.
 globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
@@ -92,7 +93,7 @@ for (const piece of [...pianoPieces, ...guitarPieces.filter(({ views }) => views
     // From the end of a note to the next one it is only a blink, and nobody sees what the page shows then.
     pages.forEach(({ when, beat, seen, later }, i) => need(pages[i + 1]?.when - when < 0.2 || say(seen) === say(later), `beat ${beat.toFixed(2)}: a few milliseconds later the page shows something else: ${say(seen)}, ${say(later)}`));
     if (!piano) continue;
-    // Every round has the same presses once more. The pickup comes again when the last bar has room for it.
+    // Every round has the same presses once more. The pickup comes again when the tune leaves room for it in the last bar.
     const [last, rounds] = [way.loop?.b ?? piece.bars - 1, way.rounds ?? 1];
     const length = (last + 1) * piece.beats;
     const room = !sounds.some(({ bar, at, beats }) => bar === last && at + beats > length - piece.lead + 0.01);
@@ -125,6 +126,58 @@ for (const piece of guitarPieces) for (const { n, name, text } of piece.levels.c
   });
 }
 
+// ---- the same chords under a tune: level 3 has their bass notes, level 5 all of their strings below the tune ----
+let under = 0;
+for (const piece of guitarPieces.filter(({ views }) => views.includes('notes'))) {
+  const { tab, beats } = piece.song;
+  const pitch = (string, fret) => OPEN[string] + fret;
+  const when = (beat) => Math.round(beat * 1000) / 1000;
+  const end = tab.findLastIndex((notes) => notes.some(([string]) => string > 0));
+  for (const { n } of piece.levels.notes) {
+    const sounds = piece.sounds('notes', n);
+    tab.forEach((notes, bar) => {
+      const need = (fine, text) => { if (!fine) problems.push(`guitar, ${piece.id}, level ${n}, bar ${bar + 1}: ${text}`); };
+      const here = sounds.filter((sound) => sound.bar === bar).map((sound) => ({ ...sound, at: when(sound.at - bar * beats) }));
+      let at = 0;
+      /** The tune as it is written: what sounds when, and where it rests. */
+      const tune = notes.map(([string, fret, , long]) => { const from = when(at); at += long; return { string, fret, from, to: when(at) }; });
+      const chords = n === 3 || n === 5 ? piece.harmony[bar].slice(0, 2).map((name, i) => ({ name, at: i ? secondChordAt(beats) : 0 })) : [];
+      const wanted = new Map(tune.filter(({ string }) => string).map(({ string, fret, from }) => [from, [pitch(string, fret)]]));
+      for (const chord of bar <= end ? chords : []) {
+        const over = tune.find(({ from, to }) => chord.at >= from - 0.001 && chord.at < to - 0.001);
+        const strings = Object.entries(shapeFrets(findShape(library.shapes, chord.name))).map(([string, fret]) => [Number(string), fret]).filter(([string]) => string > (over?.string ?? 0));
+        const own = (n === 3 ? strings.slice(-1) : strings).map(([string, fret]) => pitch(string, fret));
+        if (!own.length) continue;
+        under++;
+        need(over, `${chord.name} begins after the end of the bar`);
+        wanted.set(chord.at, [...(wanted.get(chord.at) ?? []), ...own]);
+      }
+      // Higher up the neck the tune has other strings, and the same notes or those an octave above.
+      const tone = (pitches) => (n === 4 ? pitches.map((one) => one % 12) : [...pitches].sort((a, b) => a - b)).join(' ');
+      need(here.length === wanted.size && here.every((sound) => tone(sound.pitches) === tone(wanted.get(sound.at) ?? [])), `it has ${here.map((sound) => `${sound.at}: ${sound.pitches}`).join(', ')}, and not ${[...wanted].map(([from, pitches]) => `${from}: ${pitches}`).join(', ')}`);
+      need(here.every((sound, i) => sound.beats > 0 && (!i || sound.at > here[i - 1].at) && sound.at + sound.beats <= at + 0.002), 'a note has no length, or lasts longer than its bar');
+    });
+  }
+}
+
+// ---- a tune that begins before the 1: when it goes round over strums, its first notes come again as they do without them ----
+let led = 0;
+for (const { song, lead } of guitarPieces.filter(({ lead, views }) => lead && views.includes('notes'))) {
+  const again = async (options, view, n) => {
+    const piece = guitarPiece(song, options);
+    const told = await played(piece, { sounds: piece.sounds(view, n), loop: { a: 0, b: piece.bars - 1 }, rounds: 2 });
+    return new Set(told.filter(({ pages: [{ round, position }] }) => round === 0 && position() >= piece.bars * piece.beats - lead - 0.01).flatMap(({ pages: [{ now }] }) => [...now.lit].filter((id) => /^n-1-/.test(id)))).size;
+  };
+  const alone = await again({}, 'notes', 2);
+  led += alone;
+  for (const strum of ['', 'full']) {
+    const n = strum ? guitarPiece(song).levels.chords.at(-1).n : 1;
+    const over = await again({ both: true }, 'chords', n);
+    if (over !== alone) problems.push(`guitar, ${song.id}: its tune begins with ${alone} notes in the second round, and with ${over} over strum ${n}`);
+  }
+}
+if (!led) problems.push('guitar: no tune begins before the 1 in its second round');
+
 // ---- the same band once more, with a clock that begins at 0 again ----
 {
   const piece = pianoPieces.find(({ id }) => id === 'oj');
@@ -137,6 +190,6 @@ for (const piece of guitarPieces) for (const { n, name, text } of piece.levels.c
   const again = await beats();
   if (once !== again) problems.push(`piano, ${piece.id}: with a new clock the music is somewhere else: ${again.slice(0, 60)}, and before ${once.slice(0, 60)}`);
 }
-console.log(`The page was told something ${moments} times, the hands moved ${moves} times, and ${strummed} chords were strummed`);
+console.log(`The page was told something ${moments} times, the hands moved ${moves} times, ${strummed} chords were strummed, ${under} were under a tune, and ${led} notes began the second round of a tune`);
 console.log(problems.length ? `PROBLEMS\n  ${problems.slice(0, 40).join('\n  ')}\n${problems.length} problems` : 'no problems');
 process.exit(problems.length ? 1 : 0);

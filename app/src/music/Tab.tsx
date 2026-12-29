@@ -91,7 +91,7 @@ const TabBar = memo(function TabBar({ notes, xs, width, gap, bar, words, lit, nu
         return (
           <g key={n.index} className={on ? 'note lit' : 'note'}>
             {n.pos.map((p, i) => (
-              <g key={p[0]} className={i ? 'extra' : 'main'}>
+              <g key={p[0]} className={i || n.alone ? 'extra' : 'main'}>
                 {on && <rect className="disc" x={xs[k] - (String(p[1]).length * 0.22 + 0.34) * gap} y={y(p[0]) - gap * 0.47} width={(String(p[1]).length * 0.44 + 0.68) * gap} height={gap * 0.94} rx={gap * 0.3} />}
                 <text className="fret" x={xs[k]} y={y(p[0]) + gap * 0.335} fontSize={gap * 0.93}>{p[1]}</text>
               </g>

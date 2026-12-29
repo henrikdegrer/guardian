@@ -78,9 +78,9 @@ Draft 1 was strong on structure and measurement but leaned towards drills and te
 
 1. The main notes only; the app plays the rest.
 2. The whole melody in open position.
-3. The melody plus a bass note on each bar.
+3. The melody plus a bass note for each chord of a bar.
 4. The melody higher up the neck, an octave up where it fits.
-5. Chord melody, with the chord under the melody.
+5. Chord melody, with the chords under the melody.
 
 The app builds levels 1, 3, 4 and 5 from the level 2 tab and the chord chart.
 

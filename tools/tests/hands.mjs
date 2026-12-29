@@ -24,8 +24,8 @@ function* moments(piece, sounds, { loop = null, start = loop?.a ?? 0, rounds = 1
   const { beats, lead } = piece;
   const [from, to] = [loop?.a ?? 0, loop?.b ?? piece.bars - 1];
   const [length, skipped, first] = [(to - from + 1) * beats, (start - from) * beats, from * beats];
-  // The pickup comes again when the last bar has room for it.
-  const room = !sounds.some((s) => s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
+  // The pickup comes again when the tune leaves room for it in the last bar.
+  const room = !sounds.some((s) => !s.strum && s.bar === to && s.at + s.beats > (to + 1) * beats - lead + 0.01);
   const base = { piece, sounds, loop, rounds, mute, room };
   yield { ...base, now: null, bar: start, round: 0, position: () => (start === 0 && !loop ? -lead : start * beats), passed: null };
   const marks = Array.from({ length: beats }, (_, i) => ({ at: i - beats, count: i + 1, left: beats - i }));
