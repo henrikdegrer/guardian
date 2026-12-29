@@ -280,6 +280,15 @@ export const PIANO = {
     chords: 'Am Dm | Am | Am F | Am | Am Dm | Am | Am F | Am',
     fingers: '5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2 4 3 2 | 5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2',
   },
+  // The hand moves on the repeated C and A in bars 1, 2 and 5, so it comes down the black and white keys without a finger over the thumb. From bar 6 on it lies
+  // on D to A, and where the refrain begins only finger 3 changes, from F to F sharp. After the comma in bar 18 the thumb takes G, as in the scale of D, and
+  // in bar 23 it goes under finger 2, from G sharp to A.
+  hab: {
+    by: 'Georges Bizet, 1875', part: 'verse and chorus, shortened', swedish: 'Habaneran ur Carmen', tempo: 144, stage: 4, learn: 60, move: 12,
+    chords: 'Dm | Dm | Dm | A7 | Dm | Dm | A7 | Dm D | D | D | D | Em | Em | Em | A7 | D | D | D | D | Em | Em | Em | A7 | D',
+    words: 'L’a- mour | est un oi- seau re- | bel- le que nul ne | peut _ _ ap- _ pri- voi- | ser, et c’est | bien en vain qu’on l’ap- | pel- le, s’il lui con- | vient _ _ de _ re- fu- | ser. L’a- mour est | en- fant de Bo- | hême, il n’a ja- | mais, ja- mais con- nu de | loi. Si tu ne | m’ai- mes pas, je | t’ai- _ me, si | je t’ai- me, prends garde à | toi! Prends garde à | toi! Si tu ne | m’ai- mes pas, si | tu ne m’ai- mes pas, je | t’aime! Prends garde à | toi! Mais si je | t’ai- me, si je | t’ai- _ me, prends garde à | toi!',
+    fingers: '5 4 | 3 5 5 4 3 | 2 5 5 4 3 | 2 3 2 1 2 3 2 | 1 5 4 | 3 5 5 4 3 | 2 2 5 4 3 | 2 3 2 1 2 3 2 | 1 5 1 2 | 3 5 3 2 | 1 1 2 3 | 4 4 4 4 5 4 | 3 5 1 2 | 3 5 3 2 | 1 2 3 1 | 2 2 2 2 3 2 | 1 1 2 3 | 4 5 3 2 | 1 2 3 1 | 2 2 2 2 5 4 | 1 1 2 3 | 4 5 3 2 | 1 2 1 2 | 4 3 2 1 4 3 | 2',
+  },
   // The thumb stays on the low G in bars 1 to 4. No finger crosses: in bars 9, 13 and 17 the finger changes on a repeated note.
   ein: {
     by: 'Wolfgang Amadeus Mozart, 1787', part: 'beginning', tempo: 132, stage: 4, learn: 60, move: 17,

@@ -16,7 +16,7 @@ const TWO_NOTES = 'c-and-g7';
 const WHOLE_CHORDS = 'whole-chords';
 /** In these tunes a finger goes over the thumb, or the thumb under the hand. A step of its own teaches that. */
 const CROSSING = 'thumb-under';
-const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st', 'cc', 'can', 'gre', 'jw', 'gr', 'wk', 'nj', 'blu', 'ent', 'cum'];
+const CROSSED = ['dh', 'ds', 'ww', 'hb', 'st', 'cc', 'can', 'gre', 'jw', 'gr', 'wk', 'nj', 'hab', 'blu', 'ent', 'cum'];
 /** The left thumb takes notes of the tune, on the G below middle C. This step shows where it lies, and the page has two staves for it. */
 const LEFT_THUMB = 'read-by-step';
 
