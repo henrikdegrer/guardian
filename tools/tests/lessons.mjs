@@ -6,7 +6,7 @@
 // add up, none may ask them for something no card has shown, none may be held up by long pauses, and what an older version
 // of the app has stored must do no harm. The first numbers that are kept for good, the sessions of a week and what the last
 // page of a session says have their checks after that, and so have the numbers of the page "So far" and the pages of a step
-// that is read on the Road. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--guitar] [--keep <folder>]
+// that is read on the Road. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--guitar] [--evenings] [--keep <folder>]
 // With --guitar the walks at the piano are left out, and two checks of what comes after the winter step, on both instruments. That takes half the time. With --keep the progress of the first player before every session goes into files, as starting points for the browser.
 // Those of the piano go into a folder beside it, whose name ends with -piano.
 import fs from 'node:fs';
@@ -497,7 +497,7 @@ function walkerOf(given) {
     let now = player.from;
     let count = 0;
     turnTo(now);
-    const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {}, out: [], pages: [] };
+    const seen = { cards: {}, forms: new Set(), songs: {}, kinds: {}, taught: {}, strums: {}, out: [], pages: [], swapped: new Set() };
     const met = new Set();
     // A player who ticks tiles before the first session begins where the tiles say.
     if (player.ticks) progress = move.placed(course, progress, player.ticks, now);
@@ -572,6 +572,8 @@ function walkerOf(given) {
         if (!need(day.blocks.length < 40, 'the session does not end')) break;
       }
       const { blocks } = day;
+      const [first, second] = ['song', 'other'].map((kind) => { const b = blocks.find((one) => one.kind === kind); return b && `${b.step} ${steps.find((s) => s.id === b.step).songs[b.nth]?.id}`; });
+      if (first && first === second) seen.swapped.add(first);
       // What was earned with the instrument never turns into "left out", and one session brings back one thing at most.
       need(earned.every((id) => !store.isLeftOut(progress, id)), `a finished step is left out after the session: ${earned.filter((id) => store.isLeftOut(progress, id))}`);
       need(blocks.filter((b) => b.kind === 'check' && (b.items || b.leftOut)).length <= 1, `two things come back in one session: ${blocks.filter((b) => b.kind === 'check').map((b) => `${b.step} ${b.items ?? 'all'}`).join(', ')}`);
@@ -689,6 +691,10 @@ if (keep) fs.mkdirSync(keep, { recursive: true });
 const { walk, winter, open } = walkerOf(guitar);
 const fresh = walk({ name: 'from nothing, in spring', start: 'nothing', knows: 0, pace: 1.6, from: SPRING, every: 2.4, limit: 300, show, keep });
 for (const step of steps.filter((s) => fresh.seen.taught[s.id])) step.drills.forEach((drill, i) => need(step.sessions < 7 || fresh.seen.forms.has(`${step.id} ${i}`), `the exercise "${drill.name}" of ${step.id} never came`));
+// A song that stands in a step as a tune and as chords is there to swap parts with the app, so both come on one evening.
+for (const step of steps) for (const { id, view } of step.songs.filter((entry) => entry.both && entry.view === 'tune')) {
+  if (step.songs.some((other) => other.id === id && other.view !== view && other.both)) need(fresh.seen.swapped.has(`${step.id} ${id}`), `${step.id}: the tune and the chords of ${songs.get(id).title} never come on the same evening`);
+}
 // A step is played with different songs: nobody should hear the same one every evening.
 /** The songs of a step in the order they take turns, for most of the year and for the winter. */
 const listsOf = ({ id }) => [['song', plan.mainSongs], ['other', plan.otherSongs]].map(([kind, of]) => ({ kind, lists: [steps, stepsInWinter].map((road) => of(road.find((one) => one.id === id))) }));

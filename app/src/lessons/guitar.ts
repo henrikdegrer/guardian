@@ -728,15 +728,15 @@ export const steps: Step[] = [
     songs: [
       { id: 'ds', view: 'tune', level: 2, tempos: [72, 88, 96], how: 'Strokes down on the beats, strokes up on the quick notes in between.' },
       { id: 'bl', view: 'tune', level: 2, electric: true, tempos: [62, 74, 82], how: 'All twelve bars. In bars 5, 6 and 10 your hand sits one fret towards the pegs: finger 1 plays fret 1, finger 2 fret 2 and finger 4 fret 4. The first note of each pair is long, the second short.' },
+      {
+        id: 'mou', view: 'chords', strum: EVERY, full: true, both: true, tempos: [60, 76, 92, 108], how: 'This time the app plays the tune and you strum. It is Em all the way, with G in bars 4 and 8. In the theatre this music begins slowly and gets faster and faster. Do the same.',
+        carol: { id: 'dh', view: 'chords', strum: EVERY, first: true, both: true, tempos: [70, 90], how: 'This time the app plays the tune and you strum.' },
+      },
       { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. In bars 4 and 8 two chords share the bar: C for beats 1 and 2, then G. The full strum is D‑DU‑UDU: its gap on beat 3 is your time to change.' },
       { id: 'os', view: 'tune', level: 2, tempos: [72, 88, 100], how: 'You know this tune. Now play it with strokes down and up.' },
       {
         id: 'mou', view: 'tune', level: 2, last: true, both: true, tempos: [50, 60, 72, 80], how: 'Bars 3 and 7 have eight quick notes: down, up, down, up. The app strums the chords softly under your tune.',
         carol: { id: 'dh', view: 'tune', level: 2, last: true, both: true, tempos: [70, 90], how: 'Bars 3, 7, 11 and 15 are the quickest. The app strums the chords softly under your tune.' },
-      },
-      {
-        id: 'mou', view: 'chords', strum: EVERY, full: true, both: true, tempos: [60, 76, 92, 108], how: 'Swap parts: the app plays the tune and you strum. It is Em all the way, with G in bars 4 and 8. In the theatre this music begins slowly and gets faster and faster. Do the same.',
-        carol: { id: 'dh', view: 'chords', strum: EVERY, first: true, both: true, tempos: [70, 90], how: 'Swap parts: the app plays the tune and you strum.' },
       },
     ],
     enough: ['Did you play one tune with quick notes at 80, with the right strokes and without a stop?'],
