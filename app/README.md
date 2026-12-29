@@ -80,6 +80,7 @@ node tools/tests/hands.mjs                      # checks the fingers below the m
 node tools/tests/band.mjs                       # plays every tune with a clock of its own, looks when the page is told what, and whether the guitar strums every chord of a bar
 node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers
 node tools/tests/tunes.mjs                      # holds the tab of the guitar and the notes of the piano against each other, song by song
+node tools/tests/guitar-words.mjs               # holds what the guitar's steps say about their songs against the songs, in winter and outside winter
 node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
 APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
 ```
