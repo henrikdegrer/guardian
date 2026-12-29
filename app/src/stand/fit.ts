@@ -355,8 +355,8 @@ export function fitMusic(music: Music, box: Box, range: Range, inView: number, l
 const WHOLE = { tab: 16, staves: 36, chords: 52 };
 const PAGES = { tab: 19, staves: 38, chords: 58 };
 const TWO_ROWS = 33;
-/** The smallest words of a tab in the full screen. No song had smaller ones before the Habanera, which is full of them. */
-const LEAST_WORDS = 13.6;
+/** The smallest words of a tab in the full screen. With smaller ones a song gets a second page, like the Habanera, which is full of words. */
+const LEAST_WORDS = 13;
 
 /** So many bars of a chart stand on every page when there are so many pages. */
 const each = (count: number, pages: number) => (pages === 1 ? count : Math.ceil(count / pages / 4) * 4);

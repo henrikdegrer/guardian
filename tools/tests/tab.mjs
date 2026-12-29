@@ -1,7 +1,7 @@
 // Works out every page of tab without a browser: each song with a tune, on all levels, at four sizes of the iPad, on the stand,
-// with the neck below it, one step smaller and in the full screen. The numbers and words are large enough to read; a rest at the
-// start of a bar can be seen; the name of a second chord stands over its beat and ends inside its bar; and a word or a count
-// keeps clear of a number on the lowest string. Songs of one's own with odd bars are drawn as well.
+// with the neck below it, one step smaller, and in the full screen without the neck and with it. The numbers and words are large
+// enough to read; a rest at the start of a bar can be seen; the name of a second chord stands over its beat and ends inside its
+// bar; and a word or a count keeps clear of a number on the lowest string. Songs of one's own with odd bars are drawn as well.
 //   node tools/tests/tab.mjs
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -29,10 +29,10 @@ const [{ createElement }, { renderToStaticMarkup }] = [need('react'), need('reac
 const pages = [[1376, 1032], [1376, 894], [1032, 1376], [1032, 1238]].flatMap(([w, h]) => {
   const [width, height] = [w - 64, h - 68];
   const neck = Math.max(240, Math.min(290, height * 0.34)) + 24;
-  return [['stand', { width, height }], ['neck', { width, height: height - neck }], ['smaller', { width, height }], ['full screen', { width, height: h - 56 }]].map(([kind, box]) => ({ name: `${kind} ${w}x${h}`, kind, box }));
+  return [['stand', { width, height }], ['neck', { width, height: height - neck }], ['smaller', { width, height }], ['full screen', { width, height: h - 56 }], ['full screen, neck', { width, height: h - 56 - 264 }]].map(([kind, box]) => ({ name: `${kind} ${w}x${h}`, kind, box }));
 });
 /** What can be read: from the stand, and in the full screen, where a whole song on one page is worth smaller letters. */
-const LEAST = { stand: [18, 17], neck: [18, 17], smaller: [15, 15], 'full screen': [14.9, 13.6] };
+const LEAST = { stand: [18, 17], neck: [18, 17], smaller: [15, 15], 'full screen': [14.8, 13], 'full screen, neck': [14.8, 13] };
 
 /** The bars of a row as they are drawn: how wide each is, its notes, its words and the names of its chords. */
 function drawn(svg) {
@@ -50,7 +50,7 @@ let pairs = 0;
 function look(piece, level, { name, kind, box }) {
   const range = { first: 0, count: piece.bars };
   const music = { piece, view: 'notes', level, sounds: [] };
-  const fit = kind === 'full screen' ? fitWhole(music, box, range) : kind === 'smaller' ? fitSmaller(music, box, range, 16, 1).fit : fitMusic(music, box, range, 16, kind === 'neck');
+  const fit = kind.startsWith('full screen') ? fitWhole(music, box, range, kind !== 'full screen') : kind === 'smaller' ? fitSmaller(music, box, range, 16, 1).fit : fitMusic(music, box, range, 16, kind === 'neck');
   const wrong = (text) => { const key = `${piece.id}: ${text}`; problems.set(key, [...(problems.get(key) ?? []), `level ${level}, ${name}`]); };
   const { size: gap, word } = fit;
   const [frets, words] = LEAST[kind];

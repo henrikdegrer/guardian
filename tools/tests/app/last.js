@@ -423,7 +423,7 @@ module.exports = async ({ ok, newPage, site }) => {
     await tap(`.ls-cards button:visible:has-text("${title}")`);
     const say = await page.locator('main.bp-look .bp-say').innerText();
     await close();
-    ok(at > 0 && /^The whole tune/.test(say), `On the guitar ${title} stays whole for somebody who played all of it on the first evening`, `step ${at + 1}: ${say}`);
+    ok(at > 0 && say.startsWith('The whole tune, every note'), `On the guitar ${title} stays whole for somebody who played all of it on the first evening`, `step ${at + 1}: ${say}`);
   }
 
   /** The app stays open while the season turns: what is opened after that has the songs of the new season, on both days. */

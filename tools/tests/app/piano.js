@@ -115,7 +115,7 @@ module.exports = async ({ ok, newPage }) => {
   ok(/My Waltz/.test(await text('.bp-what')), 'The saved song opens on the stand');
   ok(/Level 5/.test(await text('.bp-tools')) && /72/.test(await text('.bp-tempo')), 'It opens as printed and slowly', `${await text('.bp-tools')}`);
   await page.locator('[data-do=about]').click();
-  ok(/Me · G major · 3\/4/.test(await text('.bp-facts')) && /smudged notes/.test(await text('.bp-facts')) && !/capo/i.test(await text('.bp-facts')), 'About has its facts and the bars to compare, and nothing of the guitar', (await text('.bp-facts')).replace(/\n/g, ' | '));
+  ok(/Me · G\u00a0major · 3\/4/.test(await text('.bp-facts')) && /smudged notes/.test(await text('.bp-facts')) && !/capo/i.test(await text('.bp-facts')), 'About has its facts and the bars to compare, and nothing of the guitar', (await text('.bp-facts')).replace(/\n/g, ' | '));
   await faultsOf('About fits');
   await shot('piano-about.png');
   await page.locator('[data-do=about]').click();
