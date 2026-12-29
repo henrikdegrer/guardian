@@ -289,6 +289,15 @@ export const PIANO = {
     words: 'L’a- mour | est un oi- seau re- | bel- le que nul ne | peut _ _ ap- _ pri- voi- | ser, et c’est | bien en vain qu’on l’ap- | pel- le, s’il lui con- | vient _ _ de _ re- fu- | ser. L’a- mour est | en- fant de Bo- | hême, il n’a ja- | mais, ja- mais con- nu de | loi. Si tu ne | m’ai- mes pas, je | t’ai- _ me, si | je t’ai- me, prends garde à | toi! Prends garde à | toi! Si tu ne | m’ai- mes pas, si | tu ne m’ai- mes pas, je | t’aime! Prends garde à | toi! Mais si je | t’ai- me, si je | t’ai- _ me, prends garde à | toi!',
     fingers: '5 4 | 3 5 5 4 3 | 2 5 5 4 3 | 2 3 2 1 2 3 2 | 1 5 4 | 3 5 5 4 3 | 2 2 5 4 3 | 2 3 2 1 2 3 2 | 1 5 1 2 | 3 5 3 2 | 1 1 2 3 | 4 4 4 4 5 4 | 3 5 1 2 | 3 5 3 2 | 1 2 3 1 | 2 2 2 2 3 2 | 1 1 2 3 | 4 5 3 2 | 1 2 3 1 | 2 2 2 2 5 4 | 1 1 2 3 | 4 5 3 2 | 1 2 1 2 | 4 3 2 1 4 3 | 2',
   },
+  // At home the hand lies on D to A, with the thumb on D. In bar 9 finger 4 takes G sharp from there. The hand moves where a long note ends: down to G in bar 4,
+  // back in bar 5, down to B in bar 7. There finger 3 takes F sharp, so that the little finger reaches the high B, the top of the tune. In bars 10 and 11 the thumb
+  // opens the hand down to C and to G. No finger goes over the thumb.
+  tor: {
+    by: 'Georges Bizet, 1875', part: 'chorus', swedish: 'Toreadorarian', tempo: 108, stage: 4, learn: 60, move: 24,
+    chords: 'C | C | G7 C | Am G | Dm | Am | Em B7 | E | Dm | C | C G7 | C',
+    words: 'To- ré- a- dor, en | gar- _ _ _ de! | To- ré- a- dor! | To- ré- a- dor! | Et son- ge bien, oui, | son- ge~en com- bat- tant | qu’un œil noir te re- | garde, | et que l’a- mour t’at- tend, | To- ré- a- dor, | l’a- mour, l’a- mour t’at- | tend!',
+    fingers: '4 5 4 2 2 | 2 1 2 3 2 | 3 1 4 2 | 4 2 5 1 | 1 1 5 4 3 | 2 1 2 3 2 | 1 3 3 2 3 | 5 | 5 4 5 1 2 3 | 2 1 5 4 | 2 1 5 4 3 | 2',
+  },
   // The thumb stays on the low G in bars 1 to 4. No finger crosses: in bars 9, 13 and 17 the finger changes on a repeated note.
   ein: {
     by: 'Wolfgang Amadeus Mozart, 1787', part: 'beginning', tempo: 132, stage: 4, learn: 60, move: 17,

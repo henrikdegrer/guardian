@@ -1944,6 +1944,36 @@
   ]
  },
  {
+  "id": "tor",
+  "title": "Toreador Song",
+  "by": "Georges Bizet, 1875",
+  "part": "chorus",
+  "swedish": "Toreadorarian",
+  "shelf": "famous",
+  "stage": 4,
+  "beats": 4,
+  "unit": 4,
+  "tempo": 108,
+  "learn": 60,
+  "key": "C",
+  "chords": ["C","C","G7 C","Am G","Dm","Am","Em B7","E","Dm","C","C G7","C"],
+  "pickup": [],
+  "tune": [
+    [{"keys":[79],"beats":1,"word":"To-","fingers":[4]},{"keys":[81],"beats":0.75,"word":"ré-"},{"keys":[79],"beats":0.25,"word":"a-"},{"keys":[76],"beats":1,"word":"dor,"},{"keys":[76],"beats":1,"word":"en"}],
+    [{"keys":[76],"beats":0.75,"word":"gar-"},{"keys":[74],"beats":0.25,"word":"_"},{"keys":[76],"beats":0.75,"word":"_"},{"keys":[77],"beats":0.25,"word":"_"},{"keys":[76],"beats":2,"word":"de!"}],
+    [{"keys":[77],"beats":1,"word":"To-"},{"keys":[74],"beats":0.75,"word":"ré-"},{"keys":[79],"beats":0.25,"word":"a-"},{"keys":[76],"beats":2,"word":"dor!"}],
+    [{"keys":[72],"beats":1,"word":"To-","fingers":[4]},{"keys":[69],"beats":0.75,"word":"ré-"},{"keys":[74],"beats":0.25,"word":"a-"},{"keys":[67],"beats":2,"word":"dor!"}],
+    [{"keys":[74],"beats":2,"word":"Et","fingers":[1]},{"keys":[74],"beats":0.5,"word":"son-"},{"keys":[81],"beats":0.5,"word":"ge"},{"keys":[79],"beats":0.5,"word":"bien,"},{"keys":[77],"beats":0.5,"word":"oui,"}],
+    [{"keys":[76],"beats":0.5,"word":"son-"},{"keys":[74],"beats":0.5,"word":"ge en"},{"keys":[76],"beats":0.5,"word":"com-"},{"keys":[77],"beats":0.5,"word":"bat-"},{"keys":[76],"beats":2,"word":"tant"}],
+    [{"keys":[71],"beats":1,"word":"qu’un","fingers":[1]},{"keys":[76],"beats":1,"word":"œil","fingers":[3]},{"keys":[76],"beats":1,"word":"noir"},{"keys":[75],"beats":0.75,"word":"te"},{"keys":[78],"beats":0.25,"word":"re-","fingers":[3]}],
+    [{"keys":[83],"beats":4,"word":"garde,","fingers":[5]}],
+    [{"keys":[],"beats":0.5},{"keys":[81],"beats":0.5,"word":"et","fingers":[5]},{"keys":[80],"beats":0.5,"word":"que"},{"keys":[81],"beats":0.5,"word":"l’a-"},{"keys":[74],"beats":0.5,"word":"mour"},{"keys":[76],"beats":0.5,"word":"t’at-"},{"keys":[77],"beats":1,"word":"tend,"}],
+    [{"keys":[],"beats":0.5},{"keys":[76],"beats":0.5,"word":"To-"},{"keys":[72],"beats":0.5,"word":"ré-","fingers":[1]},{"keys":[81],"beats":0.5,"word":"a-","fingers":[5]},{"keys":[79],"beats":2,"word":"dor,"}],
+    [{"keys":[],"beats":0.5},{"keys":[72],"beats":0.5,"word":"l’a-","fingers":[2]},{"keys":[67],"beats":0.5,"word":"mour,","fingers":[1]},{"keys":[77],"beats":0.5,"word":"l’a-","fingers":[5]},{"keys":[76],"beats":1,"word":"mour"},{"keys":[74],"beats":1,"word":"t’at-"}],
+    [{"keys":[72],"beats":4,"word":"tend!"}]
+  ]
+ },
+ {
   "id": "ein",
   "title": "Eine kleine Nachtmusik",
   "by": "Wolfgang Amadeus Mozart, 1787",
