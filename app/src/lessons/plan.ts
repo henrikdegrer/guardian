@@ -421,13 +421,12 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
   const before = progress.sessions[progress.sessions.length - 2]?.at ?? 0;
   const justNow = Object.values(progress.done).some((done) => done.seen !== undefined && done.at > before) || (progress.back ?? 0) > before;
   const piano = instrument === 'piano';
-  const onRoad = road(steps, now, progress);
   // A step that was left out comes back with its whole check the first time, whatever the step is. A carol waits for winter.
   const unseen = (s: Step) => isLeftOut(progress, s.id) && progress.done[s.id].seen === undefined;
   const due = justNow || !asks ? [] : steps.filter((s) => {
     const done = progress.done[s.id];
-    // At the piano the winter step has only carols, so it comes back only in winter, also when it was begun and then left out.
-    if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (piano && !inTime(s, now)) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
+    // At the piano the winter step has only carols, and the whole check of the one with the guitar has one: these come back only in winter.
+    if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || ((piano || done.how === 'skipped') && !inTime(s, now))) return false;
     // At the piano every session begins with the first step: how to sit, and five notes.
     return unseen(s) || (!(piano && s === steps[0]) && s.check.tools.length > 0);
   }).sort((a, b) => progress.done[a.id].at - progress.done[b.id].at);

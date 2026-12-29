@@ -5,7 +5,7 @@ import { saveProgress, told, toProgress, type Progress } from '../lib/progress';
 import type { Instrument } from '../music/piece';
 import { afterAnswers, afterLeftOut, answered, cardsToday, closed, currentStep, enoughAnswered, gapAnswered, judge, leftOutAnswered, planSession, putOff, reviewed, shown, taught, turned, watched, type Block, type SongFacts } from './plan';
 import { CAME_BACK, NEVER, TIRES, asksTonight, cardName, cardOf, isAsked, isBehind, isFarAhead, isKnown, lineToday, missesOf, noteId, wasShown, type Answered, type Asked } from './quiz';
-import { sameEvening, songKey } from './songs';
+import { sameEvening, songAt, songKey } from './songs';
 import { listed } from './thingPages';
 import { THINGS } from './things';
 import type { Step } from './types';
@@ -120,7 +120,7 @@ function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now
   if (block.kind === 'card') return block.points.filter((card) => isAsked(step, card)).reduce((p, card) => told(p, cardName(step.id, step.points[card].title), block.back ? CAME_BACK : 1, now), block.back ? progress : shown(progress, step, block.points));
   if (block.kind === 'watch') return watched(progress, step, block.mistake, now);
   if (instrument === 'piano' && day.length === 'short') return progress;
-  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth], passed) : progress;
+  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, songAt(step, block.nth)!, passed) : progress;
 }
 
 /** On to the next part. The session is written down before the last word. `passed`: the player passed this part over. */
@@ -261,7 +261,7 @@ function exists(block: Block, steps: Step[]): boolean {
     case 'watch': return !!step.mistakes[block.mistake];
     case 'line': return !!step.reads?.[block.nth];
     case 'check': return (block.items ?? []).every((i) => step.check.items[i]);
-    case 'spot': case 'song': case 'other': return !!step.songs[block.nth];
+    case 'spot': case 'song': case 'other': return !!songAt(step, block.nth);
     case 'cold': case 'drill': case 'again': return !!step.drills[block.form];
     case 'enough': return true;
     default: return false;
@@ -278,7 +278,7 @@ function songFound(block: Block, ahead: boolean, steps: Step[], begun: string[] 
   if (block.kind !== 'spot' && block.kind !== 'song' && block.kind !== 'other') return [block];
   const step = steps.find(({ id }) => id === block.step);
   if (!step || (!block.song && (!begun.length || begun.includes(step.songs[block.nth]?.id)))) return [block];
-  const nth = step.songs.findIndex((entry) => songKey(entry) === block.song);
+  const nth = [...step.songs, ...(step.resting ?? [])].findIndex((entry) => songKey(entry) === block.song);
   if (nth >= 0) return [{ ...block, nth }];
   return ahead && block.kind === 'spot' ? [] : [{ part: block.part, kind: 'old', minutes: block.minutes }];
 }

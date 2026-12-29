@@ -186,6 +186,8 @@ export function inItsTime(steps: Step[], winter: boolean): Step[] {
 }
 /** Every song of a step, also the ones that wait for their season. The ones of today stand last. */
 export const inAnyTime = ({ songs, resting = [] }: Pick<Step, 'songs' | 'resting'>): StepSong[] => [...resting, ...songs];
+/** The song at a place of a step. Behind the songs of this season stand the ones that wait, so that a session keeps a song that it was begun with. */
+export const songAt = ({ songs, resting = [] }: Pick<Step, 'songs' | 'resting'>, nth: number): StepSong | undefined => songs[nth] ?? resting[nth - songs.length];
 
 /** The first evening of someone who plays already: two songs with common chords and a whole tune, none of them the way a beginner plays it. */
 const FIRST: StepSong[] = [

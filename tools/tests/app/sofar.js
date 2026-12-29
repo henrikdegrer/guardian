@@ -188,7 +188,9 @@ module.exports = async ({ ok, newPage, site }) => {
     const bad = [];
     for (const instrument of ['guitar', 'piano']) for (const when of ['winter', 'summer']) {
       const { page, tap, close } = await openAt(instrument, year(instrument));
-      if (when === 'winter') { await page.clock.setSystemTime(+new Date(2027, 11, 9, 18)); await page.reload(); await page.clock.runFor(800); }
+      await page.clock.setSystemTime(when === 'winter' ? +new Date(2027, 11, 9, 18) : +new Date(2027, 5, 10, 18));
+      await page.reload();
+      await page.clock.runFor(800);
       await tap('[data-do=road]');
       for (const [width, height] of SIZES.slice(0, 4)) {
         await page.setViewportSize({ width, height });

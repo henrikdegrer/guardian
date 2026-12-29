@@ -8,6 +8,7 @@ import type { Song } from '../../types';
 import { answeredAll, begin, blockOf, checked, decided, followsFrom, isOver, keepDay, lessonInstead, notToday, onward, questionsOf, sounded, type Day } from '../day';
 import { HABIT, LOOK, PARTS, drillKey, drilled, grownBy, grownKey, slowestPair, type Block } from '../plan';
 import { lineToday, type Answered } from '../quiz';
+import { songAt } from '../songs';
 import type { Step } from '../types';
 import { CardPart, WatchPart } from './Card';
 import { CheckPart, EnoughPart } from './Check';
@@ -180,7 +181,7 @@ class PartGuard extends Component<{ Screen: Stage['Screen']; then: string; next:
 /** What a part is about, for the button that leads to it. */
 export function nameOf(block: Block, steps: Step[], songs: Song[]): string {
   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
-  const song = (nth: number) => songs.find((s) => s.id === step?.songs[nth]?.id)?.title;
+  const song = (nth: number) => songs.find((s) => s.id === (step && songAt(step, nth))?.id)?.title;
   switch (block.kind) {
     case 'song': case 'other': return song(block.nth) ?? PARTS[block.part];
     case 'spot': return PARTS.hard;

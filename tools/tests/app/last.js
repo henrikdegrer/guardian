@@ -415,5 +415,41 @@ module.exports = async ({ ok, newPage, site }) => {
     ok(first.length > 1 && byHeart.length > 1 && !all.some((name) => songs.guitar.some((song) => song.title === name && isCarol(song.id))), 'Outside winter no carol is offered to somebody who can play nothing yet, and none to play by heart', all.join());
   }
 
-  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols).then(otherSeason)]);
+  /** The app stays open while the season turns: what is opened after that has the songs of the new season, on both days. */
+  async function turn() {
+    const wrong = [];
+    for (const [from, to, before, after] of [[[2027, 9, 31, 23, 50], [2027, 10, 1, 8], 'Gubben Noak', 'Jingle Bells'], [[2028, 0, 6, 23, 50], [2028, 0, 7, 8], 'Jingle Bells', 'Gubben Noak']]) {
+      const { page, tap, close } = await openAt('guitar', player('guitar', 5, {}, +new Date(...from)), { now: +new Date(...from) });
+      const card = async () => { await tap('[data-do=road]:visible'); await tap(`[data-step=${roads.guitar[0].id}]`); return page.locator('.bp-about').innerText(); };
+      const first = await card();
+      if (!first.includes(before) || first.includes(after)) wrong.push(`${new Date(...from).toDateString()}: ${first.replace(/\s+/g, ' ')}`);
+      await page.clock.setSystemTime(new Date(...to));
+      await tap('[data-do=home]:visible');
+      const next = await card();
+      if (!next.includes(after) || next.includes(before)) wrong.push(`${new Date(...to).toDateString()}: ${next.replace(/\s+/g, ' ')}`);
+      await close();
+    }
+    ok(!wrong.length, 'An app that stays open has the songs of winter on 1 November, and those of the year on 7 January', wrong.join(' | '));
+    // A session that runs keeps its songs when it is midnight.
+    const eve = +new Date(2027, 9, 31, 23, 50);
+    const song = { part: 'song', kind: 'song', step: written[0].id, nth: written[0].songs.findIndex(({ carol }) => carol), minutes: 4 };
+    const night = await openWith('guitar', [song, song], player('guitar', 0, {}, eve), eve);
+    const titles = [await night.page.locator('main.bp-look h1').innerText()];
+    await night.page.clock.setSystemTime(new Date(2027, 10, 1, 0, 10));
+    await night.tap('main.bp-look [data-do=side]:visible:has-text("Skip")');
+    titles.push(await night.page.locator('main.bp-look h1').innerText());
+    await night.close();
+    ok(titles.join() === 'Gubben Noak,Gubben Noak', 'A session that runs over midnight keeps its songs', titles.join());
+    // What was learned with chords outside winter is offered by heart in winter as well.
+    const own = written.filter(({ winter }) => !winter);
+    const at = own.findIndex(({ drills }) => drills.some(({ kind }) => kind === 'heart'));
+    const learned = own.slice(0, at).flatMap(({ songs }) => songs.filter(({ carol, view, mine }) => carol && view === 'chords' && !mine)).at(-1);
+    const heart = await openWith('guitar', [{ part: 'drill', kind: 'drill', step: own[at].id, form: own[at].drills.findIndex(({ kind }) => kind === 'heart'), minutes: 3 }], player('guitar', at, { songs: { [learned.id]: { at: WINTER - 60 * DAY, times: 9 } } }, WINTER), WINTER);
+    const all = (await heart.page.locator('.ls-cards button:visible').allInnerTexts()).map((text) => text.split('\n')[0]);
+    await heart.close();
+    const name = songs.guitar.find(({ id }) => id === learned.id).title;
+    ok(all.includes(name), `In winter ${name}, learned in the spring, is offered by heart`, all.join());
+  }
+
+  await Promise.all([pages('guitar'), pages('piano'), skipping('guitar').then(() => skipping('piano')).then(counted).then(week), someBars().then(byHeart).then(onlyRead).then(apart).then(away).then(longNames).then(carols).then(otherSeason).then(turn)]);
 };

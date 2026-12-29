@@ -3,6 +3,7 @@
 import { bestOf, endedWhole, isFinished, lastOf, pairName, partOf, playedWhole, type Progress, type Score } from '../lib/progress';
 import type { Course, Day } from './day';
 import { HABIT, STAGES, drillKey, partName, road, type Block, type Part } from './plan';
+import { songAt } from './songs';
 import type { Step } from './types';
 
 /** One line: what it is about, what happened, and at the right the number of the time before and the very first one. */
@@ -122,7 +123,7 @@ function partsOf({ blocks, went }: Day, { instrument, steps, songs }: Course): (
       case 'enough': return { names: ['Good enough to go on?'], about: [`step ${block.step}`] };
       case 'cold': case 'drill': case 'again': return { names: [drill?.name], about: [`drill ${block.step} ${block.form}`, ...(drill?.kind === 'changes' ? drill.pairs.map((pair) => `pair ${pairName(...pair, drill)}`) : [])] };
       case 'line': return { names: ['One line to read'], about: [] };
-      case 'spot': case 'song': case 'other': { const id = step?.songs[block.nth]?.id; return { names: [title(id)], about: [`song ${id}`] }; }
+      case 'spot': case 'song': case 'other': { const id = step && songAt(step, block.nth)?.id; return { names: [title(id)], about: [`song ${id}`] }; }
       // Here the player chose. Without a song the page was there, and what was played on it nobody knows.
       case 'liked': case 'old': return { names: played.length ? played.map(title) : [block.kind === 'old' ? 'Songs you can play' : 'Play for yourself'], about: played.map((id) => `song ${id}`) };
       default: return { names: [], about: [] };

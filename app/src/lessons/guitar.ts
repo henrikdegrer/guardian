@@ -69,8 +69,8 @@ export const steps: Step[] = [
     songs: [
       { id: 'bl', view: 'tune', level: 1, tempos: [62, 74], how: 'The app counts to four and plays a blues. The upright lines divide the music into bars. At the start of each bar you pluck one open string: 5 (A), 4 (D) or 6 (E). 62 is the speed. A smaller number is slower.' },
       {
-        id: 'gn', view: 'tune', level: 1, tempos: [60, 72, 84], how: 'Again only the first note of each bar, now on strings 3 (G) and 2 (B). Finger 2 plays fret 2. In bar 6 finger 3 plays fret 3, in bar 8 finger 1 plays fret 1. After Play, a ring marks the next note.',
-        carol: { id: 'jb', view: 'tune', level: 1, tempos: [72, 84, 96], how: 'Again only the first note of each bar, now on string 2 (B) and string 3 (G). Finger 1 plays fret 1 and finger 2 plays fret 2. Near the end finger 3 plays fret 3 once. After Play, a ring marks the next note.' },
+        id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [60, 72, 84], how: 'Again only the first note of each bar, now on strings 3 (G) and 2 (B). Finger 2 plays fret\u00a02. In bar 6 finger 3 plays fret\u00a03, in bar 8 finger 1 plays fret\u00a01. After Play, a ring marks the next note.',
+        carol: { id: 'jb', view: 'tune', level: 1, loop: [13, 16], tempos: [72, 84, 96], how: 'Again only the first note of each bar, now on string 2 (B) and string 3 (G). Finger 1 plays fret 1 and finger 2 plays fret 2. Near the end finger 3 plays fret 3 once. After Play, a ring marks the next note.' },
       },
     ],
     enough: ['Does the guitar stay still when your left hand lets go?', 'Can you do the tuning without help?'],
@@ -119,13 +119,13 @@ export const steps: Step[] = [
       { id: 'hn', view: 'chords', tempos: [62, 74, 82], how: 'Count 1, 2, 3, 4 and strum once on each 1. On the other three beats your fingers move.' },
       { id: 'oj', view: 'tune', level: 1, tempos: [72, 80], how: 'Only the first note of each bar, on string 1 (the thin E) and string 2 (B).' },
       {
-        id: 'gn', view: 'tune', level: 1, tempos: [84, 100, 120], how: 'The first note of each bar, in the end as fast as people sing it. In bars 6, 7 and 8 fingers 3, 2 and 1 take turns.',
-        carol: { id: 'jb', view: 'tune', level: 1, tempos: [108, 126, 144], how: 'Still only the first note of each bar, now nearly as fast as people sing it. The app plays the rest of the tune softly.' },
+        id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [84, 100, 120], how: 'The first note of each bar, in the end as fast as people sing it. In bars 6, 7 and 8 fingers 3, 2 and 1 take turns.',
+        carol: { id: 'jb', view: 'tune', level: 1, loop: [13, 16], tempos: [108, 126, 144], how: 'Still only the first note of each bar, now nearly as fast as people sing it. The app plays the rest of the tune softly.' },
       },
     ],
     enough: ['Did you count 20 or more changes in a minute?', 'Did you play the song for two minutes without losing the count?'],
     note: 'A little buzz is fine. That is the next step.',
-    fun: 'Film 30 seconds of A Horse with No Name with your phone. In step 15 you watch it again.',
+    fun: 'Film 30 seconds of A Horse with No Name with your phone. In the step “Five songs by heart” you watch it again.',
     sessions: 3,
     begin: 2,
     from: [
@@ -216,7 +216,7 @@ export const steps: Step[] = [
       { id: 'hn', view: 'chords', strum: 'D-D-D---', full: true, tempos: [60, 74, 82], how: 'Strum on 1, 2 and 3 and move on 4. When a chord is late, keep strumming.' },
       { id: 'zo', view: 'chords', strum: EVERY, mine: ['Em'], tempos: [66, 84], how: 'Play only Em: four strums in the first of every four bars. In the other three keep swinging above the strings. The app plays the faint chords.' },
       {
-        id: 'sa', view: 'chords', strum: EVERY, mine: [], both: true, tempos: [72, 88], how: 'You are the drummer: left hand flat on the strings, one strum down on every beat. When the tune waits, as in bar 2, your hand goes on.',
+        id: 'sa', view: 'chords', strum: EVERY, mine: [], both: true, tempos: [72, 88], how: 'You are the drummer: left hand flat on the strings, one strum down on every beat. The app plays the chords and the tune. When the tune waits, go on.',
         carol: { id: 'ld', view: 'chords', strum: EVERY, mine: [], tempos: [66, 84], how: 'You are the drummer: left hand flat on the strings, one strum down on every beat. The app plays the chords, G and C. You learn them in steps 8 and 9.' },
       },
       { id: 'ds', view: 'tune', level: 1, tempos: [84, 96], how: 'The first note of each bar. Count the other three beats out loud.' },
@@ -511,7 +511,7 @@ export const steps: Step[] = [
       { id: 'rt', view: 'chords', wide: true, strum: EVERY, tempos: [72, 86, 100], how: 'Am, G and C, round and round. C lasts two bars, so you have more time there.' },
       {
         id: 'rn', view: 'chords', part: 'Verse', strum: EVERY, tempos: [72, 84, 100], how: 'The verse has only two chords, C and G: four strums down in each bar. C lasts long, so there is time to listen: do strings 1 and 3 ring?',
-        carol: { id: 'ld', view: 'chords', strum: EVERY, tempos: [72, 84], how: 'Now with the real chords, G and C: four strums down in each bar, like a slow march.' },
+        carol: { id: 'ld', view: 'chords', strum: EVERY, tempos: [72, 84], how: 'Two chords, G and C: four strums down in each bar, like a slow march.' },
       },
       { id: 'ag', view: 'chords', strum: WALTZ, tempos: [48, 60, 72], how: 'It counts to three. The full strum is D‑DU‑DU.' },
       { id: 'kh', view: 'chords', wide: true, strum: EVERY, tempos: [70], how: 'A slow song with many changes. In the bars where D goes to Am or C no finger stays: lift them all and land together.' },
@@ -583,14 +583,14 @@ export const steps: Step[] = [
     cue: 'Listen for home',
     chords: ['D7', 'A7', 'E7'],
     check: {
-      task: 'Change between G and D7 for one minute and count the changes. Then play the whole blues for one and a half minutes, four strums down in each bar.',
+      task: 'Change between G and D7 for one minute and count the changes. Then play the whole blues twice, four strums down in each bar.',
       tools: [
         { kind: 'changes', pairs: [['G', 'D7']], target: 30, enough: 20 },
-        { kind: 'song', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, minutes: 1.5 },
+        { kind: 'song', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, minutes: 1 },
       ],
       items: [
         { ask: 'Did you count 30 or more changes with G and D7?', card: 3 },
-        { drill: 2, ask: 'From bar 4 to bar 5 of the blues, did you get from A7 to D7 without a stop?', card: 2, alone: { task: 'Play the whole blues for one minute, four strums down in each bar.', tools: [{ kind: 'song', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, minutes: 1 }] } },
+        { drill: 2, ask: 'From bar 4 to bar 5 of the blues, did you get from A7 to D7 without a stop?', card: 2, alone: { task: 'Play the whole blues twice, four strums down in each bar.', tools: [{ kind: 'song', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, minutes: 1 }] } },
         { drill: 1, ask: 'In the last four bars, did you find E7, D7 and A7 without looking them up?', card: 1, alone: { task: 'Play the last four bars of the blues.', tools: [{ kind: 'loop', song: { id: 'bl', view: 'chords', strum: EVERY, tempos: [74], how: '' }, bars: 4, within: [9, 12], from: 74, target: 74 }] } },
       ],
     },
@@ -617,11 +617,11 @@ export const steps: Step[] = [
       { id: 'os', view: 'chords', strum: EVERY, first: true, tempos: [72, 86, 100], how: 'A, D and E7. In bars 9 to 12 the chords change most.' },
       { id: 'bl', view: 'chords', strum: EVERY, loop: [9, 12], tempos: [74, 90], how: 'A blues: twelve bars that go round and round. The last four are the hardest. It sounds good on the electric.' },
       {
-        id: 'gn', view: 'chords', strum: EASY, first: true, changed: { 7: 'A7' }, loop: [6, 9], tempos: [72, 80, 96], how: 'Bars 6 to 9 are the hardest: D7, A7, D7, G. Fingers 2 and 3 hop over to A7 and back. Listen how A7 leads to D7, and D7 home to G.',
-        carol: { id: 'jb', view: 'chords', strum: EASY, loop: [7, 8], tempos: [72, 80, 96], how: 'Now the chords of this tune. Bars 7 and 8 are the hardest: there A7 goes to D7.' },
+        id: 'gn', view: 'chords', strum: EASY, first: true, changed: { 7: 'A7' }, loop: [6, 9], tempos: [72, 80, 96], how: 'Bars 6 to 9 are the hardest: D7, A7, D7, G. Fingers 2 and 3 hop over to A7 and back. Listen to how A7 leads to D7, and D7 home to G.',
+        carol: { id: 'jb', view: 'chords', strum: EASY, loop: [7, 8], tempos: [72, 80, 96], how: 'Bars 7 and 8 are the hardest: there A7 goes to D7.' },
       },
       {
-        id: 'bra', view: 'chords', strum: WALTZ, both: true, loop: [9, 12], tempos: [48, 60, 72, 80], how: 'A lullaby: slow and soft, in three. The app plays the tune. Bars 9 to 12 are the hardest: C, G, D7, G.',
+        id: 'bra', view: 'chords', strum: WALTZ, both: true, loop: [9, 12], tempos: [48, 60, 72, 80], how: 'It counts to three. The app plays the tune. Bars 9 to 12 are the hardest: C, G, D7, G.',
         carol: { id: 'sn', view: 'chords', strum: WALTZ, loop: [17, 20], tempos: [48, 60, 72, 84], how: 'Slow, and it counts to three. Bars 17 to 20 are the hardest.' },
       },
       { id: 'al', view: 'tune', level: 2, tempos: [54, 70], how: 'You may know this tune as Love Me Tender.' },
@@ -728,6 +728,7 @@ export const steps: Step[] = [
     songs: [
       { id: 'ds', view: 'tune', level: 2, tempos: [72, 88, 96], how: 'Strokes down on the beats, strokes up on the quick notes in between.' },
       { id: 'bl', view: 'tune', level: 2, electric: true, tempos: [62, 74, 82], how: 'All twelve bars. In bars 5, 6 and 10 your hand sits one fret towards the pegs: finger 1 plays fret 1, finger 2 fret 2 and finger 4 fret 4. The first note of each pair is long, the second short.' },
+      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. In bars 4 and 8 two chords share the bar: C for beats 1 and 2, then G. The full strum is D‑DU‑UDU: its gap on beat 3 is your time to change.' },
       { id: 'os', view: 'tune', level: 2, tempos: [72, 88, 100], how: 'You know this tune. Now play it with strokes down and up.' },
       {
         id: 'mou', view: 'tune', level: 2, last: true, both: true, tempos: [50, 60, 72, 80], how: 'Bars 3 and 7 have eight quick notes: down, up, down, up. The app strums the chords softly under your tune.',
@@ -737,7 +738,6 @@ export const steps: Step[] = [
         id: 'mou', view: 'chords', strum: EVERY, full: true, both: true, tempos: [60, 76, 92, 108], how: 'Swap parts: the app plays the tune and you strum. It is Em all the way, with G in bars 4 and 8. In the theatre this music begins slowly and gets faster and faster. Do the same.',
         carol: { id: 'dh', view: 'chords', strum: EVERY, first: true, both: true, tempos: [70, 90], how: 'Swap parts: the app plays the tune and you strum.' },
       },
-      { id: 'cr', view: 'chords', strum: GAP, tempos: [66, 74], how: 'Now the verse as well. In bars 4 and 8 two chords share the bar: C for beats 1 and 2, then G. The full strum is D‑DU‑UDU: its gap on beat 3 is your time to change.' },
     ],
     enough: ['Did you play one tune with quick notes at 80, with the right strokes and without a stop?'],
     sessions: 8,

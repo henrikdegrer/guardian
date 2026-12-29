@@ -7,7 +7,7 @@
 // of the app has stored must do no harm. The first numbers that are kept for good, the sessions of a week and what the last
 // page of a session says have their checks after that, and so have the numbers of the page "So far" and the pages of a step
 // that is read on the Road. Run it with: node tools/tests/lessons.mjs [--read] [--sessions] [--guitar] [--keep <folder>]
-// With --guitar the walks at the piano are left out, which takes half the time. With --keep the progress of the first player before every session goes into files, as starting points for the browser.
+// With --guitar the walks at the piano are left out, and two checks of what comes after the winter step, on both instruments. That takes half the time. With --keep the progress of the first player before every session goes into files, as starting points for the browser.
 // Those of the piano go into a folder beside it, whose name ends with -piano.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -254,8 +254,8 @@ function checkScreenAndSound(step, taught) {
 /** The app plays and counts. It must never say that it heard or saw the player. */
 const PRETENDS = /\b(the app|it|we|i)\s+(hears?|heard|listens?|listened|sees?|saw|notices?|noticed|detects?|recogni[sz]es?)\b/i;
 const everyText = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(everyText) : []);
-/** What names a carol. */
-const CAROLS = new RegExp(`\\b(carols?|christmas|winter|jingle|${library.songs.filter(({ shelf }) => shelf === 'xmas').map(({ title }) => title.replace(/[^\p{L}\p{N}' ]/gu, '.')).join('|')})\\b`, 'iu');
+/** What names a carol, by its title or by the short name that a sentence would use. */
+const CAROLS = new RegExp(`\\b(carols?|christmas|winter|jingle|rudolph|staffan|we wish you|god rest|drummer boy|housetop|santa|lucia|frosty|${library.songs.filter(({ shelf }) => shelf === 'xmas').map(({ title }) => title.replace(/[^\p{L}\p{N}' ]/gu, '.')).join('|')})\\b`, 'iu');
 /** The tone of every text on both roads: it hears nothing, and it has no dash as a pause and no exclamation mark. One song has a mark in its title. */
 const checkTone = (step) => { for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!/[\u2013\u2014]| - |  /.test(text), `odd dash or space: ${text}`); need(!text.replaceAll('Oh! Susanna', '').includes('!'), `an exclamation mark: ${text}`); } };
 
@@ -309,7 +309,7 @@ const checkStep = (cold) => (step, n) => {
     need(cold || !step.songs.some(isCarol), `outside winter it has ${step.songs.filter(isCarol).map(({ id }) => songs.get(id).title).join(', ')}`);
     const { songs: own, resting: _, from: __, ...rest } = step;
     need(!entriesOf({ ...step, songs: [] }).some(isCarol), `a carol in an exercise or in the check: ${entriesOf({ ...step, songs: [] }).filter(isCarol).map(({ id }) => id)}`);
-    const named = everyText([rest, cold ? [] : own]).filter((text) => CAROLS.test(text));
+    const named = everyText([rest, cold ? [] : own]).filter((text) => CAROLS.test(text) || isCarol({ id: text }));
     need(!named.length, `a carol outside winter: ${named.join(' | ')}`);
   }
   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
@@ -640,12 +640,12 @@ function walkerOf(given) {
    */
   function open() {
     let count = 0;
-    for (const now of given.at ? [SPRING, YULE] : [SPRING]) for (const at of steps.keys()) for (const nth of steps.slice(0, at).keys()) for (const item of steps[nth].check.items.keys()) {
+    for (const now of [SPRING, YULE]) for (const at of steps.keys()) for (const nth of steps.slice(0, at).keys()) for (const item of steps[nth].check.items.keys()) {
       turnTo(now);
       const [step, other] = [steps[at], steps[nth]];
       const cold = step.winter || other.winter;
-      // In winter only the steps come that are other ones then.
-      if (given.at ? (now === YULE) !== Boolean(cold || step.resting) && !(now === SPRING && step.resting && !cold) : false) continue;
+      // In winter only the winter step comes, and the steps that are other ones then.
+      if (now === YULE ? !(cold || step.resting) : cold) continue;
       const way = plan.road(steps, now);
       const before = steps.slice(0, at).filter((one) => way.includes(one));
       const first = plan.cardsToday(step, store.noProgress()).length;
@@ -881,7 +881,8 @@ where = 'the first evening';
       need(!pieces.playedFirst(song, store.noProgress()) && pieces.playedFirst(song, after) === entry, `${song.title} is not found again`);
     }
   }
-  need([4, 5, 6, 7, 9, 12].map(strum.secondChordAt).join(' ') === '2 3 3 4 6 6', 'the second chord of a bar begins in the middle of a group');
+  need([[2026, 9, 31, 23, 30], [2026, 10, 1, 0, 30], [2027, 0, 6, 23, 30], [2027, 0, 7, 0, 30]].map((day) => pieces.isWinter(+new Date(...day))).join() === 'false,true,true,false', 'winter does not go from 1 November to 6 January');
+  need([3, 4, 5, 6, 7, 9, 12].map(strum.secondChordAt).join(' ') === '2 2 3 3 4 6 6', 'the second chord of a bar begins in the middle of a group');
   need(plan.stillFinding(steps[3], progress) && !plan.stillFinding(steps[3], { ...progress, start: 'found' }), 'the checks that look for the place go on, or they do not');
 }
 
@@ -1288,16 +1289,16 @@ if (!process.argv.includes('--guitar')) {
     }
     return next.progress;
   };
-  {
-    where = 'piano, a winter step that was begun and then left out';
-    const cold = piano.steps.find((step) => step.winter);
-    const next = piano.steps[piano.steps.indexOf(cold) + 1];
-    const ended = endedWith(piano, piano.steps.indexOf(cold));
-    const asked = (now) => days.begin(piano, {
+  for (const course of [piano, guitar]) {
+    where = `${course.instrument}, a winter step that was begun and then left out`;
+    const cold = course.steps.find((step) => step.winter);
+    const next = course.steps[course.steps.indexOf(cold) + 1];
+    const ended = endedWith(course, course.steps.indexOf(cold));
+    const asked = (now) => days.begin(course.at?.(now) ?? course, {
       ...ended, done: { ...ended.done, [cold.id]: { at: JANUARY + 5 * DAY, how: 'skipped' } }, cards: { ...ended.cards, [next.id]: 1 },
       sessions: [...ended.sessions, ...[4, 2].map((ago) => ({ at: now - ago * DAY, step: next.id, minutes: 15, long: true }))],
     }, now, 'long').blocks.some(({ kind, step }) => kind === 'check' && step === cold.id);
-    need(!asked(JANUARY + 13 * DAY), 'in the middle of January its check asks for four carols');
+    need(!asked(JANUARY + 13 * DAY), 'in the middle of January its check asks for a carol');
     need(asked(Date.UTC(2027, 10, 5, 18)), 'its check does not come in the next winter either');
   }
   {
@@ -2057,6 +2058,28 @@ for (const course of [guitar, piano].filter((one) => one.steps.length)) {
     need(late?.blocks.length === planned.blocks.length, `behind the player ${planned.blocks.length - (late?.blocks.length ?? 0)} parts are gone`);
   }
   for (const broken of ['{', 'null', '{"blocks":[]}', '{"at":1,"index":3,"seconds":null,"blocks":[{"kind":"end"}]}']) { window.localStorage.setItem(key, broken); need(!days.keptDay(course, now) && days.settle(course, clean, now) === clean, `a damaged session does harm: ${broken}`); }
+  kept.clear();
+}
+// On the guitar the songs of a step change with the season, at midnight. A session that was begun before goes on with its own songs.
+for (const [before, after, what] of [[stepsInWinter, steps, 'the end of winter'], [steps, stepsInWinter, 'the beginning of winter']]) {
+  where = `a session over ${what}`;
+  const [was, is] = [before, after].map((road) => ({ ...guitar, steps: road }));
+  for (const [i, step] of before.entries()) for (const [nth, entry] of step.songs.entries()) {
+    if (after[i].songs.some((one) => pieces.songKey(one) === pieces.songKey(entry))) continue;
+    const [song, name] = [pieces.songKey(entry), library.songs.find(({ id }) => id === entry.id).title];
+    const part = (kind, minutes) => ({ part: kind === 'spot' ? 'hard' : 'song', kind, step: step.id, nth, minutes, song });
+    const day = { ...days.begin(was, store.noProgress(), SPRING, 'long'), blocks: [{ part: 'ready', kind: 'ready', minutes: 2 }, part('spot', 2), part('song', 4), { part: 'song', kind: 'end', minutes: 0 }], index: 1, seconds: 300, at: SPRING };
+    const open = () => { kept.clear(); days.keepDay(day, 'guitar'); };
+    open();
+    const on = days.keptDay(is, SPRING);
+    if (!need(on?.blocks.map(({ kind }) => kind).join() === 'ready,spot,song,end', `${song} in ${step.id}: the parts are ${on?.blocks.map(({ kind }) => kind)}`)) continue;
+    const next = days.onward(on, is, store.noProgress(), SPRING);
+    const end = days.onward(days.sounded(next.day, entry.id), is, next.progress, SPRING);
+    need(end.progress.turns[`${step.id} ${song}`] === 1, `${song} in ${step.id} was played and got no turn: ${JSON.stringify(end.progress.turns)}`);
+    need(last.partsToday(end.day, is).some(({ now: said }) => said === name), `${song} in ${step.id} was played and is not on the last page`);
+    kept.clear(); days.keepDay({ ...day, index: 2, went: { 2: { done: true, songs: [entry.id] } } }, 'guitar');
+    need(days.settle(is, store.noProgress(), SPRING + 5 * DAY).turns[`${step.id} ${song}`] === 1, `${song} in ${step.id} was played in a session that was closed later, and got no turn`);
+  }
   kept.clear();
 }
 where = 'a backup';

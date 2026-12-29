@@ -317,7 +317,7 @@ module.exports = async ({ ok, newPage, site }) => {
       const jo = await page.locator('.bp-list [data-song]').count();
       const beside = [];
       for (const word of ['major', '4/4', 'chorus']) { await page.getByLabel('Search all songs').fill(word); if (await page.locator('.bp-list [data-song]').count()) beside.push(word); }
-      ok(jo >= 5 && jo < 15 && !beside.length, 'It looks only for names and artists', `"jo" finds ${jo} songs; found something: ${beside}`);
+      ok(jo >= 5 && jo < 25 && !beside.length, 'It looks only for names and artists', `"jo" finds ${jo} songs; found something: ${beside}`);
       await page.getByRole('button', { name: 'Clear the search' }).click();
       await page.getByRole('button', { name: 'Christmas', exact: true }).click();
       ok((await page.locator('.bp-list [data-song=sb]').count()) === 0, 'A shelf shows only its songs');
@@ -326,7 +326,7 @@ module.exports = async ({ ok, newPage, site }) => {
       const same = (ids) => JSON.stringify([...ids].sort()) === JSON.stringify(melodies);
       await page.getByRole('button', { name: 'All', exact: true }).click();
       const list = await signsIn(page);
-      ok(melodies.length === 58 && same(list.marked) && list.all.length === library.songs.length && !list.wrong.length, 'Every song with a melody has the sign for it, and no other song', [...list.wrong, list.marked.join(' ')].join('\n     '));
+      ok(melodies.length === 70 && same(list.marked) && list.all.length === library.songs.length && !list.wrong.length, 'Every song with a melody has the sign for it, and no other song', [...list.wrong, list.marked.join(' ')].join('\n     '));
       ok(['oj', 'gn', 'vm'].every((id) => list.marked.includes(id)) && !['wy', 'kh', 'bl', 'rf', 'bw', 'hr'].some((id) => list.marked.includes(id)), 'Not a song with chords only, not a riff and not a picking pattern', list.marked.join(' '));
       await page.getByRole('button', { name: 'With melody', exact: true }).click();
       const shelf = await signsIn(page);
@@ -1229,10 +1229,13 @@ module.exports = async ({ ok, newPage, site }) => {
   /** A session that goes on with the longest name there is. */
   const longest = (el) => { el.textContent = 'Go on: Rockin’ Around the Christmas Tree'; el.parentElement.classList.add('long'); };
 
+  /** The steps that the Road shows: outside winter one less, and other songs in some of them. */
+  const onRoad = (now) => STEPS.filter((id) => now === WINTER || id !== 'four-fingers-b7');
+
   /** The start page, the road with every step, the list and the first screen in one size of the window. */
-  async function size(width, height) {
+  async function size(width, height, now = WINTER) {
     const wrong = [];
-    const { page, tap, close } = await openAt(WINTER, { progress: player(8, WINTER), viewport: { width, height } });
+    const { page, tap, close } = await openAt(now, { progress: player(8, now), viewport: { width, height } });
     const check = async (name) => wrong.push(...(await faults(page)).map((fault) => `${name}: ${fault}`));
     await check('today');
     await tap('[data-do=start]');
@@ -1247,7 +1250,7 @@ module.exports = async ({ ok, newPage, site }) => {
     // On the iPad of 13 inches the whole Road is seen at once, for every step, on its side and upright, also with the bars of
     // a browser. The card does not move from step to step (on a low page by a line at most).
     const tops = [];
-    for (const id of STEPS) {
+    for (const id of onRoad(now)) {
       await page.locator(`[data-step=${id}]`).click();
       await check(`road, ${id}`);
       const fit = await roadFit(page);
@@ -1301,15 +1304,15 @@ module.exports = async ({ ok, newPage, site }) => {
 
   /** The smaller iPad on its side, 1194 by 834. The Road is the fullest page: no step may lie on the card below it. The
       step the player is on is seen without moving the page, and no other step needs more than a small move. */
-  async function lowRoad() {
+  async function lowRoad(now = WINTER) {
     const [width, height] = [1194, 834];
     const wrong = [];
-    const { page, tap, close } = await openAt(WINTER, { progress: player(8, WINTER), viewport: { width, height } });
+    const { page, tap, close } = await openAt(now, { progress: player(8, now), viewport: { width, height } });
     wrong.push(...(await faults(page)).map((fault) => `today: ${fault}`));
     await tap('[data-do=road]');
     wrong.push(...(await faults(page)).map((fault) => `road, as it opens: ${fault}`));
     let most = 0;
-    for (const id of STEPS) {
+    for (const id of onRoad(now)) {
       await page.locator(`[data-step=${id}]`).click();
       const fit = await roadFit(page);
       most = Math.max(most, fit.scroll);
@@ -1337,5 +1340,6 @@ module.exports = async ({ ok, newPage, site }) => {
     today().then(troubles).then(reading).then(leftOut),
     road().then(songList).then(placing).then(small).then(topLine),
     size(1376, 1032).then(() => size(1376, 940)).then(() => size(1032, 1376)).then(pickedAndMoved).then(lowRoad),
+    size(1376, 1032, SPRING).then(() => size(1376, 940, SPRING)).then(() => lowRoad(SPRING)),
   ]);
 };

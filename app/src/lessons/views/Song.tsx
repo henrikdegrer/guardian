@@ -14,7 +14,7 @@ import { opening } from '../../piano/stand';
 import type { Song } from '../../types';
 import { entryPiece } from '../made';
 import { currentStep, mainSongs, songsDue } from '../plan';
-import { chordsNeeded, firstSongs, hardBars, inAnyTime, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songKey, tempoToday } from '../songs';
+import { chordsNeeded, firstSongs, hardBars, inAnyTime, isWinter, nextTempo, playedFirst, rungToday, sameEvening, songAt, songKey, tempoToday } from '../songs';
 import type { Click, StepSong } from '../types';
 import { Choice, Five } from './answers';
 import { BarPick, Speed, StrumPick } from './controls';
@@ -48,7 +48,7 @@ function pianoPraise(before: Progress, entry: StepSong, tempo: number): string {
 const PICKUP = 'This tune starts before the 1. Its first note already sounds at the end of the last count.';
 /** The left hand alone has no pickup of its own. */
 const PICKUP_LEFT = 'The tune starts before the 1. Your left hand comes in on the 1.';
-const PICKUP_CHORDS = 'If you sing along, start before the 1 and strum on the 1.';
+const PICKUP_CHORDS = 'If you sing along, start before the\u00a01 and strum on the\u00a01.';
 
 /** How long a song goes round before the app asks. Two or three speeds fit into the minutes of a part. */
 const WHILE = 90;
@@ -249,7 +249,7 @@ function Chords({ names, piece }: { names: string[]; piece: AnyPiece }) {
 export function SongPart({ step: id, nth, then }: { step: string; nth: number; then: string }) {
   const stage = useStage();
   const step = stepOf(stage, id);
-  const entry = step.songs[nth] ?? step.songs[0];
+  const entry = songAt(step, nth) ?? step.songs[0];
   return <SongPlay entry={entry} fresh={step.chords.length > 0 && mainSongs(step).includes(entry)} then={then} done={stage.next} />;
 }
 
@@ -257,7 +257,7 @@ export function SongPart({ step: id, nth, then }: { step: string; nth: number; t
 export function SpotPart({ step: id, nth, then }: { step: string; nth: number; then: string }) {
   const stage = useStage();
   const step = stepOf(stage, id);
-  const entry = step.songs[nth] ?? step.songs[0];
+  const entry = songAt(step, nth) ?? step.songs[0];
   const song = stage.songs.find((s) => s.id === entry.id) ?? stage.songs[0];
   const [start] = useState(() => {
     const climb = rungsTo(song.beats, entry.strum);
@@ -288,7 +288,8 @@ const plainEntry = (stage: ReturnType<typeof useStage>, song: Song, asOpened = f
   const { steps, progress } = stage;
   const step = currentStep(steps, progress, stage.now());
   const reached = steps.filter((s) => s === step || progress.done[s.id]);
-  const known = reached.flatMap(inAnyTime).filter(({ id }) => id === song.id);
+  // In the step of today a song that waits for its season counts only when it had a turn there: until then no evening brings that form.
+  const known = reached.flatMap((s) => inAnyTime(s).filter((entry) => progress.done[s.id] || s.songs.includes(entry) || progress.turns[`${s.id} ${songKey(entry)}`])).filter(({ id }) => id === song.id);
   if (song.piano) {
     // Someone who knows a whole tune does not get only the bars that are new.
     const whole = known.filter(({ bars, part, hand }) => !bars && !part && !hand);
